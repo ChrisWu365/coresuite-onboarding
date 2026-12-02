@@ -4,3 +4,4 @@ dist/
 .tanstack/
 playwright-report/
 test-results/
+coverage/

@@ -1,0 +1,103 @@
+import { describe, expect, it, vi } from 'vitest'
+import { callbackPath, getAccessToken, signIn, signOut } from './userManager'
+
+const oidc = vi.hoisted(() => ({
+  settings: {} as Record<string, unknown>,
+  getUser: vi.fn(),
+  signinSilent: vi.fn(),
+  signinRedirect: vi.fn(),
+  signoutRedirect: vi.fn(),
+}))
+
+vi.mock('oidc-client-ts', () => ({
+  UserManager: class {
+    getUser = oidc.getUser
+    signinSilent = oidc.signinSilent
+    signinRedirect = oidc.signinRedirect
+    signoutRedirect = oidc.signoutRedirect
+    constructor(settings: Record<string, unknown>) {
+      oidc.settings = settings
+    }
+  },
+}))
+
+const origin = window.location.origin
+
+describe('UserManager settings', () => {
+  it('uses the page origin as authority with the code flow and refresh tokens', () => {
+    expect(oidc.settings).toMatchObject({
+      authority: origin,
+      client_id: 'coresuite-spa',
+      response_type: 'code',
+      scope: 'openid profile roles offline_access',
+      redirect_uri: `${origin}/auth/callback`,
+      automaticSilentRenew: true,
+    })
+    expect(callbackPath).toBe('/auth/callback')
+  })
+
+  it('returns to the origin with a trailing slash after sign-out, as seeded on the server', () => {
+    expect(oidc.settings.post_logout_redirect_uri).toBe(origin + '/')
+  })
+})
+
+describe('getAccessToken', () => {
+  it('returns the stored access token of a valid user', async () => {
+    oidc.getUser.mockResolvedValue({ expired: false, access_token: 'valid' })
+
+    expect(await getAccessToken()).toBe('valid')
+    expect(oidc.signinSilent).not.toHaveBeenCalled()
+  })
+
+  it('returns null when nobody is signed in', async () => {
+    oidc.getUser.mockResolvedValue(null)
+
+    expect(await getAccessToken()).toBeNull()
+    expect(oidc.signinSilent).not.toHaveBeenCalled()
+  })
+
+  it('renews silently when the user is expired but has a refresh token', async () => {
+    oidc.getUser.mockResolvedValue({ expired: true, refresh_token: 'r', access_token: 'old' })
+    oidc.signinSilent.mockResolvedValue({ expired: false, access_token: 'renewed' })
+
+    expect(await getAccessToken()).toBe('renewed')
+  })
+
+  it('returns null when the silent renewal fails', async () => {
+    oidc.getUser.mockResolvedValue({ expired: true, refresh_token: 'r', access_token: 'old' })
+    oidc.signinSilent.mockRejectedValue(new Error('invalid_grant'))
+
+    expect(await getAccessToken()).toBeNull()
+  })
+
+  it('returns null for an expired user without a refresh token, without trying to renew', async () => {
+    oidc.getUser.mockResolvedValue({ expired: true, access_token: 'old' })
+
+    expect(await getAccessToken()).toBeNull()
+    expect(oidc.signinSilent).not.toHaveBeenCalled()
+  })
+})
+
+describe('signIn', () => {
+  it('redirects to the login page and never settles, because the page is navigating away', async () => {
+    oidc.signinRedirect.mockResolvedValue(undefined)
+
+    const outcome = await Promise.race([
+      signIn().then(() => 'settled'),
+      new Promise((resolve) => setTimeout(() => resolve('pending'), 20)),
+    ])
+
+    expect(oidc.signinRedirect).toHaveBeenCalledOnce()
+    expect(outcome).toBe('pending')
+  })
+})
+
+describe('signOut', () => {
+  it('redirects to the end-session endpoint', async () => {
+    oidc.signoutRedirect.mockResolvedValue(undefined)
+
+    await signOut()
+
+    expect(oidc.signoutRedirect).toHaveBeenCalledOnce()
+  })
+})

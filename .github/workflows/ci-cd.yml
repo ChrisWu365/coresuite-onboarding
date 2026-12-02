@@ -45,6 +45,7 @@ jobs:
       # Lifecycle scripts are a supply-chain risk and no dependency here needs them.
       - run: npm ci --ignore-scripts
       - run: npm run type-check
+      - run: npm run test
       - run: npm run build
 
   # Browser tests against the real Compose stack (Caddy + API + Postgres), built from this commit.
@@ -60,7 +61,8 @@ jobs:
       - run: npm ci --ignore-scripts
         working-directory: frontend
       - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
+        # The locally installed, lockfile-pinned binary: npx could fetch an unpinned package on demand.
+        run: ./node_modules/.bin/playwright install --with-deps chromium
         working-directory: frontend
       - name: Start the stack
         run: |
@@ -111,6 +113,18 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Frontend unit tests with coverage
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts
+          npm run test:coverage
+          # lcov paths are relative to frontend/; Sonar resolves them from the repository root.
+          sed -i 's|^SF:src/|SF:frontend/src/|' coverage/lcov.info
       - name: Install SonarScanner for .NET
         run: dotnet tool install --global dotnet-sonarscanner
       - name: Analyse and wait for quality gate
@@ -124,7 +138,8 @@ jobs:
             /d:sonar.token="$SONAR_TOKEN" \
             /d:sonar.qualitygate.wait=true \
             /d:sonar.exclusions="**/Migrations/**,frontend/src/api/schema.d.ts,frontend/src/routeTree.gen.ts" \
-            /d:sonar.coverage.exclusions="frontend/e2e/**,frontend/playwright.config.ts" \
+            /d:sonar.coverage.exclusions="frontend/e2e/**,frontend/*.config.ts,frontend/src/main.tsx,frontend/src/**/*.test.ts,frontend/src/**/*.test.tsx,frontend/src/test/**,frontend/src/**/__mocks__/**" \
+            /d:sonar.javascript.lcov.reportPaths="frontend/coverage/lcov.info" \
             /d:sonar.cs.vscoveragexml.reportsPaths="**/TestResults/**/*.xml"
           dotnet build backend/CoreSuite.slnx
           # Coverage feeds the quality gate's new-code coverage condition (collector ships with Microsoft.NET.Test.Sdk).

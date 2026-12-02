@@ -58,7 +58,7 @@ To prevent scope creep and endless back-and-forth questions, strictly obey these
 Every command below MUST pass with zero errors before requesting Human Gate 2 review:
 1. Backend zero-warning build: `dotnet build backend/CoreSuite.slnx -warnaserror`
 2. Backend test suite: `dotnet test backend/CoreSuite.slnx`
-3. Frontend type-check & build: `cd frontend && npm run type-check && npm run build`
+3. Frontend type-check, unit tests & build: `cd frontend && npm run type-check && npm run test && npm run build`
 4. Browser E2E against the real stack (only when the cycle changes a user-facing flow): start an isolated stack with `docker compose -p coresuite-e2e up -d --build`, run `cd frontend && npm run e2e` with `ADMIN_EMAIL` / `ADMIN_PASSWORD` set to the stack's admin account, then `docker compose -p coresuite-e2e down -v`.
 
 SonarCloud in CI is the authoritative static-analysis gate. Local Sonar feedback is advisory and comes from the IDE only (see `docs/rules/03-verification.md` section 5); never add a local scanner or a blocking pre-commit hook.
