@@ -18,15 +18,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public string KeysPath { get; } = Path.Combine(Path.GetTempPath(), $"coresuite-keys-{Guid.NewGuid():N}");
 
+    public string StoragePath { get; } = Path.Combine(Path.GetTempPath(), $"coresuite-storage-{Guid.NewGuid():N}");
+
     public Task InitializeAsync() => _postgres.StartAsync();
 
     async Task IAsyncLifetime.DisposeAsync()
     {
         await base.DisposeAsync();
         await _postgres.DisposeAsync();
-        if (Directory.Exists(KeysPath))
+        foreach (var path in new[] { KeysPath, StoragePath }.Where(Directory.Exists))
         {
-            Directory.Delete(KeysPath, recursive: true);
+            Directory.Delete(path, recursive: true);
         }
     }
 
@@ -36,6 +38,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Default", _postgres.GetConnectionString());
         builder.UseSetting("App:PublicUrl", SpaOrigin);
         builder.UseSetting("App:KeysPath", KeysPath);
+        builder.UseSetting("App:StoragePath", StoragePath);
         builder.UseSetting("ADMIN_EMAIL", AdminEmail);
         builder.UseSetting("ADMIN_PASSWORD", AdminPassword);
     }

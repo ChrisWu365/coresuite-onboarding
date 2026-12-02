@@ -3,4 +3,8 @@
     <!-- Shared MVC base types (AdminControllerBase) need the ASP.NET Core shared framework. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Brings EF Core for the audit SaveChanges interceptor shared by every module's DbContext. -->
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
 </Project>
