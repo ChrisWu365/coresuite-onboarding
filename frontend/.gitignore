@@ -2,3 +2,5 @@ node_modules/
 dist/
 *.tsbuildinfo
 .tanstack/
+playwright-report/
+test-results/

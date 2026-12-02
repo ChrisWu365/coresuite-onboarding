@@ -1,6 +1,6 @@
 # Verifiability & Testing Standards
 
-To guarantee zero-defect business logic, all code must satisfy three layers of verification:
+To guarantee zero-defect business logic, all code must satisfy the layers of verification below:
 
 ## 1. Compile-Time & State Machine Constraints
 - **Make Illegal States Unrepresentable**: Use strongly-typed C# `enum` types for all document/workflow statuses. Raw strings are forbidden.
@@ -14,3 +14,17 @@ To guarantee zero-defect business logic, all code must satisfy three layers of v
 - Write end-to-end API integration tests using **xUnit** + **Testcontainers.PostgreSql**.
 - **EF Core InMemory provider is strictly forbidden** (it masks SQL transaction isolation, row locks, and constraint violations).
 - Every critical vertical slice must include: (1) Happy path test, (2) Invalid state transition test, and (3) Unauthorized/Forbidden (403) access test.
+
+## 4. Browser End-to-End Tests (Playwright)
+- E2E tests live in `frontend/e2e/` and use `@playwright/test` (Chromium only). They run against the **real Compose stack** through Caddy (`https://localhost`), never against mocks or the Vite dev server.
+- Keep this layer thin: **one happy-path journey per user-facing slice** plus the access-control journey (sign in, sign out). Business rules, validation and edge cases belong in unit and integration tests, which are faster and more precise.
+- Locate elements by role, label or visible text (`getByRole`, `getByLabel`, `getByText`), not by CSS classes or test ids.
+- Tests share one database and one seeded admin, so they run with a single worker and must create uniquely named data rather than depend on a clean database.
+- Credentials come from `ADMIN_EMAIL` / `ADMIN_PASSWORD`; never hard-code them in a spec.
+- Run locally with `cd frontend && npm run e2e` against a running stack. CI runs the same command in the `e2e` job, and deployment waits for it.
+
+## 5. Static Analysis (SonarCloud)
+- The SonarCloud quality gate in CI (`sonar` job) is the single authority. Nothing is deployed when it fails.
+- Local feedback is advisory and comes from **SonarQube for IDE** in connected mode, so the editor applies the same rules as the server. The binding is committed in `.vscode/settings.json`; each developer installs the recommended extension and signs in once (the token stays in the IDE's secret storage, never in the repository).
+- Do not run `sonar-scanner` locally and do not add a blocking pre-commit hook: a full scan is slow, needs a token on every machine, and duplicates the CI gate.
+- IDE analysis covers only open files and does not compute coverage or duplication, so a clean editor does not guarantee a green gate.

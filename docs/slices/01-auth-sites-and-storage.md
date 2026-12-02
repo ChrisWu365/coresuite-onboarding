@@ -18,3 +18,4 @@ Establish the foundational authentication system, shared file storage service, a
 ## Key Verification Requirements
 - **Security Test**: Unauthenticated requests to `/api/admin/*` return `401`; non-admin tokens return `403`.
 - **Integration Test (Testcontainers)**: Full OAuth2 login -> token exchange -> create/update/deactivate Site -> file upload and stream retrieval via `IFileStorageService`.
+- **Browser E2E Test (Playwright, against the Compose stack)**: an unauthenticated visitor is redirected to the login page; a wrong password is rejected; the admin signs in, sees the layout shell with their identity, and signs out. Once the Sites UI exists: create a site, edit it, deactivate it, and see it only with "show inactive".
