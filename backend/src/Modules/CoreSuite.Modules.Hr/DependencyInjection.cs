@@ -1,4 +1,10 @@
+using CoreSuite.Modules.Hr.Features.Sites.CreateSite;
+using CoreSuite.Modules.Hr.Features.Sites.GetSite;
+using CoreSuite.Modules.Hr.Features.Sites.ListSites;
+using CoreSuite.Modules.Hr.Features.Sites.SetSiteActive;
+using CoreSuite.Modules.Hr.Features.Sites.UpdateSite;
 using CoreSuite.SharedKernel;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +24,15 @@ public static class DependencyInjection
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HrDbContext.Schema));
             options.AddInterceptors(provider.GetRequiredService<AuditInterceptor>());
         });
+
+        // Site slices. Validators are found by ValidateRequestAttribute through IValidator<TRequest>.
+        services.AddSingleton<IValidator<CreateSiteRequest>, CreateSiteValidator>();
+        services.AddSingleton<IValidator<UpdateSiteRequest>, UpdateSiteValidator>();
+        services.AddScoped<ListSitesHandler>();
+        services.AddScoped<GetSiteHandler>();
+        services.AddScoped<CreateSiteHandler>();
+        services.AddScoped<UpdateSiteHandler>();
+        services.AddScoped<SetSiteActiveHandler>();
 
         return services;
     }

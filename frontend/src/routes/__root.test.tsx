@@ -1,12 +1,12 @@
 import { screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken, signIn, userManager } from '@/auth/userManager'
-import { adminUser, mockApiResponse, renderApp } from '@/test/render-app'
+import { mockSignedInApi, renderApp } from '@/test/render-app'
 
 vi.mock('@/auth/userManager')
 
 beforeEach(() => {
-  mockApiResponse(200, adminUser)
+  mockSignedInApi()
 })
 
 describe('root auth guard', () => {
@@ -19,7 +19,7 @@ describe('root auth guard', () => {
 
     await waitFor(() => expect(signIn).toHaveBeenCalledOnce())
     expect(screen.queryByRole('complementary')).toBeNull()
-    expect(screen.queryByText('Site management is coming soon')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Sites' })).toBeNull()
     expect(fetch).not.toHaveBeenCalled()
   })
 
@@ -28,7 +28,7 @@ describe('root auth guard', () => {
 
     renderApp('/sites')
 
-    expect(await screen.findByText('Site management is coming soon')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Sites' })).toBeTruthy()
     expect(screen.getByRole('complementary')).toBeTruthy()
     expect(signIn).not.toHaveBeenCalled()
   })

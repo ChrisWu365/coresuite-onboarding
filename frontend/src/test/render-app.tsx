@@ -28,3 +28,27 @@ export function mockApiResponse(status: number, body?: unknown) {
 }
 
 export const adminUser = { userId: '7f0c1f0e-0000-4000-8000-000000000001', email: 'admin@example.com', roles: ['Admin'] }
+
+type ApiReply = { status: number; body?: unknown }
+
+/**
+ * Routes API calls through `reply` (method, URL and parsed JSON body of each request). GET /api/admin/me,
+ * which the shell always calls, answers with `adminUser` so page tests only describe their own endpoints.
+ */
+export function mockApi(reply: (method: string, url: URL, body: unknown) => ApiReply) {
+  vi.mocked(fetch).mockImplementation(async (input) => {
+    const request = input as Request
+    const url = new URL(request.url)
+    const body = request.method === 'GET' ? undefined : await request.clone().json()
+    const answer = url.pathname === '/api/admin/me' ? { status: 200, body: adminUser } : reply(request.method, url, body)
+    return new Response(answer.body === undefined ? null : JSON.stringify(answer.body), {
+      status: answer.status,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  })
+}
+
+/** A signed-in admin whose site list is empty: enough for tests that only need the Sites page to render. */
+export function mockSignedInApi() {
+  mockApi(() => ({ status: 200, body: [] }))
+}
