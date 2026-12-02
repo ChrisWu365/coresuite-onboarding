@@ -2,7 +2,10 @@
 
 ## 1. Locked Tech Stack
 - **Runtime & Language**: .NET 10 (LTS) / C# 14 with `<Nullable>enable</Nullable>` and `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`.
-- **Web Framework**: ASP.NET Core Minimal APIs (grouped by feature).
+- **Web Framework**: ASP.NET Core **Controllers** (`[ApiController]`), kept strictly thin (≤ 15 lines per action).
+  - Controllers are ONLY responsible for HTTP routing, `[Authorize]` policy enforcement, model binding, and delegating execution to the vertical slice `Handler`.
+  - **NEVER** put business logic, `DbContext` queries, or state transitions inside a Controller.
+  - Every action MUST declare explicit return types (`ActionResult<TResponse>`) so the generated OpenAPI specification is 100% accurate for the frontend.
 - **AuthN / AuthZ**: **OpenIddict** embedded in `CoreSuite.Api`, backed by PostgreSQL (OAuth2 / OIDC Authorization Code Flow + PKCE).
 - **Persistence**: EF Core 10 + Npgsql (PostgreSQL 16).
 - **Validation & State Machines**: `FluentValidation` for request validation; `Stateless` for domain state transitions.
