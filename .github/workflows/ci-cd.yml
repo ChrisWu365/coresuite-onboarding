@@ -79,6 +79,24 @@ jobs:
           # Coverage feeds the quality gate's new-code coverage condition (collector ships with Microsoft.NET.Test.Sdk).
           dotnet test backend/CoreSuite.slnx --no-build --collect "Code Coverage;Format=Xml"
           dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+      # The scanner only prints PASSED/FAILED; list what failed so the log is actionable.
+      - name: Explain quality gate failure
+        if: failure()
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          api() { curl -sS -u "$SONAR_TOKEN:" "https://sonarcloud.io/api/$1"; }
+          if [ "${{ github.event_name }}" = "pull_request" ]; then SEL="pullRequest=${{ github.event.number }}"; else SEL="branch=$BRANCH"; fi
+          echo "## Failed gate conditions"
+          api "qualitygates/project_status?projectKey=$KEY&$SEL"             | jq -r '.projectStatus.conditions[]? | select(.status != "OK") | "\(.metricKey): actual=\(.actualValue) \(.comparator) threshold=\(.errorThreshold)"'
+          echo "## Open issues"
+          api "issues/search?componentKeys=$KEY&$SEL&resolved=false&ps=100"             | jq -r '.issues[]? | "\(.severity) \(.rule) \(.component | split(":") | last):\(.line // "-") \(.message)"'
+          echo "## Security hotspots to review"
+          api "hotspots/search?projectKey=$KEY&$SEL&status=TO_REVIEW&ps=100"             | jq -r '.hotspots[]? | "\(.ruleKey) \(.component | split(":") | last):\(.line // "-") \(.message)"'
+          echo "## Coverage per file"
+          api "measures/component_tree?component=$KEY&$SEL&metricKeys=coverage,uncovered_lines,lines_to_cover&qualifiers=FIL&ps=200"             | jq -r '.components[]? | "\(.path) \([.measures[]? | "\(.metric)=\(.value)"] | join(" "))"'
 
   deploy:
     runs-on: ubuntu-latest
