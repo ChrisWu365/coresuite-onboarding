@@ -7,6 +7,7 @@
 - **Routing**: TanStack Router (type-safe routing).
 - **Forms & Validation**: React Hook Form + Zod.
 - **Auth Client**: `oidc-client-ts` (integrating with backend OpenIddict via OAuth2 + PKCE).
+- **Browser E2E Tests**: `@playwright/test` in `frontend/e2e/` (see `docs/rules/03-verification.md` section 4). Every slice that adds a user-facing flow adds one happy-path spec for it.
 
 ## 2. Contract-First Workflow
 1. Whenever backend endpoints or DTOs change, run `npm run generate-api` (runs `openapi-typescript` against the backend OpenAPI spec).
