@@ -1,5 +1,55 @@
 import createClient from 'openapi-fetch'
+import { getAccessToken, signIn, userManager } from '@/auth/userManager'
 import type { paths } from './schema'
 
 // Same origin in every environment: Caddy (prod) and the Vite proxy (dev) forward backend paths.
 export const api = createClient<paths>({ baseUrl: '/' })
+
+// Set just before a 401 sends the browser to sign in again. The server's login cookie makes that
+// round trip silent, so without this one-shot flag a server that keeps rejecting freshly issued
+// tokens would loop authorize -> callback -> API -> 401 forever.
+const redirectedFlag = 'coresuite.auth.redirected-after-401'
+
+// sessionStorage can throw (e.g. storage blocked by the browser); auth must keep working without it.
+function redirectedAlready(): boolean {
+  try {
+    return sessionStorage.getItem(redirectedFlag) !== null
+  } catch {
+    return false
+  }
+}
+
+function setRedirected(value: boolean) {
+  try {
+    if (value) sessionStorage.setItem(redirectedFlag, '1')
+    else sessionStorage.removeItem(redirectedFlag)
+  } catch {
+    // Ignored: see redirectedAlready.
+  }
+}
+
+api.use({
+  async onRequest({ request }) {
+    const token = await getAccessToken()
+    if (token) {
+      request.headers.set('Authorization', `Bearer ${token}`)
+    }
+    return request
+  },
+  async onResponse({ response }) {
+    if (response.status !== 401) {
+      setRedirected(false)
+      return response
+    }
+    if (redirectedAlready()) {
+      // A brand-new token was rejected too: stop, drop the session, and let the caller show the error.
+      setRedirected(false)
+      await userManager.removeUser()
+      return response
+    }
+    // The token was rejected (revoked, or server keys rotated): try one fresh sign-in.
+    setRedirected(true)
+    await signIn()
+    return response
+  },
+})

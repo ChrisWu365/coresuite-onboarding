@@ -1,18 +1,27 @@
-import { Outlet, createRootRoute } from '@tanstack/react-router'
+import { Outlet, createRootRoute, useLocation } from '@tanstack/react-router'
+import { callbackPath, getAccessToken, signIn } from '@/auth/userManager'
+import { AppShell } from '@/components/layout/app-shell'
 
 export const Route = createRootRoute({
+  // Auth guard for the whole app. The callback route is the one exception: it is where
+  // the sign-in completes, so guarding it would redirect to the login page forever.
+  beforeLoad: async ({ location }) => {
+    if (location.pathname === callbackPath) return
+    if (!(await getAccessToken())) {
+      await signIn()
+    }
+  },
   component: RootLayout,
 })
 
 function RootLayout() {
+  const pathname = useLocation({ select: (location) => location.pathname })
+  if (pathname === callbackPath) {
+    return <Outlet />
+  }
   return (
-    <div className="min-h-screen bg-slate-50/50 text-slate-900">
-      <header className="sticky top-0 flex h-14 items-center border-b border-slate-200/80 bg-white px-6">
-        <span className="text-sm font-semibold">CoreSuite HRMS</span>
-      </header>
-      <main className="mx-auto max-w-7xl p-6">
-        <Outlet />
-      </main>
-    </div>
+    <AppShell>
+      <Outlet />
+    </AppShell>
   )
 }

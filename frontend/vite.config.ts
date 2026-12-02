@@ -23,6 +23,10 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    proxy: Object.fromEntries(backendPaths.map((path) => [path, backendUrl])),
+    // changeOrigin must stay false (Vite's string shorthand turns it on): the OpenIddict issuer
+    // follows the Host header, so the API has to see the browser's host, http://localhost:5173.
+    proxy: Object.fromEntries(
+      backendPaths.map((path) => [path, { target: backendUrl, changeOrigin: false }]),
+    ),
   },
 })

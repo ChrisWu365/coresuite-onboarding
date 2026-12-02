@@ -1,0 +1,154 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CoreSuite.IntegrationTests;
+
+[Collection(ApiCollection.Name)]
+public class AdminAuthorizationTests(ApiFactory factory)
+{
+    private const string MeUrl = "/api/admin/me";
+
+    private sealed record Me(string UserId, string Email, string[] Roles);
+
+    [Fact]
+    public async Task Unauthenticated_request_returns_401()
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync(MeUrl);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Invalid_bearer_token_returns_401()
+    {
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "not-a-token");
+
+        using var response = await client.GetAsync(MeUrl);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_cookie_alone_does_not_authorize_the_api()
+    {
+        using var browser = factory.CreateBrowser();
+        await OAuthFlow.SignInAsync(browser, ApiFactory.AdminEmail, factory.AdminPassword);
+
+        // The browser still holds the Identity cookie, but sends no bearer token.
+        using var response = await browser.GetAsync(MeUrl);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Token_for_user_without_admin_role_returns_403()
+    {
+        var email = $"staff-{Guid.NewGuid():N}@coresuite.test";
+        var password = $"Aa1!{Guid.NewGuid():N}";
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
+            var created = await users.CreateAsync(new IdentityUser<Guid> { UserName = email, Email = email }, password);
+            Assert.True(created.Succeeded);
+        }
+
+        using var browser = factory.CreateBrowser();
+        var tokens = await OAuthFlow.SignInAsync(browser, email, password);
+
+        using var response = await GetMeAsync(tokens.AccessToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_signs_in_with_pkce_and_reads_own_profile()
+    {
+        using var browser = factory.CreateBrowser();
+
+        var tokens = await OAuthFlow.SignInAsync(browser, ApiFactory.AdminEmail, factory.AdminPassword);
+
+        // One hour, minus the moment that passed while the response was produced.
+        Assert.InRange(tokens.ExpiresIn, 3590, 3600);
+        Assert.False(string.IsNullOrEmpty(tokens.IdToken));
+        Assert.False(string.IsNullOrEmpty(tokens.RefreshToken));
+
+        using var response = await GetMeAsync(tokens.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var me = await response.Content.ReadFromJsonAsync<Me>();
+        Assert.NotNull(me);
+        Assert.True(Guid.TryParse(me.UserId, out var userId) && userId != Guid.Empty);
+        Assert.Equal(ApiFactory.AdminEmail, me.Email);
+        Assert.Equal(["Admin"], me.Roles);
+    }
+
+    [Fact]
+    public async Task Refresh_token_yields_a_new_working_access_token()
+    {
+        using var browser = factory.CreateBrowser();
+        var tokens = await OAuthFlow.SignInAsync(browser, ApiFactory.AdminEmail, factory.AdminPassword);
+
+        using var client = factory.CreateClient();
+        var refreshed = await OAuthFlow.RequestTokenAsync(client, new Dictionary<string, string>
+        {
+            ["grant_type"] = "refresh_token",
+            ["client_id"] = OAuthFlow.ClientId,
+            ["refresh_token"] = tokens.RefreshToken!,
+        });
+
+        Assert.NotEqual(tokens.AccessToken, refreshed.AccessToken);
+        using var response = await GetMeAsync(refreshed.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Wrong_password_redisplays_the_login_page_without_signing_in()
+    {
+        using var browser = factory.CreateBrowser();
+        var loginUrl = new Uri("/account/login?ReturnUrl=%2F", UriKind.Relative);
+
+        using var response = await OAuthFlow.PostLoginAsync(browser, loginUrl, ApiFactory.AdminEmail, "wrong-password");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Invalid email or password.", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Login_never_redirects_to_another_site()
+    {
+        using var browser = factory.CreateBrowser();
+        var loginUrl = new Uri("/account/login?ReturnUrl=https%3A%2F%2Fevil.example", UriKind.Relative);
+
+        using var response = await OAuthFlow.PostLoginAsync(browser, loginUrl, ApiFactory.AdminEmail, factory.AdminPassword);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/", response.Headers.Location!.OriginalString);
+    }
+
+    [Fact]
+    public async Task Login_form_without_antiforgery_token_is_rejected()
+    {
+        using var browser = factory.CreateBrowser();
+
+        using var response = await browser.PostAsync("/account/login", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Email"] = ApiFactory.AdminEmail,
+            ["Password"] = factory.AdminPassword,
+        }));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    private async Task<HttpResponseMessage> GetMeAsync(string accessToken)
+    {
+        using var client = factory.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, MeUrl);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return await client.SendAsync(request);
+    }
+}

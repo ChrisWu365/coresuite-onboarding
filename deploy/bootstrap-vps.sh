@@ -43,6 +43,7 @@ ENV
   chown "$DEPLOY_USER:$DEPLOY_USER" "$APP_DIR/.env"
   chmod 600 "$APP_DIR/.env"
   echo "Created $APP_DIR/.env - edit it now: set DOMAIN and replace every 'change-me'."
+  echo "ADMIN_PASSWORD needs 6+ characters with an uppercase letter, a lowercase letter, a digit and a symbol; the API refuses to start otherwise."
 fi
 
 # 4. Caddy needs 80 and 443 (443/udp for HTTP/3). Only touch ufw if it is already in use.
