@@ -9,7 +9,7 @@
 set -euo pipefail
 
 DEPLOY_USER="${1:?usage: bootstrap-vps.sh <deploy-user>}"
-[ "$(id -u)" -eq 0 ] || { echo "Run as root." >&2; exit 1; }
+[[ "$(id -u)" -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 id "$DEPLOY_USER" >/dev/null 2>&1 || { echo "User '$DEPLOY_USER' does not exist." >&2; exit 1; }
 
 # 1. Docker Engine + compose plugin from Docker's official apt repository.
@@ -18,7 +18,7 @@ if ! docker compose version >/dev/null 2>&1; then
   apt-get update
   apt-get install -y ca-certificates curl
   install -m 0755 -d /etc/apt/keyrings
-  curl -fsSL "https://download.docker.com/linux/${ID}/gpg" -o /etc/apt/keyrings/docker.asc
+  curl --proto '=https' --tlsv1.2 -fsSL "https://download.docker.com/linux/${ID}/gpg" -o /etc/apt/keyrings/docker.asc
   chmod a+r /etc/apt/keyrings/docker.asc
   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/${ID} ${VERSION_CODENAME} stable" \
     > /etc/apt/sources.list.d/docker.list
@@ -33,7 +33,7 @@ usermod -aG docker "$DEPLOY_USER"
 # 3. App directory and an .env template that only the deploy user can read.
 APP_DIR="$(getent passwd "$DEPLOY_USER" | cut -d: -f6)/coresuite"
 install -d -o "$DEPLOY_USER" -g "$DEPLOY_USER" -m 700 "$APP_DIR"
-if [ ! -f "$APP_DIR/.env" ]; then
+if [[ ! -f "$APP_DIR/.env" ]]; then
   cat > "$APP_DIR/.env" <<'ENV'
 DOMAIN=example.com
 POSTGRES_PASSWORD=change-me
