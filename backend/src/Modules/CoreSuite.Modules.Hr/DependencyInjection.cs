@@ -1,8 +1,13 @@
+using CoreSuite.Modules.Hr.Encryption;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateForm;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.SubmitCandidate;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.UploadCandidateDocument;
 using CoreSuite.Modules.Hr.Features.Candidates;
 using CoreSuite.Modules.Hr.Features.Candidates.CreateCandidate;
 using CoreSuite.Modules.Hr.Features.Candidates.GetCandidate;
 using CoreSuite.Modules.Hr.Features.Candidates.ListCandidates;
 using CoreSuite.Modules.Hr.Features.Candidates.RegenerateLink;
+using CoreSuite.Modules.Hr.Features.Documents.DownloadDocument;
 using CoreSuite.Modules.Hr.Features.Sites.CreateSite;
 using CoreSuite.Modules.Hr.Features.Sites.GetSite;
 using CoreSuite.Modules.Hr.Features.Sites.ListSites;
@@ -21,13 +26,17 @@ public static class DependencyInjection
     public static IServiceCollection AddHrModule(this IServiceCollection services)
     {
         services.AddScoped<AuditInterceptor>();
+        // One instance for the whole application: EF Core compiles the row-reading part of it into its queries.
+        services.AddSingleton<FieldEncryptionInterceptor>();
         services.AddDbContext<HrDbContext>((provider, options) =>
         {
             // Read lazily: the build-time OpenAPI export boots the app without a connection string.
             var connectionString = provider.GetRequiredService<IConfiguration>().GetConnectionString("Default");
             options.UseNpgsql(connectionString, npgsql =>
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HrDbContext.Schema));
-            options.AddInterceptors(provider.GetRequiredService<AuditInterceptor>());
+            // Encryption first: a row it changes must still be seen, and stamped, by the audit interceptor.
+            options.AddInterceptors(
+                provider.GetRequiredService<FieldEncryptionInterceptor>(), provider.GetRequiredService<AuditInterceptor>());
         });
 
         // Site slices. Validators are found by ValidateRequestAttribute through IValidator<TRequest>.
@@ -47,6 +56,14 @@ public static class DependencyInjection
         services.AddScoped<GetCandidateHandler>();
         services.AddScoped<CreateCandidateHandler>();
         services.AddScoped<RegenerateLinkHandler>();
+
+        // Public candidate portal (secret link) and document slices.
+        services.AddSingleton<IValidator<UploadCandidateDocumentRequest>, UploadCandidateDocumentValidator>();
+        services.AddSingleton<IValidator<SubmitCandidateRequest>, SubmitCandidateValidator>();
+        services.AddScoped<GetCandidateFormHandler>();
+        services.AddScoped<UploadCandidateDocumentHandler>();
+        services.AddScoped<SubmitCandidateHandler>();
+        services.AddScoped<DownloadDocumentHandler>();
 
         return services;
     }

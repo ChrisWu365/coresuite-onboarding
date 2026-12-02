@@ -1,3 +1,5 @@
+using System.Globalization;
+using CoreSuite.Modules.Hr.Encryption;
 using CoreSuite.SharedKernel;
 using Stateless;
 
@@ -18,6 +20,29 @@ public sealed class Candidate : AuditableEntity
     public const int ReviewNoteMaxLength = 1000;
 
     public static readonly TimeSpan TokenLifetime = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// The personal information that is encrypted at rest. These properties are not mapped by EF Core: the
+    /// columns hold ciphertext bound to this row, which <see cref="FieldEncryptionInterceptor"/> writes on save
+    /// and reads back through the setters below.
+    /// </summary>
+    internal static readonly IReadOnlyList<ProtectedField<Candidate>> ProtectedFields =
+    [
+        new("email", Required: true, candidate => candidate.Email, (candidate, value) => candidate.Email = value ?? string.Empty),
+        new("date_of_birth", Required: false,
+            candidate => candidate.DateOfBirth?.ToString(IsoDate, CultureInfo.InvariantCulture),
+            (candidate, value) => candidate.DateOfBirth = value is null ? null : DateOnly.ParseExact(value, IsoDate, CultureInfo.InvariantCulture)),
+        new("phone", Required: false, candidate => candidate.Phone, (candidate, value) => candidate.Phone = value),
+        new("address", Required: false, candidate => candidate.Address, (candidate, value) => candidate.Address = value),
+        new("emergency_contact_name", Required: false,
+            candidate => candidate.EmergencyContactName, (candidate, value) => candidate.EmergencyContactName = value),
+        new("emergency_contact_phone", Required: false,
+            candidate => candidate.EmergencyContactPhone, (candidate, value) => candidate.EmergencyContactPhone = value),
+        new("emergency_contact_relationship", Required: false,
+            candidate => candidate.EmergencyContactRelationship, (candidate, value) => candidate.EmergencyContactRelationship = value),
+    ];
+
+    private const string IsoDate = "yyyy-MM-dd";
 
     private StateMachine<CandidateStatus, CandidateTrigger>? _machine;
 
@@ -59,7 +84,12 @@ public sealed class Candidate : AuditableEntity
 
     public Guid? ConvertedEmployeeId { get; private set; }
 
+    /// <summary>True in the statuses where the candidate may still change the form and its documents.</summary>
+    public bool IsEditableByCandidate => Machine.CanFire(CandidateTrigger.Submit);
+
     private StateMachine<CandidateStatus, CandidateTrigger> Machine => _machine ??= BuildMachine();
+
+    public bool IsTokenExpired(DateTimeOffset now) => now >= TokenExpiresAt;
 
     /// <summary>Creates a draft candidate and the secret token of its first submission link.</summary>
     public static (Candidate Candidate, string Token) Create(string fullName, string email, string positionTitle, DateTimeOffset now)
@@ -87,7 +117,7 @@ public sealed class Candidate : AuditableEntity
     {
         ArgumentNullException.ThrowIfNull(submission);
         EnsureCanFire(CandidateTrigger.Submit);
-        if (now >= TokenExpiresAt)
+        if (IsTokenExpired(now))
         {
             throw new DomainException("The submission link has expired.");
         }

@@ -55,6 +55,12 @@ public static class CandidateAuditActions
     public const string Created = "Created";
 
     public const string LinkRegenerated = "LinkRegenerated";
+
+    public const string Submitted = "Submitted";
+
+    public const string DocumentUploaded = "DocumentUploaded";
+
+    public const string DocumentReplaced = "DocumentReplaced";
 }
 
 internal static class AuditLogExtensions
@@ -68,7 +74,12 @@ internal static class AuditLogExtensions
         db.AuditLogs.Add(new AuditLog(
             AuditLog.CandidateEntity, candidate.Id, action, fromStatus?.ToString(), candidate.Status.ToString(), reason, actor, now));
 
-    /// <summary>Queues the audit row of an action that leaves the status as it is; no statuses are recorded.</summary>
-    public static void AddCandidateAction(this HrDbContext db, Candidate candidate, string action, string actor, DateTimeOffset now) =>
-        db.AuditLogs.Add(new AuditLog(AuditLog.CandidateEntity, candidate.Id, action, null, null, null, actor, now));
+    /// <summary>
+    /// Queues the audit row of an action that leaves the status as it is; no statuses are recorded.
+    /// <paramref name="detail"/> says what the action applied to (for a document, its type code) and is stored in
+    /// the <c>reason</c> column, the one free-text column of the log, so the history can show it.
+    /// </summary>
+    public static void AddCandidateAction(
+        this HrDbContext db, Candidate candidate, string action, string actor, DateTimeOffset now, string? detail = null) =>
+        db.AuditLogs.Add(new AuditLog(AuditLog.CandidateEntity, candidate.Id, action, null, null, detail, actor, now));
 }

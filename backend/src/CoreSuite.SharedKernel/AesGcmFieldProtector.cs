@@ -4,8 +4,10 @@ using System.Text;
 namespace CoreSuite.SharedKernel;
 
 /// <summary>
-/// AES-256-GCM field encryption. A protected value is <c>base64(nonce | ciphertext | tag)</c>; the nonce is
-/// random per call, so equal plain texts never produce equal ciphertexts, and the tag makes tampering detectable.
+/// AES-256-GCM encryption of personal information. A protected value is <c>nonce | ciphertext | tag</c>
+/// (base64 of that for text): the nonce is random per call, so equal plain texts never produce equal ciphertexts,
+/// and the tag makes tampering detectable. The context is passed to GCM as associated data, so it is covered by
+/// the tag without being stored: decrypting under any other context fails exactly like a tampered value.
 /// </summary>
 public sealed class AesGcmFieldProtector : IFieldProtector
 {
@@ -49,21 +51,16 @@ public sealed class AesGcmFieldProtector : IFieldProtector
         return new AesGcmFieldProtector(key[..KeySizeBytes]);
     }
 
-    public string Protect(string plaintext)
+    /// <summary>True when this protector uses exactly the given key; lets startup recognise a key it must refuse.</summary>
+    public bool UsesKey(ReadOnlySpan<byte> key) => CryptographicOperations.FixedTimeEquals(_key, key);
+
+    public string Protect(string plaintext, string context)
     {
         ArgumentNullException.ThrowIfNull(plaintext);
-        var plainBytes = Encoding.UTF8.GetBytes(plaintext);
-        var output = new byte[NonceSizeBytes + plainBytes.Length + TagSizeBytes];
-        var nonce = output.AsSpan(0, NonceSizeBytes);
-        RandomNumberGenerator.Fill(nonce);
-
-        using var aes = new AesGcm(_key, TagSizeBytes);
-        aes.Encrypt(nonce, plainBytes, output.AsSpan(NonceSizeBytes, plainBytes.Length), output.AsSpan(NonceSizeBytes + plainBytes.Length));
-
-        return Convert.ToBase64String(output);
+        return Convert.ToBase64String(ProtectBytes(Encoding.UTF8.GetBytes(plaintext), context));
     }
 
-    public string Unprotect(string protectedValue)
+    public string Unprotect(string protectedValue, string context)
     {
         ArgumentNullException.ThrowIfNull(protectedValue);
         byte[] input;
@@ -76,21 +73,54 @@ public sealed class AesGcmFieldProtector : IFieldProtector
             throw new CryptographicException("The protected value is not valid base64.", exception);
         }
 
-        if (input.Length < NonceSizeBytes + TagSizeBytes)
+        return Encoding.UTF8.GetString(UnprotectBytes(input, context));
+    }
+
+    public byte[] ProtectBytes(ReadOnlySpan<byte> plaintext, string context)
+    {
+        var associatedData = AssociatedData(context);
+        var output = new byte[NonceSizeBytes + plaintext.Length + TagSizeBytes];
+        var nonce = output.AsSpan(0, NonceSizeBytes);
+        RandomNumberGenerator.Fill(nonce);
+
+        using var aes = new AesGcm(_key, TagSizeBytes);
+        aes.Encrypt(
+            nonce,
+            plaintext,
+            output.AsSpan(NonceSizeBytes, plaintext.Length),
+            output.AsSpan(NonceSizeBytes + plaintext.Length),
+            associatedData);
+
+        return output;
+    }
+
+    public byte[] UnprotectBytes(ReadOnlySpan<byte> protectedBytes, string context)
+    {
+        var associatedData = AssociatedData(context);
+        if (protectedBytes.Length < NonceSizeBytes + TagSizeBytes)
         {
             throw new CryptographicException("The protected value is too short.");
         }
 
-        var cipherLength = input.Length - NonceSizeBytes - TagSizeBytes;
-        var plainBytes = new byte[cipherLength];
+        var cipherLength = protectedBytes.Length - NonceSizeBytes - TagSizeBytes;
+        var plaintext = new byte[cipherLength];
         using var aes = new AesGcm(_key, TagSizeBytes);
-        // Throws AuthenticationTagMismatchException (a CryptographicException) for a wrong key or altered data.
+        // Throws AuthenticationTagMismatchException (a CryptographicException) for a wrong key, another context
+        // or altered data.
         aes.Decrypt(
-            input.AsSpan(0, NonceSizeBytes),
-            input.AsSpan(NonceSizeBytes, cipherLength),
-            input.AsSpan(NonceSizeBytes + cipherLength),
-            plainBytes);
+            protectedBytes[..NonceSizeBytes],
+            protectedBytes.Slice(NonceSizeBytes, cipherLength),
+            protectedBytes[(NonceSizeBytes + cipherLength)..],
+            plaintext,
+            associatedData);
 
-        return Encoding.UTF8.GetString(plainBytes);
+        return plaintext;
+    }
+
+    // A value without a context would decrypt anywhere, so there is no way to ask for one.
+    private static byte[] AssociatedData(string context)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(context);
+        return Encoding.UTF8.GetBytes(context);
     }
 }

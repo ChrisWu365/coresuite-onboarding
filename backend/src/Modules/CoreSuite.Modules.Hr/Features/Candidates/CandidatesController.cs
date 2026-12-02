@@ -17,7 +17,10 @@ public sealed class CandidatesController : AdminControllerBase
     [ProducesResponseType<IReadOnlyList<CandidateSummary>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyList<CandidateSummary>>> List(
-        [FromServices] ListCandidatesHandler handler, CancellationToken ct, [FromQuery] CandidateStatus? status = null) =>
+        [FromServices] ListCandidatesHandler handler,
+        CancellationToken ct,
+        // Status names only: the default enum binding would also take numbers, defined or not.
+        [FromQuery, ModelBinder<EnumNameModelBinder<CandidateStatus>>] CandidateStatus? status = null) =>
         Ok(await handler.HandleAsync(status, ct));
 
     [HttpGet("{id:guid}")]

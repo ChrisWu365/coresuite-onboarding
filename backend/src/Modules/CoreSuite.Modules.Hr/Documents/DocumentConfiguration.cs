@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.Candidates;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -28,13 +29,15 @@ internal sealed class DocumentTypeConfiguration : IEntityTypeConfiguration<Docum
 
 internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
 {
+    public const string UniqueCandidateTypeIndex = "ux_documents_candidate_id_document_type_id";
+
     public void Configure(EntityTypeBuilder<Document> builder)
     {
         builder.ToTable("documents");
         builder.HasKey(document => document.Id);
         builder.Property(document => document.Id).HasColumnName("id");
         builder.Property(document => document.DocumentTypeId).HasColumnName("document_type_id");
-        builder.Property(document => document.OriginalFileName).HasColumnName("original_file_name").HasMaxLength(255);
+        builder.Property(document => document.OriginalFileName).HasColumnName("original_file_name").HasMaxLength(Document.FileNameMaxLength);
         builder.Property(document => document.ContentType).HasColumnName("content_type").HasMaxLength(100);
         builder.Property(document => document.SizeBytes).HasColumnName("size_bytes");
         builder.Property(document => document.StorageKey).HasColumnName("storage_key").HasMaxLength(300);
@@ -45,6 +48,20 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
             .WithMany()
             .HasForeignKey(document => document.DocumentTypeId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // A candidate with documents cannot be deleted from under them.
+        builder.Property(document => document.CandidateId).HasColumnName("candidate_id");
+        builder.HasOne<Candidate>()
+            .WithMany()
+            .HasForeignKey(document => document.CandidateId)
+            .OnDelete(DeleteBehavior.Restrict);
+        // One document per type for a candidate: uploading the same type again replaces the row instead of adding one.
+        builder.HasIndex(document => new { document.CandidateId, document.DocumentTypeId })
+            .IsUnique()
+            .HasFilter("candidate_id IS NOT NULL")
+            .HasDatabaseName(UniqueCandidateTypeIndex);
+        // The foreign key to employees arrives together with the employees table.
+        builder.Property(document => document.EmployeeId).HasColumnName("employee_id");
 
         builder.Property(document => document.CreatedAt).HasColumnName("created_at");
         builder.Property(document => document.CreatedBy).HasColumnName("created_by").HasMaxLength(100);

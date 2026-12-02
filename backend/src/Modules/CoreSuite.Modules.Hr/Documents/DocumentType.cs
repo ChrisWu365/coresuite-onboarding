@@ -9,3 +9,18 @@ public sealed class DocumentType
 
     public required string Name { get; init; }
 }
+
+/// <summary>The seeded ids of <see cref="DocumentType"/>, for rules that depend on the kind of document.</summary>
+public static class DocumentTypeIds
+{
+    public const short CandidateDocs = 1;
+    public const short IdDocs = 2;
+    public const short EmploymentContracts = 3;
+    public const short SignedContracts = 4;
+    public const short HsDocs = 5;
+    public const short Qualifications = 6;
+    public const short Other = 7;
+
+    /// <summary>What a candidate may upload through the public link; the other types are for administrators.</summary>
+    public static readonly IReadOnlySet<short> AllowedForCandidates = new HashSet<short> { CandidateDocs, IdDocs, Qualifications, Other };
+}

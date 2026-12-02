@@ -1,0 +1,36 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace CoreSuite.Modules.Hr.Candidates;
+
+/// <summary>
+/// Loads a candidate for a change and locks its row (<c>SELECT … FOR UPDATE</c>) until the caller's transaction
+/// ends. Every handler that changes a candidate from a request that can race another one loads it this way, so
+/// two such requests run one after the other and the second sees what the first did: a double click does not
+/// submit twice or store two files for one document type, and a new link issued while the candidate submits
+/// with the old one cannot leave a submitted candidate with a fresh link. Call inside a transaction.
+/// </summary>
+internal static class CandidateLocks
+{
+    /// <summary>By the secret of the submission link (public endpoints). An unknown or replaced token finds nothing.</summary>
+    public static async Task<Candidate?> LockCandidateByTokenAsync(this HrDbContext db, string token, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return null;
+        }
+
+        // A request that waited for the lock re-checks the row it gets: if the token was replaced meanwhile,
+        // PostgreSQL no longer returns the row.
+        var tokenHash = CandidateToken.Hash(token);
+        return await SingleAsync(db.Candidates.FromSql($"SELECT * FROM hr.candidates WHERE token_hash = {tokenHash} FOR UPDATE"), ct);
+    }
+
+    /// <summary>By id (admin endpoints).</summary>
+    public static Task<Candidate?> LockCandidateByIdAsync(this HrDbContext db, Guid id, CancellationToken ct) =>
+        SingleAsync(db.Candidates.FromSql($"SELECT * FROM hr.candidates WHERE id = {id} FOR UPDATE"), ct);
+
+    // Materialized before SingleOrDefault so the statement runs as written: composing over it would wrap it in a
+    // subquery.
+    private static async Task<Candidate?> SingleAsync(IQueryable<Candidate> locked, CancellationToken ct) =>
+        (await locked.ToListAsync(ct)).SingleOrDefault();
+}

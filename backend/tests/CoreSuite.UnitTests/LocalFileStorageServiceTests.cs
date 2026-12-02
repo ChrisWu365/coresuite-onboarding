@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using CoreSuite.SharedKernel;
@@ -7,13 +8,15 @@ namespace CoreSuite.UnitTests;
 public sealed partial class LocalFileStorageServiceTests : IDisposable
 {
     private readonly string _parent = Path.Combine(Path.GetTempPath(), $"coresuite-storage-{Guid.NewGuid():N}");
+    private static readonly AesGcmFieldProtector Protector = new(RandomNumberGenerator.GetBytes(AesGcmFieldProtector.KeySizeBytes));
+
     private readonly string _root;
     private readonly LocalFileStorageService _storage;
 
     public LocalFileStorageServiceTests()
     {
         _root = Path.Combine(_parent, "storage");
-        _storage = new LocalFileStorageService(_root);
+        _storage = new LocalFileStorageService(_root, Protector);
     }
 
     public void Dispose()
@@ -162,7 +165,7 @@ public sealed partial class LocalFileStorageServiceTests : IDisposable
     [Fact]
     public async Task A_root_configured_with_a_trailing_separator_behaves_the_same()
     {
-        var storage = new LocalFileStorageService(_root + Path.DirectorySeparatorChar);
+        var storage = new LocalFileStorageService(_root + Path.DirectorySeparatorChar, Protector);
         using var content = new MemoryStream([1, 2, 3]);
 
         var key = await storage.UploadAsync(content, "a.bin", "application/octet-stream", CancellationToken.None);
@@ -174,7 +177,7 @@ public sealed partial class LocalFileStorageServiceTests : IDisposable
     [Fact]
     public void A_root_is_required()
     {
-        Assert.Throws<ArgumentException>(() => new LocalFileStorageService(" "));
+        Assert.Throws<ArgumentException>(() => new LocalFileStorageService(" ", Protector));
     }
 
     /// <summary>Serves some bytes, then fails like a dropped connection in the middle of an upload.</summary>
