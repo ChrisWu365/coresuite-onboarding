@@ -1,0 +1,4 @@
+# Applies to the api image build (context = backend/).
+**/bin
+**/obj
+tests

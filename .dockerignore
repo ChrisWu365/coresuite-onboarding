@@ -1,0 +1,10 @@
+# Applies to the web image build (context = repo root).
+.git
+.github
+.ai
+.claude
+docs
+backend
+**/node_modules
+**/dist
+.env

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <!-- Build-time OpenAPI export: writes openapi.json next to this project file; the frontend generates its types from it. -->
+    <OpenApiGenerateDocuments>true</OpenApiGenerateDocuments>
+    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)</OpenApiDocumentsDirectory>
+    <OpenApiGenerateDocumentsOptions>--file-name openapi</OpenApiGenerateDocumentsOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CoreSuite.SharedKernel\CoreSuite.SharedKernel.csproj" />
+    <ProjectReference Include="..\Modules\CoreSuite.Modules.Identity\CoreSuite.Modules.Identity.csproj" />
+    <ProjectReference Include="..\Modules\CoreSuite.Modules.Hr\CoreSuite.Modules.Hr.csproj" />
+  </ItemGroup>
+</Project>

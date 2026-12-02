@@ -1,0 +1,66 @@
+# Single-node All-in-One stack (target: 2 vCPU / 4 GB VPS).
+# Local build:  docker compose up -d --build
+# Production:   IMAGE_REPO and IMAGE_TAG are supplied by the deploy job; images are pulled from GHCR.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: coresuite
+      POSTGRES_USER: coresuite
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coresuite -d coresuite"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 1g
+
+  api:
+    image: ${IMAGE_REPO:-coresuite}/api:${IMAGE_TAG:-latest}
+    build:
+      context: ./backend
+      dockerfile: src/CoreSuite.Api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=coresuite;Username=coresuite;Password=${POSTGRES_PASSWORD}
+      App__PublicUrl: https://${DOMAIN:-localhost}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+    volumes:
+      - storage:/app/storage
+      - keys:/app/keys
+    mem_limit: 1g
+
+  web:
+    image: ${IMAGE_REPO:-coresuite}/web:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 256m
+
+volumes:
+  pgdata:
+  storage:
+  keys:
+  caddy_data:
+  caddy_config:

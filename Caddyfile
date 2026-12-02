@@ -1,0 +1,18 @@
+# TLS is automatic: a public DOMAIN gets a Let's Encrypt certificate,
+# "localhost" gets one from Caddy's internal CA (browsers warn unless that CA is trusted).
+{$DOMAIN:localhost} {
+	encode zstd gzip
+
+	# Everything the backend owns: REST API, OAuth2/OIDC endpoints, login page, discovery document.
+	@backend path /api/* /connect/* /account/* /.well-known/*
+	handle @backend {
+		reverse_proxy api:8080
+	}
+
+	# SPA: serve built assets, fall back to index.html for client-side routes.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

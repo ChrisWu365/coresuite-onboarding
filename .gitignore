@@ -56,5 +56,15 @@ CodeCoverage/
 TestResult.xml
 nunit-*.xml
 
+# Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local file storage and key material
+# (anchored: unanchored patterns would also ignore source folders named Storage/ or Keys/)
+/backend/src/CoreSuite.Api/storage/
+/backend/src/CoreSuite.Api/keys/
+
 # Temporary files for AI agent
 .ai/

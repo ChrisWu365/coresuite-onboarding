@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CoreSuite.Api/CoreSuite.Api.csproj" />
+    <Project Path="src/CoreSuite.SharedKernel/CoreSuite.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/CoreSuite.Modules.Hr/CoreSuite.Modules.Hr.csproj" />
+    <Project Path="src/Modules/CoreSuite.Modules.Identity/CoreSuite.Modules.Identity.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CoreSuite.IntegrationTests/CoreSuite.IntegrationTests.csproj" />
+    <Project Path="tests/CoreSuite.UnitTests/CoreSuite.UnitTests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,155 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - name: Build (warnings as errors)
+        run: dotnet build backend/CoreSuite.slnx -warnaserror
+      # Integration tests use Testcontainers; Docker is preinstalled on ubuntu runners.
+      - name: Test
+        run: dotnet test backend/CoreSuite.slnx --no-build
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run type-check
+      - run: npm run build
+
+  sonar:
+    runs-on: ubuntu-latest
+    # Secrets are not available to pull requests from forks.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history for accurate blame / new-code detection
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install SonarScanner for .NET
+        run: dotnet tool install --global dotnet-sonarscanner
+      - name: Analyse and wait for quality gate
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          dotnet sonarscanner begin \
+            /o:"${{ vars.SONAR_ORGANIZATION }}" \
+            /k:"${{ vars.SONAR_PROJECT_KEY }}" \
+            /d:sonar.host.url="https://sonarcloud.io" \
+            /d:sonar.token="$SONAR_TOKEN" \
+            /d:sonar.qualitygate.wait=true \
+            /d:sonar.exclusions="**/Migrations/**,frontend/src/api/schema.d.ts,frontend/src/routeTree.gen.ts" \
+            /d:sonar.cs.vscoveragexml.reportsPaths="**/TestResults/**/*.xml"
+          dotnet build backend/CoreSuite.slnx
+          # Coverage feeds the quality gate's new-code coverage condition (collector ships with Microsoft.NET.Test.Sdk).
+          dotnet test backend/CoreSuite.slnx --no-build --collect "Code Coverage;Format=Xml"
+          dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend, sonar]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute image repository (GHCR requires lowercase)
+        run: echo "IMAGE_REPO=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push api image
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/src/CoreSuite.Api/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE_REPO }}/api:${{ github.sha }}
+            ${{ env.IMAGE_REPO }}/api:latest
+
+      - name: Build and push web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: frontend/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE_REPO }}/web:${{ github.sha }}
+            ${{ env.IMAGE_REPO }}/web:latest
+
+      - name: Configure SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # The VPS keeps its own ~/coresuite/.env (DOMAIN, POSTGRES_PASSWORD, ADMIN_EMAIL, ADMIN_PASSWORD).
+      - name: Deploy to VPS
+        env:
+          VPS: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ssh -i ~/.ssh/id_deploy "$VPS" 'mkdir -p ~/coresuite'
+          scp -i ~/.ssh/id_deploy docker-compose.yml "$VPS:~/coresuite/docker-compose.yml"
+          # Token goes over stdin so it never appears in a process argument list.
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/id_deploy "$VPS" "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
+          ssh -i ~/.ssh/id_deploy "$VPS" "
+            set -e
+            trap 'docker logout ghcr.io' EXIT
+            cd ~/coresuite
+            # Persist the image coordinates in .env so manual 'docker compose' runs resolve the same images.
+            touch .env
+            sed -i '/^IMAGE_REPO=/d;/^IMAGE_TAG=/d' .env
+            printf 'IMAGE_REPO=%s\nIMAGE_TAG=%s\n' '$IMAGE_REPO' '$GITHUB_SHA' >> .env
+            docker compose pull
+            docker compose up -d --no-build --remove-orphans
+            docker image prune -f
+          "
