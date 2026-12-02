@@ -48,7 +48,9 @@ To prevent scope creep and endless back-and-forth questions, strictly obey these
    - Add concise comments explaining *why* complex business rules exist.
    - **HUMAN GATE 2**: Stop and present a concise diff summary and test execution output for human Code Review.
 4. **Phase 4: CI/CD & Ship**
-   - Commit changes to trigger GitHub Actions, SonarCloud quality gate, and automated VPS deployment.
+   - Work on a feature branch per review cycle (`feat/<slice>-<cycle>`), never directly on `main`.
+   - After the human approves Human Gate 2: commit, merge the branch into `main`, and push. This triggers GitHub Actions, the SonarCloud quality gate, and automated VPS deployment.
+   - Watch the pipeline run to completion. If it fails, fix it on a new branch and repeat; report the final pipeline result to the human.
 
 ---
 
@@ -75,4 +77,5 @@ As the Main Session (Orchestrator), preserve your context window by delegating h
 3. **Delegate Frontend**: Once backend passes, spawn the `frontend-dev` sub-agent to sync OpenAPI types and build the UI.
 4. **Independent Audit**: Spawn the `code-auditor` sub-agent to review the `git diff`. If violations are found, re-invoke the respective dev sub-agent to fix them.
 5. **Report to Human**: Present the final clean summary and audit result at **Human Gate 2**.
-6. **Reset Context**: After each merged feature slice, advise the human to run `/clear` to start the next feature with a fresh Main Session.
+6. **Hand Over via the Plan File**: At the end of every review cycle, without being asked, update `.ai/current-plan.md`: mark the finished cycle done, mark the next cycle `CURRENT` with its concrete scope, and record the audit findings, deviations, and environment facts the next cycle depends on. Sub-agents and a fresh Main Session know only what this file says; anything left only in the conversation is lost.
+7. **Reset Context**: After each merged review cycle, advise the human to run `/clear` and start the next one with: "Read `.ai/current-plan.md` and execute the current cycle".
