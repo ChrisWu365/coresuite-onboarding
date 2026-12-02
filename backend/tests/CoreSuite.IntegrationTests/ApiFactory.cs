@@ -1,5 +1,11 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.PostgreSql;
 
 namespace CoreSuite.IntegrationTests;
@@ -19,6 +25,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public string KeysPath { get; } = Path.Combine(Path.GetTempPath(), $"coresuite-keys-{Guid.NewGuid():N}");
 
     public string StoragePath { get; } = Path.Combine(Path.GetTempPath(), $"coresuite-storage-{Guid.NewGuid():N}");
+
+    // Generated per run, like the admin password: no key is hard-coded and nothing depends on a particular one.
+    public string DataEncryptionKey { get; } = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+
+    /// <summary>Stands in for SMTP: records every message instead of sending it.</summary>
+    public RecordingEmailSender EmailSender { get; } = new();
 
     public Task InitializeAsync() => _postgres.StartAsync();
 
@@ -41,6 +53,41 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("App:StoragePath", StoragePath);
         builder.UseSetting("ADMIN_EMAIL", AdminEmail);
         builder.UseSetting("ADMIN_PASSWORD", AdminPassword);
+        builder.UseSetting("App:DataEncryptionKey", DataEncryptionKey);
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(EmailSender);
+        });
+    }
+}
+
+public sealed record SentEmail(string To, string Subject, string Body);
+
+public sealed class RecordingEmailSender : IEmailSender
+{
+    /// <summary>A recipient containing this marker makes the send fail, as an unreachable mail server would.</summary>
+    public const string FailingRecipientMarker = "undeliverable";
+
+    private readonly ConcurrentQueue<SentEmail> _sent = new();
+
+    public IReadOnlyCollection<SentEmail> Sent => _sent;
+
+    /// <summary>Counts every call, including the ones that fail.</summary>
+    public int Attempts => _attempts;
+
+    private int _attempts;
+
+    public Task SendAsync(string to, string subject, string body, CancellationToken ct)
+    {
+        Interlocked.Increment(ref _attempts);
+        if (to.Contains(FailingRecipientMarker, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("The mail server refused the message.");
+        }
+
+        _sent.Enqueue(new SentEmail(to, subject, body));
+        return Task.CompletedTask;
     }
 }
 

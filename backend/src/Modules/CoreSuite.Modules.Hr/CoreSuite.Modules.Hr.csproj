@@ -4,6 +4,8 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!-- Explicit state machines for entity lifecycles (Candidate.Status). -->
+    <PackageReference Include="Stateless" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\CoreSuite.SharedKernel\CoreSuite.SharedKernel.csproj" />
