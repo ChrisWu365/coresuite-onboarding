@@ -84,10 +84,6 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<string>("Address")
-                        .HasColumnType("text")
-                        .HasColumnName("address");
-
                     b.Property<Guid?>("ConvertedEmployeeId")
                         .HasColumnType("uuid")
                         .HasColumnName("converted_employee_id");
@@ -101,36 +97,11 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("created_by");
 
-                    b.Property<string>("DateOfBirth")
-                        .HasColumnType("text")
-                        .HasColumnName("date_of_birth");
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("email");
-
-                    b.Property<string>("EmergencyContactName")
-                        .HasColumnType("text")
-                        .HasColumnName("emergency_contact_name");
-
-                    b.Property<string>("EmergencyContactPhone")
-                        .HasColumnType("text")
-                        .HasColumnName("emergency_contact_phone");
-
-                    b.Property<string>("EmergencyContactRelationship")
-                        .HasColumnType("text")
-                        .HasColumnName("emergency_contact_relationship");
-
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("full_name");
-
-                    b.Property<string>("Phone")
-                        .HasColumnType("text")
-                        .HasColumnName("phone");
 
                     b.Property<string>("PositionTitle")
                         .IsRequired()
@@ -173,6 +144,35 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("updated_by");
 
+                    b.Property<string>("address_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("address");
+
+                    b.Property<string>("date_of_birth_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("date_of_birth");
+
+                    b.Property<string>("email_ciphertext")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("email");
+
+                    b.Property<string>("emergency_contact_name_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("emergency_contact_name");
+
+                    b.Property<string>("emergency_contact_phone_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("emergency_contact_phone");
+
+                    b.Property<string>("emergency_contact_relationship_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("emergency_contact_relationship");
+
+                    b.Property<string>("phone_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("phone");
+
                     b.HasKey("Id");
 
                     b.HasIndex("TokenHash")
@@ -188,6 +188,10 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<Guid?>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
 
                     b.Property<string>("ContentType")
                         .IsRequired()
@@ -207,6 +211,10 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.Property<short>("DocumentTypeId")
                         .HasColumnType("smallint")
                         .HasColumnName("document_type_id");
+
+                    b.Property<Guid?>("EmployeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("employee_id");
 
                     b.Property<string>("OriginalFileName")
                         .IsRequired()
@@ -239,6 +247,11 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.HasIndex("StorageKey")
                         .IsUnique();
+
+                    b.HasIndex("CandidateId", "DocumentTypeId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_documents_candidate_id_document_type_id")
+                        .HasFilter("candidate_id IS NOT NULL");
 
                     b.ToTable("documents", "hr");
                 });
@@ -362,6 +375,11 @@ namespace CoreSuite.Modules.Hr.Migrations
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Documents.Document", b =>
                 {
+                    b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CoreSuite.Modules.Hr.Documents.DocumentType", "DocumentType")
                         .WithMany()
                         .HasForeignKey("DocumentTypeId")

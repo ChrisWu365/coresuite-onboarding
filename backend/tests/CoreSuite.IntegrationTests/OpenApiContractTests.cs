@@ -1,0 +1,58 @@
+using System.Text.Json;
+
+namespace CoreSuite.IntegrationTests;
+
+/// <summary>Parts of the OpenAPI document the frontend client generator depends on and that are easy to get wrong.</summary>
+[Collection(ApiCollection.Name)]
+public class OpenApiContractTests(ApiFactory factory)
+{
+    private async Task<JsonElement> DocumentAsync()
+    {
+        using var client = factory.CreateClient();
+        using var document = JsonDocument.Parse(await client.GetStringAsync("/openapi/v1.json"));
+        return document.RootElement.Clone();
+    }
+
+    private static JsonElement Resolve(JsonElement root, JsonElement schema)
+    {
+        if (!schema.TryGetProperty("$ref", out var reference))
+        {
+            return schema;
+        }
+
+        var name = reference.GetString()!["#/components/schemas/".Length..];
+        return root.GetProperty("components").GetProperty("schemas").GetProperty(name);
+    }
+
+    [Fact]
+    public async Task Document_download_is_declared_as_a_binary_pdf_with_a_problem_details_404()
+    {
+        var root = await DocumentAsync();
+        var responses = root.GetProperty("paths").GetProperty("/api/admin/documents/{id}/content").GetProperty("get").GetProperty("responses");
+
+        var ok = Assert.Single(responses.GetProperty("200").GetProperty("content").EnumerateObject());
+        Assert.Equal("application/pdf", ok.Name);
+        var file = Resolve(root, ok.Value.GetProperty("schema"));
+        Assert.Equal("string", file.GetProperty("type").GetString());
+        Assert.Equal("binary", file.GetProperty("format").GetString());
+
+        var notFound = responses.GetProperty("404").GetProperty("content").EnumerateObject().ToList();
+        Assert.NotEmpty(notFound);
+        Assert.All(notFound, content =>
+            Assert.Equal("#/components/schemas/ProblemDetails", content.Value.GetProperty("schema").GetProperty("$ref").GetString()));
+    }
+
+    [Fact]
+    public async Task Candidate_upload_is_declared_as_multipart_with_file_and_documentTypeId()
+    {
+        var root = await DocumentAsync();
+        var body = root.GetProperty("paths").GetProperty("/api/public/candidates/{token}/documents").GetProperty("post")
+            .GetProperty("requestBody").GetProperty("content");
+
+        var form = Assert.Single(body.EnumerateObject());
+        Assert.Equal("multipart/form-data", form.Name);
+        var properties = form.Value.GetProperty("schema").GetProperty("properties");
+        Assert.Equal("binary", Resolve(root, properties.GetProperty("file")).GetProperty("format").GetString());
+        Assert.True(properties.TryGetProperty("documentTypeId", out _));
+    }
+}

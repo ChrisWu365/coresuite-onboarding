@@ -2,17 +2,30 @@ using System.Globalization;
 
 namespace CoreSuite.SharedKernel;
 
-/// <summary>Stores files on the local disk under a single root directory (a Docker volume in production).</summary>
+/// <summary>
+/// Stores files on the local disk under a single root directory (a Docker volume in production). The content
+/// is encrypted before it is written and decrypted when it is read, so callers work with plain streams while
+/// the disk, and any backup of it, only ever holds ciphertext. Each file is bound to its storage key: a file
+/// put in the place of another one fails to decrypt.
+/// </summary>
+/// <remarks>
+/// A file is held in memory while it is encrypted or decrypted. Callers cap the upload size (10 MB for
+/// documents), which keeps that acceptable and avoids a chunked file format.
+/// </remarks>
 public sealed class LocalFileStorageService : IFileStorageService
 {
     private const int BufferSize = 81920;
 
     private readonly string _root;
 
-    public LocalFileStorageService(string rootPath)
+    private readonly IFieldProtector _protector;
+
+    public LocalFileStorageService(string rootPath, IFieldProtector protector)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rootPath);
+        ArgumentNullException.ThrowIfNull(protector);
         _root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(rootPath));
+        _protector = protector;
     }
 
     /// <summary>
@@ -28,18 +41,23 @@ public sealed class LocalFileStorageService : IFileStorageService
         var path = ResolvePath(storageKey);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
+        // Read and encrypted before the file is created: a failed or cancelled upload then leaves nothing behind.
+        using var plain = new MemoryStream();
+        await content.CopyToAsync(plain, ct);
+        var encrypted = _protector.ProtectBytes(plain.GetBuffer().AsSpan(0, (int)plain.Length), EncryptionContext(storageKey));
+
         // Opened outside the try: if CreateNew itself fails, there is no file of ours to clean up.
         var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize, useAsync: true);
         try
         {
             await using (file)
             {
-                await content.CopyToAsync(file, ct);
+                await file.WriteAsync(encrypted, ct);
             }
         }
         catch
         {
-            // A failed or cancelled copy must not leave a partial file whose key nobody ever received.
+            // A failed or cancelled write must not leave a partial file whose key nobody ever received.
             // The stream is already disposed here; an open file cannot be deleted on Windows.
             File.Delete(path);
             throw;
@@ -48,11 +66,17 @@ public sealed class LocalFileStorageService : IFileStorageService
         return storageKey;
     }
 
-    public Task<Stream> GetStreamAsync(string storageKey, CancellationToken ct)
+    /// <summary>
+    /// Returns the decrypted content. Throws <see cref="FileNotFoundException"/>,
+    /// <see cref="DirectoryNotFoundException"/> or <see cref="UnauthorizedAccessException"/> when there is no
+    /// readable file for the key, and <see cref="System.Security.Cryptography.CryptographicException"/> when the
+    /// file was altered, belongs to another key or was written with another encryption key.
+    /// </summary>
+    public async Task<Stream> GetStreamAsync(string storageKey, CancellationToken ct)
     {
         var path = ResolvePath(storageKey);
-        return Task.FromResult<Stream>(
-            new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, useAsync: true));
+        var encrypted = await File.ReadAllBytesAsync(path, ct);
+        return new MemoryStream(_protector.UnprotectBytes(encrypted, EncryptionContext(storageKey)), writable: false);
     }
 
     public Task DeleteAsync(string storageKey, CancellationToken ct)
@@ -65,6 +89,9 @@ public sealed class LocalFileStorageService : IFileStorageService
 
         return Task.CompletedTask;
     }
+
+    // The prefix keeps file contexts apart from the "schema.table.column|id" contexts of database fields.
+    private static string EncryptionContext(string storageKey) => $"file|{storageKey}";
 
     /// <summary>
     /// Maps a key to a path and proves the result is inside the root. The key is normalised first, so

@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.Features.Documents;
 
 namespace CoreSuite.Modules.Hr.Features.Candidates;
 
@@ -49,9 +50,10 @@ public sealed record CandidateDetail(
     string? ReviewNote,
     Guid? ConvertedEmployeeId,
     DateTimeOffset UpdatedAt,
-    IReadOnlyList<CandidateHistoryEntry> History)
+    IReadOnlyList<CandidateHistoryEntry> History,
+    IReadOnlyList<DocumentResponse> Documents)
 {
-    internal static CandidateDetail From(Candidate candidate, IEnumerable<AuditLog> history) => new(
+    internal static CandidateDetail From(Candidate candidate, IEnumerable<AuditLog> history, IReadOnlyList<DocumentResponse> documents) => new(
         candidate.Id,
         candidate.FullName,
         candidate.Email,
@@ -69,7 +71,8 @@ public sealed record CandidateDetail(
         candidate.ReviewNote,
         candidate.ConvertedEmployeeId,
         candidate.UpdatedAt,
-        [.. history.Select(CandidateHistoryEntry.From)]);
+        [.. history.Select(CandidateHistoryEntry.From)],
+        documents);
 }
 
 /// <summary>
