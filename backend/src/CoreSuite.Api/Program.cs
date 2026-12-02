@@ -1,6 +1,7 @@
 using CoreSuite.Api.Auth;
 using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Identity;
+using CoreSuite.SharedKernel;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,11 +16,16 @@ builder.Services.AddIdentityModule();
 builder.Services.AddHrModule();
 builder.AddCoreSuiteAuth();
 
+// Uploaded files go to a directory outside the web root (a Docker volume at /app/storage); nothing serves it statically.
+var storagePath = Path.GetFullPath(builder.Configuration["App:StoragePath"] ?? "storage", builder.Environment.ContentRootPath);
+builder.Services.AddSingleton<IFileStorageService>(new LocalFileStorageService(storagePath));
+
 var app = builder.Build();
 
 if (!AuthSetup.IsOpenApiBuild)
 {
     await app.Services.InitializeIdentityModuleAsync();
+    await app.Services.InitializeHrModuleAsync();
 }
 
 // First in the pipeline: behind Caddy the request must look like https://<DOMAIN> to everything after it
