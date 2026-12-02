@@ -42,7 +42,8 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
+      # Lifecycle scripts are a supply-chain risk and no dependency here needs them.
+      - run: npm ci --ignore-scripts
       - run: npm run type-check
       - run: npm run build
 
@@ -111,15 +112,15 @@ jobs:
       - name: Compute image repository (GHCR requires lowercase)
         run: echo "IMAGE_REPO=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
 
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push api image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: backend
           file: backend/src/CoreSuite.Api/Dockerfile
@@ -129,7 +130,7 @@ jobs:
             ${{ env.IMAGE_REPO }}/api:latest
 
       - name: Build and push web image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           file: frontend/Dockerfile
@@ -155,7 +156,11 @@ jobs:
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ssh -i ~/.ssh/id_deploy "$VPS" 'mkdir -p ~/coresuite'
+          # The server is provisioned once with deploy/bootstrap-vps.sh; deploys never install software.
+          if ! ssh -i ~/.ssh/id_deploy "$VPS" 'docker compose version >/dev/null 2>&1 && test -f ~/coresuite/.env'; then
+            echo "::error::VPS is not provisioned: 'docker compose' must work for the deploy user and ~/coresuite/.env must exist. Run deploy/bootstrap-vps.sh on the server (see the header of that file)."
+            exit 1
+          fi
           scp -i ~/.ssh/id_deploy docker-compose.yml "$VPS:~/coresuite/docker-compose.yml"
           # Token goes over stdin so it never appears in a process argument list.
           printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/id_deploy "$VPS" "docker login ghcr.io -u '$GHCR_USER' --password-stdin"

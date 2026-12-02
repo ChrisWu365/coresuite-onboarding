@@ -4,7 +4,7 @@ WORKDIR /app
 
 # Install first so the dependency layer stays cached until the lockfile changes.
 COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 
 COPY frontend/ ./
 RUN npm run build

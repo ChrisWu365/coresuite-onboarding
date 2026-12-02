@@ -21,6 +21,6 @@ app.MapOpenApi();
 app.MapHealthChecks("/api/health");
 app.MapControllers();
 
-app.Run();
+await app.RunAsync();
 
 public partial class Program;
