@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
@@ -26,6 +27,17 @@ public static partial class OAuthFlow
 
     public static HttpClient CreateBrowser(this WebApplicationFactory<Program> factory) =>
         factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+
+    /// <summary>Signs the given user in through the full flow and returns a client that sends the bearer token.</summary>
+    public static async Task<HttpClient> CreateApiClientAsync(this ApiFactory factory, string email, string password)
+    {
+        using var browser = factory.CreateBrowser();
+        var tokens = await SignInAsync(browser, email, password);
+
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+        return client;
+    }
 
     /// <summary>Posts the login form (with its antiforgery token) and returns the server's response.</summary>
     public static async Task<HttpResponseMessage> PostLoginAsync(HttpClient browser, Uri loginUrl, string email, string password)

@@ -8,7 +8,8 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { createContext, use, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { UserPanel } from './user-panel'
 
 // `to` is set only for pages that exist; the other items are shown disabled until their slice ships.
@@ -33,11 +34,21 @@ const navGroups: { title: string; items: NavItem[] }[] = [
   { title: 'Organisation', items: [{ label: 'Sites', icon: Building2, to: '/sites' }] },
 ]
 
+// The header's right-hand slot. Pages render below the header, so they reach it through a portal.
+const HeaderActionSlot = createContext<HTMLElement | null>(null)
+
+/** Renders its children (the page's primary action button) on the right of the sticky header. */
+export function HeaderAction({ children }: Readonly<{ children: ReactNode }>) {
+  const slot = use(HeaderActionSlot)
+  return slot && createPortal(children, slot)
+}
+
 const navItemClass = 'flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium'
 
 export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
   const pathname = useLocation({ select: (location) => location.pathname })
   const current = navGroups.flatMap((group) => group.items).find((item) => item.to === pathname)
+  const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null)
 
   return (
     <div className="min-h-screen bg-slate-50/50 text-slate-900">
@@ -67,8 +78,11 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
               </>
             )}
           </nav>
+          <div ref={setActionSlot} className="ml-auto flex items-center gap-2" />
         </header>
-        <main className="mx-auto flex max-w-7xl flex-col gap-6 p-6">{children}</main>
+        <main className="mx-auto flex max-w-7xl flex-col gap-6 p-6">
+          <HeaderActionSlot value={actionSlot}>{children}</HeaderActionSlot>
+        </main>
       </div>
     </div>
   )

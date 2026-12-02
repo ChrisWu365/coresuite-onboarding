@@ -1,0 +1,116 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getAccessToken } from '@/auth/userManager'
+import { mockApi, renderApp } from '@/test/render-app'
+import { depot, rowOf, serve, yard } from '@/test/sites'
+
+vi.mock('@/auth/userManager')
+
+beforeEach(() => {
+  vi.mocked(getAccessToken).mockResolvedValue('token-123')
+})
+
+describe('site list', () => {
+  it('shows active sites with status badge, address and the update time in NZ time', async () => {
+    const api = serve([depot, yard])
+    renderApp('/sites')
+
+    const row = within(await screen.findByRole('row', { name: /Auckland Depot/ }))
+    expect(row.getByText('1 Queen Street, Auckland')).toBeTruthy()
+    expect(row.getByText('Active').className).toContain('bg-emerald-50')
+    expect(row.getByText(/^3 Dec 2026, 12:30\spm$/)).toBeTruthy()
+    expect(screen.queryByText('Old Yard')).toBeNull()
+    expect(api.calls[0]).toMatchObject({ path: '/api/admin/sites', query: '?includeInactive=false' })
+  })
+
+  it('includes inactive sites when "Show inactive" is switched on', async () => {
+    const api = serve([depot, yard])
+    renderApp('/sites')
+    await screen.findByText('Auckland Depot')
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Show inactive' }))
+
+    await screen.findByText('Old Yard')
+    expect(rowOf('Old Yard').getByText('Inactive').className).toContain('bg-rose-50')
+    expect(rowOf('Old Yard').getByRole('button', { name: 'Activate Old Yard' })).toBeTruthy()
+    expect(api.calls.at(-1)!.query).toBe('?includeInactive=true')
+  })
+
+  it('filters by name or address as the user types', async () => {
+    serve([depot, { ...yard, isActive: true }])
+    renderApp('/sites')
+    await screen.findByText('Auckland Depot')
+    const search = screen.getByRole('searchbox', { name: 'Search sites' })
+
+    fireEvent.change(search, { target: { value: ' queen ' } })
+    expect(screen.getByText('Auckland Depot')).toBeTruthy()
+    expect(screen.queryByText('Old Yard')).toBeNull()
+
+    fireEvent.change(search, { target: { value: 'nothing like this' } })
+    expect(screen.getByText('No sites match your search.')).toBeTruthy()
+  })
+
+  it('shows an empty state whose button opens the create form', async () => {
+    serve([])
+    renderApp('/sites')
+
+    expect(await screen.findByText('No active sites')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Add a site' }))
+    expect(await screen.findByRole('dialog', { name: 'New site' })).toBeTruthy()
+  })
+
+  it('words the empty state differently when inactive sites are included too', async () => {
+    serve([])
+    renderApp('/sites')
+    await screen.findByText('No active sites')
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Show inactive' }))
+
+    expect(await screen.findByText('No sites yet')).toBeTruthy()
+  })
+
+  it('reports a failed load', async () => {
+    mockApi(() => ({ status: 500, body: { title: 'Server error' } }))
+    renderApp('/sites')
+
+    // The query retries with backoff before giving up.
+    const alert = await screen.findByRole('alert', {}, { timeout: 10_000 })
+    expect(alert.textContent).toBe('Could not load the sites. Reload the page to try again.')
+  }, 15_000)
+})
+
+describe('activate and deactivate', () => {
+  it('deactivates a site and reloads the list', async () => {
+    const api = serve([depot], () => ({ status: 200, body: { ...depot, isActive: false } }))
+    renderApp('/sites')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Deactivate Auckland Depot' }))
+
+    await waitFor(() => expect(api.calls.filter((call) => call.method === 'GET')).toHaveLength(2))
+    expect(api.writes()).toEqual([
+      { method: 'PUT', path: `/api/admin/sites/${depot.id}/active`, query: '', body: { isActive: false } },
+    ])
+  })
+
+  it('reactivates an inactive site', async () => {
+    const api = serve([yard], () => ({ status: 200, body: { ...yard, isActive: true } }))
+    renderApp('/sites')
+    fireEvent.click(await screen.findByRole('switch', { name: 'Show inactive' }))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Activate Old Yard' }))
+
+    await waitFor(() => expect(api.writes()).toHaveLength(1))
+    expect(api.writes()[0]).toMatchObject({ path: `/api/admin/sites/${yard.id}/active`, body: { isActive: true } })
+  })
+
+  it('reports a failed status change and leaves the row in place', async () => {
+    serve([depot], () => ({ status: 404, body: { status: 404, title: 'Not Found' } }))
+    renderApp('/sites')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Deactivate Auckland Depot' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe('Could not change the site status. Please try again.')
+    expect(screen.getByText('Auckland Depot')).toBeTruthy()
+  })
+})

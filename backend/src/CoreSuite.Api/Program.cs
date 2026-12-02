@@ -5,7 +5,9 @@ using CoreSuite.SharedKernel;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+// Request rules live in FluentValidation validators only. Without this, MVC would also reject an empty
+// non-nullable string itself, with a different message and a differently cased field key.
+builder.Services.AddControllers(options => options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
 builder.Services.AddRazorPages();
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddProblemDetails();

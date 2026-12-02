@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Documents;
+using CoreSuite.Modules.Hr.Sites;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr;
@@ -11,6 +12,8 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
     public DbSet<Document> Documents => Set<Document>();
 
     public DbSet<DocumentType> DocumentTypes => Set<DocumentType>();
+
+    public DbSet<Site> Sites => Set<Site>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

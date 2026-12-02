@@ -1,12 +1,12 @@
 import { screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken, userManager } from '@/auth/userManager'
-import { adminUser, mockApiResponse, renderApp } from '@/test/render-app'
+import { mockSignedInApi, renderApp } from '@/test/render-app'
 
 vi.mock('@/auth/userManager')
 
 beforeEach(() => {
-  mockApiResponse(200, adminUser)
+  mockSignedInApi()
 })
 
 describe('/auth/callback', () => {
@@ -16,7 +16,7 @@ describe('/auth/callback', () => {
 
     const router = renderApp('/auth/callback?code=abc&state=xyz')
 
-    expect(await screen.findByText('Site management is coming soon')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Sites' })).toBeTruthy()
     expect(userManager.signinCallback).toHaveBeenCalledOnce()
     expect(router.state.location.pathname).toBe('/sites')
   })

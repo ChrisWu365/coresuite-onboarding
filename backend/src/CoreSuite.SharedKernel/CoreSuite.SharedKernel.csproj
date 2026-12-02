@@ -6,5 +6,7 @@
   <ItemGroup>
     <!-- Brings EF Core for the audit SaveChanges interceptor shared by every module's DbContext. -->
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!-- Request validation: ValidateRequestAttribute runs the registered IValidator of every admin action argument. -->
+    <PackageReference Include="FluentValidation" />
   </ItemGroup>
 </Project>

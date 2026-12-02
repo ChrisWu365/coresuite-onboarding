@@ -1,13 +1,13 @@
 import { screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
-import { adminUser, mockApiResponse, renderApp } from '@/test/render-app'
+import { mockSignedInApi, renderApp } from '@/test/render-app'
 
 vi.mock('@/auth/userManager')
 
 beforeEach(() => {
   vi.mocked(getAccessToken).mockResolvedValue('token-123')
-  mockApiResponse(200, adminUser)
+  mockSignedInApi()
 })
 
 describe('AppShell', () => {
@@ -30,6 +30,13 @@ describe('AppShell', () => {
     const breadcrumb = await screen.findByRole('navigation', { name: 'Breadcrumb' })
     expect(breadcrumb.textContent).toBe('CoreSuite/Sites')
     expect(screen.getByRole('link', { name: 'Sites' }).className).toContain('text-indigo-600')
+  })
+
+  it('renders the primary action of the page on the right of the header', async () => {
+    renderApp('/sites')
+
+    const header = within(await screen.findByRole('banner'))
+    expect(await header.findByRole('button', { name: 'New site' })).toBeTruthy()
   })
 
   it('shows the signed-in user at the bottom of the sidebar', async () => {
