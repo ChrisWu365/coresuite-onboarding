@@ -7,6 +7,7 @@
 - **Routing**: TanStack Router (type-safe routing).
 - **Forms & Validation**: React Hook Form + Zod.
 - **Auth Client**: `oidc-client-ts` (integrating with backend OpenIddict via OAuth2 + PKCE).
+- **Unit Tests**: Vitest + `@testing-library/react` on `jsdom`, colocated as `*.test.ts(x)` next to the code. New frontend code must keep SonarCloud new-code coverage at or above 80%; mock `oidc-client-ts` and `fetch` with `vi.mock` / `vi.fn` (no extra mocking packages).
 - **Browser E2E Tests**: `@playwright/test` in `frontend/e2e/` (see `docs/rules/03-verification.md` section 4). Every slice that adds a user-facing flow adds one happy-path spec for it.
 
 ## 2. Contract-First Workflow

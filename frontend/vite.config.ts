@@ -11,7 +11,8 @@ const backendUrl = 'http://localhost:5080'
 export default defineConfig({
   plugins: [
     // Must run before the React plugin so generated route code is transformed.
-    tanstackRouter({ target: 'react', autoCodeSplitting: true }),
+    // Colocated unit tests (*.test.tsx) live next to the routes and must not become routes.
+    tanstackRouter({ target: 'react', autoCodeSplitting: true, routeFileIgnorePattern: '\\.test\\.' }),
     react(),
     tailwindcss(),
   ],

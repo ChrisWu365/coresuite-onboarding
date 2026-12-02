@@ -36,20 +36,18 @@ api.use({
     }
     return request
   },
+  // Returns nothing: the response is passed through unchanged in every case.
   async onResponse({ response }) {
     if (response.status !== 401) {
       setRedirected(false)
-      return response
-    }
-    if (redirectedAlready()) {
+    } else if (redirectedAlready()) {
       // A brand-new token was rejected too: stop, drop the session, and let the caller show the error.
       setRedirected(false)
       await userManager.removeUser()
-      return response
+    } else {
+      // The token was rejected (revoked, or server keys rotated): try one fresh sign-in.
+      setRedirected(true)
+      await signIn()
     }
-    // The token was rejected (revoked, or server keys rotated): try one fresh sign-in.
-    setRedirected(true)
-    await signIn()
-    return response
   },
 })

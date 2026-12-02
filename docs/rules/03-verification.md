@@ -27,4 +27,5 @@ To guarantee zero-defect business logic, all code must satisfy the layers of ver
 - The SonarCloud quality gate in CI (`sonar` job) is the single authority. Nothing is deployed when it fails.
 - Local feedback is advisory and comes from **SonarQube for IDE** in connected mode, so the editor applies the same rules as the server. The binding is committed in `.vscode/settings.json`; each developer installs the recommended extension and signs in once (the token stays in the IDE's secret storage, never in the repository).
 - Do not run `sonar-scanner` locally and do not add a blocking pre-commit hook: a full scan is slow, needs a token on every machine, and duplicates the CI gate.
+- The gate requires 80% coverage on new code. Backend coverage comes from `dotnet test`, frontend coverage from Vitest (`npm run test:coverage`, lcov). Playwright tests do not count toward coverage. Never exclude application code from coverage to pass the gate.
 - IDE analysis covers only open files and does not compute coverage or duplication, so a clean editor does not guarantee a green gate.
