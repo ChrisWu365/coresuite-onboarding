@@ -1,3 +1,8 @@
+using CoreSuite.Modules.Hr.Features.Candidates;
+using CoreSuite.Modules.Hr.Features.Candidates.CreateCandidate;
+using CoreSuite.Modules.Hr.Features.Candidates.GetCandidate;
+using CoreSuite.Modules.Hr.Features.Candidates.ListCandidates;
+using CoreSuite.Modules.Hr.Features.Candidates.RegenerateLink;
 using CoreSuite.Modules.Hr.Features.Sites.CreateSite;
 using CoreSuite.Modules.Hr.Features.Sites.GetSite;
 using CoreSuite.Modules.Hr.Features.Sites.ListSites;
@@ -33,6 +38,15 @@ public static class DependencyInjection
         services.AddScoped<CreateSiteHandler>();
         services.AddScoped<UpdateSiteHandler>();
         services.AddScoped<SetSiteActiveHandler>();
+
+        // Candidate slices.
+        services.AddSingleton<IValidator<CreateCandidateRequest>, CreateCandidateValidator>();
+        services.AddSingleton<IValidator<RegenerateLinkRequest>, RegenerateLinkValidator>();
+        services.AddScoped<CandidateLinkService>();
+        services.AddScoped<ListCandidatesHandler>();
+        services.AddScoped<GetCandidateHandler>();
+        services.AddScoped<CreateCandidateHandler>();
+        services.AddScoped<RegenerateLinkHandler>();
 
         return services;
     }

@@ -31,6 +31,11 @@ To prevent scope creep and endless back-and-forth questions, strictly obey these
    - Minimum viable database columns.
 2. **Single-Round Clarification**: During Phase 1 (Plan), if a blocking ambiguity exists, ask **at most 3 concise Yes/No questions**, each paired with your recommended default. Proceed with defaults if unanswered.
 3. **Silent Execution Post-Approval**: Once the human replies `APPROVED`, **DO NOT ask any further open questions**. Execute Phases 2 and 3 autonomously until all quality gates pass.
+4. **Simple, Never Quick-and-Dirty**: KISS and YAGNI limit *scope*, never *quality*. Build fewer things, but build each one to production grade:
+   - Choose the simplest design that is still correct and secure under production conditions. "Simple" means less code and fewer moving parts, not a shortcut that leaves a known weakness.
+   - A known defect in security, data integrity, or error handling inside the delivered scope is fixed in the same cycle (or scheduled into the next cycle's scope in `.ai/current-plan.md`). It is never silently filed as an "accepted nit"; only the human may accept one, explicitly, at a Human Gate.
+   - Fix root causes. No workaround that hides a symptom: swallowed exceptions, suppressed warnings or analyzer rules, loosened validation, `TODO`/`HACK` markers.
+   - When the cheapest option and the established best practice differ, say so in the Phase 1 plan with the trade-off and a recommendation; never pick the cheaper one silently.
 
 ---
 
