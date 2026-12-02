@@ -1,0 +1,31 @@
+# HRMS Project — Phase 1 Business Baseline (Distilled)
+
+## 1. Product Goal & Scope
+- **Goal**: Internal Employee Onboarding & Offboarding Management System for a single NZ business (Phase 1 MVP).
+- **Users**:
+  - **Administrator**: Full operational control (candidates, employees, documents, contracts, H&S, sites, offboarding).
+  - **Candidate**: External access via unique, expiring token link (no login account required) to submit info & upload docs.
+  - **Employee**: Minimal self-service access (or Admin-recorded acknowledgement in MVP—confirm per slice) to view/acknowledge H&S docs.
+- **Explicitly Out of Scope (Phase 1)**: Multi-tenancy, e-signatures, auto contract generation, Xero/Payroll integration, SMS, Client/Site external portal.
+
+---
+
+## 2. Core Domain Model (8 Entities)
+1. **Candidate**: External applicant (`Draft`, `Submitted`, `PendingReview`, `ChangesRequested`, `Approved`, `Rejected`).
+2. **Employee**: Converted from an `Approved` Candidate (`OnboardingInProgress`, `Active`, `OffboardingInProgress`, `Inactive`). Links 1:1 back to `CandidateId` (avoid duplicating raw submission history).
+3. **Site**: Physical work location (`Id`, `Name`, `Address`, `IsActive`).
+4. **EmployeeSite**: Explicit Many-to-Many join entity (`EmployeeId`, `SiteId`, `StartDate`, `EndDate`, `RoleAtSite`, `IsActive`).
+5. **Document & DocumentType**: Polymorphic or explicit FK links to `Candidate`, `Employee`, `Contract`, or `HSDocument`. Metadata stored in DB; binary files stored via `IFileStorageService` (local volume in Docker, swappable to S3/R2).
+6. **Contract**: Employment contract PDF lifecycle (`Draft`, `ReadyToSend`, `Sent`, `Signed`, `Cancelled`, `Expired`). Stores unsigned PDF ref + signed PDF ref.
+7. **HSDocument**: Health & Safety policy document with explicit `Version` number.
+8. **HSAcknowledgement**: Tracks `(EmployeeId, HSDocumentId, DocumentVersion, Status [Pending/Acknowledged], AcknowledgedAt)`.
+9. **AuditLog**: Records critical state transitions, approvals, and document uploads.
+
+---
+
+## 3. Non-Negotiable Business Invariants
+1. **Manual Gate on Conversion**: Candidate submission NEVER auto-creates an active Employee; requires explicit Admin `Approve` + `Convert` action (idempotent: 1 Candidate -> max 1 Employee).
+2. **Decoupled Statuses**: `Employee.LifecycleStatus`, `Contract.Status`, and `HSAcknowledgement.Status` MUST remain separate entities/fields. Uploading a file NEVER auto-marks it as signed or acknowledged.
+3. **Version-Strict H&S**: Updating an `HSDocument` increments its version and requires a new `HSAcknowledgement` record; prior acknowledgements remain tied to the older version.
+4. **Many-to-Many Sites**: Never put a single `SiteId` on `Employee`. Always use `EmployeeSite` and retain historical rows.
+5. **No Hard Deletes on Offboarding**: Offboarding transitions Employee to `Inactive`, sets `EndDate`, deactivates active `EmployeeSite` rows, and preserves all historical records.

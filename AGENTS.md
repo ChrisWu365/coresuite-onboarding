@@ -1,0 +1,78 @@
+# CoreSuite Engineering & AI Collaboration Standard
+
+## 1. Project Context & Core Principles
+- **Product**: `CoreSuite` — A modular enterprise application foundation (adaptable to ERP, WMS, CRM, HRMS).
+- **Deployment**: Single-node All-in-One Docker Compose (2 vCPU, 4GB RAM VPS), PostgreSQL 16, NO Redis, zero managed cloud dependencies.
+- **Engineering Principles**:
+  - **KISS & YAGNI**: Build ONLY what is explicitly requested. Never build abstractions, hooks, or extension points for hypothetical future requirements.
+  - **Pragmatic SOLID**:
+    - *SRP*: One vertical slice per feature; keep single files under 250 lines.
+    - *OCP*: Extend business workflows via explicit state machines or strategy maps, not sprawling `if-else` blocks.
+    - *DIP*: Isolate external I/O (email, SMS, object storage) behind interfaces.
+  - **Contract-First**: Backend OpenAPI specification is the single source of truth for frontend types and API clients.
+
+---
+
+## 2. Progressive Context Loading (Mandatory Reading)
+Before modifying or creating code in a specific area, **you MUST read the corresponding rule file first**:
+- Modifying `backend/` ➔ Read `docs/rules/01-backend-dotnet.md`
+- Modifying `frontend/` ➔ Read `docs/rules/02-frontend-react.md`
+- Writing tests, state transitions, or core calculations ➔ Read `docs/rules/03-verification.md`
+- Implementing domain logic (money, tax, inventory, schedules) ➔ Read `docs/rules/04-domain-rules.md`
+
+---
+
+## 3. Anti-Over-Engineering & Decision Rules
+To prevent scope creep and endless back-and-forth questions, strictly obey these defaults:
+1. **Default to Simplest Assumption**: Unless explicitly specified in the prompt, assume:
+   - Single-tenant architecture (no tenant isolation logic).
+   - Synchronous execution (no background message queues).
+   - Hard-coded sensible defaults (no dynamic admin configuration tables).
+   - Minimum viable database columns.
+2. **Single-Round Clarification**: During Phase 1 (Plan), if a blocking ambiguity exists, ask **at most 3 concise Yes/No questions**, each paired with your recommended default. Proceed with defaults if unanswered.
+3. **Silent Execution Post-Approval**: Once the human replies `APPROVED`, **DO NOT ask any further open questions**. Execute Phases 2 and 3 autonomously until all quality gates pass.
+
+---
+
+## 4. Human-in-the-Loop SDLC Workflow
+**NEVER skip approval gates to generate large amounts of production code.**
+
+1. **Phase 1: Technical Design (Plan)**
+   - Output a concise design draft: Database schema changes (ERD), API endpoint signatures, and state machine transitions.
+   - **HUMAN GATE 1**: Stop and wait for the human to reply `APPROVED` (or provide adjustments).
+2. **Phase 2: Contract & Test First**
+   - Implement EF Core entities, database migrations, API route signatures, and **failing tests** covering core business invariants.
+   - Regenerate frontend TypeScript API types.
+3. **Phase 3: Incremental Implementation**
+   - Implement **one vertical slice per iteration** (keep changes focused and under 10 files per review cycle).
+   - Add concise comments explaining *why* complex business rules exist.
+   - **HUMAN GATE 2**: Stop and present a concise diff summary and test execution output for human Code Review.
+4. **Phase 4: CI/CD & Ship**
+   - Commit changes to trigger GitHub Actions, SonarCloud quality gate, and automated VPS deployment.
+
+---
+
+## 5. Pre-Submission Quality Gates (Mandatory)
+Every command below MUST pass with zero errors before requesting Human Gate 2 review:
+1. Backend zero-warning build: `dotnet build backend/CoreSuite.slnx -warnaserror`
+2. Backend test suite: `dotnet test backend/CoreSuite.slnx`
+3. Frontend type-check & build: `cd frontend && npm run type-check && npm run build`
+
+---
+
+## 6. Hard Red Lines (Anti-Patterns)
+- **NEVER** install unapproved NuGet or npm packages.
+- **NEVER** delete or weaken existing test assertions to make a test suite pass.
+- **NEVER** hand-write TypeScript interfaces for backend API payloads (always use the generated OpenAPI client).
+- **NEVER** mutate an entity's `Status` property directly via ORM/SQL; always trigger transitions through the explicit state machine.
+
+---
+
+## 7. Orchestrator & Sub-Agent Delegation Protocol (Main Session Rules)
+As the Main Session (Orchestrator), preserve your context window by delegating heavy implementation to isolated sub-agents:
+1. **Plan & Lock**: During Phase 1, discuss with the human and get `APPROVED`. Immediately write the approved specification to `.ai/current-plan.md`.
+2. **Delegate Backend**: Spawn the `backend-dev` sub-agent to execute backend implementation and tests.
+3. **Delegate Frontend**: Once backend passes, spawn the `frontend-dev` sub-agent to sync OpenAPI types and build the UI.
+4. **Independent Audit**: Spawn the `code-auditor` sub-agent to review the `git diff`. If violations are found, re-invoke the respective dev sub-agent to fix them.
+5. **Report to Human**: Present the final clean summary and audit result at **Human Gate 2**.
+6. **Reset Context**: After each merged feature slice, advise the human to run `/clear` to start the next feature with a fresh Main Session.
