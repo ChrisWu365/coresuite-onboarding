@@ -1,0 +1,19 @@
+/** The seven fixed document types (backend `DocumentTypeIds`, ids 1-7). There is no types endpoint. */
+export const documentTypes = [
+  { id: 1, code: 'CandidateDocs', label: 'Candidate documents' },
+  { id: 2, code: 'IdDocs', label: 'ID documents' },
+  { id: 3, code: 'EmploymentContracts', label: 'Employment contracts' },
+  { id: 4, code: 'SignedContracts', label: 'Signed contracts' },
+  { id: 5, code: 'HsDocs', label: 'Health and safety documents' },
+  { id: 6, code: 'Qualifications', label: 'Qualifications' },
+  { id: 7, code: 'Other', label: 'Other' },
+] as const
+
+export function documentTypeLabel(id: number | string): string {
+  return documentTypes.find((type) => type.id === Number(id))?.label ?? `Type ${id}`
+}
+
+/** The audit history stores the type code. */
+export function documentTypeLabelByCode(code: string): string {
+  return documentTypes.find((type) => type.code === code)?.label ?? code
+}
