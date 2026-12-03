@@ -24,6 +24,13 @@ const columns = helper.columns([
   }),
   helper.accessor('email', { header: 'Email' }),
   helper.accessor('positionTitle', { header: 'Position' }),
+  helper.accessor('activeSites', {
+    header: 'Active sites',
+    cell: (info) => {
+      const names = info.getValue().map((site) => site.siteName)
+      return names.length ? <span>{names.join(', ')}</span> : <span className="text-slate-400">None</span>
+    },
+  }),
   helper.accessor('lifecycleStatus', {
     header: 'Status',
     cell: (info) => <LifecycleStatusBadge status={info.getValue()} />,

@@ -1,17 +1,7 @@
 import { useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { useState } from 'react'
-import { ApiFieldError } from '@/api/api-field-error'
+import { errorMessage } from '@/api/api-field-error'
 import { candidatesQueryKey } from './candidates-api'
-
-/** First server message: `status` (409), then `reason`, then any other field. */
-export function errorMessage(error: unknown): string {
-  if (error instanceof ApiFieldError) {
-    const { status, reason } = error.fieldErrors
-    const message = status?.[0] ?? reason?.[0] ?? Object.values(error.fieldErrors).find((m) => m[0])?.[0]
-    if (message) return message
-  }
-  return 'The action failed. Please try again.'
-}
 
 /**
  * Runs one mutation with a shared pending flag and error message (also used for employee uploads via

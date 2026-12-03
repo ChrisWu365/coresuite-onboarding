@@ -10,22 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as SitesRouteImport } from './routes/sites'
 import { Route as ApplyTokenRouteImport } from './routes/apply/$token'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as CandidatesIndexRouteImport } from './routes/candidates/index'
 import { Route as CandidatesCandidateIdRouteImport } from './routes/candidates/$candidateId'
 import { Route as EmployeesIndexRouteImport } from './routes/employees/index'
 import { Route as EmployeesEmployeeIdRouteImport } from './routes/employees/$employeeId'
+import { Route as SitesIndexRouteImport } from './routes/sites/index'
+import { Route as SitesSiteIdRouteImport } from './routes/sites/$siteId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitesRoute = SitesRouteImport.update({
-  id: '/sites',
-  path: '/sites',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApplyTokenRoute = ApplyTokenRouteImport.update({
@@ -58,80 +54,97 @@ const EmployeesEmployeeIdRoute = EmployeesEmployeeIdRouteImport.update({
   path: '/employees/$employeeId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitesIndexRoute = SitesIndexRouteImport.update({
+  id: '/sites/',
+  path: '/sites/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitesSiteIdRoute = SitesSiteIdRouteImport.update({
+  id: '/sites/$siteId',
+  path: '/sites/$siteId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/sites': typeof SitesRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
+  '/sites/$siteId': typeof SitesSiteIdRoute
   '/candidates/': typeof CandidatesIndexRoute
   '/employees/': typeof EmployeesIndexRoute
+  '/sites/': typeof SitesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/sites': typeof SitesRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
+  '/sites/$siteId': typeof SitesSiteIdRoute
   '/candidates': typeof CandidatesIndexRoute
   '/employees': typeof EmployeesIndexRoute
+  '/sites': typeof SitesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/sites': typeof SitesRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
+  '/sites/$siteId': typeof SitesSiteIdRoute
   '/candidates/': typeof CandidatesIndexRoute
   '/employees/': typeof EmployeesIndexRoute
+  '/sites/': typeof SitesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/sites'
     | '/apply/$token'
     | '/auth/callback'
     | '/candidates/$candidateId'
     | '/employees/$employeeId'
+    | '/sites/$siteId'
     | '/candidates/'
     | '/employees/'
+    | '/sites/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/sites'
     | '/apply/$token'
     | '/auth/callback'
     | '/candidates/$candidateId'
     | '/employees/$employeeId'
+    | '/sites/$siteId'
     | '/candidates'
     | '/employees'
+    | '/sites'
   id:
     | '__root__'
     | '/'
-    | '/sites'
     | '/apply/$token'
     | '/auth/callback'
     | '/candidates/$candidateId'
     | '/employees/$employeeId'
+    | '/sites/$siteId'
     | '/candidates/'
     | '/employees/'
+    | '/sites/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  SitesRoute: typeof SitesRoute
   ApplyTokenRoute: typeof ApplyTokenRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   CandidatesCandidateIdRoute: typeof CandidatesCandidateIdRoute
   EmployeesEmployeeIdRoute: typeof EmployeesEmployeeIdRoute
+  SitesSiteIdRoute: typeof SitesSiteIdRoute
   CandidatesIndexRoute: typeof CandidatesIndexRoute
   EmployeesIndexRoute: typeof EmployeesIndexRoute
+  SitesIndexRoute: typeof SitesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -141,13 +154,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sites': {
-      id: '/sites'
-      path: '/sites'
-      fullPath: '/sites'
-      preLoaderRoute: typeof SitesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/apply/$token': {
@@ -192,18 +198,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmployeesEmployeeIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sites/': {
+      id: '/sites/'
+      path: '/sites'
+      fullPath: '/sites/'
+      preLoaderRoute: typeof SitesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sites/$siteId': {
+      id: '/sites/$siteId'
+      path: '/sites/$siteId'
+      fullPath: '/sites/$siteId'
+      preLoaderRoute: typeof SitesSiteIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  SitesRoute: SitesRoute,
   ApplyTokenRoute: ApplyTokenRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   CandidatesCandidateIdRoute: CandidatesCandidateIdRoute,
   EmployeesEmployeeIdRoute: EmployeesEmployeeIdRoute,
+  SitesSiteIdRoute: SitesSiteIdRoute,
   CandidatesIndexRoute: CandidatesIndexRoute,
   EmployeesIndexRoute: EmployeesIndexRoute,
+  SitesIndexRoute: SitesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -2,8 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiFieldError } from '@/api/api-field-error'
-import { errorMessage, useCandidateAction } from './use-candidate-action'
+import { ApiFieldError, errorMessage } from '@/api/api-field-error'
+import { useCandidateAction } from './use-candidate-action'
 
 function setup() {
   const client = new QueryClient()

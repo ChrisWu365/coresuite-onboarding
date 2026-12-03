@@ -22,6 +22,19 @@ async function open(handlers: Parameters<typeof servePortal>[0] = {}, form = por
 }
 
 describe('form validation', () => {
+  it('rejects a date of birth that does not exist', async () => {
+    const calls = await open()
+    fillAll()
+    // jsdom blanks an impossible value in a date input (as browsers do), so the field is made a text input to reach the schema.
+    ;(screen.getByLabelText('Date of birth') as HTMLInputElement).type = 'text'
+    fill('Date of birth', '2026-02-30')
+
+    fireEvent.click(submitButton())
+
+    expect(await screen.findByText('Enter a valid date.')).toBeTruthy()
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0)
+  })
+
   it('requires every field and sends nothing', async () => {
     const calls = await open()
 

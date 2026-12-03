@@ -55,7 +55,7 @@ describe('employee list', () => {
     expect(screen.queryByText('Noor Khan')).toBeNull()
 
     fireEvent.change(search, { target: { value: 'noor@' } })
-    expect(screen.getByText('Noor Khan')).toBeTruthy()
+    expect(await screen.findByText('Noor Khan')).toBeTruthy()
     expect(screen.queryByText('Omar Said')).toBeNull()
 
     fireEvent.change(search, { target: { value: 'nothing like this' } })
@@ -115,5 +115,53 @@ describe('employee list', () => {
 
     expect((await screen.findByRole('link', { name: 'Employees' })).className).toContain('text-indigo-600')
     expect(screen.getByRole('navigation', { name: 'Breadcrumb' }).textContent).toBe('CoreSuite/Employees')
+  })
+})
+
+describe('employee list sites', () => {
+  const depot = { id: '11111111-1111-4111-8111-111111111111', name: 'Auckland Depot', address: '', isActive: true, createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' }
+  const quay = { ...depot, id: '22222222-2222-4222-8222-222222222222', name: 'Quay Kitchen' }
+  const atDepot = { ...noor, activeSites: [{ siteId: depot.id, siteName: depot.name }, { siteId: quay.id, siteName: quay.name }] }
+  const atQuay = { ...omar, activeSites: [{ siteId: quay.id, siteName: quay.name }] }
+
+  it('shows the active site names, or "None" when there are none', async () => {
+    serveEmployees([atDepot, { ...omar }], undefined, [depot, quay])
+    renderApp('/employees')
+
+    const row = within(await screen.findByRole('row', { name: /Noor Khan/ }))
+    expect(row.getByText('Auckland Depot, Quay Kitchen')).toBeTruthy()
+    expect(within(screen.getByRole('row', { name: /Omar Said/ })).getByText('None')).toBeTruthy()
+  })
+
+  it('sends the chosen site, combined with the lifecycle status, and clears it with "All sites"', async () => {
+    const api = serveEmployees([atDepot, atQuay], undefined, [depot, quay])
+    renderApp('/employees')
+    await screen.findByText('Noor Khan')
+    const filter = screen.getByRole('combobox', { name: 'Filter by site' })
+    await within(filter).findByRole('option', { name: 'Quay Kitchen' })
+
+    fireEvent.change(filter, { target: { value: quay.id } })
+    await vi.waitFor(() => expect(api.calls.at(-1)!.query).toBe(`?siteId=${quay.id}`))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Onboarding in progress' }))
+    await vi.waitFor(() => expect(api.calls.at(-1)!.query).toBe(`?lifecycleStatus=OnboardingInProgress&siteId=${quay.id}`))
+
+    fireEvent.change(filter, { target: { value: depot.id } })
+    await vi.waitFor(() => expect(screen.queryByText('Omar Said')).toBeNull())
+    expect(await screen.findByText('Noor Khan')).toBeTruthy()
+
+    fireEvent.change(filter, { target: { value: '' } })
+    await vi.waitFor(() => expect(api.calls.at(-1)!.query).toBe('?lifecycleStatus=OnboardingInProgress'))
+  })
+
+  it('explains an empty result for a site', async () => {
+    serveEmployees([noor], undefined, [depot])
+    renderApp('/employees')
+    await screen.findByText('Noor Khan')
+    await within(screen.getByRole('combobox', { name: 'Filter by site' })).findByRole('option', { name: 'Auckland Depot' })
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by site' }), { target: { value: depot.id } })
+
+    expect(await screen.findByText('No employees at this site')).toBeTruthy()
   })
 })

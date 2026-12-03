@@ -3,8 +3,9 @@ import { UserCheck } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { listSites, siteListKey } from '@/features/hr/sites/sites-api'
 import {
-  employeesQueryKey,
+  employeeListKey,
   lifecycleStatuses,
   listEmployees,
   type Employee,
@@ -18,11 +19,12 @@ const messageClass = 'p-12 text-center text-sm text-slate-600'
 
 export function EmployeesPage() {
   const [status, setStatus] = useState<LifecycleStatus>()
+  const [siteId, setSiteId] = useState('')
   const [search, setSearch] = useState('')
 
   const employees = useQuery({
-    queryKey: [...employeesQueryKey, 'list', status ?? 'all'],
-    queryFn: () => listEmployees(status),
+    queryKey: employeeListKey(status, siteId),
+    queryFn: () => listEmployees(status, siteId || undefined),
   })
 
   const all = employees.data ?? noEmployees
@@ -46,6 +48,7 @@ export function EmployeesPage() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
+          <SiteFilter value={siteId} onChange={setSiteId} />
           <StatusFilter value={status} onChange={setStatus} />
         </div>
 
@@ -54,10 +57,30 @@ export function EmployeesPage() {
           failed={employees.isError}
           total={all.length}
           visible={visible}
-          filtered={status !== undefined}
+          filtered={siteId ? 'site' : status === undefined ? undefined : 'status'}
         />
       </section>
     </div>
+  )
+}
+
+function SiteFilter({ value, onChange }: Readonly<{ value: string; onChange: (siteId: string) => void }>) {
+  // Same query as the Sites page's default list: active sites only.
+  const sites = useQuery({ queryKey: siteListKey(false), queryFn: () => listSites(false) })
+  return (
+    <select
+      aria-label="Filter by site"
+      className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      <option value="">All sites</option>
+      {sites.data?.map((site) => (
+        <option key={site.id} value={site.id}>
+          {site.name}
+        </option>
+      ))}
+    </select>
   )
 }
 
@@ -91,8 +114,14 @@ type ContentProps = Readonly<{
   failed: boolean
   total: number
   visible: Employee[]
-  filtered: boolean
+  filtered: 'status' | 'site' | undefined
 }>
+
+const emptyStates = {
+  site: { title: 'No employees at this site', hint: 'Choose another status or site, or "All", to see more employees.' },
+  status: { title: 'No employees with this status', hint: 'Choose another status or site, or "All", to see more employees.' },
+  none: { title: 'No employees yet', hint: 'Employees appear here when you convert an approved candidate.' },
+} as const
 
 function EmployeesContent({ loading, failed, total, visible, filtered }: ContentProps) {
   if (loading) return <p className={messageClass}>Loading employees…</p>
@@ -104,15 +133,12 @@ function EmployeesContent({ loading, failed, total, visible, filtered }: Content
     )
   }
   if (total === 0) {
+    const emptyText = emptyStates[filtered ?? 'none']
     return (
       <div className="flex flex-col items-center gap-3 p-12 text-center">
         <UserCheck className="size-5 text-slate-400" />
-        <p className="text-sm font-medium">{filtered ? 'No employees with this status' : 'No employees yet'}</p>
-        <p className="max-w-sm text-sm text-slate-600">
-          {filtered
-            ? 'Choose another status, or "All", to see more employees.'
-            : 'Employees appear here when you convert an approved candidate.'}
-        </p>
+        <p className="text-sm font-medium">{emptyText.title}</p>
+        <p className="max-w-sm text-sm text-slate-600">{emptyText.hint}</p>
       </div>
     )
   }

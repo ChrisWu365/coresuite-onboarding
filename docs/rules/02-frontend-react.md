@@ -33,3 +33,13 @@ Follow a clean, high-density, low-noise enterprise aesthetic (inspired by Linear
   - Use Shadcn `DataTable` (`@tanstack/react-table`) for all lists with search filter, status filter pills, and clear empty states (icon + explanation + primary CTA button).
   - Forms inside clean `Sheet` (slide-over drawer) for quick edits or centered `max-w-2xl` cards for multi-section forms.
 - **Icons**: Use `lucide-react` exclusively (`size-4` for buttons/nav, `size-5` for card headers).
+
+## 4. Code Organisation & Shared Code
+These rules exist because the same nits recurred across review cycles (cross-feature imports, lax date checks, missing load states, copied markup).
+- **Feature boundaries**: a feature folder (`src/features/<module>/<feature>/`) never imports from a sibling feature folder.
+  - Code used by two or more features lives in `src/features/<module>/shared/` (UI helpers, formatters, validation rules) or `src/api/` (API errors, query keys, fetch helpers).
+  - A workflow that spans two features (e.g. site assignments between employees and sites) gets its own feature folder. Its components take the data they need as props from the calling page instead of querying another feature's API.
+  - Move shared code on its **second** user, not in anticipation of one (YAGNI).
+- **Dates**: date-only input (`YYYY-MM-DD`) is validated with the shared ISO date rule in `features/hr/shared/iso-date.ts` (exact format and a real calendar date) and formatted with the shared formatter. Never use `Date.parse` or `new Date(string)` to validate a date-only value: it accepts `2026-02-30` and `2026-2-3`.
+- **Server data states**: every component that renders API data handles loading, error (with a Retry action where the user can recover) and empty states explicitly, and each state has a test. A select fed by a query never fails silently.
+- **Duplication**: the second copy of the same UI markup (badges, empty cells, table fragments) is extracted into a shared component.

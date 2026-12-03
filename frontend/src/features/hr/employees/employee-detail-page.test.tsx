@@ -87,6 +87,18 @@ describe('employee detail', () => {
     expect((await screen.findByRole('alert', {}, { timeout: 4000 })).textContent).toMatch(/Could not load the employee/)
   }, 10000)
 
+  it('retries a failed load and then shows the employee', async () => {
+    let failing = true
+    mockApi(() => (failing ? { status: 500, body: { title: 'Boom' } } : { status: 200, body: employeeDetailOf() }))
+    renderApp(`/employees/${detailId}`)
+
+    await screen.findByText(/Could not load the employee/, {}, { timeout: 4000 })
+    failing = false
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByRole('heading', { name: 'Noor Khan' })).toBeTruthy()
+  }, 10000)
+
   it('downloads a document through the admin content endpoint', async () => {
     const save = vi.spyOn(saveBlob, 'saveBlob').mockImplementation(() => undefined)
     const api = await open({ documents: [passport] })
