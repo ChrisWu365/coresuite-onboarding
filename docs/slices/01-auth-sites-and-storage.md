@@ -22,7 +22,7 @@ Establish the foundational authentication system, shared file storage service, a
 
 ## Acceptance Criteria
 
-Status: **AS IMPLEMENTED** (reverse-engineered from the code and tests on 2026-12-04; pending human review of the gaps). Evidence in brackets: integration tests in `CoreSuite.IntegrationTests`, unit tests in `CoreSuite.UnitTests`, Vitest files, E2E specs in `frontend/e2e/`.
+Status: **CONFIRMED** (as implemented; reverse-engineered from the code and tests and confirmed by the human on 2026-12-04). Medium gaps are scheduled into the robustness cycle; Low gaps are deferred, neither scheduled nor accepted. Evidence in brackets: integration tests in `CoreSuite.IntegrationTests`, unit tests in `CoreSuite.UnitTests`, Vitest files, E2E specs in `frontend/e2e/`.
 
 ### Auth
 - **AC-01.1** Given no token, When calling any `/api/admin/*` endpoint, Then `401`. [`AdminAuthorizationTests.Unauthenticated_request_returns_401`]
@@ -57,12 +57,12 @@ Status: **AS IMPLEMENTED** (reverse-engineered from the code and tests on 2026-1
 - **AC-01.26** Given the migration, Then the seven document types are seeded; a document cannot share a storage key or reference an unknown type. [`DocumentStorageTests`]
 
 ### Gaps
-- **GAP-01.1** (Medium) No optimistic concurrency on `Site`: edit / edit and toggle / edit are last-write-wins (`UpdateSite.cs`, `SetSiteActive.cs`). Already on the roadmap (`xmin` from Slice 04).
-- **GAP-01.2** (Medium) Deactivating a site with active assignments is allowed with no check or warning (`SetSiteActive.cs`); the toggle has no confirmation.
-- **GAP-01.4** (Medium) Lockout and `invalid_grant` for a removed / locked user are implemented but untested.
-- **GAP-01.5** (Medium) Sign-out does not revoke issued access tokens (valid up to 1 h); no API-level logout test.
-- **GAP-01.7** (Medium) A missing or corrupt stored file (`FileNotFound`, `CryptographicException` in `LocalFileStorageService.GetStreamAsync`) has no tested mapping to a user-facing status.
-- **GAP-01.8** (Medium) The storage service has no size cap and buffers whole files in memory; the 10 MB limit lives only in callers (`PdfUploadRules`).
+- **GAP-01.1** (Medium) **Scheduled: robustness cycle.** No optimistic concurrency on `Site`: edit / edit and toggle / edit are last-write-wins (`UpdateSite.cs`, `SetSiteActive.cs`). Already on the roadmap (`xmin` from Slice 04).
+- **GAP-01.2** (Medium) **Scheduled: robustness cycle.** Deactivating a site with active assignments is allowed with no check or warning (`SetSiteActive.cs`); the toggle has no confirmation.
+- **GAP-01.4** (Medium) **Scheduled: robustness cycle.** Lockout and `invalid_grant` for a removed / locked user are implemented but untested.
+- **GAP-01.5** (Medium) **Scheduled: robustness cycle.** Sign-out does not revoke issued access tokens (valid up to 1 h); no API-level logout test.
+- **GAP-01.7** (Medium) **Scheduled: robustness cycle.** A missing or corrupt stored file (`FileNotFound`, `CryptographicException` in `LocalFileStorageService.GetStreamAsync`) has no tested mapping to a user-facing status.
+- **GAP-01.8** (Medium) **Scheduled: robustness cycle.** The storage service has no size cap and buffers whole files in memory; the 10 MB limit lives only in callers (`PdfUploadRules`).
 - **GAP-01.3** (Low) The validator measures untrimmed length while the entity trims: 200 chars plus padding is rejected.
 - **GAP-01.6** (Low) No password change / reset flow and no MFA; Identity default password rules only.
 - **GAP-01.9** (Low) A crash between upload and database commit can leave an orphan encrypted file; no cleanup job.

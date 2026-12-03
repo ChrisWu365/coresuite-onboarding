@@ -19,7 +19,7 @@ Allow Admins to manage employee profiles and assign employees to multiple work s
 
 ## Acceptance Criteria
 
-Status: **AS IMPLEMENTED** (reverse-engineered from the code and tests on 2026-12-04; pending human review of the gaps). Evidence in brackets: integration tests in `CoreSuite.IntegrationTests`, unit tests (UT), Vitest files, E2E specs. Base route `api/admin/employees` (Admin policy); the list filter parameter is `lifecycleStatus`.
+Status: **CONFIRMED** (as implemented; reverse-engineered from the code and tests and confirmed by the human on 2026-12-04). Medium gaps are scheduled into the robustness cycle; Low gaps are deferred, neither scheduled nor accepted. Evidence in brackets: integration tests in `CoreSuite.IntegrationTests`, unit tests (UT), Vitest files, E2E specs. Base route `api/admin/employees` (Admin policy); the list filter parameter is `lifecycleStatus`.
 
 ### List and filters
 - **AC-03.1** Given an admin, When GET the list, Then `200` with all employees newest first, each with its active site names. [`EmployeesReadTests.List_returns_employees_newest_first_with_the_summary_fields`, `SiteAssignmentsListTests`]
@@ -63,9 +63,9 @@ Status: **AS IMPLEMENTED** (reverse-engineered from the code and tests on 2026-1
 - **AC-03.29** Given the browser, Then the admin assigns an employee to two sites, ends one, and both site pages show it correctly. [`employees.spec.ts`]
 
 ### Gaps
-- **GAP-03.1** (Medium) Deactivating a site with active assignments is unguarded (`SetSiteActive.cs`, `Site.cs`); those assignments stay active. Same as GAP-01.2; the rule is undecided.
-- **GAP-03.2** (Medium) An unknown `siteId` on assign returns `409` instead of `404` / `400`, inconsistent with the other not-found answers.
-- **GAP-03.3** (Medium) No date cross-checks: an assignment may start in the far future, before the employee's start date, or end in the future (`AssignSite.cs`).
+- **GAP-03.1** (Medium) **Scheduled: robustness cycle.** Deactivating a site with active assignments is unguarded (`SetSiteActive.cs`, `Site.cs`); those assignments stay active. Same as GAP-01.2; the rule is undecided.
+- **GAP-03.2** (Medium) **Scheduled: robustness cycle.** An unknown `siteId` on assign returns `409` instead of `404` / `400`, inconsistent with the other not-found answers.
+- **GAP-03.3** (Medium) **Scheduled: robustness cycle.** No date cross-checks: an assignment may start in the far future, before the employee's start date, or end in the future (`AssignSite.cs`).
 - **GAP-03.4** (Low) The employees list is unpaginated (`ListEmployeesHandler.cs`).
 - **GAP-03.5** (Low) Profile edits are last-write-wins (documented decision); a stale form silently overwrites another admin's change. Roadmap: `xmin` from Slice 04.
 - **GAP-03.6** (Low) Employee `StartDate` has no server rule (future dates or before date of birth allowed).

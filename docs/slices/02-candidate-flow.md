@@ -22,7 +22,7 @@ Enable external candidates to submit onboarding info/documents via a secure link
 
 ## Acceptance Criteria
 
-Status: **AS IMPLEMENTED** (reverse-engineered from the code and tests on 2026-12-04; pending human review of the gaps). Evidence in brackets: integration tests in `CoreSuite.IntegrationTests`, unit tests (UT) in `CoreSuite.UnitTests`, E2E specs in `frontend/e2e/`. Paths: admin `/api/admin/candidates` (Admin policy), public `/api/public/candidates/{token}`.
+Status: **CONFIRMED** (as implemented; reverse-engineered from the code and tests and confirmed by the human on 2026-12-04). Medium gaps are scheduled into the robustness cycle; Low gaps are deferred, neither scheduled nor accepted. Evidence in brackets: integration tests in `CoreSuite.IntegrationTests`, unit tests (UT) in `CoreSuite.UnitTests`, E2E specs in `frontend/e2e/`. Paths: admin `/api/admin/candidates` (Admin policy), public `/api/public/candidates/{token}`.
 
 ### Link creation
 - **AC-02.1** Given an admin, When POST `/candidates` with fullName, email (valid, ≤ 320), positionTitle (≤ 200) and sendEmail, Then `201` with a `Draft` candidate, a one-time `/apply/{token}` URL (32 random bytes base64url, only its SHA-256 stored) and expiry = now + 7 days. [`CandidatesApiTests.Create_returns_201_with_a_draft_candidate_and_a_one_time_link`, `CandidateTests` UT]
@@ -69,9 +69,9 @@ Status: **AS IMPLEMENTED** (reverse-engineered from the code and tests on 2026-1
 - **AC-02.34** Given the detail GET, Then decrypted fields, history (oldest first) and document metadata are returned. [`CandidatesApiTests.Get_returns_the_detail_with_decrypted_fields_and_history`]
 
 ### Gaps
-- **GAP-02.1** (Medium) No rate limiting on public token lookups or uploads (`SharedKernel/PublicControllerBase.cs`); 256-bit tokens make guessing infeasible, but invalid-token probes and 10 MB uploads per valid link are unthrottled.
-- **GAP-02.2** (Medium) Requesting changes does not extend the link expiry (`Candidate.cs:156`); if 7 days pass during review the candidate sees "expired" and the admin must regenerate. Untested, and the admin UI gives no warning.
-- **GAP-02.5** (Medium) No duplicate protection: the same email can have several candidates (asserted by a test), and converting both creates two employees with one email.
+- **GAP-02.1** (Medium) **Scheduled: robustness cycle.** No rate limiting on public token lookups or uploads (`SharedKernel/PublicControllerBase.cs`); 256-bit tokens make guessing infeasible, but invalid-token probes and 10 MB uploads per valid link are unthrottled.
+- **GAP-02.2** (Medium) **Scheduled: robustness cycle.** Requesting changes does not extend the link expiry (`Candidate.cs:156`); if 7 days pass during review the candidate sees "expired" and the admin must regenerate. Untested, and the admin UI gives no warning.
+- **GAP-02.5** (Medium) **Scheduled: robustness cycle.** No duplicate protection: the same email can have several candidates (asserted by a test), and converting both creates two employees with one email.
 - **GAP-02.3** (Low) The expired page does not tell a `ChangesRequested` candidate that their earlier submission is kept.
 - **GAP-02.4** (Low) A rejected candidate gets "locked" and never sees the reason; `Rejected` is terminal with no reopen. Spec is silent.
 - **GAP-02.6** (Low) No admin cancel / withdraw for a candidate or link; abandoned `Draft` candidates stay in the list forever.
