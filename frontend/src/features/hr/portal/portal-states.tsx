@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { formatDateTime } from '@/features/hr/sites/format-date-time'
+import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import type { PortalBlock } from './portal-api'
 
 export function PortalCard({ title, children }: Readonly<{ title: string; children: ReactNode }>) {

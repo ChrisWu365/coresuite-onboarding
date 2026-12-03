@@ -1,5 +1,6 @@
-import type { Site } from '@/features/hr/sites/sites-api'
-import type { Employee, EmployeeDetail } from '@/features/hr/employees/employees-api'
+import type { Employee } from '@/api/employees-list-api'
+import type { Site } from '@/api/sites-list-api'
+import type { EmployeeDetail } from '@/features/hr/employees/employees-api'
 import { mockApi } from './render-app'
 
 export const noor: Employee = {

@@ -1,31 +1,9 @@
 import { api } from '@/api/client'
+import { SiteApiError } from '@/api/site-api-error'
+import type { Site } from '@/api/sites-list-api'
 import type { components } from '@/api/schema'
 
-export type Site = components['schemas']['SiteResponse']
 export type SiteInput = components['schemas']['CreateSiteRequest']
-
-type Problem = components['schemas']['ProblemDetails'] | components['schemas']['ValidationProblemDetails']
-
-/** A failed Sites call. `fieldErrors` carries the server's per-field messages (400 validation, 409 duplicate name). */
-export class SiteApiError extends Error {
-  readonly fieldErrors: Record<string, string[]>
-
-  constructor(problem: Problem | undefined) {
-    super(problem?.title ?? 'The request failed')
-    this.name = 'SiteApiError'
-    this.fieldErrors = (problem && 'errors' in problem && problem.errors) || {}
-  }
-}
-
-export const sitesQueryKey = ['sites'] as const
-/** The one key of a site list query (active only, or including inactive). */
-export const siteListKey = (includeInactive: boolean) => [...sitesQueryKey, includeInactive] as const
-
-export async function listSites(includeInactive: boolean): Promise<Site[]> {
-  const { data, error } = await api.GET('/api/admin/sites', { params: { query: { includeInactive } } })
-  if (data) return data
-  throw new SiteApiError(error)
-}
 
 /** Creates a site, or updates the one with the given id. */
 export async function saveSite(id: string | undefined, body: SiteInput): Promise<Site> {

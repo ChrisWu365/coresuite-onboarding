@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId, detailOf, serveDetail } from '@/test/candidates'
@@ -97,5 +97,21 @@ describe('candidate detail', () => {
 
     const alert = await screen.findByRole('alert', {}, { timeout: 10_000 })
     expect(alert.textContent).toBe('Could not load the candidate. Reload the page to try again.')
+  }, 15_000)
+
+  it('retries a failed load and then shows the candidate', async () => {
+    let failing = true
+    mockApi((_method, url) => {
+      if (url.pathname !== `/api/admin/candidates/${detailId}`) return { status: 200, body: [] }
+      return failing ? { status: 500, body: { title: 'Server error' } } : { status: 200, body: detailOf() }
+    })
+    renderApp(`/candidates/${detailId}`)
+
+    await screen.findByRole('alert', {}, { timeout: 10_000 })
+    failing = false
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
   }, 15_000)
 })

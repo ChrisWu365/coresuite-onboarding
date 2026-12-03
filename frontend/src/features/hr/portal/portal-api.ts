@@ -1,6 +1,6 @@
 import createClient from 'openapi-fetch'
 import type { components, paths } from '@/api/schema'
-import { CandidateApiError } from '@/features/hr/candidates/candidates-api'
+import { CandidateApiError } from '@/api/candidate-api-error'
 
 // The candidate is anonymous: this client deliberately has none of the auth middleware of
 // `@/api/client` (no bearer token, and no sign-in redirect on a 401). The link token is the only credential.

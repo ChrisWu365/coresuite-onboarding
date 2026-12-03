@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId, detailOf, serveDetail } from '@/test/candidates'
 import { renderApp } from '@/test/render-app'
+import { formatSize } from '@/features/hr/shared/documents-section'
 import type { CandidateDetail, CandidateDocument, CandidateStatus } from './candidates-api'
-import { formatSize } from './candidate-documents'
 
 vi.mock('@/auth/userManager')
 

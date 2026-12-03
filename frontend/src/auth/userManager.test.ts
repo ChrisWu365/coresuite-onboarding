@@ -1,13 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
 import { callbackPath, getAccessToken, signIn, signOut } from './userManager'
 
-const oidc = vi.hoisted(() => ({
-  settings: {} as Record<string, unknown>,
-  getUser: vi.fn(),
-  signinSilent: vi.fn(),
-  signinRedirect: vi.fn(),
-  signoutRedirect: vi.fn(),
-}))
+const oidc = vi.hoisted(() => {
+  const settings: Record<string, unknown> = {}
+  return {
+    settings,
+    getUser: vi.fn(),
+    signinSilent: vi.fn(),
+    signinRedirect: vi.fn(),
+    signoutRedirect: vi.fn(),
+  }
+})
 
 vi.mock('oidc-client-ts', () => ({
   UserManager: class {

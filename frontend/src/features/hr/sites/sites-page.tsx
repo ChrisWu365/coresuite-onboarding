@@ -1,13 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, Plus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
+import { sitesQueryKey } from '@/api/query-keys'
+import { listSites, siteListKey, type Site } from '@/api/sites-list-api'
 import { HeaderAction } from '@/components/layout/app-shell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { LoadError } from '@/features/hr/shared/load-error'
 import { SiteFormSheet } from './site-form-sheet'
-import { listSites, setSiteActive, siteListKey, sitesQueryKey, type Site } from './sites-api'
+import { setSiteActive } from './sites-api'
 import { SitesTable } from './sites-table'
 
 const noSites: Site[] = []
@@ -76,6 +79,7 @@ export function SitesPage() {
         <SitesContent
           loading={sites.isPending}
           failed={sites.isError}
+          onRetry={() => void sites.refetch()}
           total={all.length}
           visible={visible}
           showInactive={showInactive}
@@ -94,6 +98,7 @@ export function SitesPage() {
 type ContentProps = Readonly<{
   loading: boolean
   failed: boolean
+  onRetry: () => void
   total: number
   visible: Site[]
   showInactive: boolean
@@ -105,13 +110,14 @@ type ContentProps = Readonly<{
 
 const messageClass = 'p-12 text-center text-sm text-slate-600'
 
-function SitesContent({ loading, failed, total, visible, showInactive, busy, onCreate, onEdit, onSetActive }: ContentProps) {
+function SitesContent({ loading, failed, onRetry, total, visible, showInactive, busy, onCreate, onEdit, onSetActive }: ContentProps) {
   if (loading) return <p className={messageClass}>Loading sites…</p>
   if (failed) {
     return (
-      <p role="alert" className={`${messageClass} text-rose-700`}>
-        Could not load the sites. Reload the page to try again.
-      </p>
+      <LoadError
+        message="Could not load the sites. Reload the page to try again."
+        onRetry={onRetry}
+      />
     )
   }
   if (total === 0) {

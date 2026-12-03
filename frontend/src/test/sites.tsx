@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react'
-import type { Site } from '@/features/hr/sites/sites-api'
+import type { Site } from '@/api/sites-list-api'
 import { mockApi } from './render-app'
 
 export const depot: Site = {

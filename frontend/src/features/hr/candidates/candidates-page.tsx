@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { Plus, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { candidatesQueryKey } from '@/api/query-keys'
 import { HeaderAction } from '@/components/layout/app-shell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { statusLabel } from './candidate-status-badge'
+import { LoadError } from '@/features/hr/shared/load-error'
 import { CandidateFormSheet } from './candidate-form-sheet'
+import { statusLabel } from './candidate-status-badge'
 import {
   candidateStatuses,
-  candidatesQueryKey,
   listCandidates,
   type Candidate,
   type CandidateStatus,
@@ -62,6 +63,7 @@ export function CandidatesPage() {
         <CandidatesContent
           loading={candidates.isPending}
           failed={candidates.isError}
+          onRetry={() => void candidates.refetch()}
           total={all.length}
           visible={visible}
           filtered={status !== undefined}
@@ -102,19 +104,21 @@ function StatusFilter({ value, onChange }: FilterProps) {
 type ContentProps = Readonly<{
   loading: boolean
   failed: boolean
+  onRetry: () => void
   total: number
   visible: Candidate[]
   filtered: boolean
   onCreate: () => void
 }>
 
-function CandidatesContent({ loading, failed, total, visible, filtered, onCreate }: ContentProps) {
+function CandidatesContent({ loading, failed, onRetry, total, visible, filtered, onCreate }: ContentProps) {
   if (loading) return <p className={messageClass}>Loading candidates…</p>
   if (failed) {
     return (
-      <p role="alert" className={`${messageClass} text-rose-700`}>
-        Could not load the candidates. Reload the page to try again.
-      </p>
+      <LoadError
+        message="Could not load the candidates. Reload the page to try again."
+        onRetry={onRetry}
+      />
     )
   }
   if (total === 0) {

@@ -70,7 +70,7 @@ describe('validation', () => {
     submit(sheet)
 
     expect(await sheet.findByText('Could not create the candidate. Please try again.')).toBeTruthy()
-    expect((sheet.getByRole('button', { name: 'Create candidate' }) as HTMLButtonElement).disabled).toBe(false)
+    expect(sheet.getByRole<HTMLButtonElement>('button', { name: 'Create candidate' }).disabled).toBe(false)
   })
 })
 
@@ -100,7 +100,7 @@ describe('create', () => {
     fireEvent.click(sheet.getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     const reopened = await openNewCandidate()
-    expect((reopened.getByLabelText('Full name') as HTMLInputElement).value).toBe('')
+    expect(reopened.getByLabelText<HTMLInputElement>('Full name').value).toBe('')
     expect(reopened.queryByLabelText('Submission link')).toBeNull()
   })
 
@@ -115,7 +115,7 @@ describe('create', () => {
 
     expect(await sheet.findByText('The link was sent to the candidate by email.')).toBeTruthy()
     expect((api.writes()[0]!.body as { sendEmail: boolean }).sendEmail).toBe(true)
-    expect((sheet.getByLabelText('Submission link') as HTMLInputElement).value).toBe(issuedLink.submissionUrl)
+    expect(sheet.getByLabelText<HTMLInputElement>('Submission link').value).toBe(issuedLink.submissionUrl)
   })
 
   it('disables the form and shows progress while the request runs, and cannot be closed meanwhile', async () => {
@@ -135,8 +135,8 @@ describe('create', () => {
     submit(sheet)
 
     expect((await sheet.findByRole('status')).textContent).toContain('Creating the candidate')
-    expect((sheet.getByRole('button', { name: 'Creating…' }) as HTMLButtonElement).disabled).toBe(true)
-    expect((sheet.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(sheet.getByRole<HTMLButtonElement>('button', { name: 'Creating…' }).disabled).toBe(true)
+    expect(sheet.getByRole<HTMLButtonElement>('button', { name: 'Cancel' }).disabled).toBe(true)
     fireEvent.click(sheet.getByRole('button', { name: 'Close' }))
     expect(screen.getByRole('dialog', { name: 'New candidate' })).toBeTruthy()
 

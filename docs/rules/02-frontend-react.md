@@ -36,7 +36,8 @@ Follow a clean, high-density, low-noise enterprise aesthetic (inspired by Linear
 
 ## 4. Code Organisation & Shared Code
 These rules exist because the same nits recurred across review cycles (cross-feature imports, lax date checks, missing load states, copied markup).
-- **Feature boundaries**: a feature folder (`src/features/<module>/<feature>/`) never imports from a sibling feature folder.
+- **Feature boundaries**: a feature folder (`src/features/<module>/<feature>/`) never imports from a sibling feature folder. Enforced by ESLint (`eslint-plugin-boundaries` in `frontend/eslint.config.js`, run by `npm run lint` locally and in CI); fix a violation by moving the code, never with an `eslint-disable` comment or a rule exception.
+  - Only `*-api.ts` files and `src/api/` import `@/api/client` (also enforced by ESLint); components and hooks call those API modules.
   - Code used by two or more features lives in `src/features/<module>/shared/` (UI helpers, formatters, validation rules) or `src/api/` (API errors, query keys, fetch helpers).
   - A workflow that spans two features (e.g. site assignments between employees and sites) gets its own feature folder. Its components take the data they need as props from the calling page instead of querying another feature's API.
   - Move shared code on its **second** user, not in anticipation of one (YAGNI).

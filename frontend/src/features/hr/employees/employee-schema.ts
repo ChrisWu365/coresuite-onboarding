@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { validIsoDate } from '@/features/hr/shared/iso-date'
-import { dateOfBirthProblem } from '@/features/hr/portal/portal-schema'
+import { dateOfBirthProblem } from '@/features/hr/shared/date-of-birth'
 import type { EmployeeDetail, EmployeeUpdate } from './employees-api'
 
 const required = (label: string, max: number) =>

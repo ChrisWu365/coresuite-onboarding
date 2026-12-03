@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-table'
 import { useMemo } from 'react'
+import type { Site } from '@/api/sites-list-api'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { formatDateTime } from './format-date-time'
-import type { Site } from './sites-api'
+import { formatDateTime } from '@/features/hr/shared/format-date-time'
 
 type Props = Readonly<{
   sites: Site[]

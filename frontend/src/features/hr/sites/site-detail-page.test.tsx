@@ -4,7 +4,7 @@ import { getAccessToken } from '@/auth/userManager'
 import { noor, omar } from '@/test/employees'
 import { mockApi, renderApp } from '@/test/render-app'
 import { depot, serve, yard } from '@/test/sites'
-import type { SiteAssignment } from './site-detail-api'
+import type { SiteAssignment } from '@/features/hr/assignments/assignments-api'
 
 vi.mock('@/auth/userManager')
 

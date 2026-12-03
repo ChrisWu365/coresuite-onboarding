@@ -26,7 +26,7 @@ describe('form validation', () => {
     const calls = await open()
     fillAll()
     // jsdom blanks an impossible value in a date input (as browsers do), so the field is made a text input to reach the schema.
-    ;(screen.getByLabelText('Date of birth') as HTMLInputElement).type = 'text'
+    screen.getByLabelText<HTMLInputElement>('Date of birth').type = 'text'
     fill('Date of birth', '2026-02-30')
 
     fireEvent.click(submitButton())
@@ -136,7 +136,7 @@ describe('submit', () => {
     fireEvent.click(submitButton())
 
     expect(await screen.findByText('The action failed. Please try again.')).toBeTruthy()
-    expect((screen.getByLabelText('Phone') as HTMLInputElement).value).toBe('021 555 0100')
+    expect(screen.getByLabelText<HTMLInputElement>('Phone').value).toBe('021 555 0100')
   })
 
   it('shows the server sentence of a 409 on submit', async () => {
@@ -241,7 +241,7 @@ describe('documents', () => {
     upload()
 
     await screen.findByText('Uploaded cv.pdf.')
-    await waitFor(() => expect((screen.getByLabelText('Phone') as HTMLInputElement).value).toBe('021 999'))
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Phone').value).toBe('021 999'))
   })
 
   it('keeps the typed values when the refresh after an upload fails', async () => {
@@ -260,7 +260,7 @@ describe('documents', () => {
 
     await screen.findByText('Uploaded cv.pdf.')
     await waitFor(() => expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(2))
-    expect((screen.getByLabelText('Phone') as HTMLInputElement).value).toBe('021 999')
+    expect(screen.getByLabelText<HTMLInputElement>('Phone').value).toBe('021 999')
     expect(screen.queryByText('Something went wrong')).toBeNull()
   })
 

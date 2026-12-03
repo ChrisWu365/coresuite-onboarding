@@ -61,7 +61,7 @@ describe('start review and approve', () => {
     click('Start review')
 
     expect((await screen.findByRole('status')).textContent).toBe('Working…')
-    expect((screen.getByRole('button', { name: 'Start review' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Start review' }).disabled).toBe(true)
     release()
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
     expect(api.writes()).toHaveLength(1)
@@ -177,7 +177,7 @@ describe('regenerate link', () => {
     fireEvent.click(dialog.getByRole('button', { name: 'Regenerate link' }))
 
     const shown = within(await screen.findByRole('dialog', { name: 'New submission link' }))
-    expect((shown.getByLabelText('Submission link') as HTMLInputElement).value).toBe(issued.submissionUrl)
+    expect(shown.getByLabelText<HTMLInputElement>('Submission link').value).toBe(issued.submissionUrl)
     expect(shown.getByText('The link was sent to the candidate by email.')).toBeTruthy()
     expect(api.writes()[0]!.path).toBe(`/api/admin/candidates/${detailId}/link`)
     expect(api.writes()[0]!.body).toEqual({ sendEmail: true })

@@ -1,7 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-table'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { formatDateTime } from '@/features/hr/sites/format-date-time'
+import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { CandidateStatusBadge } from './candidate-status-badge'
 import type { Candidate } from './candidates-api'
 

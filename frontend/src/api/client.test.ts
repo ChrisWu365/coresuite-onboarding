@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getAccessToken, signIn, userManager } from '@/auth/userManager'
+import { removeUser } from '@/auth/__mocks__/userManager'
+import { getAccessToken, signIn } from '@/auth/userManager'
 import { mockApiResponse } from '@/test/render-app'
 import { api } from './client'
 
@@ -58,7 +59,7 @@ describe('401 handling', () => {
 
     expect(sessionStorage.getItem(flag)).not.toBeNull()
     expect(signIn).toHaveBeenCalledOnce()
-    expect(userManager.removeUser).not.toHaveBeenCalled()
+    expect(removeUser).not.toHaveBeenCalled()
     expect(response.status).toBe(401)
   })
 
@@ -69,7 +70,7 @@ describe('401 handling', () => {
     const { response } = await api.GET('/api/admin/me')
 
     expect(signIn).not.toHaveBeenCalled()
-    expect(userManager.removeUser).toHaveBeenCalledOnce()
+    expect(removeUser).toHaveBeenCalledOnce()
     expect(sessionStorage.getItem(flag)).toBeNull()
     expect(response.status).toBe(401)
   })

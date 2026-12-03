@@ -1,14 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { errorMessage } from '@/api/api-field-error'
 import { useForm } from 'react-hook-form'
+import { EmployeeApiError } from '@/api/employee-api-error'
+import { errorMessage } from '@/api/api-field-error'
+import { employeesQueryKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { employeeFields, employeeSchema, toDefaults, toRequest, type EmployeeValues } from './employee-schema'
-import { EmployeeApiError, employeesQueryKey, updateEmployee, type EmployeeDetail } from './employees-api'
+import { updateEmployee, type EmployeeDetail } from './employees-api'
 
 const fields: { name: keyof EmployeeValues; label: string; type?: string; maxLength?: number }[] = [
   { name: 'fullName', label: 'Full name', maxLength: 200 },

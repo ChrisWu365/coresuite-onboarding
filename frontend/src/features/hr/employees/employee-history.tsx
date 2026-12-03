@@ -1,5 +1,5 @@
-import { documentTypeLabelByCode } from '@/features/hr/candidates/document-types'
-import { HistoryList } from '@/features/hr/candidates/candidate-history'
+import { documentTypeLabelByCode } from '@/features/hr/shared/document-types'
+import { HistoryList } from '@/features/hr/shared/history-list'
 import type { EmployeeHistoryEntry } from './employees-api'
 
 const actionLabels: Record<string, string> = {

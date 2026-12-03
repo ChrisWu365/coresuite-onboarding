@@ -1,4 +1,6 @@
 /** Query keys several features invalidate (a candidate conversion changes the employee list). */
+export const candidatesQueryKey = ['candidates'] as const
+export const sitesQueryKey = ['sites'] as const
 export const employeesQueryKey = ['employees'] as const
 
 /** Assignments of one site (the site page lists them; assigning or ending from any page changes them). */

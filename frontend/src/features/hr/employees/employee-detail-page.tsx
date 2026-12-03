@@ -1,18 +1,24 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
-import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { EmployeeAssignments } from './employee-assignments'
+import { useState, type ReactNode } from 'react'
+import { EmployeeApiError } from '@/api/employee-api-error'
+import { LoadError } from '@/features/hr/shared/load-error'
 import { EmployeeDetailsCard } from './employee-details-card'
 import { EmployeeDocuments } from './employee-documents'
 import { EmployeeFormSheet } from './employee-form-sheet'
 import { EmployeeHistory } from './employee-history'
-import { EmployeeApiError, employeeDetailKey, getEmployee } from './employees-api'
+import { employeeDetailKey, getEmployee, type EmployeeDetail } from './employees-api'
 
 const messageClass = 'p-12 text-center text-sm text-slate-600'
 
-export function EmployeeDetailPage({ employeeId }: Readonly<{ employeeId: string }>) {
+type Props = Readonly<{
+  employeeId: string
+  /** The site assignments section: composed by the route, because it belongs to another feature. */
+  assignments: (employee: EmployeeDetail) => ReactNode
+}>
+
+export function EmployeeDetailPage({ employeeId, assignments }: Props) {
   const [editing, setEditing] = useState(false)
   const employee = useQuery({
     queryKey: employeeDetailKey(employeeId),
@@ -30,21 +36,15 @@ export function EmployeeDetailPage({ employeeId }: Readonly<{ employeeId: string
       </Link>
       {employee.isPending && <p className={messageClass}>Loading…</p>}
       {employee.isError && !employee.data && (
-        <div className="flex flex-col items-center gap-3">
-          <p role="alert" className={messageClass}>
-            {notFound ? 'Employee not found' : 'Could not load the employee. Reload the page to try again.'}
-          </p>
-          {!notFound && (
-            <Button variant="outline" size="sm" onClick={() => void employee.refetch()}>
-              Retry
-            </Button>
-          )}
-        </div>
+        <LoadError
+          message={notFound ? 'Employee not found' : 'Could not load the employee. Reload the page to try again.'}
+          onRetry={notFound ? undefined : () => void employee.refetch()}
+        />
       )}
       {employee.data && (
         <>
           <EmployeeDetailsCard employee={employee.data} onEdit={() => setEditing(true)} />
-          <EmployeeAssignments employee={employee.data} />
+          {assignments(employee.data)}
           <EmployeeDocuments employee={employee.data} />
           <EmployeeHistory history={employee.data.history} />
           {editing && <EmployeeFormSheet employee={employee.data} open onClose={() => setEditing(false)} />}

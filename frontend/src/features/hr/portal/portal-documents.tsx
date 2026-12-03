@@ -1,7 +1,7 @@
-import { formatSize } from '@/features/hr/candidates/candidate-documents'
-import { candidateDocumentTypes, documentTypeLabel } from '@/features/hr/candidates/document-types'
-import { DocumentUploadForm } from '@/features/hr/candidates/document-upload-form'
-import { formatDateTime } from '@/features/hr/sites/format-date-time'
+import { formatSize } from '@/features/hr/shared/documents-section'
+import { candidateDocumentTypes, documentTypeLabel } from '@/features/hr/shared/document-types'
+import { DocumentUploadForm } from '@/features/hr/shared/document-upload-form'
+import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { PortalApiError, uploadPortalDocument, type PortalBlock, type PortalDocument } from './portal-api'
 
 type Props = Readonly<{

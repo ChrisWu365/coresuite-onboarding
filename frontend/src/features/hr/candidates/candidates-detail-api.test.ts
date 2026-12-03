@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { CandidateApiError } from '@/api/candidate-api-error'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId, detailOf, issuedLink } from '@/test/candidates'
 import { mockApiResponse } from '@/test/render-app'
 import {
-  CandidateApiError,
   convertCandidate,
   decideCandidate,
-  downloadDocument,
   getCandidate,
   regenerateLink,
   reviewCandidate,
@@ -136,23 +135,5 @@ describe('uploadDocument', () => {
     const error = await failure(uploadDocument(detailId, 99, new File(['x'], 'a.pdf')))
 
     expect(error.fieldErrors).toEqual({ documentTypeId: ['Unknown document type.'] })
-  })
-})
-
-describe('downloadDocument', () => {
-  it('returns the file content with the bearer token', async () => {
-    vi.mocked(fetch).mockImplementation(async () => new Response('%PDF-1.4', { status: 200 }))
-
-    const blob = await downloadDocument('doc-1')
-
-    expect(await blob.text()).toBe('%PDF-1.4')
-    expect(lastPath()).toBe('/api/admin/documents/doc-1/content')
-    expect(lastRequest().headers.get('Authorization')).toBe('Bearer token-123')
-  })
-
-  it('throws when the file is missing', async () => {
-    mockApiResponse(404, { status: 404, title: 'Document file not found' })
-
-    expect((await failure(downloadDocument('doc-1'))).message).toBe('Document file not found')
   })
 })

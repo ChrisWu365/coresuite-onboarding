@@ -1,7 +1,7 @@
 import { useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '@/api/api-field-error'
-import { candidatesQueryKey } from './candidates-api'
+import { candidatesQueryKey } from '@/api/query-keys'
 
 /**
  * Runs one mutation with a shared pending flag and error message (also used for employee uploads via

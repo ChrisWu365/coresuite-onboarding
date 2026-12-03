@@ -1,10 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { errorMessage } from '@/api/api-field-error'
 import { useForm } from 'react-hook-form'
+import { errorMessage } from '@/api/api-field-error'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { CandidateApiError } from '@/features/hr/candidates/candidates-api'
+import { CandidateApiError } from '@/api/candidate-api-error'
 import {
   PortalApiError,
   submitPortalForm,

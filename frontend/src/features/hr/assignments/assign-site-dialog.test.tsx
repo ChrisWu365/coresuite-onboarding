@@ -156,14 +156,14 @@ describe('assign site dialog (employee fixed)', () => {
 
     await waitFor(() => expect(dialog().getByRole('button', { name: 'Assigning…' })).toBeTruthy())
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-    expect((dialog().getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(dialog().getByRole<HTMLButtonElement>('button', { name: 'Cancel' }).disabled).toBe(true)
     expect(onClose).not.toHaveBeenCalled()
 
     release()
     await waitFor(() => expect(onClose).toHaveBeenCalled())
   })
 
-  it('closes on Cancel', async () => {
+  it('closes on Cancel', () => {
     const { onClose } = setup({ employeeId: noor.id })
     fireEvent.click(dialog().getByRole('button', { name: 'Cancel' }))
     expect(onClose).toHaveBeenCalled()
@@ -194,14 +194,14 @@ describe('assign site dialog (site fixed)', () => {
 describe('assign site dialog choice states', () => {
   const retry = vi.fn()
   const state = (over: Partial<Choices>): Choices => ({ ...siteChoices, onRetry: retry, ...over })
-  const submitButton = () => dialog().getByRole('button', { name: 'Assign' }) as HTMLButtonElement
+  const submitButton = () => dialog().getByRole<HTMLButtonElement>('button', { name: 'Assign' })
 
   it.each([
     ['Site', { employeeId: noor.id }],
     ['Employee', { siteId: depot.id }],
   ])('shows loading for the %s select: select and submit disabled', (label, props) => {
     setup({ ...props, choices: state({ options: [], isPending: true }) })
-    expect((dialog().getByLabelText(label) as HTMLSelectElement).disabled).toBe(true)
+    expect(dialog().getByLabelText<HTMLSelectElement>(label).disabled).toBe(true)
     expect(dialog().getByRole('option', { name: 'Loading…' })).toBeTruthy()
     expect(submitButton().disabled).toBe(true)
   })
