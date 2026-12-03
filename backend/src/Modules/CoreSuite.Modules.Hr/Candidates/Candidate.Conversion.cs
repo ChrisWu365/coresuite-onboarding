@@ -42,7 +42,10 @@ public sealed partial class Candidate
             throw new DomainException(AlreadyConverted);
         }
 
-        var employee = Employee.Create(Id, FullName, Email, PositionTitle);
+        // The employee gets its own copy of the six fields; the candidate keeps the originals. No start date yet.
+        var profile = new EmployeeProfile(
+            DateOfBirth, Phone, Address, EmergencyContactName, EmergencyContactPhone, EmergencyContactRelationship, StartDate: null);
+        var employee = Employee.Create(Id, FullName, Email, PositionTitle, profile);
         ConvertedEmployeeId = employee.Id;
         return employee;
     }

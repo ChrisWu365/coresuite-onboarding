@@ -38,4 +38,21 @@ internal static class DocumentQueries
                 document.CreatedAt,
                 document.UpdatedAt))
             .ToListAsync(ct);
+
+    /// <summary>The documents of one employee, handed over at conversion or uploaded later, in the order of the types, then oldest first.</summary>
+    public static async Task<IReadOnlyList<DocumentResponse>> ListEmployeeDocumentsAsync(this HrDbContext db, Guid employeeId, CancellationToken ct) =>
+        await db.Documents.AsNoTracking()
+            .Where(document => document.EmployeeId == employeeId)
+            .OrderBy(document => document.DocumentTypeId)
+            .ThenBy(document => document.CreatedAt)
+            .ThenBy(document => document.Id)
+            .Select(document => new DocumentResponse(
+                document.Id,
+                document.DocumentTypeId,
+                document.DocumentType!.Code,
+                document.OriginalFileName,
+                document.SizeBytes,
+                document.CreatedAt,
+                document.UpdatedAt))
+            .ToListAsync(ct);
 }

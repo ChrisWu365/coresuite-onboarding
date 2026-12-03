@@ -369,6 +369,10 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("position_title");
 
+                    b.Property<DateOnly?>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -378,10 +382,34 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("updated_by");
 
+                    b.Property<string>("address_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("address");
+
+                    b.Property<string>("date_of_birth_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("date_of_birth");
+
                     b.Property<string>("email_ciphertext")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("email");
+
+                    b.Property<string>("emergency_contact_name_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("emergency_contact_name");
+
+                    b.Property<string>("emergency_contact_phone_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("emergency_contact_phone");
+
+                    b.Property<string>("emergency_contact_relationship_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("emergency_contact_relationship");
+
+                    b.Property<string>("phone_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("phone");
 
                     b.HasKey("Id");
 

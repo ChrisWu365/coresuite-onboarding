@@ -1,3 +1,4 @@
+using System.Globalization;
 using CoreSuite.Modules.Hr.Encryption;
 using CoreSuite.SharedKernel;
 
@@ -12,6 +13,11 @@ public sealed class Employee : AuditableEntity
     public const int NameMaxLength = 200;
     public const int PositionTitleMaxLength = 200;
     public const int EmailMaxLength = 320;
+    public const int PhoneMaxLength = 50;
+    public const int AddressMaxLength = 500;
+    public const int RelationshipMaxLength = 100;
+
+    private const string IsoDate = "yyyy-MM-dd";
 
     /// <summary>
     /// The personal information that is encrypted at rest. The property is not mapped by EF Core: the column
@@ -21,6 +27,17 @@ public sealed class Employee : AuditableEntity
     internal static readonly IReadOnlyList<ProtectedField<Employee>> ProtectedFields =
     [
         new("email", Required: true, employee => employee.Email, (employee, value) => employee.Email = value ?? string.Empty),
+        new("date_of_birth", Required: false,
+            employee => employee.DateOfBirth?.ToString(IsoDate, CultureInfo.InvariantCulture),
+            (employee, value) => employee.DateOfBirth = value is null ? null : DateOnly.ParseExact(value, IsoDate, CultureInfo.InvariantCulture)),
+        new("phone", Required: false, employee => employee.Phone, (employee, value) => employee.Phone = value),
+        new("address", Required: false, employee => employee.Address, (employee, value) => employee.Address = value),
+        new("emergency_contact_name", Required: false,
+            employee => employee.EmergencyContactName, (employee, value) => employee.EmergencyContactName = value),
+        new("emergency_contact_phone", Required: false,
+            employee => employee.EmergencyContactPhone, (employee, value) => employee.EmergencyContactPhone = value),
+        new("emergency_contact_relationship", Required: false,
+            employee => employee.EmergencyContactRelationship, (employee, value) => employee.EmergencyContactRelationship = value),
     ];
 
     // Used by EF Core when it materializes a row.
@@ -42,22 +59,74 @@ public sealed class Employee : AuditableEntity
     /// <summary>Never changes yet: the first transition brings the state machine that will govern it.</summary>
     public LifecycleStatus LifecycleStatus { get; private set; } = LifecycleStatus.OnboardingInProgress;
 
-    /// <summary>Creates the employee of a candidate, starting its onboarding.</summary>
-    public static Employee Create(Guid candidateId, string fullName, string email, string positionTitle)
+    public DateOnly? DateOfBirth { get; private set; }
+
+    public string? Phone { get; private set; }
+
+    public string? Address { get; private set; }
+
+    public string? EmergencyContactName { get; private set; }
+
+    public string? EmergencyContactPhone { get; private set; }
+
+    public string? EmergencyContactRelationship { get; private set; }
+
+    /// <summary>The first day of employment; plain text in the database, it is not personal information.</summary>
+    public DateOnly? StartDate { get; private set; }
+
+    /// <summary>Creates the employee of a candidate, starting its onboarding, with the profile it brings along (if any).</summary>
+    public static Employee Create(Guid candidateId, string fullName, string email, string positionTitle, EmployeeProfile? profile = null)
     {
         if (candidateId == Guid.Empty)
         {
             throw new ArgumentException("An employee is created from a candidate.", nameof(candidateId));
         }
 
-        return new Employee
+        var employee = new Employee { Id = Guid.CreateVersion7(), CandidateId = candidateId };
+        employee.UpdateProfile(fullName, email, positionTitle, profile ?? new EmployeeProfile(null, null, null, null, null, null, null));
+        return employee;
+    }
+
+    /// <summary>
+    /// Replaces the name, email, position and the whole profile. Every value is checked before the first one is
+    /// assigned, so a refused update changes nothing.
+    /// </summary>
+    public void UpdateProfile(string fullName, string email, string positionTitle, EmployeeProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        var name = Required(fullName, NameMaxLength, nameof(fullName));
+        var mail = Required(email, EmailMaxLength, nameof(email));
+        var title = Required(positionTitle, PositionTitleMaxLength, nameof(positionTitle));
+        var phone = Optional(profile.Phone, PhoneMaxLength, "Phone");
+        var address = Optional(profile.Address, AddressMaxLength, "Address");
+        var contactName = Optional(profile.EmergencyContactName, NameMaxLength, "Emergency contact name");
+        var contactPhone = Optional(profile.EmergencyContactPhone, PhoneMaxLength, "Emergency contact phone");
+        var relationship = Optional(profile.EmergencyContactRelationship, RelationshipMaxLength, "Emergency contact relationship");
+
+        FullName = name;
+        Email = mail;
+        PositionTitle = title;
+        DateOfBirth = profile.DateOfBirth;
+        Phone = phone;
+        Address = address;
+        EmergencyContactName = contactName;
+        EmergencyContactPhone = contactPhone;
+        EmergencyContactRelationship = relationship;
+        StartDate = profile.StartDate;
+    }
+
+    // A blank optional value is stored as "none" rather than as an empty string.
+    private static string? Optional(string? value, int maxLength, string label)
+    {
+        var trimmed = value?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
         {
-            Id = Guid.CreateVersion7(),
-            CandidateId = candidateId,
-            FullName = Required(fullName, NameMaxLength, nameof(fullName)),
-            Email = Required(email, EmailMaxLength, nameof(email)),
-            PositionTitle = Required(positionTitle, PositionTitleMaxLength, nameof(positionTitle)),
-        };
+            return null;
+        }
+
+        return trimmed.Length <= maxLength
+            ? trimmed
+            : throw new DomainException($"{label} must be at most {maxLength} characters.");
     }
 
     private static string Required(string value, int maxLength, string paramName)

@@ -27,4 +27,10 @@ public static class DocumentTypeIds
 
     /// <summary>What a candidate may upload through the public link; the other types are for administrators.</summary>
     public static readonly IReadOnlySet<short> AllowedForCandidates = new HashSet<short> { CandidateDocs, IdDocs, Qualifications, Other };
+
+    /// <summary>
+    /// What an administrator may upload for an employee. Contract types belong to the contract workflow and
+    /// health and safety documents to their own feature; candidate documents stay with the candidate.
+    /// </summary>
+    public static readonly IReadOnlySet<short> AllowedForEmployees = new HashSet<short> { IdDocs, Qualifications, Other };
 }

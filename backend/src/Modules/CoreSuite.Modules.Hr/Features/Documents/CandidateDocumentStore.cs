@@ -16,6 +16,8 @@ namespace CoreSuite.Modules.Hr.Features.Documents;
 /// </summary>
 internal sealed class CandidateDocumentStore(HrDbContext db, IFileStorageService storage, ILogger logger)
 {
+    private readonly DocumentFileCommit _commit = new(storage);
+
     /// <summary>Stores the file, saves the row and its audit entry, and commits <paramref name="transaction"/>.</summary>
     /// <remarks>
     /// The caller has opened the transaction, loaded <paramref name="candidate"/> with the row lock and checked
@@ -25,31 +27,8 @@ internal sealed class CandidateDocumentStore(HrDbContext db, IFileStorageService
         IDbContextTransaction transaction, Candidate candidate, IFormFile file, short documentTypeId, string actor, DateTimeOffset now, CancellationToken ct)
     {
         var type = await db.DocumentTypes.SingleAsync(row => row.Id == documentTypeId, ct);
-        string storageKey;
-        await using (var content = file.OpenReadStream())
-        {
-            storageKey = await storage.UploadAsync(content, file.FileName, PdfUploadRules.ContentType, ct);
-        }
-
-        Document document;
-        string? replacedStorageKey;
-        try
-        {
-            (document, replacedStorageKey) = await SaveAsync(candidate, type, file, storageKey, actor, now, ct);
-        }
-        catch
-        {
-            // Storage and the database are not one transaction: the save failed, nothing is committed and nobody
-            // will ever know this key, so the file just stored is removed again. Not cancellable, or a cancelled
-            // request would leak it.
-            await storage.DeleteAsync(storageKey, CancellationToken.None);
-            throw;
-        }
-
-        // Deliberately outside the clean-up above and not cancellable: a COMMIT that fails here may still have
-        // reached the database (lost acknowledgement, dropped connection). Deleting the file then would leave a
-        // committed row pointing at nothing; keeping it costs at worst one unreferenced file.
-        await transaction.CommitAsync(CancellationToken.None);
+        var (document, replacedStorageKey) = await _commit.StoreAndCommitAsync(
+            transaction, file, storageKey => SaveAsync(candidate, type, file, storageKey, actor, now, ct), ct);
 
         if (replacedStorageKey is not null)
         {
