@@ -1,4 +1,5 @@
 import { api } from '@/api/client'
+import { ApiFieldError } from '@/api/api-field-error'
 import type { components } from '@/api/schema'
 
 export type Candidate = components['schemas']['CandidateSummary']
@@ -9,13 +10,10 @@ export type CandidateLink = components['schemas']['CandidateLinkResponse']
 type Problem = components['schemas']['ProblemDetails'] | components['schemas']['ValidationProblemDetails']
 
 /** A failed Candidates call. `fieldErrors` carries the server's per-field messages (400 validation). */
-export class CandidateApiError extends Error {
-  readonly fieldErrors: Record<string, string[]>
-
+export class CandidateApiError extends ApiFieldError {
   constructor(problem: Problem | undefined) {
-    super(problem?.title ?? 'The request failed')
+    super(problem)
     this.name = 'CandidateApiError'
-    this.fieldErrors = (problem && 'errors' in problem && problem.errors) || {}
   }
 }
 

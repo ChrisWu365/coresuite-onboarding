@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
@@ -216,7 +217,7 @@ describe('convert', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(await screen.findByText(/This candidate is now an employee/)).toBeTruthy()
-    expect(screen.getByText(/ID emp-9/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'View employee' }).getAttribute('href')).toBe('/employees/emp-9')
     expect(screen.queryByRole('button', { name: 'Convert to employee' })).toBeNull()
     expect(api.writes()[0]!.path).toBe(`/api/admin/candidates/${detailId}/convert`)
   })
@@ -232,5 +233,21 @@ describe('convert', () => {
     fireEvent.click(dialog.getByRole('button', { name: 'Convert to employee' }))
 
     expect((await dialog.findByRole('alert')).textContent).toBe('The candidate has already been converted to an employee.')
+  })
+})
+
+describe('convert refreshes the employee list', () => {
+  it('invalidates the employees queries as well as the candidates', async () => {
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
+    const api = await open('Approved', () => {
+      api.set(detailOf({ status: 'Approved', convertedEmployeeId: 'emp-9' }))
+      return { status: 201, body: { id: 'emp-9' } }
+    })
+
+    click('Convert to employee')
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Convert to employee' })).getByRole('button', { name: 'Convert to employee' }))
+
+    await waitFor(() => expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toContainEqual(['employees']))
+    invalidate.mockRestore()
   })
 })

@@ -17,10 +17,19 @@ type Props = Readonly<{
   /** The types offered in the select (the admin sees all seven, the candidate four). */
   types: readonly DocumentTypeOption[]
   upload: (documentTypeId: number, file: File) => Promise<unknown>
+  /** What happens when a type already has a document. */
+  note?: string
+  /** Queries refreshed after the upload (candidates by default). */
+  queryKey?: readonly unknown[]
 }>
 
-export function DocumentUploadForm({ types, upload }: Props) {
-  const { run, pending, error, clearError } = useCandidateAction()
+export function DocumentUploadForm({
+  types,
+  upload,
+  note = 'Uploading a type that already has a document replaces it.',
+  queryKey,
+}: Props) {
+  const { run, pending, error, clearError } = useCandidateAction(queryKey)
   const fileInput = useRef<HTMLInputElement>(null)
   const [typeId, setTypeId] = useState<number>(types[0]?.id ?? 0)
   const [fileError, setFileError] = useState<string>()
@@ -44,7 +53,7 @@ export function DocumentUploadForm({ types, upload }: Props) {
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3 border-t border-slate-200/80 pt-4">
       <h3 className="text-sm font-medium">Upload a document</h3>
       <p className="text-xs text-slate-600">
-        PDF only, up to 10 MB. Uploading a type that already has a document replaces it.
+        PDF only, up to 10 MB. {note}
       </p>
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">

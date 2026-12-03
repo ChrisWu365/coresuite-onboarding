@@ -1,5 +1,5 @@
 import { Download } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/features/hr/sites/format-date-time'
 import { canUpload } from './candidate-rules'
@@ -15,7 +15,10 @@ export function formatSize(bytes: number | string): string {
   return `${(size / (1024 * 1024)).toFixed(1)} MB`
 }
 
-export function CandidateDocuments({ candidate }: Readonly<{ candidate: CandidateDetail }>) {
+type SectionProps = Readonly<{ documents: CandidateDocument[]; children?: ReactNode }>
+
+/** The documents table with downloads; `children` is the upload form, when the record accepts one. */
+export function DocumentsSection({ documents, children }: SectionProps) {
   const [downloading, setDownloading] = useState<string>()
   const [error, setError] = useState<string>()
 
@@ -34,7 +37,7 @@ export function CandidateDocuments({ candidate }: Readonly<{ candidate: Candidat
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs">
       <h2 className="text-base font-semibold">Documents</h2>
-      {candidate.documents.length === 0 ? (
+      {documents.length === 0 ? (
         <p className="text-sm text-slate-600">No documents uploaded.</p>
       ) : (
         <table className="w-full text-sm">
@@ -50,7 +53,7 @@ export function CandidateDocuments({ candidate }: Readonly<{ candidate: Candidat
             </tr>
           </thead>
           <tbody>
-            {candidate.documents.map((document) => (
+            {documents.map((document) => (
               <tr key={document.id} className="border-b border-slate-100 last:border-0">
                 <td className="py-2 pr-3">{documentTypeLabel(document.documentTypeId)}</td>
                 <td className="py-2 pr-3 break-all">{document.originalFileName}</td>
@@ -78,9 +81,17 @@ export function CandidateDocuments({ candidate }: Readonly<{ candidate: Candidat
           {error}
         </p>
       )}
+      {children}
+    </section>
+  )
+}
+
+export function CandidateDocuments({ candidate }: Readonly<{ candidate: CandidateDetail }>) {
+  return (
+    <DocumentsSection documents={candidate.documents}>
       {canUpload(candidate) && (
         <DocumentUploadForm types={documentTypes} upload={(typeId, file) => uploadDocument(candidate.id, typeId, file)} />
       )}
-    </section>
+    </DocumentsSection>
   )
 }

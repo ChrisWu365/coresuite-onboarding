@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { formatDateTime } from '@/features/hr/sites/format-date-time'
 import { CandidateStatusBadge } from './candidate-status-badge'
@@ -34,7 +35,10 @@ export function CandidateDetailsCard({ candidate: c }: Readonly<{ candidate: Can
 
       {c.convertedEmployeeId && (
         <p className="text-sm text-slate-600">
-          This candidate is now an employee (ID {c.convertedEmployeeId}). Their record can no longer be changed here.
+          This candidate is now an employee. Their record can no longer be changed here.{' '}
+          <Link to="/employees/$employeeId" params={{ employeeId: c.convertedEmployeeId }} className="text-indigo-600">
+            View employee
+          </Link>
         </p>
       )}
       {c.reviewNote && (

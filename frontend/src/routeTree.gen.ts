@@ -15,6 +15,8 @@ import { Route as ApplyTokenRouteImport } from './routes/apply/$token'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as CandidatesIndexRouteImport } from './routes/candidates/index'
 import { Route as CandidatesCandidateIdRouteImport } from './routes/candidates/$candidateId'
+import { Route as EmployeesIndexRouteImport } from './routes/employees/index'
+import { Route as EmployeesEmployeeIdRouteImport } from './routes/employees/$employeeId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +48,16 @@ const CandidatesCandidateIdRoute = CandidatesCandidateIdRouteImport.update({
   path: '/candidates/$candidateId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EmployeesIndexRoute = EmployeesIndexRouteImport.update({
+  id: '/employees/',
+  path: '/employees/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmployeesEmployeeIdRoute = EmployeesEmployeeIdRouteImport.update({
+  id: '/employees/$employeeId',
+  path: '/employees/$employeeId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -53,7 +65,9 @@ export interface FileRoutesByFullPath {
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
+  '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
   '/candidates/': typeof CandidatesIndexRoute
+  '/employees/': typeof EmployeesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -61,7 +75,9 @@ export interface FileRoutesByTo {
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
+  '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
   '/candidates': typeof CandidatesIndexRoute
+  '/employees': typeof EmployeesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -70,7 +86,9 @@ export interface FileRoutesById {
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
+  '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
   '/candidates/': typeof CandidatesIndexRoute
+  '/employees/': typeof EmployeesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -80,7 +98,9 @@ export interface FileRouteTypes {
     | '/apply/$token'
     | '/auth/callback'
     | '/candidates/$candidateId'
+    | '/employees/$employeeId'
     | '/candidates/'
+    | '/employees/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -88,7 +108,9 @@ export interface FileRouteTypes {
     | '/apply/$token'
     | '/auth/callback'
     | '/candidates/$candidateId'
+    | '/employees/$employeeId'
     | '/candidates'
+    | '/employees'
   id:
     | '__root__'
     | '/'
@@ -96,7 +118,9 @@ export interface FileRouteTypes {
     | '/apply/$token'
     | '/auth/callback'
     | '/candidates/$candidateId'
+    | '/employees/$employeeId'
     | '/candidates/'
+    | '/employees/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -105,7 +129,9 @@ export interface RootRouteChildren {
   ApplyTokenRoute: typeof ApplyTokenRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   CandidatesCandidateIdRoute: typeof CandidatesCandidateIdRoute
+  EmployeesEmployeeIdRoute: typeof EmployeesEmployeeIdRoute
   CandidatesIndexRoute: typeof CandidatesIndexRoute
+  EmployeesIndexRoute: typeof EmployeesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -152,6 +178,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CandidatesCandidateIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/employees/': {
+      id: '/employees/'
+      path: '/employees'
+      fullPath: '/employees/'
+      preLoaderRoute: typeof EmployeesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/employees/$employeeId': {
+      id: '/employees/$employeeId'
+      path: '/employees/$employeeId'
+      fullPath: '/employees/$employeeId'
+      preLoaderRoute: typeof EmployeesEmployeeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -161,7 +201,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApplyTokenRoute: ApplyTokenRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   CandidatesCandidateIdRoute: CandidatesCandidateIdRoute,
+  EmployeesEmployeeIdRoute: EmployeesEmployeeIdRoute,
   CandidatesIndexRoute: CandidatesIndexRoute,
+  EmployeesIndexRoute: EmployeesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

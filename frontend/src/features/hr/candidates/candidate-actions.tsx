@@ -1,4 +1,6 @@
+import type { QueryKey } from '@tanstack/react-query'
 import { useState } from 'react'
+import { employeesQueryKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { canConvert, canDecide, canRegenerate, canStartReview } from './candidate-rules'
 import { ConvertDialog } from './convert-dialog'
@@ -56,8 +58,8 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
     setLink(undefined)
   }
 
-  async function finish<T>(action: () => Promise<T>) {
-    if ((await run(action)) !== undefined) close()
+  async function finish<T>(action: () => Promise<T>, alsoRefresh?: readonly QueryKey[]) {
+    if ((await run(action, alsoRefresh)) !== undefined) close()
   }
 
   async function regenerate(sendEmail: boolean) {
@@ -107,7 +109,7 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
           pending={pending}
           error={error}
           onClose={close}
-          onConfirm={() => void finish(() => convertCandidate(id))}
+          onConfirm={() => void finish(() => convertCandidate(id), [employeesQueryKey])}
         />
       )}
     </section>

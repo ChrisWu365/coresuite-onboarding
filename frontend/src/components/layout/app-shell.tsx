@@ -13,7 +13,7 @@ import { createPortal } from 'react-dom'
 import { UserPanel } from './user-panel'
 
 // `to` is set only for pages that exist; the other items are shown disabled until their slice ships.
-type NavItem = { label: string; icon: LucideIcon; to?: '/sites' | '/candidates' }
+type NavItem = { label: string; icon: LucideIcon; to?: '/sites' | '/candidates' | '/employees' }
 
 const navGroups: { title: string; items: NavItem[] }[] = [
   { title: 'Overview', items: [{ label: 'Dashboard', icon: LayoutDashboard }] },
@@ -21,7 +21,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
     title: 'People',
     items: [
       { label: 'Candidates', icon: Users, to: '/candidates' },
-      { label: 'Employees', icon: UserCheck },
+      { label: 'Employees', icon: UserCheck, to: '/employees' },
     ],
   },
   {
