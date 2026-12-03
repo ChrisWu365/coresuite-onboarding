@@ -22,7 +22,7 @@ public sealed class Document : AuditableEntity
     public Guid? CandidateId { get; init; }
 
     /// <summary>The employee the file belongs to once its candidate has been converted.</summary>
-    public Guid? EmployeeId { get; init; }
+    public Guid? EmployeeId { get; private set; }
 
     /// <summary>The name the user uploaded the file under. Display only; never used to build a path.</summary>
     public required string OriginalFileName
@@ -48,6 +48,26 @@ public sealed class Document : AuditableEntity
     {
         get => _storageKey;
         init => _storageKey = value;
+    }
+
+    /// <summary>
+    /// Hands the document over to the employee its candidate became. The candidate stays on the document, so
+    /// where it came from is kept.
+    /// </summary>
+    public void AssignToEmployee(Guid employeeId)
+    {
+        if (employeeId == Guid.Empty)
+        {
+            throw new ArgumentException("An employee id is required.", nameof(employeeId));
+        }
+
+        // A document has one owner for good: nothing in the system moves it from one employee to another.
+        if (EmployeeId is { } current && current != employeeId)
+        {
+            throw new InvalidOperationException("The document already belongs to another employee.");
+        }
+
+        EmployeeId = employeeId;
     }
 
     /// <summary>

@@ -1,0 +1,47 @@
+using CoreSuite.Modules.Hr.Candidates;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace CoreSuite.Modules.Hr.Employees;
+
+internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
+{
+    public const string Table = "employees";
+
+    public const string UniqueCandidateIndex = "ux_employees_candidate_id";
+
+    public void Configure(EntityTypeBuilder<Employee> builder)
+    {
+        builder.ToTable(Table);
+        builder.HasKey(employee => employee.Id);
+        // Ids are created by the entity, never by the database.
+        builder.Property(employee => employee.Id).HasColumnName("id").ValueGeneratedNever();
+        builder.Property(employee => employee.FullName).HasColumnName("full_name").HasMaxLength(Employee.NameMaxLength);
+        builder.Property(employee => employee.PositionTitle).HasColumnName("position_title").HasMaxLength(Employee.PositionTitleMaxLength);
+        builder.Property(employee => employee.LifecycleStatus).HasColumnName("lifecycle_status").HasConversion<string>().HasMaxLength(30);
+
+        // One employee per candidate. The unique index is what finally refuses a second conversion of the same
+        // candidate; a converted candidate cannot be deleted from under its employee.
+        builder.Property(employee => employee.CandidateId).HasColumnName("candidate_id");
+        builder.HasOne<Candidate>()
+            .WithOne()
+            .HasForeignKey<Employee>(employee => employee.CandidateId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(employee => employee.CandidateId).IsUnique().HasDatabaseName(UniqueCandidateIndex);
+
+        // Personal information: the plain property is not mapped. The column is a shadow property holding
+        // ciphertext, written and read by FieldEncryptionInterceptor. A plain property that is neither ignored
+        // here nor listed in Employee.ProtectedFields would be stored unencrypted.
+        builder.Ignore(employee => employee.Email);
+        foreach (var field in Employee.ProtectedFields)
+        {
+            // Ciphertext is longer than the plain text and its length varies, so the column is unbounded text.
+            builder.Property<string>(field.ShadowProperty).HasColumnName(field.Column).HasColumnType("text").IsRequired(field.Required);
+        }
+
+        builder.Property(employee => employee.CreatedAt).HasColumnName("created_at");
+        builder.Property(employee => employee.CreatedBy).HasColumnName("created_by").HasMaxLength(100);
+        builder.Property(employee => employee.UpdatedAt).HasColumnName("updated_at");
+        builder.Property(employee => employee.UpdatedBy).HasColumnName("updated_by").HasMaxLength(100);
+    }
+}

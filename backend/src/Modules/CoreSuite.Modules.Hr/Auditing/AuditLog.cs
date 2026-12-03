@@ -13,9 +13,6 @@ public sealed class AuditLog
     /// <summary>Actor recorded for the anonymous public endpoints, where there is no signed-in user.</summary>
     public const string CandidateActor = "candidate";
 
-    /// <summary>Actor recorded when a change is made outside a request (no signed-in user and no candidate).</summary>
-    public const string SystemActor = "system";
-
     public AuditLog(
         string entityType, Guid entityId, string action, string? fromStatus, string? toStatus, string? reason, string actor, DateTimeOffset occurredAt)
     {
@@ -58,9 +55,19 @@ public static class CandidateAuditActions
 
     public const string Submitted = "Submitted";
 
+    public const string ReviewStarted = "ReviewStarted";
+
+    public const string ChangesRequested = "ChangesRequested";
+
+    public const string Approved = "Approved";
+
+    public const string Rejected = "Rejected";
+
     public const string DocumentUploaded = "DocumentUploaded";
 
     public const string DocumentReplaced = "DocumentReplaced";
+
+    public const string ConvertedToEmployee = "ConvertedToEmployee";
 }
 
 internal static class AuditLogExtensions
@@ -76,7 +83,8 @@ internal static class AuditLogExtensions
 
     /// <summary>
     /// Queues the audit row of an action that leaves the status as it is; no statuses are recorded.
-    /// <paramref name="detail"/> says what the action applied to (for a document, its type code) and is stored in
+    /// <paramref name="detail"/> says what the action applied to (for a document, its type code; for a conversion,
+    /// the id of the employee it created) and is stored in
     /// the <c>reason</c> column, the one free-text column of the log, so the history can show it.
     /// </summary>
     public static void AddCandidateAction(

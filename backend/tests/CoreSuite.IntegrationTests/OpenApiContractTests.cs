@@ -42,11 +42,13 @@ public class OpenApiContractTests(ApiFactory factory)
             Assert.Equal("#/components/schemas/ProblemDetails", content.Value.GetProperty("schema").GetProperty("$ref").GetString()));
     }
 
-    [Fact]
-    public async Task Candidate_upload_is_declared_as_multipart_with_file_and_documentTypeId()
+    [Theory]
+    [InlineData("/api/public/candidates/{token}/documents")]
+    [InlineData("/api/admin/candidates/{id}/documents")]
+    public async Task Candidate_upload_is_declared_as_multipart_with_file_and_documentTypeId(string path)
     {
         var root = await DocumentAsync();
-        var body = root.GetProperty("paths").GetProperty("/api/public/candidates/{token}/documents").GetProperty("post")
+        var body = root.GetProperty("paths").GetProperty(path).GetProperty("post")
             .GetProperty("requestBody").GetProperty("content");
 
         var form = Assert.Single(body.EnumerateObject());

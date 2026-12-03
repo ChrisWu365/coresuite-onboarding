@@ -9,7 +9,7 @@ namespace CoreSuite.Modules.Hr.Candidates;
 /// A person invited to submit their details before being hired. <see cref="Status"/> changes only through the
 /// methods below, each of which fires the state machine; an illegal move throws <see cref="DomainException"/>.
 /// </summary>
-public sealed class Candidate : AuditableEntity
+public sealed partial class Candidate : AuditableEntity
 {
     public const int NameMaxLength = 200;
     public const int PositionTitleMaxLength = 200;
@@ -18,6 +18,9 @@ public sealed class Candidate : AuditableEntity
     public const int AddressMaxLength = 500;
     public const int RelationshipMaxLength = 100;
     public const int ReviewNoteMaxLength = 1000;
+
+    /// <summary>Why a second conversion is refused, by the entity or, behind it, by the unique index on the employee.</summary>
+    public const string AlreadyConverted = "The candidate has already been converted to an employee.";
 
     public static readonly TimeSpan TokenLifetime = TimeSpan.FromDays(7);
 
@@ -82,6 +85,7 @@ public sealed class Candidate : AuditableEntity
 
     public DateTimeOffset? SubmittedAt { get; private set; }
 
+    /// <summary>The employee this candidate became; set once, by <see cref="ConvertToEmployee"/>.</summary>
     public Guid? ConvertedEmployeeId { get; private set; }
 
     /// <summary>True in the statuses where the candidate may still change the form and its documents.</summary>

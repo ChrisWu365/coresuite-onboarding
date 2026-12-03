@@ -175,6 +175,10 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ConvertedEmployeeId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_candidates_converted_employee_id");
+
                     b.HasIndex("TokenHash")
                         .IsUnique()
                         .HasDatabaseName("ix_candidates_token_hash");
@@ -244,6 +248,8 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DocumentTypeId");
+
+                    b.HasIndex("EmployeeId");
 
                     b.HasIndex("StorageKey")
                         .IsUnique();
@@ -326,6 +332,66 @@ namespace CoreSuite.Modules.Hr.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CoreSuite.Modules.Hr.Employees.Employee", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("full_name");
+
+                    b.Property<string>("LifecycleStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("lifecycle_status");
+
+                    b.Property<string>("PositionTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("position_title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("updated_by");
+
+                    b.Property<string>("email_ciphertext")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("email");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_employees_candidate_id");
+
+                    b.ToTable("employees", "hr");
+                });
+
             modelBuilder.Entity("CoreSuite.Modules.Hr.Sites.Site", b =>
                 {
                     b.Property<Guid>("Id")
@@ -373,6 +439,14 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.ToTable("sites", "hr");
                 });
 
+            modelBuilder.Entity("CoreSuite.Modules.Hr.Candidates.Candidate", b =>
+                {
+                    b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
+                        .WithOne()
+                        .HasForeignKey("CoreSuite.Modules.Hr.Candidates.Candidate", "ConvertedEmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("CoreSuite.Modules.Hr.Documents.Document", b =>
                 {
                     b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
@@ -386,7 +460,21 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("DocumentType");
+                });
+
+            modelBuilder.Entity("CoreSuite.Modules.Hr.Employees.Employee", b =>
+                {
+                    b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
+                        .WithOne()
+                        .HasForeignKey("CoreSuite.Modules.Hr.Employees.Employee", "CandidateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

@@ -82,8 +82,11 @@ SonarCloud in CI is the authoritative static-analysis gate. Local Sonar feedback
 As the Main Session (Orchestrator), preserve your context window by delegating heavy implementation to isolated sub-agents:
 1. **Plan & Lock**: During Phase 1, discuss with the human and get `APPROVED`. Immediately write the approved specification to `.ai/current-plan.md`.
 2. **Delegate Backend**: Spawn the `backend-dev` sub-agent to execute backend implementation and tests.
+   - **Small runs**: when the cycle's scope is more than about 15 files, split it into two or three delegations along slice boundaries (each one ends with green gates) instead of one long run.
 3. **Delegate Frontend**: Once backend passes, spawn the `frontend-dev` sub-agent to sync OpenAPI types and build the UI.
 4. **Independent Audit**: Spawn the `code-auditor` sub-agent to review the `git diff`. If violations are found, re-invoke the respective dev sub-agent to fix them.
+   - **Fresh context for fixes**: if the dev run that produced the code used more than 50 tool calls and the fixes touch more than three files, spawn a fresh dev sub-agent instead of resuming. Give it the audit findings verbatim and the paths they name; it reads those files, not the whole diff.
+   - **Gates run twice, not three times**: the dev sub-agent runs the full gates before reporting and the Main Session re-runs them once before Human Gate 2. The auditor reads code and does not re-run the suites.
 5. **Report to Human**: Present the final clean summary and audit result at **Human Gate 2**.
 6. **Hand Over via the Plan File**: At the end of every review cycle, without being asked, update `.ai/current-plan.md`: mark the finished cycle done, mark the next cycle `CURRENT` with its concrete scope, and record the audit findings, deviations, and environment facts the next cycle depends on. Sub-agents and a fresh Main Session know only what this file says; anything left only in the conversation is lost.
 7. **Archive the Finished Plan**: When the last review cycle of a plan is approved and merged, without being asked, copy `.ai/current-plan.md` to `docs/plans/YYYY-MM-DD-<slice-name>.md` (date of completion) and commit it with that final merge. The archive is a read-only record of what was decided and why; never edit an archived plan, and never archive a plan that is still in progress.

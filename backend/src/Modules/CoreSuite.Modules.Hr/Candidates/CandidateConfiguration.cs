@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.Employees;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -39,7 +40,13 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
 
         builder.Property(candidate => candidate.ReviewNote).HasColumnName("review_note").HasMaxLength(Candidate.ReviewNoteMaxLength);
         builder.Property(candidate => candidate.SubmittedAt).HasColumnName("submitted_at");
+        // The employee a candidate became cannot be deleted from under it, and belongs to this candidate only.
         builder.Property(candidate => candidate.ConvertedEmployeeId).HasColumnName("converted_employee_id");
+        builder.HasOne<Employee>()
+            .WithOne()
+            .HasForeignKey<Candidate>(candidate => candidate.ConvertedEmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(candidate => candidate.ConvertedEmployeeId).IsUnique().HasDatabaseName("ux_candidates_converted_employee_id");
 
         builder.Property(candidate => candidate.CreatedAt).HasColumnName("created_at");
         builder.Property(candidate => candidate.CreatedBy).HasColumnName("created_by").HasMaxLength(100);
