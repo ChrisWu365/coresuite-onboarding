@@ -1,3 +1,4 @@
+import type { Site } from '@/features/hr/sites/sites-api'
 import type { Employee, EmployeeDetail } from '@/features/hr/employees/employees-api'
 import { mockApi } from './render-app'
 
@@ -24,15 +25,22 @@ export const omar: Employee = {
 
 type Call = { method: string; path: string; query: string }
 
-/** Serves the employee list like the real API (`?lifecycleStatus=` filters on the server) and details by id. */
-export function serveEmployees(employees: Employee[], detailFor?: (id: string) => EmployeeDetail) {
+/**
+ * Serves the employee list like the real API (`?lifecycleStatus=` and `?siteId=` filter on the server), details
+ * by id and the site list for the site selects (not recorded in `calls`).
+ */
+export function serveEmployees(employees: Employee[], detailFor?: (id: string) => EmployeeDetail, sites: Site[] = []) {
   const calls: Call[] = []
   mockApi((method, url) => {
+    if (url.pathname === '/api/admin/sites') return { status: 200, body: sites }
     calls.push({ method, path: url.pathname, query: url.search })
     const requestedId = /^\/api\/admin\/employees\/([^/]+)$/.exec(url.pathname)?.[1]
     if (requestedId && detailFor) return { status: 200, body: detailFor(requestedId) }
     const status = url.searchParams.get('lifecycleStatus')
-    return { status: 200, body: employees.filter((e) => !status || e.lifecycleStatus === status) }
+    const siteId = url.searchParams.get('siteId')
+    const matches = (e: Employee) =>
+      (!status || e.lifecycleStatus === status) && (!siteId || e.activeSites.some((s) => s.siteId === siteId))
+    return { status: 200, body: employees.filter(matches) }
   })
   return { calls }
 }

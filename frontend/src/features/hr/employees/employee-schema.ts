@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { validIsoDate } from '@/features/hr/shared/iso-date'
 import { dateOfBirthProblem } from '@/features/hr/portal/portal-schema'
 import type { EmployeeDetail, EmployeeUpdate } from './employees-api'
 
@@ -12,7 +13,7 @@ export const employeeSchema = z.object({
   fullName: required('Full name', 200),
   email: required('Email', 320).refine((value) => !value || z.email().safeParse(value).success, 'Enter a valid email address.'),
   positionTitle: required('Position title', 200),
-  startDate: z.string().refine((value) => !value || !Number.isNaN(Date.parse(value)), 'Enter a valid date.'),
+  startDate: z.string().refine(...validIsoDate()),
   dateOfBirth: z.string().superRefine((value, context) => {
     const problem = value ? dateOfBirthProblem(value) : undefined
     if (problem) context.addIssue({ code: 'custom', message: problem })

@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-table'
 import { useMemo } from 'react'
 import { Button } from '@/components/ui/button'
@@ -32,7 +33,11 @@ export function SitesTable({ sites, busy, onEdit, onSetActive }: Props) {
       helper.columns([
         helper.accessor('name', {
           header: 'Name',
-          cell: (info) => <span className="font-medium">{info.getValue()}</span>,
+          cell: (info) => (
+            <Link to="/sites/$siteId" params={{ siteId: info.row.original.id }} className="font-medium hover:underline">
+              {info.getValue()}
+            </Link>
+          ),
         }),
         helper.accessor('address', {
           header: 'Address',

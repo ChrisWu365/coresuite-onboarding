@@ -1,12 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { errorMessage } from '@/api/api-field-error'
 import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { errorMessage } from '@/features/hr/candidates/use-candidate-action'
 import { employeeFields, employeeSchema, toDefaults, toRequest, type EmployeeValues } from './employee-schema'
 import { EmployeeApiError, employeesQueryKey, updateEmployee, type EmployeeDetail } from './employees-api'
 

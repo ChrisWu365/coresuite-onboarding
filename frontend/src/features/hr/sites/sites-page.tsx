@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { SiteFormSheet } from './site-form-sheet'
-import { listSites, setSiteActive, sitesQueryKey, type Site } from './sites-api'
+import { listSites, setSiteActive, siteListKey, sitesQueryKey, type Site } from './sites-api'
 import { SitesTable } from './sites-table'
 
 const noSites: Site[] = []
@@ -20,7 +20,7 @@ export function SitesPage() {
   const [sheet, setSheet] = useState<{ open: boolean; site?: Site }>({ open: false })
 
   const sites = useQuery({
-    queryKey: [...sitesQueryKey, showInactive],
+    queryKey: siteListKey(showInactive),
     queryFn: () => listSites(showInactive),
   })
   const setActive = useMutation({

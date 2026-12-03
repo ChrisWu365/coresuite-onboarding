@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isIsoDate } from '@/features/hr/shared/iso-date'
 
 const maxAgeYears = 120
 
@@ -11,7 +12,7 @@ function isoDate(date: Date): string {
 export function dateOfBirthProblem(value: string, today = new Date()): string | undefined {
   const oldest = new Date(today)
   oldest.setUTCFullYear(today.getUTCFullYear() - maxAgeYears)
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) return 'Enter a valid date.'
+  if (!isIsoDate(value)) return 'Enter a valid date.'
   if (value >= isoDate(today)) return 'Date of birth must be in the past.'
   if (value < isoDate(oldest)) return 'Date of birth must be within the last 120 years.'
   return undefined

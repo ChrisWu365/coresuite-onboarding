@@ -24,6 +24,18 @@ const fill = (sheet: Sheet, label: string, value: string) =>
 const save = (sheet: Sheet) => fireEvent.click(sheet.getByRole('button', { name: 'Save changes' }))
 
 describe('edit profile', () => {
+  it('rejects a start date that does not exist', async () => {
+    const { api, sheet } = await openSheet()
+
+    // jsdom blanks an impossible value in a date input (as browsers do), so the field is made a text input to reach the schema.
+    ;(sheet.getByLabelText('Start date') as HTMLInputElement).type = 'text'
+    fill(sheet, 'Start date', '2026-02-30')
+    save(sheet)
+
+    expect(await sheet.findByText('Enter a valid date.')).toBeTruthy()
+    expect(api.writes()).toHaveLength(0)
+  })
+
   it('prefills every field from the employee', async () => {
     const { sheet } = await openSheet()
 

@@ -18,6 +18,8 @@ export class SiteApiError extends Error {
 }
 
 export const sitesQueryKey = ['sites'] as const
+/** The one key of a site list query (active only, or including inactive). */
+export const siteListKey = (includeInactive: boolean) => [...sitesQueryKey, includeInactive] as const
 
 export async function listSites(includeInactive: boolean): Promise<Site[]> {
   const { data, error } = await api.GET('/api/admin/sites', { params: { query: { includeInactive } } })

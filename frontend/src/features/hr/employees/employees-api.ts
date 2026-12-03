@@ -21,15 +21,18 @@ export class EmployeeApiError extends ApiFieldError {
 }
 
 export { employeesQueryKey }
+/** The one key of an employee list query, so the page and the assignment dialog cache the same data. */
+export const employeeListKey = (status?: string, siteId?: string) =>
+  [...employeesQueryKey, 'list', status ?? 'all', siteId || 'any'] as const
 export const employeeDetailKey = (id: string) => [...employeesQueryKey, 'detail', id] as const
 
 /** Every lifecycle status: drives the filter pills. */
 export const lifecycleStatuses: readonly LifecycleStatus[] = ['OnboardingInProgress']
 
-/** Newest first, as the server returns it. `lifecycleStatus` is filtered on the server. */
-export async function listEmployees(lifecycleStatus?: LifecycleStatus): Promise<Employee[]> {
+/** Newest first, as the server returns it. `lifecycleStatus` and `siteId` (an active assignment there) filter on the server. */
+export async function listEmployees(lifecycleStatus?: LifecycleStatus, siteId?: string): Promise<Employee[]> {
   const { data, error, response } = await api.GET('/api/admin/employees', {
-    params: { query: { lifecycleStatus } },
+    params: { query: { lifecycleStatus, siteId } },
   })
   if (data) return data
   throw new EmployeeApiError(error, response.status)

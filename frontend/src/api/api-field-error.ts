@@ -12,3 +12,13 @@ export class ApiFieldError extends Error {
     this.fieldErrors = (problem && 'errors' in problem && problem.errors) || {}
   }
 }
+
+/** First server message: `status` (409), then `reason`, then any other field. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiFieldError) {
+    const { status, reason } = error.fieldErrors
+    const message = status?.[0] ?? reason?.[0] ?? Object.values(error.fieldErrors).find((m) => m[0])?.[0]
+    if (message) return message
+  }
+  return 'The action failed. Please try again.'
+}
