@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
+import { LoadError } from '@/features/hr/shared/load-error'
 import { CandidateActions } from './candidate-actions'
 import { CandidateDetailsCard } from './candidate-details-card'
 import { CandidateDocuments } from './candidate-documents'
@@ -23,9 +24,7 @@ export function CandidateDetailPage({ candidateId }: Readonly<{ candidateId: str
       </Link>
       {candidate.isPending && <p className={messageClass}>Loading…</p>}
       {candidate.isError && !candidate.data && (
-        <p role="alert" className={messageClass}>
-          Could not load the candidate. Reload the page to try again.
-        </p>
+        <LoadError message="Could not load the candidate. Reload the page to try again." onRetry={() => void candidate.refetch()} />
       )}
       {candidate.data && (
         <>

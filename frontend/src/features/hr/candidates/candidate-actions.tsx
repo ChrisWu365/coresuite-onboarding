@@ -2,6 +2,7 @@ import type { QueryKey } from '@tanstack/react-query'
 import { useState } from 'react'
 import { employeesQueryKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
+import { useCandidateAction } from '@/features/hr/shared/use-candidate-action'
 import { canConvert, canDecide, canRegenerate, canStartReview } from './candidate-rules'
 import { ConvertDialog } from './convert-dialog'
 import {
@@ -14,7 +15,6 @@ import {
 } from './candidates-api'
 import { ReasonDialog } from './reason-dialog'
 import { RegenerateLinkDialog } from './regenerate-link-dialog'
-import { useCandidateAction } from './use-candidate-action'
 
 type DialogName = 'request-changes' | 'reject' | 'regenerate' | 'convert'
 

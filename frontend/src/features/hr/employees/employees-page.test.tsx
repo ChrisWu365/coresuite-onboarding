@@ -109,6 +109,22 @@ describe('employee list', () => {
     expect(alert.textContent).toBe('Could not load the employees. Reload the page to try again.')
   }, 15_000)
 
+  it('retries a failed load and then lists the employees', async () => {
+    let failing = true
+    mockApi((_method, url) => {
+      if (url.pathname !== '/api/admin/employees') return { status: 200, body: [] }
+      return failing ? { status: 500, body: { title: 'Server error' } } : { status: 200, body: [noor] }
+    })
+    renderApp('/employees')
+
+    await screen.findByRole('alert', {}, { timeout: 10_000 })
+    failing = false
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByText('Noor Khan')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  }, 15_000)
+
   it('links to the page from the navigation', async () => {
     serveEmployees([])
     renderApp('/employees')

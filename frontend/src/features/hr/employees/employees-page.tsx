@@ -1,16 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { UserCheck } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { employeeListKey, listEmployees, type Employee, type LifecycleStatus } from '@/api/employees-list-api'
+import { listSites, siteListKey } from '@/api/sites-list-api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { listSites, siteListKey } from '@/features/hr/sites/sites-api'
-import {
-  employeeListKey,
-  lifecycleStatuses,
-  listEmployees,
-  type Employee,
-  type LifecycleStatus,
-} from './employees-api'
+import { LoadError } from '@/features/hr/shared/load-error'
+import { lifecycleStatuses } from './employees-api'
 import { EmployeesTable } from './employees-table'
 import { lifecycleLabel } from './lifecycle-status-badge'
 
@@ -55,6 +51,7 @@ export function EmployeesPage() {
         <EmployeesContent
           loading={employees.isPending}
           failed={employees.isError}
+          onRetry={() => void employees.refetch()}
           total={all.length}
           visible={visible}
           filtered={siteId ? 'site' : status === undefined ? undefined : 'status'}
@@ -112,6 +109,7 @@ function StatusFilter({ value, onChange }: FilterProps) {
 type ContentProps = Readonly<{
   loading: boolean
   failed: boolean
+  onRetry: () => void
   total: number
   visible: Employee[]
   filtered: 'status' | 'site' | undefined
@@ -123,13 +121,14 @@ const emptyStates = {
   none: { title: 'No employees yet', hint: 'Employees appear here when you convert an approved candidate.' },
 } as const
 
-function EmployeesContent({ loading, failed, total, visible, filtered }: ContentProps) {
+function EmployeesContent({ loading, failed, onRetry, total, visible, filtered }: ContentProps) {
   if (loading) return <p className={messageClass}>Loading employees…</p>
   if (failed) {
     return (
-      <p role="alert" className={`${messageClass} text-rose-700`}>
-        Could not load the employees. Reload the page to try again.
-      </p>
+      <LoadError
+        message="Could not load the employees. Reload the page to try again."
+        onRetry={onRetry}
+      />
     )
   }
   if (total === 0) {

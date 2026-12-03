@@ -110,8 +110,8 @@ describe('create and edit', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Auckland Depot' }))
     const sheet = within(await screen.findByRole('dialog', { name: 'Edit site' }))
 
-    expect((sheet.getByLabelText('Name') as HTMLInputElement).value).toBe('Auckland Depot')
-    expect((sheet.getByLabelText('Address') as HTMLTextAreaElement).value).toBe('1 Queen Street, Auckland')
+    expect(sheet.getByLabelText<HTMLInputElement>('Name').value).toBe('Auckland Depot')
+    expect(sheet.getByLabelText<HTMLTextAreaElement>('Address').value).toBe('1 Queen Street, Auckland')
     fireEvent.change(sheet.getByLabelText('Name'), { target: { value: 'Auckland North' } })
     fireEvent.click(sheet.getByRole('button', { name: 'Save changes' }))
 
@@ -146,7 +146,7 @@ describe('create and edit', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     const reopened = await openNewSite()
-    expect((reopened.getByLabelText('Name') as HTMLInputElement).value).toBe('')
+    expect(reopened.getByLabelText<HTMLInputElement>('Name').value).toBe('')
     expect(api.writes()).toHaveLength(0)
   })
 })

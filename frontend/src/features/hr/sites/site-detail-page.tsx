@@ -1,17 +1,24 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft, Pencil } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import type { Site } from '@/api/sites-list-api'
 import { Button } from '@/components/ui/button'
-import { SiteAssignments } from './site-assignments'
+import { formatDateTime } from '@/features/hr/shared/format-date-time'
+import { LoadError } from '@/features/hr/shared/load-error'
 import { SiteDetailError, getSite, siteDetailKey } from './site-detail-api'
 import { SiteFormSheet } from './site-form-sheet'
-import { formatDateTime } from './format-date-time'
 
 const messageClass = 'p-12 text-center text-sm text-slate-600'
 const badgeBase = 'rounded-full border px-2.5 py-0.5 text-xs font-medium'
 
-export function SiteDetailPage({ siteId }: Readonly<{ siteId: string }>) {
+type Props = Readonly<{
+  siteId: string
+  /** The assignments section: composed by the route, because it belongs to another feature. */
+  assignments: (site: Site) => ReactNode
+}>
+
+export function SiteDetailPage({ siteId, assignments }: Props) {
   const [editing, setEditing] = useState(false)
   const site = useQuery({
     queryKey: siteDetailKey(siteId),
@@ -29,16 +36,10 @@ export function SiteDetailPage({ siteId }: Readonly<{ siteId: string }>) {
       </Link>
       {site.isPending && <p className={messageClass}>Loading…</p>}
       {site.isError && !site.data && (
-        <div className="flex flex-col items-center gap-3">
-          <p role="alert" className={messageClass}>
-            {notFound ? 'Site not found' : 'Could not load the site. Reload the page to try again.'}
-          </p>
-          {!notFound && (
-            <Button variant="outline" size="sm" onClick={() => void site.refetch()}>
-              Retry
-            </Button>
-          )}
-        </div>
+        <LoadError
+          message={notFound ? 'Site not found' : 'Could not load the site. Reload the page to try again.'}
+          onRetry={notFound ? undefined : () => void site.refetch()}
+        />
       )}
       {site.data && (
         <>
@@ -66,7 +67,7 @@ export function SiteDetailPage({ siteId }: Readonly<{ siteId: string }>) {
               </div>
             </dl>
           </section>
-          <SiteAssignments siteId={siteId} isActive={site.data.isActive} />
+          {assignments(site.data)}
           <SiteFormSheet open={editing} site={site.data} onClose={() => setEditing(false)} />
         </>
       )}

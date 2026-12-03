@@ -91,12 +91,12 @@ describe('states', () => {
     open()
 
     expect((await screen.findByRole('note')).textContent).toContain('Please double-check the address')
-    expect((screen.getByLabelText('Date of birth') as HTMLInputElement).value).toBe('1990-04-02')
-    expect((screen.getByLabelText('Phone') as HTMLInputElement).value).toBe('021 555 0100')
-    expect((screen.getByLabelText('Address') as HTMLInputElement).value).toBe('1 Queen Street')
-    expect((screen.getByLabelText('Emergency contact name') as HTMLInputElement).value).toBe('Charles')
-    expect((screen.getByLabelText('Emergency contact phone') as HTMLInputElement).value).toBe('021 555 0199')
-    expect((screen.getByLabelText('Emergency contact relationship') as HTMLInputElement).value).toBe('Friend')
+    expect(screen.getByLabelText<HTMLInputElement>('Date of birth').value).toBe('1990-04-02')
+    expect(screen.getByLabelText<HTMLInputElement>('Phone').value).toBe('021 555 0100')
+    expect(screen.getByLabelText<HTMLInputElement>('Address').value).toBe('1 Queen Street')
+    expect(screen.getByLabelText<HTMLInputElement>('Emergency contact name').value).toBe('Charles')
+    expect(screen.getByLabelText<HTMLInputElement>('Emergency contact phone').value).toBe('021 555 0199')
+    expect(screen.getByLabelText<HTMLInputElement>('Emergency contact relationship').value).toBe('Friend')
   })
 
   it('lists the candidate documents as metadata only, with no download', async () => {

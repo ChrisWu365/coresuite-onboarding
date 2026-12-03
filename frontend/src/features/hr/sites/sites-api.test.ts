@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { SiteApiError } from '@/api/site-api-error'
+import { listSites } from '@/api/sites-list-api'
 import { getAccessToken } from '@/auth/userManager'
 import { mockApiResponse } from '@/test/render-app'
-import { SiteApiError, listSites, saveSite, setSiteActive } from './sites-api'
+import { saveSite, setSiteActive } from './sites-api'
 
 vi.mock('@/auth/userManager')
 

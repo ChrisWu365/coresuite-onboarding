@@ -2,16 +2,17 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { employeeListKey, listEmployees } from '@/api/employees-list-api'
 import { siteAssignmentsKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { AssignSiteDialog } from '@/features/hr/assignments/assign-site-dialog'
-import { AssignmentStatusBadge } from '@/features/hr/assignments/assignment-status-badge'
-import { EndAssignmentDialog } from '@/features/hr/assignments/end-assignment-dialog'
-import { employeeListKey, listEmployees } from '@/features/hr/employees/employees-api'
 import { EmptyCell } from '@/features/hr/shared/empty-cell'
-import { formatDate } from './format-date-time'
-import { listSiteAssignments, type SiteAssignment } from './site-detail-api'
+import { formatDate } from '@/features/hr/shared/format-date-time'
+import { LoadError } from '@/features/hr/shared/load-error'
+import { AssignSiteDialog } from './assign-site-dialog'
+import { AssignmentStatusBadge } from './assignment-status-badge'
+import { listSiteAssignments, type SiteAssignment } from './assignments-api'
+import { EndAssignmentDialog } from './end-assignment-dialog'
 
 type Props = Readonly<{ siteId: string; isActive: boolean }>
 
@@ -42,14 +43,11 @@ export function SiteAssignments({ siteId, isActive }: Props) {
       </div>
       {assignments.isPending && <p className="text-sm text-slate-600">Loading assignments…</p>}
       {assignments.isError && !assignments.data && (
-        <div className="flex items-center gap-3">
-          <p role="alert" className="text-sm text-rose-700">
-            Could not load the assignments. Reload the page to try again.
-          </p>
-          <Button variant="outline" size="sm" onClick={() => void assignments.refetch()}>
-            Retry
-          </Button>
-        </div>
+        <LoadError
+          message="Could not load the assignments. Reload the page to try again."
+          onRetry={() => void assignments.refetch()}
+          variant="inline"
+        />
       )}
       {assignments.data?.length === 0 && <p className="text-sm text-slate-600">Nobody has been assigned to this site yet.</p>}
       {assignments.data && assignments.data.length > 0 && (

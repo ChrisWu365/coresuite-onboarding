@@ -1,23 +1,12 @@
 import { api } from '@/api/client'
-import { ApiFieldError } from '@/api/api-field-error'
+import { CandidateApiError } from '@/api/candidate-api-error'
+import { candidatesQueryKey } from '@/api/query-keys'
 import type { components } from '@/api/schema'
 
 export type Candidate = components['schemas']['CandidateSummary']
 export type CandidateStatus = components['schemas']['CandidateStatus']
 export type CandidateInput = components['schemas']['CreateCandidateRequest']
 export type CandidateLink = components['schemas']['CandidateLinkResponse']
-
-type Problem = components['schemas']['ProblemDetails'] | components['schemas']['ValidationProblemDetails']
-
-/** A failed Candidates call. `fieldErrors` carries the server's per-field messages (400 validation). */
-export class CandidateApiError extends ApiFieldError {
-  constructor(problem: Problem | undefined) {
-    super(problem)
-    this.name = 'CandidateApiError'
-  }
-}
-
-export const candidatesQueryKey = ['candidates'] as const
 
 /** Every status, in workflow order: drives the filter pills. */
 export const candidateStatuses: readonly CandidateStatus[] = [
@@ -45,8 +34,6 @@ export async function createCandidate(body: CandidateInput): Promise<CandidateLi
 export type CandidateDetail = components['schemas']['CandidateDetail']
 export type CandidateDocument = components['schemas']['DocumentResponse']
 export type CandidateHistoryEntry = components['schemas']['CandidateHistoryEntry']
-
-export const maxDocumentBytes = 10 * 1024 * 1024
 
 export const candidateDetailKey = (id: string) => [...candidatesQueryKey, 'detail', id] as const
 
@@ -102,16 +89,6 @@ export async function uploadDocument(id: string, documentTypeId: number, file: F
       form.append('documentTypeId', String(documentTypeId))
       return form
     },
-  })
-  if (data) return data
-  throw new CandidateApiError(error)
-}
-
-/** Downloads through the authenticated API client (a plain link could not send the bearer token). */
-export async function downloadDocument(id: string): Promise<Blob> {
-  const { data, error } = await api.GET('/api/admin/documents/{id}/content', {
-    params: { path: { id } },
-    parseAs: 'blob',
   })
   if (data) return data
   throw new CandidateApiError(error)

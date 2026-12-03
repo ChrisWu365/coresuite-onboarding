@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { ada, issuedLink } from '@/test/candidates'
 import { mockApiResponse } from '@/test/render-app'
-import { CandidateApiError, createCandidate, listCandidates } from './candidates-api'
+import { CandidateApiError } from '@/api/candidate-api-error'
+import { createCandidate, listCandidates } from './candidates-api'
 
 vi.mock('@/auth/userManager')
 

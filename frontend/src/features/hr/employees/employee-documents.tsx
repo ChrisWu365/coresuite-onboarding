@@ -1,7 +1,8 @@
-import { DocumentsSection } from '@/features/hr/candidates/candidate-documents'
-import { DocumentUploadForm } from '@/features/hr/candidates/document-upload-form'
-import { employeeDocumentTypes } from '@/features/hr/candidates/document-types'
-import { employeesQueryKey, uploadEmployeeDocument, type EmployeeDetail } from './employees-api'
+import { employeesQueryKey } from '@/api/query-keys'
+import { DocumentsSection } from '@/features/hr/shared/documents-section'
+import { DocumentUploadForm } from '@/features/hr/shared/document-upload-form'
+import { employeeDocumentTypes } from '@/features/hr/shared/document-types'
+import { uploadEmployeeDocument, type EmployeeDetail } from './employees-api'
 
 export function EmployeeDocuments({ employee }: Readonly<{ employee: EmployeeDetail }>) {
   return (

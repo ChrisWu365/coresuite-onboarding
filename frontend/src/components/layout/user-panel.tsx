@@ -1,22 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { LogOut } from 'lucide-react'
-import { api } from '@/api/client'
+import { getCurrentUser, sessionRejected } from '@/api/me-api'
 import { signOut } from '@/auth/userManager'
 import { Button } from '@/components/ui/button'
-
-const sessionRejected = 'Your session was rejected by the server.'
 
 /** Current user at the bottom of the sidebar, with the sign-out action. */
 export function UserPanel() {
   const me = useQuery({
     queryKey: ['me'],
-    queryFn: async () => {
-      const { data, error, response } = await api.GET('/api/admin/me')
-      if (data) return data
-      // Only reached with a 401 after the API client's automatic re-sign-in has already failed once.
-      if (response.status === 401) throw new Error(sessionRejected)
-      throw new Error(error?.title ?? 'Could not load the current user')
-    },
+    queryFn: getCurrentUser,
     // Neither a 401 nor a 403 (signed in without the Admin role) fixes itself on retry.
     retry: false,
   })

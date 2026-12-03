@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { formatDateTime } from '@/features/hr/sites/format-date-time'
+import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { CandidateStatusBadge } from './candidate-status-badge'
 import type { CandidateDetail } from './candidates-api'
 

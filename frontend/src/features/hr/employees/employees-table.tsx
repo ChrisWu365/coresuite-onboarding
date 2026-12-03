@@ -1,8 +1,8 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-table'
+import type { Employee } from '@/api/employees-list-api'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { formatDate, formatDateTime } from '@/features/hr/sites/format-date-time'
-import type { Employee } from './employees-api'
+import { formatDate, formatDateTime } from '@/features/hr/shared/format-date-time'
 import { LifecycleStatusBadge } from './lifecycle-status-badge'
 
 const features = tableFeatures({})

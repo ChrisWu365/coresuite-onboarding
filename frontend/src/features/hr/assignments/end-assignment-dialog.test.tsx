@@ -99,7 +99,7 @@ describe('end assignment dialog', () => {
   it('refuses a date that does not exist', async () => {
     const { posts } = setup()
     // jsdom blanks an impossible value in a date input (as browsers do), so the field is made a text input to reach the schema.
-    ;(dialog().getByLabelText('End date') as HTMLInputElement).type = 'text'
+    dialog().getByLabelText<HTMLInputElement>('End date').type = 'text'
     enter('2026-02-30')
     submit()
 
@@ -121,7 +121,7 @@ describe('end assignment dialog', () => {
 
     await waitFor(() => expect(dialog().getByRole('button', { name: 'Ending…' })).toBeTruthy())
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-    expect((dialog().getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(dialog().getByRole<HTMLButtonElement>('button', { name: 'Cancel' }).disabled).toBe(true)
     expect(onClose).not.toHaveBeenCalled()
 
     release()

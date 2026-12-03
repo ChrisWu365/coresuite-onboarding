@@ -7,12 +7,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import {
-  CandidateApiError,
-  candidatesQueryKey,
-  createCandidate,
-  type CandidateLink,
-} from './candidates-api'
+import { CandidateApiError } from '@/api/candidate-api-error'
+import { candidatesQueryKey } from '@/api/query-keys'
+import { createCandidate, type CandidateLink } from './candidates-api'
 import { SubmissionLinkPanel } from './submission-link-panel'
 
 // Mirrors the server rules for instant feedback; the server stays the authority and its 400 answers

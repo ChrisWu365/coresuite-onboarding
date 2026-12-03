@@ -18,7 +18,7 @@ describe('SubmissionLinkPanel', () => {
   it('shows the link, its expiry in NZ time and the one-time warning', () => {
     render(<SubmissionLinkPanel link={link} />)
 
-    expect((screen.getByLabelText('Submission link') as HTMLInputElement).value).toBe(link.submissionUrl)
+    expect(screen.getByLabelText<HTMLInputElement>('Submission link').value).toBe(link.submissionUrl)
     expect(screen.getByText('Expires 10 Dec 2026, 1:00 pm (NZ time).')).toBeTruthy()
     expect(screen.getByRole('note').textContent).toContain('cannot be shown again')
     expect(screen.getByRole('note').textContent).toContain('regenerate')
@@ -58,7 +58,7 @@ describe('SubmissionLinkPanel', () => {
 
   it('selects the whole link when the field is focused', () => {
     render(<SubmissionLinkPanel link={link} />)
-    const input = screen.getByLabelText('Submission link') as HTMLInputElement
+    const input = screen.getByLabelText<HTMLInputElement>('Submission link')
     const select = vi.spyOn(input, 'select')
 
     fireEvent.focus(input)

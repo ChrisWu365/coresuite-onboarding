@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { formatDateTime } from '@/features/hr/sites/format-date-time'
+import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { PortalApiError, getPortalForm, portalQueryKey, type PortalBlock, type PortalSubmitted } from './portal-api'
 import { PortalDocuments } from './portal-documents'
 import { PortalForm } from './portal-form'

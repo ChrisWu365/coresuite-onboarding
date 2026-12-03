@@ -107,6 +107,22 @@ describe('candidate list', () => {
     expect(alert.textContent).toBe('Could not load the candidates. Reload the page to try again.')
   }, 15_000)
 
+  it('retries a failed load and then lists the candidates', async () => {
+    let failing = true
+    mockApi((_method, url) => {
+      if (url.pathname !== '/api/admin/candidates') return { status: 200, body: [] }
+      return failing ? { status: 500, body: { title: 'Server error' } } : { status: 200, body: [ada] }
+    })
+    renderApp('/candidates')
+
+    await screen.findByRole('alert', {}, { timeout: 10_000 })
+    failing = false
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByText('Ada Lovelace')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  }, 15_000)
+
   it('links to the page from the navigation', async () => {
     serve([])
     renderApp('/candidates')

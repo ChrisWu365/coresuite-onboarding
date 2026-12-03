@@ -28,7 +28,7 @@ describe('edit profile', () => {
     const { api, sheet } = await openSheet()
 
     // jsdom blanks an impossible value in a date input (as browsers do), so the field is made a text input to reach the schema.
-    ;(sheet.getByLabelText('Start date') as HTMLInputElement).type = 'text'
+    sheet.getByLabelText<HTMLInputElement>('Start date').type = 'text'
     fill(sheet, 'Start date', '2026-02-30')
     save(sheet)
 
@@ -39,10 +39,10 @@ describe('edit profile', () => {
   it('prefills every field from the employee', async () => {
     const { sheet } = await openSheet()
 
-    expect((sheet.getByLabelText('Full name') as HTMLInputElement).value).toBe('Noor Khan')
-    expect((sheet.getByLabelText('Start date') as HTMLInputElement).value).toBe('2026-12-03')
-    expect((sheet.getByLabelText('Date of birth') as HTMLInputElement).value).toBe('1990-04-02')
-    expect((sheet.getByLabelText('Emergency contact relationship') as HTMLInputElement).value).toBe('Friend')
+    expect(sheet.getByLabelText<HTMLInputElement>('Full name').value).toBe('Noor Khan')
+    expect(sheet.getByLabelText<HTMLInputElement>('Start date').value).toBe('2026-12-03')
+    expect(sheet.getByLabelText<HTMLInputElement>('Date of birth').value).toBe('1990-04-02')
+    expect(sheet.getByLabelText<HTMLInputElement>('Emergency contact relationship').value).toBe('Friend')
   })
 
   it('validates required fields, formats and lengths without calling the API', async () => {

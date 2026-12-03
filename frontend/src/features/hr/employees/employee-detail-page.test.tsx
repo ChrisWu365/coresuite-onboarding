@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId, employeeDetailOf, serveEmployeeDetail } from '@/test/employees'
 import { mockApi, renderApp } from '@/test/render-app'
-import * as saveBlob from '@/features/hr/candidates/save-blob'
+import * as saveBlob from '@/features/hr/shared/save-blob'
 
 vi.mock('@/auth/userManager')
 

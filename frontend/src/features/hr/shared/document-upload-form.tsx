@@ -1,9 +1,10 @@
 import { useRef, useState, type SubmitEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { maxDocumentBytes } from './candidates-api'
 import type { DocumentTypeOption } from './document-types'
 import { useCandidateAction } from './use-candidate-action'
+
+const maxDocumentBytes = 10 * 1024 * 1024
 
 /** Client-side mirror of the server rules (PDF, at most 10 MB); the server re-checks the content. */
 export function validatePdf(file: File | undefined): string | undefined {

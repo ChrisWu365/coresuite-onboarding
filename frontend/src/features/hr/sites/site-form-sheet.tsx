@@ -2,12 +2,15 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
+import { sitesQueryKey } from '@/api/query-keys'
+import { SiteApiError } from '@/api/site-api-error'
+import type { Site } from '@/api/sites-list-api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
-import { SiteApiError, saveSite, sitesQueryKey, type Site } from './sites-api'
+import { saveSite } from './sites-api'
 
 // Mirrors the server rules (name required, max 200; address optional, max 500; both trimmed) for instant
 // feedback. The server stays the authority: its 400/409 answers are mapped onto the fields below.

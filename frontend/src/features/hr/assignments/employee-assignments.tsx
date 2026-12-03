@@ -2,19 +2,18 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { listSites, siteListKey } from '@/api/sites-list-api'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { AssignSiteDialog } from '@/features/hr/assignments/assign-site-dialog'
-import { AssignmentStatusBadge } from '@/features/hr/assignments/assignment-status-badge'
-import type { Assignment } from '@/features/hr/assignments/assignments-api'
-import { EndAssignmentDialog } from '@/features/hr/assignments/end-assignment-dialog'
 import { EmptyCell } from '@/features/hr/shared/empty-cell'
-import { formatDate } from '@/features/hr/sites/format-date-time'
-import { listSites, siteListKey } from '@/features/hr/sites/sites-api'
-import type { EmployeeDetail } from './employees-api'
+import { formatDate } from '@/features/hr/shared/format-date-time'
+import { AssignSiteDialog } from './assign-site-dialog'
+import { AssignmentStatusBadge } from './assignment-status-badge'
+import type { Assignment } from './assignments-api'
+import { EndAssignmentDialog } from './end-assignment-dialog'
 
 /** Active assignments first, as the API returns them. */
-export function EmployeeAssignments({ employee }: Readonly<{ employee: EmployeeDetail }>) {
+export function EmployeeAssignments({ employeeId, assignments }: Readonly<{ employeeId: string; assignments: Assignment[] }>) {
   const [assigning, setAssigning] = useState(false)
   const [ending, setEnding] = useState<Assignment>()
   // Same query as the Sites page's default list: active sites only. Fetched only while the dialog is open.
@@ -31,7 +30,7 @@ export function EmployeeAssignments({ employee }: Readonly<{ employee: EmployeeD
           Assign to a site
         </Button>
       </div>
-      {employee.assignments.length === 0 ? (
+      {assignments.length === 0 ? (
         <p className="text-sm text-slate-600">Not assigned to any site yet.</p>
       ) : (
         <Table>
@@ -48,7 +47,7 @@ export function EmployeeAssignments({ employee }: Readonly<{ employee: EmployeeD
             </TableRow>
           </TableHeader>
           <TableBody>
-            {employee.assignments.map((a) => (
+            {assignments.map((a) => (
               <TableRow key={a.id}>
                 <TableCell>
                   <Link to="/sites/$siteId" params={{ siteId: a.siteId }} className="font-medium hover:underline">
@@ -75,7 +74,7 @@ export function EmployeeAssignments({ employee }: Readonly<{ employee: EmployeeD
       )}
       {assigning && (
         <AssignSiteDialog
-          employeeId={employee.id}
+          employeeId={employeeId}
           choices={{
             options: (sites.data ?? []).map((site) => ({ value: site.id, label: site.name })),
             isPending: sites.isPending,

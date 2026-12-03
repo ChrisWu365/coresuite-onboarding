@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Pencil } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { formatDate, formatDateTime } from '@/features/hr/sites/format-date-time'
+import { formatDate, formatDateTime } from '@/features/hr/shared/format-date-time'
 import { LifecycleStatusBadge } from './lifecycle-status-badge'
 import type { EmployeeDetail } from './employees-api'
 

@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getAccessToken, userManager } from '@/auth/userManager'
+import { signinCallback } from '@/auth/__mocks__/userManager'
+import { getAccessToken } from '@/auth/userManager'
 import { mockSignedInApi, renderApp } from '@/test/render-app'
 
 vi.mock('@/auth/userManager')
@@ -11,18 +12,18 @@ beforeEach(() => {
 
 describe('/auth/callback', () => {
   it('completes the sign-in and lands on /sites', async () => {
-    vi.mocked(userManager.signinCallback).mockResolvedValue(undefined)
+    vi.mocked(signinCallback).mockResolvedValue(undefined)
     vi.mocked(getAccessToken).mockResolvedValue('token-123')
 
     const router = renderApp('/auth/callback?code=abc&state=xyz')
 
     expect(await screen.findByRole('heading', { name: 'Sites' })).toBeTruthy()
-    expect(userManager.signinCallback).toHaveBeenCalledOnce()
+    expect(signinCallback).toHaveBeenCalledOnce()
     expect(router.state.location.pathname).toBe('/sites')
   })
 
   it('shows an error card outside the shell when the code exchange fails', async () => {
-    vi.mocked(userManager.signinCallback).mockRejectedValue(new Error('No matching state found in storage'))
+    vi.mocked(signinCallback).mockRejectedValue(new Error('No matching state found in storage'))
 
     const router = renderApp('/auth/callback?code=abc&state=stale')
 

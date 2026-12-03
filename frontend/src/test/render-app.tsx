@@ -20,10 +20,12 @@ export function renderApp(path: string) {
 
 /** Makes every API call answer with the given status and JSON body (a fresh Response per call). */
 export function mockApiResponse(status: number, body?: unknown) {
-  vi.mocked(fetch).mockImplementation(async () =>
-    body === undefined
-      ? new Response(null, { status })
-      : new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }),
+  vi.mocked(fetch).mockImplementation(() =>
+    Promise.resolve(
+      body === undefined
+        ? new Response(null, { status })
+        : new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }),
+    ),
   )
 }
 

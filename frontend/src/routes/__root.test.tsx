@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getAccessToken, signIn, userManager } from '@/auth/userManager'
+import { signinCallback } from '@/auth/__mocks__/userManager'
+import { getAccessToken, signIn } from '@/auth/userManager'
 import { mockSignedInApi, renderApp } from '@/test/render-app'
 
 vi.mock('@/auth/userManager')
@@ -35,11 +36,11 @@ describe('root auth guard', () => {
 
   it('does not guard the callback path, where the sign-in is still being completed', async () => {
     vi.mocked(getAccessToken).mockResolvedValue(null)
-    vi.mocked(userManager.signinCallback).mockRejectedValue(new Error('No matching state found in storage'))
+    vi.mocked(signinCallback).mockRejectedValue(new Error('No matching state found in storage'))
 
     renderApp('/auth/callback')
 
-    await waitFor(() => expect(userManager.signinCallback).toHaveBeenCalled())
+    await waitFor(() => expect(signinCallback).toHaveBeenCalled())
     expect(getAccessToken).not.toHaveBeenCalled()
     expect(signIn).not.toHaveBeenCalled()
   })

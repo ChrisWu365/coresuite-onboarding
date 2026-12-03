@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getAccessToken, signIn, signOut, userManager } from '@/auth/userManager'
+import { removeUser } from '@/auth/__mocks__/userManager'
+import { getAccessToken, signIn, signOut } from '@/auth/userManager'
 import { adminUser, mockApiResponse } from '@/test/render-app'
 import { UserPanel } from './user-panel'
 
@@ -56,7 +57,7 @@ describe('UserPanel', () => {
     const link = screen.getByRole('link', { name: 'Sign in again' })
     expect(link.getAttribute('href')).toBe('/')
     expect(signIn).not.toHaveBeenCalled()
-    expect(userManager.removeUser).toHaveBeenCalledOnce()
+    expect(removeUser).toHaveBeenCalledOnce()
   })
 
   it('signs out when the sign-out button is clicked', async () => {
