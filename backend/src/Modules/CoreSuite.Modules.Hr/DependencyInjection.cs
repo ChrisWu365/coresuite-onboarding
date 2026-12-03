@@ -14,12 +14,15 @@ using CoreSuite.Modules.Hr.Features.Candidates.RequestChanges;
 using CoreSuite.Modules.Hr.Features.Candidates.StartReview;
 using CoreSuite.Modules.Hr.Features.Candidates.UploadDocument;
 using CoreSuite.Modules.Hr.Features.Documents.DownloadDocument;
+using CoreSuite.Modules.Hr.Features.Employees.AssignSite;
+using CoreSuite.Modules.Hr.Features.Employees.EndAssignment;
 using CoreSuite.Modules.Hr.Features.Employees.GetEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.ListEmployees;
 using CoreSuite.Modules.Hr.Features.Employees.UpdateEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.UploadEmployeeDocument;
 using CoreSuite.Modules.Hr.Features.Sites.CreateSite;
 using CoreSuite.Modules.Hr.Features.Sites.GetSite;
+using CoreSuite.Modules.Hr.Features.Sites.ListSiteAssignments;
 using CoreSuite.Modules.Hr.Features.Sites.ListSites;
 using CoreSuite.Modules.Hr.Features.Sites.SetSiteActive;
 using CoreSuite.Modules.Hr.Features.Sites.UpdateSite;
@@ -54,6 +57,7 @@ public static class DependencyInjection
         services.AddSingleton<IValidator<UpdateSiteRequest>, UpdateSiteValidator>();
         services.AddScoped<ListSitesHandler>();
         services.AddScoped<GetSiteHandler>();
+        services.AddScoped<ListSiteAssignmentsHandler>();
         services.AddScoped<CreateSiteHandler>();
         services.AddScoped<UpdateSiteHandler>();
         services.AddScoped<SetSiteActiveHandler>();
@@ -94,6 +98,10 @@ public static class DependencyInjection
         services.AddScoped<UpdateEmployeeHandler>();
         services.AddSingleton<IValidator<UploadEmployeeDocumentRequest>, UploadEmployeeDocumentValidator>();
         services.AddScoped<UploadEmployeeDocumentHandler>();
+        services.AddSingleton<IValidator<AssignSiteRequest>, AssignSiteValidator>();
+        services.AddSingleton<IValidator<EndAssignmentRequest>, EndAssignmentValidator>();
+        services.AddScoped<AssignSiteHandler>();
+        services.AddScoped<EndAssignmentHandler>();
 
         return services;
     }

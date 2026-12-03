@@ -420,6 +420,74 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.ToTable("employees", "hr");
                 });
 
+            modelBuilder.Entity("CoreSuite.Modules.Hr.Employees.EmployeeSite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("employee_id");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("end_date");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("RoleAtSite")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("role_at_site");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("site_id");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteId")
+                        .HasDatabaseName("ix_employee_sites_site_id");
+
+                    b.HasIndex("EmployeeId", "SiteId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_employee_sites_active")
+                        .HasFilter("is_active");
+
+                    b.ToTable("employee_sites", "hr", t =>
+                        {
+                            t.HasCheckConstraint("ck_employee_sites_active_matches_end", "is_active = (end_date IS NULL)");
+
+                            t.HasCheckConstraint("ck_employee_sites_end_after_start", "end_date IS NULL OR end_date >= start_date");
+                        });
+                });
+
             modelBuilder.Entity("CoreSuite.Modules.Hr.Sites.Site", b =>
                 {
                     b.Property<Guid>("Id")
@@ -501,6 +569,21 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
                         .WithOne()
                         .HasForeignKey("CoreSuite.Modules.Hr.Employees.Employee", "CandidateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CoreSuite.Modules.Hr.Employees.EmployeeSite", b =>
+                {
+                    b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CoreSuite.Modules.Hr.Sites.Site", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
