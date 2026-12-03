@@ -14,6 +14,10 @@ using CoreSuite.Modules.Hr.Features.Candidates.RequestChanges;
 using CoreSuite.Modules.Hr.Features.Candidates.StartReview;
 using CoreSuite.Modules.Hr.Features.Candidates.UploadDocument;
 using CoreSuite.Modules.Hr.Features.Documents.DownloadDocument;
+using CoreSuite.Modules.Hr.Features.Employees.GetEmployee;
+using CoreSuite.Modules.Hr.Features.Employees.ListEmployees;
+using CoreSuite.Modules.Hr.Features.Employees.UpdateEmployee;
+using CoreSuite.Modules.Hr.Features.Employees.UploadEmployeeDocument;
 using CoreSuite.Modules.Hr.Features.Sites.CreateSite;
 using CoreSuite.Modules.Hr.Features.Sites.GetSite;
 using CoreSuite.Modules.Hr.Features.Sites.ListSites;
@@ -82,6 +86,14 @@ public static class DependencyInjection
         services.AddScoped<UploadCandidateDocumentHandler>();
         services.AddScoped<SubmitCandidateHandler>();
         services.AddScoped<DownloadDocumentHandler>();
+
+        // Employee slices.
+        services.AddSingleton<IValidator<UpdateEmployeeRequest>, UpdateEmployeeValidator>();
+        services.AddScoped<ListEmployeesHandler>();
+        services.AddScoped<GetEmployeeHandler>();
+        services.AddScoped<UpdateEmployeeHandler>();
+        services.AddSingleton<IValidator<UploadEmployeeDocumentRequest>, UploadEmployeeDocumentValidator>();
+        services.AddScoped<UploadEmployeeDocumentHandler>();
 
         return services;
     }

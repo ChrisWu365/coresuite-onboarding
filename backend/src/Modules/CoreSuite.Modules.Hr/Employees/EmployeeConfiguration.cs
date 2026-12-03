@@ -18,6 +18,7 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(employee => employee.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(employee => employee.FullName).HasColumnName("full_name").HasMaxLength(Employee.NameMaxLength);
         builder.Property(employee => employee.PositionTitle).HasColumnName("position_title").HasMaxLength(Employee.PositionTitleMaxLength);
+        builder.Property(employee => employee.StartDate).HasColumnName("start_date").HasColumnType("date");
         builder.Property(employee => employee.LifecycleStatus).HasColumnName("lifecycle_status").HasConversion<string>().HasMaxLength(30);
 
         // One employee per candidate. The unique index is what finally refuses a second conversion of the same
@@ -33,6 +34,12 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         // ciphertext, written and read by FieldEncryptionInterceptor. A plain property that is neither ignored
         // here nor listed in Employee.ProtectedFields would be stored unencrypted.
         builder.Ignore(employee => employee.Email);
+        builder.Ignore(employee => employee.DateOfBirth);
+        builder.Ignore(employee => employee.Phone);
+        builder.Ignore(employee => employee.Address);
+        builder.Ignore(employee => employee.EmergencyContactName);
+        builder.Ignore(employee => employee.EmergencyContactPhone);
+        builder.Ignore(employee => employee.EmergencyContactRelationship);
         foreach (var field in Employee.ProtectedFields)
         {
             // Ciphertext is longer than the plain text and its length varies, so the column is unbounded text.

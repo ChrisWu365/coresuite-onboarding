@@ -1,0 +1,96 @@
+using CoreSuite.Modules.Hr.Auditing;
+using CoreSuite.Modules.Hr.Employees;
+using CoreSuite.Modules.Hr.Features.Documents;
+using Microsoft.EntityFrameworkCore;
+
+namespace CoreSuite.Modules.Hr.Features.Employees;
+
+public sealed record EmployeeSummary(
+    Guid Id,
+    string FullName,
+    string Email,
+    string PositionTitle,
+    LifecycleStatus LifecycleStatus,
+    DateOnly? StartDate,
+    DateTimeOffset CreatedAt)
+{
+    internal static EmployeeSummary From(Employee employee) => new(
+        employee.Id,
+        employee.FullName,
+        employee.Email,
+        employee.PositionTitle,
+        employee.LifecycleStatus,
+        employee.StartDate,
+        employee.CreatedAt);
+}
+
+public sealed record EmployeeHistoryEntry(
+    string Action, string? FromStatus, string? ToStatus, string? Reason, string Actor, DateTimeOffset OccurredAt)
+{
+    internal static EmployeeHistoryEntry From(AuditLog log) =>
+        new(log.Action, log.FromStatus, log.ToStatus, log.Reason, log.Actor, log.OccurredAt);
+}
+
+public sealed record EmployeeDetail(
+    Guid Id,
+    string FullName,
+    string Email,
+    string PositionTitle,
+    LifecycleStatus LifecycleStatus,
+    DateOnly? StartDate,
+    DateTimeOffset CreatedAt,
+    Guid CandidateId,
+    DateOnly? DateOfBirth,
+    string? Phone,
+    string? Address,
+    string? EmergencyContactName,
+    string? EmergencyContactPhone,
+    string? EmergencyContactRelationship,
+    DateTimeOffset UpdatedAt,
+    IReadOnlyList<DocumentResponse> Documents,
+    IReadOnlyList<EmployeeHistoryEntry> History)
+{
+    internal static EmployeeDetail From(
+        Employee employee, IReadOnlyList<DocumentResponse> documents, IEnumerable<AuditLog> history) => new(
+        employee.Id,
+        employee.FullName,
+        employee.Email,
+        employee.PositionTitle,
+        employee.LifecycleStatus,
+        employee.StartDate,
+        employee.CreatedAt,
+        employee.CandidateId,
+        employee.DateOfBirth,
+        employee.Phone,
+        employee.Address,
+        employee.EmergencyContactName,
+        employee.EmergencyContactPhone,
+        employee.EmergencyContactRelationship,
+        employee.UpdatedAt,
+        documents,
+        [.. history.Select(EmployeeHistoryEntry.From)]);
+}
+
+/// <summary>Expected business failures of the employee slices; the controller maps each to its HTTP status.</summary>
+internal static class EmployeeErrors
+{
+    public const string NotFound = "Employee not found.";
+}
+
+internal static class EmployeeQueries
+{
+    /// <summary>
+    /// The detail of an employee already loaded by the caller: its documents and its history, oldest entry first.
+    /// Takes the entity rather than re-reading it, so a tracked employee keeps the values it holds.
+    /// </summary>
+    public static async Task<EmployeeDetail> BuildDetailAsync(this HrDbContext db, Employee employee, CancellationToken ct)
+    {
+        var history = await db.AuditLogs.AsNoTracking()
+            .Where(log => log.EntityType == AuditLog.EmployeeEntity && log.EntityId == employee.Id)
+            .OrderBy(log => log.OccurredAt)
+            .ThenBy(log => log.Id)
+            .ToListAsync(ct);
+
+        return EmployeeDetail.From(employee, await db.ListEmployeeDocumentsAsync(employee.Id, ct), history);
+    }
+}

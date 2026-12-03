@@ -165,18 +165,26 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
         // The complete list of employee columns stored as plain text. A new personal field must not be added
         // here: list it in Employee.ProtectedFields and ignore the property in EmployeeConfiguration instead.
         Assert.Equal(
-            ["CandidateId", "CreatedAt", "CreatedBy", "FullName", "Id", "LifecycleStatus", "PositionTitle", "UpdatedAt", "UpdatedBy"],
+            ["CandidateId", "CreatedAt", "CreatedBy", "FullName", "Id", "LifecycleStatus", "PositionTitle", "StartDate", "UpdatedAt", "UpdatedBy"],
             properties.Where(property => !property.Shadow).Select(property => property.Name).Order(StringComparer.Ordinal));
 
-        // The only other column is the text shadow property that FieldEncryptionInterceptor writes.
-        var encrypted = Assert.Single(properties, property => property.Shadow);
-        Assert.Equal("email", encrypted.Column);
-        Assert.Equal("email_ciphertext", encrypted.Name);
-        Assert.Equal(typeof(string), encrypted.Type);
+        // Every other column is a text shadow property that only FieldEncryptionInterceptor writes.
+        var encrypted = properties.Where(property => property.Shadow).ToList();
+        Assert.Equal(
+            [
+                "address", "date_of_birth", "email", "emergency_contact_name", "emergency_contact_phone",
+                "emergency_contact_relationship", "phone",
+            ],
+            encrypted.Select(property => property.Column).Order(StringComparer.Ordinal));
+        Assert.All(encrypted, property =>
+        {
+            Assert.Equal($"{property.Column}_ciphertext", property.Name);
+            Assert.Equal(typeof(string), property.Type);
+        });
 
         // No public property of the entity is left out of both lists by accident.
         var accountedFor = properties.Where(property => !property.Shadow).Select(property => property.Name)
-            .Append(encrypted.Column)
+            .Concat(encrypted.Select(property => property.Column.Replace("_", string.Empty, StringComparison.Ordinal)))
             .Select(name => name.ToUpperInvariant())
             .ToHashSet();
         Assert.All(typeof(Employee).GetProperties(), property => Assert.Contains(property.Name.ToUpperInvariant(), accountedFor));

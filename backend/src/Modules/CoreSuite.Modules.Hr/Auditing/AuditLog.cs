@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.Employees;
 
 namespace CoreSuite.Modules.Hr.Auditing;
 
@@ -9,6 +10,8 @@ namespace CoreSuite.Modules.Hr.Auditing;
 public sealed class AuditLog
 {
     public const string CandidateEntity = "Candidate";
+
+    public const string EmployeeEntity = "Employee";
 
     /// <summary>Actor recorded for the anonymous public endpoints, where there is no signed-in user.</summary>
     public const string CandidateActor = "candidate";
@@ -70,6 +73,16 @@ public static class CandidateAuditActions
     public const string ConvertedToEmployee = "ConvertedToEmployee";
 }
 
+/// <summary>Action names written to <c>audit_logs.action</c> for employees.</summary>
+public static class EmployeeAuditActions
+{
+    /// <summary>The profile was replaced. Records that it happened, never what the values were: no personal data in the log.</summary>
+    public const string ProfileUpdated = "ProfileUpdated";
+
+    /// <summary>A document was uploaded; the detail is its type code.</summary>
+    public const string DocumentUploaded = "DocumentUploaded";
+}
+
 internal static class AuditLogExtensions
 {
     /// <summary>
@@ -90,4 +103,12 @@ internal static class AuditLogExtensions
     public static void AddCandidateAction(
         this HrDbContext db, Candidate candidate, string action, string actor, DateTimeOffset now, string? detail = null) =>
         db.AuditLogs.Add(new AuditLog(AuditLog.CandidateEntity, candidate.Id, action, null, null, detail, actor, now));
+
+    /// <summary>
+    /// Queues the audit row of an action on an employee; no statuses are recorded. <paramref name="detail"/> is
+    /// stored in the <c>reason</c> column, the one free-text column of the log, and must hold no personal data.
+    /// </summary>
+    public static void AddEmployeeAction(
+        this HrDbContext db, Employee employee, string action, string actor, DateTimeOffset now, string? detail = null) =>
+        db.AuditLogs.Add(new AuditLog(AuditLog.EmployeeEntity, employee.Id, action, null, null, detail, actor, now));
 }

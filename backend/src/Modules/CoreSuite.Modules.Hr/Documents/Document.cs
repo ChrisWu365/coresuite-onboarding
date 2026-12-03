@@ -50,6 +50,25 @@ public sealed class Document : AuditableEntity
         init => _storageKey = value;
     }
 
+    /// <summary>A document uploaded straight to an employee: it has no candidate.</summary>
+    public static Document ForEmployee(Guid employeeId, short documentTypeId, string originalFileName, string contentType, long sizeBytes, string storageKey)
+    {
+        if (employeeId == Guid.Empty)
+        {
+            throw new ArgumentException("An employee id is required.", nameof(employeeId));
+        }
+
+        return new Document
+        {
+            DocumentTypeId = documentTypeId,
+            EmployeeId = employeeId,
+            OriginalFileName = originalFileName,
+            ContentType = contentType,
+            SizeBytes = sizeBytes,
+            StorageKey = storageKey,
+        };
+    }
+
     /// <summary>
     /// Hands the document over to the employee its candidate became. The candidate stays on the document, so
     /// where it came from is kept.
