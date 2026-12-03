@@ -1,0 +1,91 @@
+import { useRef, useState, type SubmitEvent } from 'react'
+import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { maxDocumentBytes, uploadDocument } from './candidates-api'
+import { documentTypes } from './document-types'
+import { useCandidateAction } from './use-candidate-action'
+
+/** Client-side mirror of the server rules (PDF, at most 10 MB); the server re-checks the content. */
+export function validatePdf(file: File | undefined): string | undefined {
+  if (!file) return 'Choose a PDF file.'
+  if (!file.name.toLowerCase().endsWith('.pdf')) return 'Only PDF files are accepted.'
+  if (file.size > maxDocumentBytes) return 'The file must be 10 MB or smaller.'
+  return undefined
+}
+
+export function DocumentUploadForm({ candidateId }: Readonly<{ candidateId: string }>) {
+  const { run, pending, error, clearError } = useCandidateAction()
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [typeId, setTypeId] = useState<number>(documentTypes[0].id)
+  const [fileError, setFileError] = useState<string>()
+  const [uploaded, setUploaded] = useState<string>()
+
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const file = fileInput.current?.files?.[0]
+    setUploaded(undefined)
+    clearError()
+    const problem = validatePdf(file)
+    setFileError(problem)
+    if (problem || !file) return
+    if ((await run(() => uploadDocument(candidateId, typeId, file))) !== undefined) {
+      setUploaded(file.name)
+      if (fileInput.current) fileInput.current.value = ''
+    }
+  }
+
+  return (
+    <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3 border-t border-slate-200/80 pt-4">
+      <h3 className="text-sm font-medium">Upload a document</h3>
+      <p className="text-xs text-slate-600">
+        PDF only, up to 10 MB. Uploading a type that already has a document replaces it.
+      </p>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="document-type">Document type</Label>
+          <select
+            id="document-type"
+            className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
+            value={typeId}
+            onChange={(event) => setTypeId(Number(event.target.value))}
+          >
+            {documentTypes.map((type) => (
+              <option key={type.id} value={type.id}>
+                {type.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="document-file">PDF file</Label>
+          <input
+            id="document-file"
+            ref={fileInput}
+            type="file"
+            accept="application/pdf,.pdf"
+            aria-invalid={!!fileError}
+            className="text-sm"
+          />
+        </div>
+        <Button type="submit" disabled={pending}>
+          {pending ? 'Uploading…' : 'Upload'}
+        </Button>
+      </div>
+      {fileError && (
+        <p role="alert" className="text-xs text-rose-700">
+          {fileError}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-rose-700">
+          {error}
+        </p>
+      )}
+      {uploaded && (
+        <p role="status" className="text-sm text-emerald-700">
+          Uploaded {uploaded}.
+        </p>
+      )}
+    </form>
+  )
+}

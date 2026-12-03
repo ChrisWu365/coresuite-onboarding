@@ -11,17 +11,18 @@ beforeEach(() => {
 })
 
 describe('AppShell', () => {
-  it('lists every navigation item, with Sites as the only link', async () => {
+  it('lists every navigation item, with Candidates and Sites as the only links', async () => {
     renderApp('/sites')
 
     const sidebar = within(await screen.findByRole('complementary'))
-    for (const label of ['Dashboard', 'Candidates', 'Employees', 'Contracts', 'H&S Docs']) {
+    for (const label of ['Dashboard', 'Employees', 'Contracts', 'H&S Docs']) {
       expect(sidebar.getByText(label).getAttribute('aria-disabled')).toBe('true')
     }
     const links = sidebar.getAllByRole('link')
-    expect(links).toHaveLength(1)
-    expect(links[0]!.textContent).toBe('Sites')
-    expect(links[0]!.getAttribute('href')).toBe('/sites')
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Candidates', '/candidates'],
+      ['Sites', '/sites'],
+    ])
   })
 
   it('highlights the active link and names the page in the breadcrumb', async () => {

@@ -29,6 +29,23 @@ export function mockApiResponse(status: number, body?: unknown) {
 
 export const adminUser = { userId: '7f0c1f0e-0000-4000-8000-000000000001', email: 'admin@example.com', roles: ['Admin'] }
 
+// JSON bodies are parsed; a multipart body becomes `{ <text field>: value, file: <file name> }` (jsdom
+// cannot parse multipart through Request.formData); an empty body is undefined.
+async function readBody(request: Request): Promise<unknown> {
+  const text = await request.clone().text()
+  if (request.headers.get('Content-Type')?.startsWith('multipart/form-data')) {
+    const fields: Record<string, string> = {}
+    for (const part of text.split(/\r\n--/)) {
+      const name = /name="([^"]+)"/.exec(part)?.[1]
+      const fileName = /filename="([^"]*)"/.exec(part)?.[1]
+      const value = part.split('\r\n\r\n')[1]
+      if (name) fields[name] = fileName ?? value ?? ''
+    }
+    return fields
+  }
+  return text ? (JSON.parse(text) as unknown) : undefined
+}
+
 type ApiReply = { status: number; body?: unknown }
 
 /**
@@ -39,7 +56,7 @@ export function mockApi(reply: (method: string, url: URL, body: unknown) => ApiR
   vi.mocked(fetch).mockImplementation(async (input) => {
     const request = input as Request
     const url = new URL(request.url)
-    const body = request.method === 'GET' ? undefined : await request.clone().json()
+    const body = request.method === 'GET' ? undefined : await readBody(request)
     const answer = url.pathname === '/api/admin/me' ? { status: 200, body: adminUser } : reply(request.method, url, body)
     return new Response(answer.body === undefined ? null : JSON.stringify(answer.body), {
       status: answer.status,

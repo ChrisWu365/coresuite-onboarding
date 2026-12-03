@@ -1,0 +1,81 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getAccessToken } from '@/auth/userManager'
+import { ada, issuedLink } from '@/test/candidates'
+import { mockApiResponse } from '@/test/render-app'
+import { CandidateApiError, createCandidate, listCandidates } from './candidates-api'
+
+vi.mock('@/auth/userManager')
+
+beforeEach(() => {
+  vi.mocked(getAccessToken).mockResolvedValue('token-123')
+})
+
+async function failure(call: Promise<unknown>): Promise<CandidateApiError> {
+  const error = await call.then(
+    () => undefined,
+    (reason: unknown) => reason,
+  )
+  expect(error).toBeInstanceOf(CandidateApiError)
+  return error as CandidateApiError
+}
+
+function lastRequest() {
+  return vi.mocked(fetch).mock.calls.at(-1)![0] as Request
+}
+
+describe('listCandidates', () => {
+  it('returns the candidates and sends no status without a filter', async () => {
+    mockApiResponse(200, [ada])
+
+    expect(await listCandidates()).toEqual([ada])
+    expect(new URL(lastRequest().url).search).toBe('')
+    expect(lastRequest().headers.get('Authorization')).toBe('Bearer token-123')
+  })
+
+  it('sends the status as its enum name', async () => {
+    mockApiResponse(200, [])
+
+    await listCandidates('PendingReview')
+
+    expect(new URL(lastRequest().url).search).toBe('?status=PendingReview')
+  })
+
+  it('throws a CandidateApiError for a failed call', async () => {
+    mockApiResponse(500, { status: 500, title: 'Server error' })
+
+    const error = await failure(listCandidates())
+
+    expect(error.message).toBe('Server error')
+    expect(error.fieldErrors).toEqual({})
+  })
+})
+
+describe('createCandidate', () => {
+  const input = { fullName: 'Grace Hopper', email: 'grace@example.com', positionTitle: 'Admiral', sendEmail: true }
+
+  it('posts the candidate and returns the link response', async () => {
+    mockApiResponse(201, issuedLink)
+
+    expect(await createCandidate(input)).toEqual(issuedLink)
+    expect(lastRequest().method).toBe('POST')
+    expect(new URL(lastRequest().url).pathname).toBe('/api/admin/candidates')
+    expect(await lastRequest().clone().json()).toEqual(input)
+  })
+
+  it('carries the field errors of a validation answer', async () => {
+    mockApiResponse(400, { status: 400, title: 'Validation failed', errors: { email: ['Bad email.'] } })
+
+    const error = await failure(createCandidate(input))
+
+    expect(error.message).toBe('Validation failed')
+    expect(error.fieldErrors).toEqual({ email: ['Bad email.'] })
+  })
+
+  it('falls back to a generic message when the answer has no body', async () => {
+    mockApiResponse(502)
+
+    const error = await failure(createCandidate(input))
+
+    expect(error.message).toBe('The request failed')
+  })
+})
