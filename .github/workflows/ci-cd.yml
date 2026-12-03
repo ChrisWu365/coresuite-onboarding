@@ -3,7 +3,10 @@ name: CI/CD
 on:
   push:
     branches: [main]
+    # Documentation-only changes cannot affect the build, tests or deployment.
+    paths-ignore: ['docs/**', '**/*.md']
   pull_request:
+    paths-ignore: ['docs/**', '**/*.md']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -15,8 +18,13 @@ permissions:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # True for pull requests from forks: they get no secrets, so the sonar job is skipped and the
+  # backend / frontend jobs run the unit and integration tests themselves.
+  FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
 
 jobs:
+  # The zero-warning gate. Tests run once, with coverage, in the sonar job: the scanner's instrumented
+  # build turns TreatWarningsAsErrors off, so it cannot replace this build.
   backend:
     runs-on: ubuntu-latest
     steps:
@@ -24,10 +32,16 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: backend/global.json
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('backend/**/*.csproj', 'backend/Directory.Packages.props', 'backend/global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
       - name: Build (warnings as errors)
         run: dotnet build backend/CoreSuite.slnx -warnaserror
       # Integration tests use Testcontainers; Docker is preinstalled on ubuntu runners.
-      - name: Test
+      - name: Test (fork pull requests only)
+        if: env.FORK_PR == 'true'
         run: dotnet test backend/CoreSuite.slnx --no-build
 
   frontend:
@@ -45,7 +59,10 @@ jobs:
       # Lifecycle scripts are a supply-chain risk and no dependency here needs them.
       - run: npm ci --ignore-scripts
       - run: npm run type-check
-      - run: npm run test
+      # Unit tests run once, with coverage, in the sonar job.
+      - name: Unit tests (fork pull requests only)
+        if: env.FORK_PR == 'true'
+        run: npm run test
       - run: npm run build
 
   # Browser tests against the real Compose stack (Caddy + API + Postgres), built from this commit.
@@ -119,16 +136,28 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Frontend unit tests with coverage
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('backend/**/*.csproj', 'backend/Directory.Packages.props', 'backend/global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+      # Sonar downloads its analyzer plugins on every run unless they are cached.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.sonar/cache
+          key: sonar-${{ runner.os }}-12.1.0
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci --ignore-scripts
+      # Vitest and the backend build / tests are independent; running them side by side takes the
+      # frontend tests off the critical path. The exit code is read back before the analysis ends.
+      - name: Start frontend unit tests with coverage (background)
         working-directory: frontend
         run: |
-          npm ci --ignore-scripts
-          npm run test:coverage
-          # lcov paths are relative to frontend/; Sonar resolves them from the repository root.
-          sed -i 's|^SF:src/|SF:frontend/src/|' coverage/lcov.info
+          (npm run test:coverage > vitest.log 2>&1; echo $? > vitest.exit) &
       - name: Install SonarScanner for .NET
-        run: dotnet tool install --global dotnet-sonarscanner
-      - name: Analyse and wait for quality gate
+        run: dotnet tool install --global dotnet-sonarscanner --version 12.1.0
+      - name: Analyse backend
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
@@ -145,6 +174,19 @@ jobs:
           dotnet build backend/CoreSuite.slnx
           # Coverage feeds the quality gate's new-code coverage condition (collector ships with Microsoft.NET.Test.Sdk).
           dotnet test backend/CoreSuite.slnx --no-build --collect "Code Coverage;Format=Xml"
+      - name: Wait for frontend unit tests
+        working-directory: frontend
+        timeout-minutes: 10
+        run: |
+          until [ -f vitest.exit ]; do sleep 2; done
+          cat vitest.log
+          exit "$(cat vitest.exit)"
+      - name: Wait for quality gate
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          # lcov paths are relative to frontend/; Sonar resolves them from the repository root.
+          sed -i 's|^SF:src/|SF:frontend/src/|' frontend/coverage/lcov.info
           dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
       # The scanner only prints PASSED/FAILED; list what failed so the log is actionable.
       - name: Explain quality gate failure
@@ -191,6 +233,9 @@ jobs:
           context: backend
           file: backend/src/CoreSuite.Api/Dockerfile
           push: true
+          # Layer cache in the GitHub Actions cache: unchanged restore / npm ci layers are reused.
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
           tags: |
             ${{ env.IMAGE_REPO }}/api:${{ github.sha }}
             ${{ env.IMAGE_REPO }}/api:latest
@@ -201,6 +246,8 @@ jobs:
           context: .
           file: frontend/Dockerfile
           push: true
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
           tags: |
             ${{ env.IMAGE_REPO }}/web:${{ github.sha }}
             ${{ env.IMAGE_REPO }}/web:latest
