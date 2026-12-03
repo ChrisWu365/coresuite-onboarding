@@ -43,10 +43,11 @@ To prevent scope creep and endless back-and-forth questions, strictly obey these
 **NEVER skip approval gates to generate large amounts of production code.**
 
 1. **Phase 1: Technical Design (Plan)**
+   - **Acceptance Criteria first**: the slice doc (`docs/slices/NN-*.md`) must hold a `## Acceptance Criteria` section with status `CONFIRMED` before any design. If it is missing or `DRAFT`: read `docs/prd-baseline.md` and the slice doc, draft Given-When-Then ACs with IDs `AC-NN.n` (happy paths and edge / error cases: validation, 401/403, not found, invalid transitions, concurrency, empty states), ask the human 3-5 clarifying questions with a recommended default each, and mark the section `CONFIRMED` only after the human confirms. Never invent a business rule the ACs do not state: ask. Behaviour the plan adds that no AC covers is added as a new AC at Human Gate 1.
    - Output a concise design draft: Database schema changes (ERD), API endpoint signatures, and state machine transitions.
    - **HUMAN GATE 1**: Stop and wait for the human to reply `APPROVED` (or provide adjustments).
 2. **Phase 2: Contract & Test First**
-   - Implement EF Core entities, database migrations, API route signatures, and **failing tests** covering core business invariants.
+   - Implement EF Core entities, database migrations, API route signatures, and **failing tests** covering core business invariants. Every AC of the cycle maps to at least one test (see `docs/rules/03-verification.md` §6).
    - Regenerate frontend TypeScript API types.
 3. **Phase 3: Incremental Implementation**
    - Implement **one vertical slice per iteration** (keep changes focused and under 10 files per review cycle).

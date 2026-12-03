@@ -30,3 +30,10 @@ To guarantee zero-defect business logic, all code must satisfy the layers of ver
 - Do not run `sonar-scanner` locally and do not add a blocking pre-commit hook: a full scan is slow, needs a token on every machine, and duplicates the CI gate.
 - The gate requires 80% coverage on new code. Backend coverage comes from `dotnet test`, frontend coverage from Vitest (`npm run test:coverage`, lcov). Playwright tests do not count toward coverage. Never exclude application code from coverage to pass the gate.
 - IDE analysis covers only open files and does not compute coverage or duplication, so a clean editor does not guarantee a green gate.
+
+## 6. Acceptance Criteria Traceability
+- Acceptance Criteria live in each slice doc (`docs/slices/NN-*.md`, section `## Acceptance Criteria`) with stable IDs `AC-NN.n` in Given-When-Then form. They are the checklist for tests and implementation; IDs are never renumbered (a dropped AC is struck through, a new one gets the next number).
+- Each AC is covered by at least one automated test at the cheapest layer that proves it (domain / unit, then integration, then E2E). Name the AC ID in the test: a `[Trait("AC", "AC-03.4")]` attribute in xUnit, the ID at the start of the Vitest / Playwright test title (`it('AC-03.4 rejects …')`). One test may cover several ACs; list them all.
+- A cycle's Human Gate 2 report lists every AC in scope with its covering test(s). An AC without a test is a gap, never silently accepted.
+- Known gaps in implemented slices are listed under `### Gaps` (IDs `GAP-NN.n`) in the slice doc; each is either scheduled into a plan or explicitly accepted by the human there.
+

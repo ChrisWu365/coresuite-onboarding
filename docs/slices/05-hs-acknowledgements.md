@@ -17,3 +17,36 @@ Manage versioned Health & Safety documents, assign them to employees, and track 
 ## Key Verification Requirements
 - **Domain Invariant Test**: Uploading an `HSDocument` NEVER automatically sets `HSAcknowledgement.Status = Acknowledged`; acknowledging v1 does NOT satisfy v2 requirements.
 - **Integration Test (Testcontainers)**: Publish v1 -> assign to employee -> employee acknowledges v1 -> publish v2 -> verify employee has 1 `Acknowledged` (v1) and 1 `Pending` (v2).
+
+## Acceptance Criteria
+
+Status: **CONFIRMED** (human, 2026-12-04). Tests reference these IDs (`docs/rules/03-verification.md` §6).
+
+Decisions (human): employees acknowledge through an emailed token link, with no employee accounts. Publishing a new version re-targets the prior version's assignees automatically, and only the current version counts for compliance.
+
+### H&S documents and versions
+- **AC-05.1** Given a valid PDF (≤ 10 MB, `%PDF-`), a title (1-200 chars), an optional description (≤ 2000) and `IsMandatory`, When the admin uploads a new H&S document, Then an `HSDocument` with `Version = 1`, `IsActive = true` and an `HsDocs` document is created, with `AuditLog` `HsDocumentPublished`.
+- **AC-05.2** Given an active H&S document at version n, When the admin publishes a new version with a new PDF, Then `Version` becomes n + 1, `DocumentId` points to the new PDF, the old PDF stays downloadable as version n, and `AuditLog` records the version.
+- **AC-05.3** Given invalid input (non-PDF, > 10 MB, blank title), When uploading or publishing, Then `400` and the version does not change.
+- **AC-05.4** Given two admins publish a new version of the same document at once, When both run, Then versions stay strictly sequential (n + 1, n + 2) or one gets `409`; no duplicate version number exists (unique `(HSDocumentId, Version)`).
+- **AC-05.5** Uploading or publishing an H&S document never sets any acknowledgement to `Acknowledged` (PRD invariant 2).
+
+### Assignment
+- **AC-05.6** Given an H&S document and selected employees in `OnboardingInProgress` / `Active`, When the admin assigns the current version, Then one `Pending` acknowledgement per employee is created for `(employee, document, current version)` with `AssignedAt` in UTC.
+- **AC-05.7** Given an employee already holding a row for that document version, When assigning again, Then no duplicate row is created (idempotent, unique `(EmployeeId, HSDocumentId, DocumentVersion)`).
+- **AC-05.8** Given "assign to all", When assigning, Then every `OnboardingInProgress` and `Active` employee gets a row; `OffboardingInProgress` / `Inactive` employees get none.
+- **AC-05.9** Given employees assigned to version n, When version n + 1 is published, Then each of them (still `OnboardingInProgress` / `Active`) gets a new `Pending` row for n + 1, and their version-n rows are unchanged (acknowledged stays acknowledged with its timestamp).
+- **AC-05.10** Given an inactive H&S document, When assigning, Then `409`.
+
+### Acknowledgement
+- **AC-05.11** Given new `Pending` acknowledgements for an employee, When they are created, Then one acknowledgement link per employee (32 random bytes, only the SHA-256 stored, 7-day expiry like the candidate link) is emailed through `IEmailService`. The admin can regenerate it, which invalidates the old one. If the email fails, the assignment still succeeds and the admin sees "email not sent".
+- **AC-05.11a** Given a valid link, When the employee opens it, Then they see only their own `Pending` and `Acknowledged` items, can download each exact version's PDF through the token endpoint, and see "I have read and acknowledge" on each pending item.
+- **AC-05.12** Given the employee clicks "I have read and acknowledge", Then status becomes `Acknowledged`, `AcknowledgedAt` is stamped in UTC, the actor is recorded as the employee via the link (`AcknowledgedByUserId` empty, a fixed "employee link" actor in the audit), and `AuditLog` `HsAcknowledged` is written.
+- **AC-05.13** Given an acknowledgement already `Acknowledged`, When acknowledging again, Then the response is idempotent (no second timestamp, no second audit row).
+- **AC-05.14** Given an employee acknowledged v1 and v2 is published, When checking compliance, Then v2 is `Pending`: acknowledging v1 never satisfies v2.
+- **AC-05.15** Given someone else's acknowledgement id, an invalid or expired link, When accessing or acknowledging, Then `404` (unknown) or `403` with `reason=expired` (expired), and nothing about the document or employee is revealed. An `OffboardingInProgress` / `Inactive` employee's link is locked (`403`).
+- **AC-05.16** Given an unauthenticated or non-admin caller, When calling admin H&S endpoints, Then `401` / `403`.
+
+### Views
+- **AC-05.17** Given the employee page, Then an H&S section lists each assigned document with version, status and acknowledged date (Pacific/Auckland); with none, "No H&S documents assigned."
+- **AC-05.18** Given the H&S document list, Then each document shows current version, mandatory flag and pending / acknowledged counts for the current version; with none, an empty state.
