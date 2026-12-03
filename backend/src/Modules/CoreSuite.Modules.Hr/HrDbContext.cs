@@ -22,6 +22,8 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
 
     public DbSet<Employee> Employees => Set<Employee>();
 
+    public DbSet<EmployeeSite> EmployeeSites => Set<EmployeeSite>();
+
     public DbSet<Site> Sites => Set<Site>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -34,6 +36,7 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
         modelBuilder.ApplyConfiguration(new DocumentTypeConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentConfiguration());
         modelBuilder.ApplyConfiguration(new EmployeeConfiguration());
+        modelBuilder.ApplyConfiguration(new EmployeeSiteConfiguration());
         modelBuilder.ApplyConfiguration(new SiteConfiguration());
     }
 }

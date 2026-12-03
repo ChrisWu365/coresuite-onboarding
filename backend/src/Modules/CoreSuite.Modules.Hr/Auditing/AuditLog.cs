@@ -81,6 +81,12 @@ public static class EmployeeAuditActions
 
     /// <summary>A document was uploaded; the detail is its type code.</summary>
     public const string DocumentUploaded = "DocumentUploaded";
+
+    /// <summary>The employee was assigned to a site; the detail is the site name.</summary>
+    public const string SiteAssigned = "SiteAssigned";
+
+    /// <summary>An assignment was ended; the detail is the site name.</summary>
+    public const string SiteAssignmentEnded = "SiteAssignmentEnded";
 }
 
 internal static class AuditLogExtensions

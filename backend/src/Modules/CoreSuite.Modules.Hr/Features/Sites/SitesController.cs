@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Features.Sites.CreateSite;
 using CoreSuite.Modules.Hr.Features.Sites.GetSite;
+using CoreSuite.Modules.Hr.Features.Sites.ListSiteAssignments;
 using CoreSuite.Modules.Hr.Features.Sites.ListSites;
 using CoreSuite.Modules.Hr.Features.Sites.SetSiteActive;
 using CoreSuite.Modules.Hr.Features.Sites.UpdateSite;
@@ -24,6 +25,18 @@ public sealed class SitesController : AdminControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SiteResponse>> Get(Guid id, [FromServices] GetSiteHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, ct));
+
+    [HttpGet("{id:guid}/assignments")]
+    [ProducesResponseType<IReadOnlyList<SiteAssignmentResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<SiteAssignmentResponse>>> ListAssignments(
+        Guid id, [FromServices] ListSiteAssignmentsHandler handler, CancellationToken ct)
+    {
+        var result = await handler.HandleAsync(id, ct);
+        return result.IsSuccess
+            ? Ok(result.Value)
+            : Problem(detail: result.Error, statusCode: StatusCodes.Status404NotFound);
+    }
 
     [HttpPost]
     [ProducesResponseType<SiteResponse>(StatusCodes.Status201Created)]

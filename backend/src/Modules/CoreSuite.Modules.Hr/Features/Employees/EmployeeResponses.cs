@@ -12,17 +12,22 @@ public sealed record EmployeeSummary(
     string PositionTitle,
     LifecycleStatus LifecycleStatus,
     DateOnly? StartDate,
-    DateTimeOffset CreatedAt)
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<ActiveSiteResponse> ActiveSites)
 {
-    internal static EmployeeSummary From(Employee employee) => new(
+    internal static EmployeeSummary From(Employee employee, IReadOnlyList<ActiveSiteResponse> activeSites) => new(
         employee.Id,
         employee.FullName,
         employee.Email,
         employee.PositionTitle,
         employee.LifecycleStatus,
         employee.StartDate,
-        employee.CreatedAt);
+        employee.CreatedAt,
+        activeSites);
 }
+
+/// <summary>A site where the employee currently has an active assignment.</summary>
+public sealed record ActiveSiteResponse(Guid SiteId, string SiteName);
 
 public sealed record EmployeeHistoryEntry(
     string Action, string? FromStatus, string? ToStatus, string? Reason, string Actor, DateTimeOffset OccurredAt)
@@ -48,10 +53,14 @@ public sealed record EmployeeDetail(
     string? EmergencyContactRelationship,
     DateTimeOffset UpdatedAt,
     IReadOnlyList<DocumentResponse> Documents,
-    IReadOnlyList<EmployeeHistoryEntry> History)
+    IReadOnlyList<EmployeeHistoryEntry> History,
+    IReadOnlyList<EmployeeSiteResponse> Assignments)
 {
     internal static EmployeeDetail From(
-        Employee employee, IReadOnlyList<DocumentResponse> documents, IEnumerable<AuditLog> history) => new(
+        Employee employee,
+        IReadOnlyList<DocumentResponse> documents,
+        IEnumerable<AuditLog> history,
+        IReadOnlyList<EmployeeSiteResponse> assignments) => new(
         employee.Id,
         employee.FullName,
         employee.Email,
@@ -68,7 +77,8 @@ public sealed record EmployeeDetail(
         employee.EmergencyContactRelationship,
         employee.UpdatedAt,
         documents,
-        [.. history.Select(EmployeeHistoryEntry.From)]);
+        [.. history.Select(EmployeeHistoryEntry.From)],
+        assignments);
 }
 
 /// <summary>Expected business failures of the employee slices; the controller maps each to its HTTP status.</summary>
@@ -91,6 +101,7 @@ internal static class EmployeeQueries
             .ThenBy(log => log.Id)
             .ToListAsync(ct);
 
-        return EmployeeDetail.From(employee, await db.ListEmployeeDocumentsAsync(employee.Id, ct), history);
+        return EmployeeDetail.From(
+            employee, await db.ListEmployeeDocumentsAsync(employee.Id, ct), history, await db.ListAssignmentsOfAsync(employee.Id, ct));
     }
 }
