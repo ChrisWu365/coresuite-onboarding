@@ -9,3 +9,10 @@ const formatter = new Intl.DateTimeFormat('en-NZ', {
 export function formatDateTime(iso: string): string {
   return formatter.format(new Date(iso))
 }
+
+const dateFormatter = new Intl.DateTimeFormat('en-NZ', { timeZone: 'UTC', dateStyle: 'medium' })
+
+/** Formats a calendar date (`yyyy-MM-dd`) as is: no time zone shift, because it has no time of day. */
+export function formatDate(isoDate: string): string {
+  return dateFormatter.format(new Date(`${isoDate}T00:00:00Z`))
+}

@@ -69,7 +69,8 @@ describe('candidate detail', () => {
 
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
     expect(screen.getByText('Converted to employee')).toBeTruthy()
-    expect(screen.getByText(/This candidate is now an employee \(ID emp-123\)/)).toBeTruthy()
+    expect(screen.getByText(/This candidate is now an employee\./)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'View employee' }).getAttribute('href')).toBe('/employees/emp-123')
     expect(actionNames()).toEqual([])
     expect(screen.queryByRole('button', { name: 'Upload' })).toBeNull()
   })

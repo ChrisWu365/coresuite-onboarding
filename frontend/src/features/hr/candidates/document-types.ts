@@ -24,3 +24,8 @@ export type DocumentTypeOption = (typeof documentTypes)[number]
 export const candidateDocumentTypes: readonly DocumentTypeOption[] = documentTypes.filter((type) =>
   ['CandidateDocs', 'IdDocs', 'Qualifications', 'Other'].includes(type.code),
 )
+
+/** The only types an admin may upload for an employee (backend `DocumentTypeIds.AllowedForEmployees`). */
+export const employeeDocumentTypes: readonly DocumentTypeOption[] = documentTypes.filter((type) =>
+  ['IdDocs', 'Qualifications', 'Other'].includes(type.code),
+)
