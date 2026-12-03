@@ -17,3 +17,10 @@ export function documentTypeLabel(id: number | string): string {
 export function documentTypeLabelByCode(code: string): string {
   return documentTypes.find((type) => type.code === code)?.label ?? code
 }
+
+export type DocumentTypeOption = (typeof documentTypes)[number]
+
+/** The only types a candidate may upload themselves (backend `DocumentTypeIds.AllowedForCandidates`). */
+export const candidateDocumentTypes: readonly DocumentTypeOption[] = documentTypes.filter((type) =>
+  ['CandidateDocs', 'IdDocs', 'Qualifications', 'Other'].includes(type.code),
+)

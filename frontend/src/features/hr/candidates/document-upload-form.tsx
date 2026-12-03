@@ -1,8 +1,8 @@
 import { useRef, useState, type SubmitEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { maxDocumentBytes, uploadDocument } from './candidates-api'
-import { documentTypes } from './document-types'
+import { maxDocumentBytes } from './candidates-api'
+import type { DocumentTypeOption } from './document-types'
 import { useCandidateAction } from './use-candidate-action'
 
 /** Client-side mirror of the server rules (PDF, at most 10 MB); the server re-checks the content. */
@@ -13,10 +13,16 @@ export function validatePdf(file: File | undefined): string | undefined {
   return undefined
 }
 
-export function DocumentUploadForm({ candidateId }: Readonly<{ candidateId: string }>) {
+type Props = Readonly<{
+  /** The types offered in the select (the admin sees all seven, the candidate four). */
+  types: readonly DocumentTypeOption[]
+  upload: (documentTypeId: number, file: File) => Promise<unknown>
+}>
+
+export function DocumentUploadForm({ types, upload }: Props) {
   const { run, pending, error, clearError } = useCandidateAction()
   const fileInput = useRef<HTMLInputElement>(null)
-  const [typeId, setTypeId] = useState<number>(documentTypes[0].id)
+  const [typeId, setTypeId] = useState<number>(types[0]?.id ?? 0)
   const [fileError, setFileError] = useState<string>()
   const [uploaded, setUploaded] = useState<string>()
 
@@ -28,7 +34,7 @@ export function DocumentUploadForm({ candidateId }: Readonly<{ candidateId: stri
     const problem = validatePdf(file)
     setFileError(problem)
     if (problem || !file) return
-    if ((await run(() => uploadDocument(candidateId, typeId, file))) !== undefined) {
+    if ((await run(() => upload(typeId, file))) !== undefined) {
       setUploaded(file.name)
       if (fileInput.current) fileInput.current.value = ''
     }
@@ -49,7 +55,7 @@ export function DocumentUploadForm({ candidateId }: Readonly<{ candidateId: stri
             value={typeId}
             onChange={(event) => setTypeId(Number(event.target.value))}
           >
-            {documentTypes.map((type) => (
+            {types.map((type) => (
               <option key={type.id} value={type.id}>
                 {type.label}
               </option>

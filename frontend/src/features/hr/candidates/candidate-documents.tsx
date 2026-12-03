@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/features/hr/sites/format-date-time'
 import { canUpload } from './candidate-rules'
-import { downloadDocument, type CandidateDetail, type CandidateDocument } from './candidates-api'
+import { downloadDocument, uploadDocument, type CandidateDetail, type CandidateDocument } from './candidates-api'
 import { DocumentUploadForm } from './document-upload-form'
-import { documentTypeLabel } from './document-types'
+import { documentTypeLabel, documentTypes } from './document-types'
 import { saveBlob } from './save-blob'
 
 export function formatSize(bytes: number | string): string {
@@ -78,7 +78,9 @@ export function CandidateDocuments({ candidate }: Readonly<{ candidate: Candidat
           {error}
         </p>
       )}
-      {canUpload(candidate) && <DocumentUploadForm candidateId={candidate.id} />}
+      {canUpload(candidate) && (
+        <DocumentUploadForm types={documentTypes} upload={(typeId, file) => uploadDocument(candidate.id, typeId, file)} />
+      )}
     </section>
   )
 }
