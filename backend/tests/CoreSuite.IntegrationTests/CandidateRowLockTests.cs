@@ -1,0 +1,77 @@
+using System.Net;
+using CoreSuite.Modules.Hr.Auditing;
+using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.Documents;
+using static CoreSuite.IntegrationTests.PortalTestKit;
+using static CoreSuite.IntegrationTests.ReviewTestKit;
+
+namespace CoreSuite.IntegrationTests;
+
+/// <summary>
+/// The admin handlers that change a candidate take its row lock before they read it. Each test holds that lock
+/// in its own transaction, in which it also makes the change the request depends on, and leaves it uncommitted:
+/// the request must wait, and once the transaction commits it must act on the committed status. A handler that
+/// read the candidate without the lock would see the earlier status and refuse with 409 straight away, so these
+/// tests fail when the lock is missing, whatever the timing.
+/// </summary>
+[Collection(ApiCollection.Name)]
+public class CandidateRowLockTests(ApiFactory factory)
+{
+    private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
+
+    [Fact]
+    public async Task Approving_waits_for_the_row_lock_and_then_acts_on_the_committed_status()
+    {
+        using var admin = await AdminAsync();
+        // Submitted cannot be approved; the review is started inside the transaction that holds the lock.
+        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Submitted);
+
+        using var response = await factory.SendWhileRowIsLockedAsync(
+            id, candidate => candidate.StartReview(), () => PostReviewAsync(admin, id, Approve, null));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(CandidateStatus.Approved, (await factory.CandidateAsync(id)).Status);
+        var approval = (await factory.AuditLogsAsync(id))[^1];
+        Assert.Equal(CandidateAuditActions.Approved, approval.Action);
+        Assert.Equal(nameof(CandidateStatus.PendingReview), approval.FromStatus);
+        Assert.Equal(nameof(CandidateStatus.Approved), approval.ToStatus);
+    }
+
+    [Fact]
+    public async Task An_admin_upload_waits_for_the_row_lock_and_then_acts_on_the_committed_status()
+    {
+        using var admin = await AdminAsync();
+        // A draft accepts no admin documents; the candidate is submitted inside the transaction that holds the lock.
+        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Draft);
+        var filesBefore = factory.StoredFiles();
+
+        using var response = await factory.SendWhileRowIsLockedAsync(
+            id,
+            candidate => candidate.Submit(CandidatesApiTests.Submission, DateTimeOffset.UtcNow),
+            () => PostAdminUploadAsync(admin, id, Pdf(), DocumentTypeIds.SignedContracts));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var row = Assert.Single(await factory.DocumentsOfAsync(id));
+        var added = factory.StoredFiles().Except(filesBefore).ToList();
+        Assert.Equal(Path.GetFullPath(factory.StoredPath(row.StorageKey)), Path.GetFullPath(Assert.Single(added)));
+        Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.DocumentUploaded], await factory.AuditActionsAsync(id));
+    }
+
+    [Fact]
+    public async Task Converting_waits_for_the_row_lock_and_then_acts_on_the_committed_status()
+    {
+        using var admin = await AdminAsync();
+        // Only an approved candidate converts; the approval happens inside the transaction that holds the lock.
+        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.PendingReview);
+
+        using var response = await factory.SendWhileRowIsLockedAsync(
+            id, candidate => candidate.Approve(), () => PostConvertAsync(admin, id));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var employee = Assert.Single(await factory.EmployeesOfAsync(id));
+        var stored = await factory.CandidateAsync(id);
+        Assert.Equal(CandidateStatus.Approved, stored.Status);
+        Assert.Equal(employee.Id, stored.ConvertedEmployeeId);
+        Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.ConvertedToEmployee], await factory.AuditActionsAsync(id));
+    }
+}

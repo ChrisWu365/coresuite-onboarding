@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.Employees;
 using Microsoft.EntityFrameworkCore;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 
@@ -152,5 +153,32 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
             .Select(name => name.ToUpperInvariant())
             .ToHashSet();
         Assert.All(typeof(Candidate).GetProperties(), property => Assert.Contains(property.Name.ToUpperInvariant(), accountedFor));
+    }
+
+    [Fact]
+    public async Task Every_employee_column_is_either_on_the_plain_text_list_or_a_ciphertext_column()
+    {
+        var properties = await factory.QueryAsync(db => Task.FromResult(db.Model.FindEntityType(typeof(Employee))!.GetProperties()
+            .Select(property => (property.Name, Column: property.GetColumnName(), Shadow: property.IsShadowProperty(), Type: property.ClrType))
+            .ToList()));
+
+        // The complete list of employee columns stored as plain text. A new personal field must not be added
+        // here: list it in Employee.ProtectedFields and ignore the property in EmployeeConfiguration instead.
+        Assert.Equal(
+            ["CandidateId", "CreatedAt", "CreatedBy", "FullName", "Id", "LifecycleStatus", "PositionTitle", "UpdatedAt", "UpdatedBy"],
+            properties.Where(property => !property.Shadow).Select(property => property.Name).Order(StringComparer.Ordinal));
+
+        // The only other column is the text shadow property that FieldEncryptionInterceptor writes.
+        var encrypted = Assert.Single(properties, property => property.Shadow);
+        Assert.Equal("email", encrypted.Column);
+        Assert.Equal("email_ciphertext", encrypted.Name);
+        Assert.Equal(typeof(string), encrypted.Type);
+
+        // No public property of the entity is left out of both lists by accident.
+        var accountedFor = properties.Where(property => !property.Shadow).Select(property => property.Name)
+            .Append(encrypted.Column)
+            .Select(name => name.ToUpperInvariant())
+            .ToHashSet();
+        Assert.All(typeof(Employee).GetProperties(), property => Assert.Contains(property.Name.ToUpperInvariant(), accountedFor));
     }
 }

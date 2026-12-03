@@ -38,7 +38,7 @@ public sealed class RegenerateLinkHandler(HrDbContext db, ICurrentUser currentUs
                 return Result.Failure<CandidateLinkResponse>(exception.Message);
             }
 
-            db.AddCandidateAction(candidate, CandidateAuditActions.LinkRegenerated, currentUser.UserId ?? AuditLog.SystemActor, now);
+            db.AddCandidateAction(candidate, CandidateAuditActions.LinkRegenerated, currentUser.RequireUserId(), now);
             await db.SaveChangesAsync(ct);
             // Not cancellable: once COMMIT is on its way, abandoning it would leave the outcome unknown.
             await transaction.CommitAsync(CancellationToken.None);

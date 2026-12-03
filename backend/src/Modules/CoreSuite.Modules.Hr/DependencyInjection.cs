@@ -3,10 +3,16 @@ using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateForm;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.SubmitCandidate;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.UploadCandidateDocument;
 using CoreSuite.Modules.Hr.Features.Candidates;
+using CoreSuite.Modules.Hr.Features.Candidates.ConvertToEmployee;
 using CoreSuite.Modules.Hr.Features.Candidates.CreateCandidate;
 using CoreSuite.Modules.Hr.Features.Candidates.GetCandidate;
 using CoreSuite.Modules.Hr.Features.Candidates.ListCandidates;
+using CoreSuite.Modules.Hr.Features.Candidates.Approve;
 using CoreSuite.Modules.Hr.Features.Candidates.RegenerateLink;
+using CoreSuite.Modules.Hr.Features.Candidates.Reject;
+using CoreSuite.Modules.Hr.Features.Candidates.RequestChanges;
+using CoreSuite.Modules.Hr.Features.Candidates.StartReview;
+using CoreSuite.Modules.Hr.Features.Candidates.UploadDocument;
 using CoreSuite.Modules.Hr.Features.Documents.DownloadDocument;
 using CoreSuite.Modules.Hr.Features.Sites.CreateSite;
 using CoreSuite.Modules.Hr.Features.Sites.GetSite;
@@ -56,6 +62,18 @@ public static class DependencyInjection
         services.AddScoped<GetCandidateHandler>();
         services.AddScoped<CreateCandidateHandler>();
         services.AddScoped<RegenerateLinkHandler>();
+
+        // Candidate review slices, the admin upload for a candidate and the conversion to an employee.
+        services.AddSingleton<IValidator<RequestChangesRequest>, RequestChangesValidator>();
+        services.AddSingleton<IValidator<RejectRequest>, RejectValidator>();
+        services.AddSingleton<IValidator<AdminUploadDocumentRequest>, AdminUploadDocumentValidator>();
+        services.AddScoped<CandidateReviewRunner>();
+        services.AddScoped<StartReviewHandler>();
+        services.AddScoped<RequestChangesHandler>();
+        services.AddScoped<ApproveHandler>();
+        services.AddScoped<RejectHandler>();
+        services.AddScoped<AdminUploadDocumentHandler>();
+        services.AddScoped<ConvertCandidateHandler>();
 
         // Public candidate portal (secret link) and document slices.
         services.AddSingleton<IValidator<UploadCandidateDocumentRequest>, UploadCandidateDocumentValidator>();

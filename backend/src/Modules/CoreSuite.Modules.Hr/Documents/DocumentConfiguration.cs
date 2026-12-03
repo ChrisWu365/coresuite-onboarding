@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.Employees;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -60,8 +61,12 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
             .IsUnique()
             .HasFilter("candidate_id IS NOT NULL")
             .HasDatabaseName(UniqueCandidateTypeIndex);
-        // The foreign key to employees arrives together with the employees table.
+        // An employee with documents cannot be deleted from under them.
         builder.Property(document => document.EmployeeId).HasColumnName("employee_id");
+        builder.HasOne<Employee>()
+            .WithMany()
+            .HasForeignKey(document => document.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(document => document.CreatedAt).HasColumnName("created_at");
         builder.Property(document => document.CreatedBy).HasColumnName("created_by").HasMaxLength(100);

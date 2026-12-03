@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -32,9 +33,15 @@ internal sealed class FieldEncryptionInterceptor(IFieldProtector protector) : Sa
     public object InitializedInstance(MaterializationInterceptionData materializationData, object instance)
     {
         // Plain properties are refreshed only here, on materialization: re-querying an already tracked entity does not run it.
+        // An entity with encrypted columns must be listed here and in Seal below: without both, its values
+        // would be stored plain or not at all.
         if (instance is Candidate candidate)
         {
             Open(materializationData, candidate, CandidateConfiguration.Table, candidate.Id, Candidate.ProtectedFields);
+        }
+        else if (instance is Employee employee)
+        {
+            Open(materializationData, employee, EmployeeConfiguration.Table, employee.Id, Employee.ProtectedFields);
         }
 
         return instance;
@@ -50,6 +57,11 @@ internal sealed class FieldEncryptionInterceptor(IFieldProtector protector) : Sa
         foreach (var entry in context.ChangeTracker.Entries<Candidate>())
         {
             Seal(entry, CandidateConfiguration.Table, entry.Entity.Id, Candidate.ProtectedFields);
+        }
+
+        foreach (var entry in context.ChangeTracker.Entries<Employee>())
+        {
+            Seal(entry, EmployeeConfiguration.Table, entry.Entity.Id, Employee.ProtectedFields);
         }
     }
 

@@ -33,7 +33,7 @@ public sealed class CreateCandidateHandler(HrDbContext db, ICurrentUser currentU
         var now = DateTimeOffset.UtcNow;
         var (candidate, token) = Candidate.Create(request.FullName, request.Email, request.PositionTitle, now);
         db.Candidates.Add(candidate);
-        db.AddCandidateTransition(candidate, CandidateAuditActions.Created, fromStatus: null, currentUser.UserId ?? AuditLog.SystemActor, now);
+        db.AddCandidateTransition(candidate, CandidateAuditActions.Created, fromStatus: null, currentUser.RequireUserId(), now);
         await db.SaveChangesAsync(ct);
 
         // Sent only after the candidate is stored, so nobody receives a link that does not work.
