@@ -23,6 +23,32 @@ Severity: `must-fix` / `should-fix` / `nit`. Resolution: `fixed` (by whom), `def
 |---|---|---|---|---|
 | F1 | | `path:line` | | |
 
+## Diff size
+
+From `node scripts/diff-size.mjs main...<branch>` before the merge (or `<merge>^1..<merge>` after it). Only hand-written production files count toward the cycle limit of about 10 (AGENTS.md §4 Phase 3). Context, not a target: never split, pad or squeeze a change to move these numbers.
+
+| Category | Files | Lines + / − |
+|---|---|---|
+| production | | |
+| tests | | |
+| generated | | |
+| docs | | |
+
+Hand-written production files: n (within / over the limit of about 10; if over, why it was not split at Gate 1).
+
+## Time
+
+From `node scripts/session-usage.mjs <session-id-prefix>` at hand-over. Sub-agent elapsed times are in "Agent runs"; their runs show up here as background waiting.
+
+| Wall | Main active | Waiting on the human | Waiting on background work (sub-agents, pipeline) |
+|---|---|---|---|
+| | | | |
+
+Longest Main Session tool calls (top 3 from the script):
+-
+
+Speed-ups for the next cycle: 0-3 bullets, each with the change, the expected saving and why quality is unchanged (same checks, same evidence). "None" if none. Proposals only: a change to a gate or a rule needs the human's approval at a gate.
+
 ## Changes to existing tests
 
 Each existing test whose setup or expectation changed, and why no assertion was weakened. "None" if none.

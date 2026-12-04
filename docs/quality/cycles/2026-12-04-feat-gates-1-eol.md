@@ -20,6 +20,34 @@
 | F2 | nit | `frontend/index.html:6` | A browser probing `/favicon.ico` gets the SPA `index.html` fallback | not a defect: every supported browser uses the `<link rel="icon">` |
 | F3 | nit | `.github/workflows/ci-cd.yml` (frontend drift step) | `git diff` ignores untracked files | not a defect: both files are tracked, and deleting a tracked file shows up in `git diff` as a deletion |
 
+## Diff size
+
+From `node scripts/diff-size.mjs` on `010d52d^1..010d52d`, `e68a384^1..e68a384` (backfilled 2026-12-05).
+
+| Category | Files | Lines + / − |
+|---|---|---|
+| production | 5 | +27 / −1 |
+| tests | 0 | +0 / −0 |
+| generated | 0 | +0 / −0 |
+| docs | 8 | +132 / −17 |
+
+Hand-written production files: 5 (within the limit of about 10).
+
+## Time
+
+From `node scripts/session-usage.mjs 484aba61` (backfilled 2026-12-05).
+
+| Wall | Main active | Waiting on the human | Waiting on background work (sub-agents, pipeline) |
+|---|---|---|---|
+| 1 h 3 min | 18 min 27 s | 37 min 58 s | 7 min 9 s |
+
+Longest Main Session tool calls:
+- 3 min 36 s: Bash: Frontend lint, type-check, tests, build, verify favicon in dist
+- 3 min 28 s: Bash: Run all quality gates on cycle 1 branch
+- 2 min 24 s: Bash: Backend zero-warning build and tests
+
+Speed-ups for the next cycle: not assessed (backfilled).
+
 ## Changes to existing tests
 
 None.

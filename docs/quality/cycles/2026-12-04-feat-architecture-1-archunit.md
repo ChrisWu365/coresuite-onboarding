@@ -31,6 +31,34 @@
 | F2 | nit | `ArchitectureTests.cs` rules 1, 3, 5 | Subject predicates written twice (non-empty assert and `Check`), could drift | fixed (Main Session: one local per rule used for both) |
 | F3 | nit | `CandidateDetailQuery.cs:8` | Class has no `<summary>` | not a defect: an internal static holder of one extension method, and the method is documented; the repo does not require class summaries (CS1591 off) |
 
+## Diff size
+
+From `node scripts/diff-size.mjs` on `68a31d2^1..68a31d2` (backfilled 2026-12-05).
+
+| Category | Files | Lines + / − |
+|---|---|---|
+| production | 5 | +36 / −24 |
+| tests | 2 | +145 / −0 |
+| generated | 0 | +0 / −0 |
+| docs | 6 | +164 / −7 |
+
+Hand-written production files: 5 (within the limit of about 10).
+
+## Time
+
+From `node scripts/session-usage.mjs 5d2de2ca` (backfilled 2026-12-05).
+
+| Wall | Main active | Waiting on the human | Waiting on background work (sub-agents, pipeline) |
+|---|---|---|---|
+| 1 h 3 min | 12 min 34 s | 29 min 31 s | 21 min 16 s |
+
+Longest Main Session tool calls:
+- 2 min 4 s: Bash: Narrow R4 exemption, dedupe predicates, run backend gates
+- 1 min 30 s: Bash: Inspect CandidateReviewRunner usage, token encoding, and package versions
+- 1 min 12 s: Bash: Run frontend lint, type-check, tests, build
+
+Speed-ups for the next cycle: not assessed (backfilled).
+
 ## Changes to existing tests
 
 None. The token format is already asserted by `CandidateTests.The_token_is_32_random_bytes_in_base64url_and_only_its_hash_is_kept` and passes unchanged.

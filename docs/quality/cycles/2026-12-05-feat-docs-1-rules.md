@@ -23,6 +23,34 @@
 
 Auditor side note (not a finding): `04-domain-rules.md` requires `Stateless` for `Employee.LifecycleStatus`, which has none yet; future-facing rule for Slice 06, unchanged.
 
+## Diff size
+
+From `node scripts/diff-size.mjs` on `3e91f2b^1..3e91f2b` (backfilled 2026-12-05).
+
+| Category | Files | Lines + / − |
+|---|---|---|
+| production | 0 | +0 / −0 |
+| tests | 0 | +0 / −0 |
+| generated | 0 | +0 / −0 |
+| docs | 12 | +275 / −20 |
+
+Hand-written production files: 0 (within the limit of about 10).
+
+## Time
+
+From `node scripts/session-usage.mjs 64d74a95` (backfilled 2026-12-05); snapshot taken 2026-12-05 while the session continued with the quality metrics cycle (after the merge), so the figures are approximate.
+
+| Wall | Main active | Waiting on the human | Waiting on background work (sub-agents, pipeline) |
+|---|---|---|---|
+| 51 min 48 s | 19 min 56 s | 28 min 11 s | 3 min 42 s |
+
+Longest Main Session tool calls:
+- 1 min 10 s: Bash: Run the frontend gates
+- 0 min 20 s: Bash: Commit, merge into main, push, check for a pipeline run
+- 0 min 9 s: Bash: Record cycle in plan file and run gates sequentially
+
+Speed-ups for the next cycle: not assessed (backfilled).
+
 ## Changes to existing tests
 
 None.

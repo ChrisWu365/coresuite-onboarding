@@ -30,6 +30,34 @@
 | F3 | minor | `IdentitySeeder.cs:38` | `LogNoAdminSeeded` declared between public and private members, away from its caller | fixed (moved next to the other private members) |
 | F4 | nit | `DocumentsController.cs:13-14` | Over-long comment line | fixed (re-wrapped) |
 
+## Diff size
+
+From `node scripts/diff-size.mjs` on `eee7dba^1..eee7dba`, `a4cdff7^1..a4cdff7` (backfilled 2026-12-05).
+
+| Category | Files | Lines + / − |
+|---|---|---|
+| production | 12 | +54 / −29 |
+| tests | 62 | +96 / −75 |
+| generated | 0 | +0 / −0 |
+| docs | 8 | +87 / −7 |
+
+Hand-written production files: 12 (over the limit of about 10; 11 files in the analyzer cycle, which the gates plan sized as one tooling change (`docs/plans/2026-12-04-gates.md`), plus 1 in the follow-up fix `fix/gates-2-docker-editorconfig`).
+
+## Time
+
+From `node scripts/session-usage.mjs e27ccfe3` (backfilled 2026-12-05).
+
+| Wall | Main active | Waiting on the human | Waiting on background work (sub-agents, pipeline) |
+|---|---|---|---|
+| 1 h 31 min | 10 min 25 s | 16 min 11 s | 1 h 5 min |
+
+Longest Main Session tool calls:
+- 1 min 17 s: Bash: (no description)
+- 0 min 50 s: Bash: (no description)
+- 0 min 23 s: Bash: (no description)
+
+Speed-ups for the next cycle: not assessed (backfilled).
+
 ## Changes to existing tests
 
 No assertion changed. Mechanical edits only: `Task.WhenAny(request, Task.Delay(...))` replaced by `BlockedRequest.WaitAsync` (same delays, the `Assert.False(request.IsCompleted, ...)` lines unchanged), `CultureInfo.InvariantCulture` added, two helpers made `static`, collection definition renamed.

@@ -24,6 +24,34 @@ Audit passed with nits only (not itemised at the time).
 | F1 | nit | – | missing null guard | fixed |
 | F2 | nit | six `*Responses.cs` files | using-directive ordering | deferred → gates cycle (`.editorconfig`) |
 
+## Diff size
+
+From `node scripts/diff-size.mjs` on `e4f482c^1..e4f482c` (backfilled 2026-12-05).
+
+| Category | Files | Lines + / − |
+|---|---|---|
+| production | 30 | +207 / −205 |
+| tests | 6 | +250 / −15 |
+| generated | 0 | +0 / −0 |
+| docs | 5 | +96 / −13 |
+
+Hand-written production files: 30 (over the limit of about 10; the limit was introduced at the end of robustness 4).
+
+## Time
+
+From `node scripts/session-usage.mjs df9f3f5b` (backfilled 2026-12-05).
+
+| Wall | Main active | Waiting on the human | Waiting on background work (sub-agents, pipeline) |
+|---|---|---|---|
+| 1 h 29 min | 14 min 55 s | 1 h 2 min | 12 min 44 s |
+
+Longest Main Session tool calls:
+- 6 min 31 s: Bash: (no description)
+- 2 min 0 s: Bash: (no description)
+- 1 min 41 s: Bash: (no description)
+
+Speed-ups for the next cycle: not assessed (backfilled).
+
 ## Changes to existing tests
 
 None: the existing API tests were the regression net for the response shapes and passed unchanged.
