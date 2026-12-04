@@ -5,10 +5,12 @@ Durable conventions live in `docs/rules/01`-`05` (read `05-golden-sample.md` bef
 ## Next step
 Start **Slice 04** (`docs/slices/04-employment-contracts.md`) with Phase 1 (AGENTS.md §4): pipeline check, then check the slice doc's `## Acceptance Criteria` (draft and confirm with the human if missing or `DRAFT`), then design (ERD, endpoints, `Stateless` contract state machine, `xmin` optimistic concurrency for long-lived edit forms per the architecture decision) and get `APPROVED` at Human Gate 1.
 
-## Process cycle: quality metrics (CURRENT, branch `feat/quality-1-metrics`; requested by the human 2026-12-05, before Slice 04)
-Scope (human: "set it up and backfill", plus time tracking with speed-up proposals): new `scripts/diff-size.mjs` (files / lines per category: production, tests, generated, docs; production count vs the ~10-file limit); `scripts/session-usage.mjs` gains the wall split (active / waiting on the human / waiting on background work), time per tool and the five longest tool calls; `docs/quality/TEMPLATE.md` gets "Diff size" and "Time" (with "Speed-ups for the next cycle", proposals only) sections; `docs/quality/README.md` gets "Prod files" and "Wall" columns; AGENTS.md §7 step 6a names both; all 10 existing records backfilled from merge commits and session transcripts. Not archived as a plan of its own (one process cycle); its record is `docs/quality/cycles/2026-12-05-feat-quality-1-metrics.md`.
+## Process cycle: quality metrics — DONE (merged 2026-12-05, branch `feat/quality-1-metrics`)
+Record: `docs/quality/cycles/2026-12-05-feat-quality-1-metrics.md`. From now on every quality record fills "Diff size" (`node scripts/diff-size.mjs` before the commit) and "Time" (`node scripts/session-usage.mjs <prefix>`, with 0-3 speed-up proposals). Human decisions: re-run a harness-stopped gate without asking; the Main Session's gate re-run may skip the side the diff does not touch (AGENTS.md §5 "Gate-run rules").
 
-- **Docs cycle 1**: docs-only merge (2026-12-05), no pipeline run expected; recorded in `docs/quality/cycles/2026-12-05-feat-docs-1-rules.md`.
+## Open items
+- **Pipeline result of quality 1**: run on merge `9d0dd7d`; if its result is not in `docs/quality/cycles/2026-12-05-feat-quality-1-metrics.md`, check `gh run list --branch main --limit 1` first and record it.
+- **Docs cycle 1**: docs-only merge (2026-12-05), no pipeline run; recorded.
 - `04-domain-rules.md` requires `Stateless` for `Employee.LifecycleStatus`; `Employee.cs` has none yet. Address in Slice 06 (lifecycle).
 
 ## Follow-up roadmap (architecture review, APPROVED by the human 2026-12-04)
