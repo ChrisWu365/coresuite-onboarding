@@ -41,7 +41,7 @@ Main Session figures are taken before the commit and merge.
 | Backend tests | 339 unit / 391 integration |
 | Frontend lint, type-check, tests, build | 327 tests, build green |
 | Browser E2E | 8/8 (run before and after the F1 fix) |
-| Pipeline on `main` | pending (filled in with the next cycle's commit) |
+| Pipeline on `main` | success (run 47274896104; sonar, backend, frontend, e2e, deploy) |
 
 ## Human decisions at the gates
 
