@@ -1,23 +1,51 @@
-# Current Plan: none in progress
+# Plan: Gates cycle (APPROVED by the human 2026-12-04)
 
-Previous archives (newest first): `docs/plans/2026-12-04-robustness.md` (its cycle outcomes and environment facts still apply; read the "Cycle 4 outcome" before touching auth, storage, rate limiting or forwarded headers), `docs/plans/2026-12-04-slice-03-employees.md`, `docs/plans/2026-12-03-slice-02-candidate-flow.md`, `docs/plans/2026-12-03-slice-01-auth-sites-storage.md`.
+Previous archives (newest first): `docs/plans/2026-12-04-robustness.md` (its cycle outcomes and environment facts still apply; read the "Cycle 4 outcome" before touching auth, storage, rate limiting or forwarded headers), `docs/plans/2026-12-04-slice-03-employees.md`, `docs/plans/2026-12-03-slice-02-candidate-flow.md`, `docs/plans/2026-12-03-slice-01-auth-sites-storage.md`. Design source: `docs/reviews/2026-12-04-architecture-assessment.md` §1, §2, §4 ("ratchet, don't sweep").
 
-## Next
+## Acceptance criteria (tooling cycle, no slice doc; CONFIRMED by the human 2026-12-04)
+- **AC-G.1** Given a fresh checkout on Windows or Linux, text files have LF endings in the working tree, and a build / `generate-api` / `npm run build` produces no diff.
+- **AC-G.2** Given a stale `openapi.json`, `schema.d.ts` or `routeTree.gen.ts` is committed, CI fails and names the file; with fresh files it passes.
+- **AC-G.3** Given code violating a `latest-recommended` .NET analyzer rule, `dotnet build backend/CoreSuite.slnx -warnaserror` fails.
+- **AC-G.4** Given code violating an enforced code-style rule, the build fails (locally and in CI).
+- **AC-G.5** Analyzer findings are fixed, not suppressed; the only exceptions are the human-approved rule settings below, each with a written reason in `.editorconfig`.
+- **AC-G.6** All existing tests pass with unchanged assertions.
 
-The **gates cycle** from the roadmap below. It has no Phase 1 plan yet: start with the pipeline check (AGENTS.md §4 Phase 4), read `docs/reviews/2026-12-04-architecture-assessment.md`, then draft the plan for Human Gate 1. Size the review cycles by the file rule in AGENTS.md §4 Phase 3 (about 10 hand-written production files each).
+## Measurement (2026-12-04, before any change)
+- `latest-recommended` (deduplicated): tests: CA1707 439, CA2027 9 (`Task.WhenAny` + `Task.Delay` "still blocked" checks), CA1305 5, CA1822 2, CA1711 1 (`ApiCollection`); migrations: CA1861 6; src: CA1848 4 (`Login.cshtml.cs`, `CandidateLinkService`, `CandidateDocumentStore`, `IdentitySeeder`), CA1871 3 (the three upload handlers, `ThrowIfNull` on a nullable struct), CA1716 3 (`Error`, namespace `...Features.Me`, `IEmailSender.SendAsync(to, ...)`), CA1304/CA1311/CA1862 in `Sites/SiteRules.cs:24` (EF query: keep it translatable), CA1822 `DocumentsController.Download` (a real defect: hard-codes 404 instead of the shared `ToProblem` mapping).
+- Candidate code-style set (file-scoped ns, using placement / order, IDE0055 formatting, braces, modifiers, IDE0005/0051/0052/0059/0060, readonly fields), with `GenerateDocumentationFile`: tests IDE0005 20, IDE0055 4, IDE0060 1; src IDE0005 2, IDE0040 1, CS1574 1 (broken cref); migrations IDE0161 9, IDE0005 8.
+- Line endings: index is all LF, working tree CRLF (`core.autocrlf=true`). With XML docs enabled, the build wrote `\r\n` into `openapi.json` descriptions from CRLF source files, so the drift check needs LF working trees first.
 
-## Open items (do before or at the start of the next cycle)
+## Human decisions (Human Gate 1, 2026-12-04)
+- Q1 CA1707 `none` for test projects only, written reason (underscored test names are the house style): **yes**.
+- Q2 CA1716 `none` repo-wide, written reason (VB-keyword interop only; C#-only application, not a library): **yes**.
+- Q3 `GenerateDocumentationFile=true` (needed for IDE0005 in the build) with CS1591 off (Microsoft's documented pairing); XML-doc summaries flow into `openapi.json` / `schema.d.ts` comments: **yes**.
+- Migrations are generated code (`[**/Migrations/*.cs] generated_code = true`).
+- Also requested at Gate 1: the human's `favicon.svg` as the browser icon (separate branch `feat/ui-favicon`, not mixed into the tooling diff).
 
-- **Pipeline result of `feat/robustness-4-security`**: fill it into `docs/quality/cycles/2026-12-04-feat-robustness-4-security.md` and the row in `docs/quality/README.md` (if not already there), and commit with the next cycle's code.
-- **Client-IP check on the VPS** (human + Main Session, from robustness cycle 4): confirm the VPS passes real client IPs to Caddy, or all visitors share one rate-limit budget. `dig AAAA <domain>`; if an AAAA record exists, check `ip6tables` in `/etc/docker/daemon.json` on the VPS; then 31 lookups with a fake portal token from one network → 429, while a phone on mobile data still opens a link. Record the result here.
+## Review cycles (one tooling change each)
+
+### Favicon — CURRENT (branch `feat/ui-favicon`)
+`favicon.svg` (repo root, added by the human) → `frontend/public/favicon.svg` (Vite copies it to the site root; Caddy serves it); `<link rel="icon" type="image/svg+xml" href="/favicon.svg">` in `frontend/index.html` and in the Razor sign-in page `Pages/Account/Login.cshtml` (same origin behind Caddy).
+
+### Cycle 1 — CURRENT (branch `feat/gates-1-eol`): line endings + OpenAPI drift check (AC-G.1, AC-G.2)
+`.gitattributes`: `* text=auto eol=lf` (keep the `*.sh` rule); `git add --renormalize .`. CI: backend job after the build `git diff --exit-code -- backend/src/CoreSuite.Api/openapi.json`; frontend job `npm run generate-api` before the build and after the build `git diff --exit-code -- src/api/schema.d.ts src/routeTree.gen.ts`. Prove the failing case with a stale file on the branch (CI run on a pushed branch / PR), then remove it.
+
+### Cycle 2 (branch `feat/gates-2-analyzers`): `AnalysisLevel latest-recommended` (AC-G.3, AC-G.5, AC-G.6)
+`Directory.Build.props`; minimal `.editorconfig` with the Q1 / Q2 settings and migrations as generated code; fix every other finding in the measurement (no suppressions). CA2027: one shared test helper for "still blocked after N seconds".
+
+### Cycle 3 (branch `feat/gates-3-style`): `EnforceCodeStyleInBuild` + code-style rules (AC-G.4, AC-G.5, AC-G.6)
+`EnforceCodeStyleInBuild`, `GenerateDocumentationFile` + CS1591 off (Q3); `.editorconfig` C#-only sections (no `[*]` section, so Prettier is unaffected) with the measured rule set at warning; fix the hits; regenerate `openapi.json` and `schema.d.ts`.
+
+## Open items
+- **Pipeline result of `feat/robustness-4-security`**: run 47274896104 green (all five jobs); recorded in the quality record and index, uncommitted, commit with the next cycle's code.
 
 ## Follow-up roadmap (architecture review, APPROVED by the human 2026-12-04)
 
-Source: `docs/reviews/2026-12-04-architecture-assessment.md` (read-only record; read it before planning any of these). Order: ~~Slice 03 cycle 5~~ (done 2026-12-04) → ~~robustness cycle~~ (done 2026-12-04, `docs/plans/2026-12-04-robustness.md`; typed `Result` errors + one shared mapping, `IExceptionHandler` for `DomainException`, router `defaultErrorComponent` / `notFoundComponent`, QueryClient retry defaults; **before Slice 04**) → gates cycle (`.gitattributes` eol, OpenAPI drift check in CI, `AnalysisLevel latest-recommended` + `EnforceCodeStyleInBuild` + `.editorconfig`, measure first) → architecture cycle (ArchUnitNET, approved package, five rules, baseline if needed) → docs cycle (promote conventions to `docs/rules/`, fix drifted rule text, `05-golden-sample.md`, AGENTS.md step 7a). Note: the robustness cycle was planned before Slice 04 and is done; next is the gates cycle. Optimistic concurrency (`xmin`) applies from Slice 04 on for long-lived edit forms. Each item gets its own Phase 1 plan and Human Gate 1 when it starts. When a plan is archived, carry this section into the next `.ai/current-plan.md`.
+Source: `docs/reviews/2026-12-04-architecture-assessment.md` (read-only record; read it before planning any of these). Order: ~~Slice 03 cycle 5~~ (done) → ~~robustness cycle~~ (done, `docs/plans/2026-12-04-robustness.md`) → **gates cycle (this plan)** → architecture cycle (ArchUnitNET, approved package, five rules, baseline if needed) → docs cycle (promote conventions to `docs/rules/`, fix drifted rule text, `05-golden-sample.md`, AGENTS.md step 7a). Optimistic concurrency (`xmin`) applies from Slice 04 on for long-lived edit forms. Each item gets its own Phase 1 plan and Human Gate 1 when it starts. When a plan is archived, carry this section into the next `.ai/current-plan.md`.
 
 ## Environment facts
 
-- Frontend gates: `npm run lint && npm run type-check && npm run test && npm run build` (lint is type-aware, ~25 s). `npm run build` rewrites `src/routeTree.gen.ts` with line endings only: `git checkout` it before committing.
+- Frontend gates: `npm run lint && npm run type-check && npm run test && npm run build` (lint is type-aware, ~25 s). `npm run build` rewrites `src/routeTree.gen.ts` with line endings only: `git checkout` it before committing (until cycle 1 lands).
 - Boundary rule: `frontend/eslint.config.js` (`eslint-plugin-boundaries`); fix violations by moving code to `features/<module>/shared/` or `src/api/`, never by exceptions. Cross-feature composition happens in route files (render prop pattern, see `routes/employees/$employeeId.tsx`).
 - Browser E2E recipe: stop the human's stack (`docker compose -p human-resource-management stop`), `docker compose -p coresuite-e2e up -d --build`, wait for `https://localhost/api/health` = 200, `npm run e2e` with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`, `down -v`, then `start` the human's stack. The human gave standing permission (2026-12-04) to stop and restart their stack for E2E; do it without asking.
 - Backend `dotnet test` prints its summary in Chinese (`已通过!`, `失败`, `通过`): grep for those, not "Passed!".
@@ -25,4 +53,6 @@ Source: `docs/reviews/2026-12-04-architecture-assessment.md` (read-only record; 
 - Main Session usage: before handing over at the end of a cycle, run `node scripts/session-usage.mjs <current session id prefix>` for the quality record's `Main | orchestrator` row (no `/cost` needed). When one session spans several cycles, subtract the previous cycle's figures.
 - Data key rotation (none exists yet) must also recompute every `*_fingerprint` column: the backfill only fills NULLs (audit finding F4 of cycle 3b).
 - E2E verifies the forwarded-headers trust behind Caddy (sign-in / sign-out need the forwarded scheme); run it whenever `ForwardedHeadersSetup`, `AuthSetup` or the Caddyfile changes.
+- **IPv6 guard**: the site is IPv4 only (no AAAA record, Docker defaults, no `/etc/docker/daemon.json` on the VM). The compose network has no IPv6, so if an AAAA record is ever added, Docker's userland proxy would present every IPv6 visitor as the gateway address and they would share one rate-limit budget. Before adding an AAAA record, enable IPv6 on the compose network and repeat the PC + phone rate-limit test.
 - Models: Sonnet for sub-agents; pass `model: "sonnet"` when spawning `code-auditor`.
+- Analyzer measurement recipe: `dotnet build backend/CoreSuite.slnx --no-incremental -p:AnalysisLevel=latest-recommended -p:EnforceCodeStyleInBuild=true -p:TreatWarningsAsErrors=false`, then deduplicate `file(line,col): warning ID` (the console summary repeats every warning). Building with `GenerateDocumentationFile=true` rewrites `openapi.json`: restore it after a measurement.
