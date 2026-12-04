@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.WebUtilities;
 
 namespace CoreSuite.IntegrationTests;
 
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class ConnectEndpointTests(ApiFactory factory)
 {
     [Fact]

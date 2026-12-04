@@ -38,7 +38,7 @@ Tooling ACs are proven by CI steps, not by unit tests:
 | Backend tests | 339 unit / 391 integration passed |
 | Frontend lint, type-check, tests, build | 327 tests passed; `dist/favicon.svg` and the icon `<link>` present |
 | Browser E2E | not run locally (no flow changed); runs in CI |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | run 47285698050, success (all five jobs; the drift steps passed on Linux with fresh files, completing AC-G.1 / AC-G.2) |
 
 ## Human decisions at the gates
 

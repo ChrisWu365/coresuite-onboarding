@@ -9,7 +9,7 @@ using static CoreSuite.IntegrationTests.CandidatesApiTests;
 
 namespace CoreSuite.IntegrationTests;
 
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class CandidatesAuthorizationTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

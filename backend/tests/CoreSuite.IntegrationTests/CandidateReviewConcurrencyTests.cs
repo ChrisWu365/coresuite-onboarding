@@ -12,7 +12,7 @@ namespace CoreSuite.IntegrationTests;
 /// gets the row first decides and the other one sees its result: the outcome is always one of the two orders,
 /// never a mix. Each race is repeated because the order of two simultaneous requests is not ours to choose.
 /// </summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class CandidateReviewConcurrencyTests(ApiFactory factory)
 {
     private const int Rounds = 10;

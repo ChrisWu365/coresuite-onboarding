@@ -98,7 +98,7 @@ public sealed class RecordingEmailSender : IEmailSender
 }
 
 [CollectionDefinition(Name)]
-public sealed class ApiCollection : ICollectionFixture<ApiFactory>
+public sealed class SharedApiDefinition : ICollectionFixture<ApiFactory>
 {
     public const string Name = "Api";
 }

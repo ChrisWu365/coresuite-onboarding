@@ -10,7 +10,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>An employee upload whose database save fails must not leave its file in storage.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class EmployeeUploadFailureTests(ApiFactory factory)
 {
     [Fact]

@@ -9,7 +9,7 @@ using static CoreSuite.IntegrationTests.EmployeeTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>An assignment and a deactivation of the same site never leave an active assignment on an inactive site.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class SiteDeactivationConcurrencyTests(ApiFactory factory)
 {
     [Fact]
@@ -60,7 +60,7 @@ public class SiteDeactivationConcurrencyTests(ApiFactory factory)
         var request = SetActiveAsync(admin, site.Id, isActive: false);
         try
         {
-            await Task.WhenAny(request, Task.Delay(TimeSpan.FromSeconds(2)));
+            await BlockedRequest.WaitAsync(request, TimeSpan.FromSeconds(2));
             Assert.False(request.IsCompleted, "The deactivation finished while an assignment held the site's row lock.");
         }
         finally
@@ -89,7 +89,7 @@ public class SiteDeactivationConcurrencyTests(ApiFactory factory)
         var request = EndAsync(admin, employee.Id, assignment.Id, "2025-04-01");
         try
         {
-            await Task.WhenAny(request, Task.Delay(TimeSpan.FromSeconds(2)));
+            await BlockedRequest.WaitAsync(request, TimeSpan.FromSeconds(2));
             Assert.False(request.IsCompleted, "The end finished while another transaction held the assignment's row lock.");
         }
         finally

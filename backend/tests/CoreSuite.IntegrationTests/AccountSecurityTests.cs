@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Lockout after repeated wrong passwords, and refresh tokens of users who may no longer sign in.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class AccountSecurityTests(ApiFactory factory)
 {
     internal const string Password = "Aa1!Sup3r-secret";
@@ -20,7 +20,7 @@ public class AccountSecurityTests(ApiFactory factory)
         return email;
     }
 
-    private async Task<HttpResponseMessage> LoginAsync(HttpClient browser, string email, string password)
+    private static async Task<HttpResponseMessage> LoginAsync(HttpClient browser, string email, string password)
     {
         return await OAuthFlow.PostLoginAsync(browser, new Uri("/account/login", UriKind.Relative), email, password);
     }

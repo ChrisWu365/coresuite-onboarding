@@ -11,7 +11,7 @@ namespace CoreSuite.IntegrationTests;
 /// Each test builds its own host (own limiter state) with small limits; the production defaults are 30 and 10
 /// and are asserted through the constants the defaults come from.
 /// </summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class PublicRateLimitTests(ApiFactory factory)
 {
     private const int Lookups = 3;

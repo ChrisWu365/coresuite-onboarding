@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CoreSuite.IntegrationTests;
 
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class CandidatesApiTests(ApiFactory factory)
 {
     public const string CandidatesUrl = "/api/admin/candidates";

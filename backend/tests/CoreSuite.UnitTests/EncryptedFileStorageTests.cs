@@ -31,7 +31,7 @@ public sealed class EncryptedFileStorageTests : IDisposable
         return await _storage.UploadAsync(stream, "passport.pdf", "application/pdf", CancellationToken.None);
     }
 
-    private async Task<byte[]> ReadAsync(LocalFileStorageService storage, string key)
+    private static async Task<byte[]> ReadAsync(LocalFileStorageService storage, string key)
     {
         using var readBack = new MemoryStream();
         await using (var stored = await storage.GetStreamAsync(key, CancellationToken.None))

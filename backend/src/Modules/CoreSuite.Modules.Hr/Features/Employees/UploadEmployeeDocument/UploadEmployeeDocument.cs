@@ -42,7 +42,7 @@ public sealed class UploadEmployeeDocumentHandler(HrDbContext db, ICurrentUser c
     public async Task<Result<DocumentResponse>> HandleAsync(Guid id, UploadEmployeeDocumentRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request.File);
-        ArgumentNullException.ThrowIfNull(request.DocumentTypeId);
+        var documentTypeId = request.DocumentTypeId ?? throw new ArgumentException("The document type is required.", nameof(request));
         var file = request.File;
 
         // Locked like a profile update, so the two run in turn.
@@ -53,7 +53,7 @@ public sealed class UploadEmployeeDocumentHandler(HrDbContext db, ICurrentUser c
             return Result.Failure<DocumentResponse>(EmployeeErrors.NotFound);
         }
 
-        var type = await db.DocumentTypes.SingleAsync(row => row.Id == request.DocumentTypeId.Value, ct);
+        var type = await db.DocumentTypes.SingleAsync(row => row.Id == documentTypeId, ct);
         var actor = currentUser.RequireUserId();
         var now = DateTimeOffset.UtcNow;
         var document = await _commit.StoreAndCommitAsync(transaction, file, async storageKey =>

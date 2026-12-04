@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Parts of the OpenAPI document the frontend client generator depends on and that are easy to get wrong.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class OpenApiContractTests(ApiFactory factory)
 {
     private async Task<JsonElement> DocumentAsync()

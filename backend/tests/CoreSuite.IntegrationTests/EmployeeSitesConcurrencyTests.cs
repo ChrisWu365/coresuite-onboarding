@@ -8,7 +8,7 @@ using static CoreSuite.IntegrationTests.EmployeeTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Assignments run in turn with the changes they depend on, and the database refuses a duplicate that slips through.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class EmployeeSitesConcurrencyTests(ApiFactory factory)
 {
     [Fact]
@@ -55,7 +55,7 @@ public class EmployeeSitesConcurrencyTests(ApiFactory factory)
         HttpResponseMessage response;
         try
         {
-            await Task.WhenAny(request, Task.Delay(TimeSpan.FromSeconds(2)));
+            await BlockedRequest.WaitAsync(request, TimeSpan.FromSeconds(2));
             Assert.False(request.IsCompleted, "The assignment finished while a deactivation of the site was still uncommitted.");
         }
         finally
@@ -88,7 +88,7 @@ public class EmployeeSitesConcurrencyTests(ApiFactory factory)
         var request = EndAsync(admin, employee.Id, assignment.Id);
         try
         {
-            await Task.WhenAny(request, Task.Delay(TimeSpan.FromSeconds(2)));
+            await BlockedRequest.WaitAsync(request, TimeSpan.FromSeconds(2));
             Assert.False(request.IsCompleted, "The end finished while another transaction held the employee's row lock.");
         }
         finally
@@ -116,7 +116,7 @@ public class EmployeeSitesConcurrencyTests(ApiFactory factory)
         var request = AssignAsync(admin, employee.Id, AssignBody(site.Id));
         try
         {
-            await Task.WhenAny(request, Task.Delay(TimeSpan.FromSeconds(2)));
+            await BlockedRequest.WaitAsync(request, TimeSpan.FromSeconds(2));
             Assert.False(request.IsCompleted, "The assignment finished while another transaction held the employee's row lock.");
         }
         finally

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Json;
 using System.Net;
 using CoreSuite.Modules.Hr.Candidates;
@@ -9,7 +10,7 @@ using static CoreSuite.IntegrationTests.ReviewTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Changing an employee's email keeps one email, one person (AC-03.33).</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class EmployeeEmailUpdateTests(ApiFactory factory)
 {
     private const string TakenMessage = "Another employee or candidate with this email already exists.";
@@ -36,7 +37,7 @@ public class EmployeeEmailUpdateTests(ApiFactory factory)
         var other = await factory.NewEmployeeAsync(admin);
         var before = await EmailOfAsync(other.Id);
 
-        using var response = await PutEmailAsync(admin, other.Id, string.Format(pattern, (await EmailOfAsync(holder.Id)).ToUpperInvariant()));
+        using var response = await PutEmailAsync(admin, other.Id, string.Format(CultureInfo.InvariantCulture, pattern, (await EmailOfAsync(holder.Id)).ToUpperInvariant()));
 
         await AssertFieldErrorAsync(response, HttpStatusCode.Conflict, "email", TakenMessage);
         Assert.Equal(before, await EmailOfAsync(other.Id));

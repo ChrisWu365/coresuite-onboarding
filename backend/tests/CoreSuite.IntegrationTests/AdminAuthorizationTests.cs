@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CoreSuite.IntegrationTests;
 
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class AdminAuthorizationTests(ApiFactory factory)
 {
     private const string MeUrl = "/api/admin/me";

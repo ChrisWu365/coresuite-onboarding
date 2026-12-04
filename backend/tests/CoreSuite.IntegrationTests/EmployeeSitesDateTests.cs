@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using CoreSuite.Modules.Hr.Auditing;
@@ -7,7 +8,7 @@ using static CoreSuite.IntegrationTests.EmployeeTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Assignment dates: no start before the employee's own start, no end in the future.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class EmployeeSitesDateTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
@@ -73,7 +74,7 @@ public class EmployeeSitesDateTests(ApiFactory factory)
         var employee = await factory.NewEmployeeAsync(admin);
         var assignment = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2025-03-01");
 
-        using var response = await EndAsync(admin, employee.Id, assignment.Id, NzToday().AddDays(1).ToString("yyyy-MM-dd"));
+        using var response = await EndAsync(admin, employee.Id, assignment.Id, NzToday().AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.NotNull(await ErrorAsync(response, "endDate"));
@@ -88,7 +89,7 @@ public class EmployeeSitesDateTests(ApiFactory factory)
         var employee = await factory.NewEmployeeAsync(admin);
         var assignment = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2025-03-01");
 
-        using var response = await EndAsync(admin, employee.Id, assignment.Id, NzToday().ToString("yyyy-MM-dd"));
+        using var response = await EndAsync(admin, employee.Id, assignment.Id, NzToday().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }

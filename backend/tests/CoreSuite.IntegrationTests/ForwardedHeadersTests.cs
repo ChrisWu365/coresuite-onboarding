@@ -8,7 +8,7 @@ using IPNetwork = System.Net.IPNetwork;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Forwarded headers change the client address and scheme only when they come from a trusted proxy.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 [Trait("AC", "AC-01.39")]
 public class ForwardedHeadersTests(ApiFactory factory)
 {

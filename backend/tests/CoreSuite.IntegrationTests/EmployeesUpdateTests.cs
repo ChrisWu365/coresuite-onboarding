@@ -11,7 +11,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Replacing the profile of an employee: what is stored, what is refused, what is audited.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class EmployeesUpdateTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
@@ -186,7 +186,7 @@ public class EmployeesUpdateTests(ApiFactory factory)
         var request = PutAsync(admin, employee.Id, ValidUpdate());
         try
         {
-            await Task.WhenAny(request, Task.Delay(TimeSpan.FromSeconds(2)));
+            await BlockedRequest.WaitAsync(request, TimeSpan.FromSeconds(2));
             Assert.False(request.IsCompleted, "The update finished while another transaction held the employee's row lock.");
         }
         finally

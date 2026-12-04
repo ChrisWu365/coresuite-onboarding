@@ -43,7 +43,7 @@ public sealed class UploadCandidateDocumentHandler(
     public async Task<Result<DocumentResponse>> HandleAsync(string token, UploadCandidateDocumentRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request.File);
-        ArgumentNullException.ThrowIfNull(request.DocumentTypeId);
+        var documentTypeId = request.DocumentTypeId ?? throw new ArgumentException("The document type is required.", nameof(request));
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var candidate = await db.LockCandidateByTokenAsync(token, ct);
@@ -55,6 +55,6 @@ public sealed class UploadCandidateDocumentHandler(
 
         // Storing, replacing, auditing and the commit are the same for every uploader.
         return Result.Success(await _store.StoreAsync(
-            transaction, candidate!, request.File, request.DocumentTypeId.Value, AuditLog.CandidateActor, now, ct));
+            transaction, candidate!, request.File, documentTypeId, AuditLog.CandidateActor, now, ct));
     }
 }

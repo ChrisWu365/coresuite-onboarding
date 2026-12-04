@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using CoreSuite.Modules.Hr.Candidates;
@@ -11,7 +12,7 @@ using static CoreSuite.IntegrationTests.ReviewTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>One email, one person: candidates and employees may not share an address (rejected candidates excepted).</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class CandidateDuplicateEmailTests(ApiFactory factory)
 {
     private const string DuplicateMessage = "A candidate or employee with this email already exists.";
@@ -33,7 +34,7 @@ public class CandidateDuplicateEmailTests(ApiFactory factory)
         var first = await CreateAsync(admin, email);
 
         // Case and surrounding whitespace do not make a different address.
-        using var response = await PostCreateAsync(admin, string.Format(pattern, email.ToUpperInvariant()));
+        using var response = await PostCreateAsync(admin, string.Format(CultureInfo.InvariantCulture, pattern, email.ToUpperInvariant()));
 
         await AssertFieldErrorAsync(response, HttpStatusCode.Conflict, "email", DuplicateMessage);
         var candidates = await admin.GetFromJsonAsync<List<CoreSuite.Modules.Hr.Features.Candidates.CandidateSummary>>(CandidatesUrl);

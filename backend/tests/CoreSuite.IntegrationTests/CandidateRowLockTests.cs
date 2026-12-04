@@ -14,7 +14,7 @@ namespace CoreSuite.IntegrationTests;
 /// read the candidate without the lock would see the earlier status and refuse with 409 straight away, so these
 /// tests fail when the lock is missing, whatever the timing.
 /// </summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class CandidateRowLockTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

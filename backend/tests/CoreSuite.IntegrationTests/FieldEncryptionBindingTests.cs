@@ -13,7 +13,7 @@ namespace CoreSuite.IntegrationTests;
 /// Every encrypted value is bound to the row and column it is stored in. Someone who can write to the database
 /// but does not hold the key must not be able to move a value somewhere else and have it accepted.
 /// </summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class FieldEncryptionBindingTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

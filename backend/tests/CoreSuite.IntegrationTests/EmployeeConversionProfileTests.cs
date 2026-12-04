@@ -7,7 +7,7 @@ using static CoreSuite.IntegrationTests.ReviewTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Conversion gives the employee its own copy of the candidate's six personal fields, encrypted for the employee row.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class EmployeeConversionProfileTests(ApiFactory factory)
 {
     [Fact]

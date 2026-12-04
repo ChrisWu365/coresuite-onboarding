@@ -11,7 +11,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The database refuses rows the entity would never produce, whatever writes the table.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class EmployeeSiteConstraintTests(ApiFactory factory)
 {
     private static readonly DateOnly Start = new(2027, 3, 1);
@@ -107,7 +107,7 @@ public class EmployeeSiteConstraintTests(ApiFactory factory)
         var request = AssignAsync(admin, employee.Id, AssignBody(site.Id));
         try
         {
-            await Task.WhenAny(request, Task.Delay(TimeSpan.FromSeconds(2)));
+            await BlockedRequest.WaitAsync(request, TimeSpan.FromSeconds(2));
             Assert.False(request.IsCompleted, "The assignment finished although an uncommitted active row held the unique index entry.");
         }
         finally

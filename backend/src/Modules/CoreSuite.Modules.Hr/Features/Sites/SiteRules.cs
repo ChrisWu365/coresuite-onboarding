@@ -20,8 +20,10 @@ internal static class SiteRules
     public static async Task<Result<SiteResponse>> SaveWithUniqueNameAsync(this HrDbContext db, Site site, CancellationToken ct)
     {
         // The usual case is answered here without making PostgreSQL raise (and log) an error.
-        var loweredName = site.Name.ToLowerInvariant();
-        if (await db.Sites.AnyAsync(other => other.Id != site.Id && other.Name.ToLower() == loweredName, ct))
+        // Raw SQL because Npgsql cannot translate a culture-safe case-insensitive comparison; lower(name) is
+        // exactly the expression of the unique index, so the check and the index agree on what "same name" means.
+        var taken = db.Sites.FromSql($"SELECT * FROM hr.sites WHERE lower(name) = lower({site.Name}) AND id <> {site.Id}");
+        if (await taken.AnyAsync(ct))
         {
             return Result.Failure<SiteResponse>(SiteErrors.DuplicateName);
         }
