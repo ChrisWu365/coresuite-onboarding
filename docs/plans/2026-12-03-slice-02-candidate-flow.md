@@ -355,24 +355,26 @@ One row per agent run, added by the Main Session at the end of each cycle. Sub-a
 
 | Cycle | Role | Agent | Brand / model | Run | Elapsed | Tokens | Tool calls |
 |---|---|---|---|---|---|---|---|
-| 2 | Main | orchestrator | Anthropic Claude Code / `claude-fable-5-2` | whole cycle | n/a | n/a | n/a |
+| 2 | Main | orchestrator | Anthropic Claude Code / `claude-fable-5-2` | whole cycle | 7 min 12 s active (wall 2 h 3 min) | output 26,184 / fresh input 80,085 / cache read 2,420,509 | 19 |
 | 2 | Sub | `backend-dev` | Anthropic / `claude-fable-5-2` | implementation | 29 min 15 s | 286,532 | 99 |
 | 2 | Sub | `code-auditor` | Anthropic / `claude-fable-5-2` | audit | 3 min 52 s | 133,773 | 18 |
 | 2 | Sub | `backend-dev` (resumed) | Anthropic / `claude-fable-5-2` | audit fix round | 10 min 12 s | 339,601 (reported for the resumed run; may include the re-read context of the first run) | 39 |
-| 3 | Main | orchestrator | Anthropic Claude Code / `claude-fable-5-2` | whole cycle | n/a | n/a | n/a |
+| 3 | Main | orchestrator | Anthropic Claude Code / `claude-fable-5-2` | whole cycle | 8 min 57 s active (wall 54 min) | output 25,832 / fresh input 87,782 / cache read 2,442,705 | 29 |
 | 3 | Sub | `backend-dev` | Anthropic / `claude-fable-5-2` | (a) review transitions + admin upload | 9 min 47 s | 147,667 | 69 |
 | 3 | Sub | `backend-dev` | Anthropic / `claude-fable-5-2` | (b) `Employee`, conversion, full flow | 9 min 45 s | 155,568 | 32 |
 | 3 | Sub | `code-auditor` | Anthropic / `claude-fable-5-2` | audit (read only, no suites) | 2 min 30 s | 130,058 | 15 |
 | 3 | Sub | `backend-dev` (fresh) | Anthropic / `claude-fable-5-2` | audit fix round | 4 min 34 s | 77,873 | 56 |
-| 4 | Main | orchestrator | Anthropic Claude Code / `claude-opus-5-5` | whole cycle | n/a | n/a | n/a |
+| 4 | Main | orchestrator | Anthropic Claude Code / `claude-opus-5-5` | whole cycle | 7 min 28 s active (wall 2 h 14 min) | output 19,653 / fresh input 166,700 / cache read 3,914,787 | 41 |
 | 4 | Sub | `frontend-dev` | Anthropic / Sonnet | (a) list + create | 5 min 32 s | 88,207 | 30 |
 | 4 | Sub | `frontend-dev` | Anthropic / Sonnet | (b) detail + actions + E2E spec | 9 min 57 s | 119,846 | 56 |
 | 4 | Sub | `code-auditor` | Anthropic / Opus | audit (read only, no suites) | 2 min 22 s | 90,779 | 15 |
 | 4 | Sub | `frontend-dev` (fresh) | Anthropic / Sonnet | audit fix round (1 must-fix + 5 nits) | 2 min 0 s | 27,208 | 12 |
-| 5 | Main | orchestrator | Anthropic Claude Code / `claude-opus-5-5` | whole cycle | n/a | n/a | n/a |
+| 5 | Main | orchestrator | Anthropic Claude Code / `claude-opus-5-5` | whole cycle | 7 min 2 s active (wall 54 min) | output 12,865 / fresh input 69,987 / cache read 2,468,766 | 28 |
 | 5 | Sub | `frontend-dev` | Anthropic / Sonnet | portal + E2E spec | 7 min 43 s | 115,596 | 50 |
 | 5 | Sub | `code-auditor` | Anthropic / Opus | audit (read only, no suites) | 2 min 50 s | 78,039 | 16 |
 | 5 | Sub | `frontend-dev` (resumed) | Anthropic / Sonnet | audit fix round (1 must-fix + 8 nits) | 2 min 22 s | 123,700 (reported for the resumed run; includes the re-read context of the first run) | 5 |
+
+Main Session rows backfilled on 2026-12-04, at the human's request, from the session transcripts with `node scripts/session-usage.mjs` (one transcript per `/clear`, matched to the cycle by its git branch). Elapsed = active time (model replies and the Main Session's own tool calls; waits for the human and for background sub-agents excluded), wall-clock in brackets. Tokens are split because every Main Session request re-reads the conversation from cache, so its cache reads are not comparable with the sub-agent totals. This is the only edit to this archived plan.
 
 Sub-agent totals: cycle 2 = 759,906 tokens, 156 tool calls, 43 min 19 s (3 runs); cycle 3 = 511,166 tokens, 172 tool calls, 26 min 36 s (4 runs). The scopes differ (cycle 2 included the encryption redesign), so the comparison is indicative only. Cycle 4 (Sonnet dev, Opus audit) = 326,040 tokens, 113 tool calls, 19 min 51 s (4 runs); frontend-only scope, so not directly comparable to cycles 2-3. Quality: 1 audit must-fix (E2E locator broken by the sheet title change; app code clean), 1 fix round, gates re-run once by the Main Session; the first real E2E run still failed on a strict-mode locator (`getByLabel('Email')` also matched "Send the link by email"), fixed by the Main Session with `exact: true` (one line). Cycle 2: 2 must-fix, 1 fix round; cycle 3: 0 must-fix, 1 fix round. Cycle 5 (Sonnet dev, Opus audit) = 317,335 tokens, 71 tool calls, 12 min 55 s (3 runs); 1 audit must-fix (app logic), 1 fix round, gates re-run once, E2E green on the first real run (no Main Session fix needed).
 

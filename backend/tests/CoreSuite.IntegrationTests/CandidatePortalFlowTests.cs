@@ -133,7 +133,7 @@ public class CandidatePortalFlowTests(ApiFactory factory)
         await ChangeAsync(factory, id, candidate =>
         {
             candidate.StartReview();
-            candidate.RequestChanges("Phone number is wrong.");
+            candidate.RequestChanges("Phone number is wrong.", DateTimeOffset.UtcNow);
         });
 
         // The same link works again and shows what was entered, the reviewer's note and the document.

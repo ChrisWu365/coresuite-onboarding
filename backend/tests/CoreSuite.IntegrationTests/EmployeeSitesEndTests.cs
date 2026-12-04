@@ -18,17 +18,17 @@ public class EmployeeSitesEndTests(ApiFactory factory)
         var site = await factory.NewSiteAsync(admin);
         var assignment = await AssignOkAsync(admin, employee.Id, site.Id);
 
-        using var response = await EndAsync(admin, employee.Id, assignment.Id, "2027-04-01");
+        using var response = await EndAsync(admin, employee.Id, assignment.Id, "2025-04-01");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = (await response.Content.ReadFromJsonAsync<EmployeeSiteResponse>())!;
         Assert.Equal(assignment.Id, body.Id);
         Assert.False(body.IsActive);
-        Assert.Equal(new DateOnly(2027, 4, 1), body.EndDate);
+        Assert.Equal(new DateOnly(2025, 4, 1), body.EndDate);
         Assert.Equal(site.Name, body.SiteName);
         var row = Assert.Single(await factory.AssignmentsOfAsync(employee.Id));
         Assert.False(row.IsActive);
-        Assert.Equal(new DateOnly(2027, 4, 1), row.EndDate);
+        Assert.Equal(new DateOnly(2025, 4, 1), row.EndDate);
         var audit = await factory.EmployeeAuditAsync(employee.Id);
         Assert.Equal([EmployeeAuditActions.SiteAssigned, EmployeeAuditActions.SiteAssignmentEnded], audit.Select(log => log.Action));
         Assert.Equal(site.Name, audit[1].Reason);
@@ -39,9 +39,9 @@ public class EmployeeSitesEndTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var assignment = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2027-03-01");
+        var assignment = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2025-03-01");
 
-        using var response = await EndAsync(admin, employee.Id, assignment.Id, "2027-03-01");
+        using var response = await EndAsync(admin, employee.Id, assignment.Id, "2025-03-01");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -52,15 +52,15 @@ public class EmployeeSitesEndTests(ApiFactory factory)
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
         var assignment = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id);
-        using (await EndAsync(admin, employee.Id, assignment.Id, "2027-04-01"))
+        using (await EndAsync(admin, employee.Id, assignment.Id, "2025-04-01"))
         {
         }
 
-        using var again = await EndAsync(admin, employee.Id, assignment.Id, "2027-05-01");
+        using var again = await EndAsync(admin, employee.Id, assignment.Id, "2025-05-01");
 
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
         Assert.NotNull(await ErrorAsync(again, "status"));
-        Assert.Equal(new DateOnly(2027, 4, 1), Assert.Single(await factory.AssignmentsOfAsync(employee.Id)).EndDate);
+        Assert.Equal(new DateOnly(2025, 4, 1), Assert.Single(await factory.AssignmentsOfAsync(employee.Id)).EndDate);
         Assert.Equal(2, (await factory.EmployeeAuditAsync(employee.Id)).Count);
     }
 
@@ -69,9 +69,9 @@ public class EmployeeSitesEndTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var assignment = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2027-03-01");
+        var assignment = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2025-03-01");
 
-        using var response = await EndAsync(admin, employee.Id, assignment.Id, "2027-02-28");
+        using var response = await EndAsync(admin, employee.Id, assignment.Id, "2025-02-28");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.NotNull(await ErrorAsync(response, "endDate"));

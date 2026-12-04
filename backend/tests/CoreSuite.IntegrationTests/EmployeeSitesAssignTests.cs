@@ -19,7 +19,7 @@ public class EmployeeSitesAssignTests(ApiFactory factory)
         var employee = await factory.NewEmployeeAsync(admin);
         var site = await factory.NewSiteAsync(admin);
 
-        using var response = await AssignAsync(admin, employee.Id, AssignBody(site.Id, "2027-03-01", " Cook "));
+        using var response = await AssignAsync(admin, employee.Id, AssignBody(site.Id, "2025-03-01", " Cook "));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var body = (await response.Content.ReadFromJsonAsync<EmployeeSiteResponse>())!;
@@ -27,7 +27,7 @@ public class EmployeeSitesAssignTests(ApiFactory factory)
         Assert.Equal(site.Id, body.SiteId);
         Assert.Equal(site.Name, body.SiteName);
         Assert.Equal("Cook", body.RoleAtSite);
-        Assert.Equal(new DateOnly(2027, 3, 1), body.StartDate);
+        Assert.Equal(new DateOnly(2025, 3, 1), body.StartDate);
         Assert.Null(body.EndDate);
         Assert.True(body.IsActive);
         var row = Assert.Single(await factory.AssignmentsOfAsync(employee.Id));
@@ -45,7 +45,7 @@ public class EmployeeSitesAssignTests(ApiFactory factory)
         var employee = await factory.NewEmployeeAsync(admin);
         var site = await factory.NewSiteAsync(admin);
 
-        using var response = await AssignAsync(admin, employee.Id, new { siteId = site.Id, startDate = "2027-03-01" });
+        using var response = await AssignAsync(admin, employee.Id, new { siteId = site.Id, startDate = "2025-03-01" });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Equal(string.Empty, Assert.Single(await factory.AssignmentsOfAsync(employee.Id)).RoleAtSite);
@@ -100,7 +100,7 @@ public class EmployeeSitesAssignTests(ApiFactory factory)
         var site = await factory.NewSiteAsync(admin);
         await AssignOkAsync(admin, employee.Id, site.Id);
 
-        using var response = await AssignAsync(admin, employee.Id, AssignBody(site.Id, "2027-05-01"));
+        using var response = await AssignAsync(admin, employee.Id, AssignBody(site.Id, "2025-05-01"));
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.NotNull(await ErrorAsync(response, "status"));
@@ -136,7 +136,7 @@ public class EmployeeSitesAssignTests(ApiFactory factory)
             Assert.Equal(HttpStatusCode.OK, ended.StatusCode);
         }
 
-        var second = await AssignOkAsync(admin, employee.Id, site.Id, "2027-06-01");
+        var second = await AssignOkAsync(admin, employee.Id, site.Id, "2025-06-01");
 
         Assert.NotEqual(first.Id, second.Id);
         // Raw SQL: the ended row is still in the table, ended and unchanged.
@@ -147,7 +147,7 @@ public class EmployeeSitesAssignTests(ApiFactory factory)
         Assert.Equal(2, rows.Count);
         Assert.Equal(first.Id, rows[0].Id);
         Assert.False(rows[0].IsActive);
-        Assert.Equal(new DateOnly(2027, 4, 1), rows[0].EndDate);
+        Assert.Equal(new DateOnly(2025, 4, 1), rows[0].EndDate);
         Assert.Equal(second.Id, rows[1].Id);
         Assert.True(rows[1].IsActive);
     }
@@ -165,7 +165,7 @@ public class EmployeeSitesAssignTests(ApiFactory factory)
         {
             ["siteId"] = site.Id,
             ["roleAtSite"] = "Cook",
-            ["startDate"] = "2027-03-01",
+            ["startDate"] = "2025-03-01",
         };
         body[field] = field switch
         {

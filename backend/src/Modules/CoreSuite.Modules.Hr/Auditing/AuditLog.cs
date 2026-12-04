@@ -116,5 +116,10 @@ internal static class AuditLogExtensions
     /// </summary>
     public static void AddEmployeeAction(
         this HrDbContext db, Employee employee, string action, string actor, DateTimeOffset now, string? detail = null) =>
-        db.AuditLogs.Add(new AuditLog(AuditLog.EmployeeEntity, employee.Id, action, null, null, detail, actor, now));
+        db.AddEmployeeAction(employee.Id, action, actor, now, detail);
+
+    /// <summary>By id, for callers that never load the employee (for example the end of assignments by a site deactivation).</summary>
+    public static void AddEmployeeAction(
+        this HrDbContext db, Guid employeeId, string action, string actor, DateTimeOffset now, string? detail = null) =>
+        db.AuditLogs.Add(new AuditLog(AuditLog.EmployeeEntity, employeeId, action, null, null, detail, actor, now));
 }

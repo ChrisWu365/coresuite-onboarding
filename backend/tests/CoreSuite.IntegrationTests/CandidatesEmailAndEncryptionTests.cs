@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using CoreSuite.Modules.Hr;
+using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.Candidates;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -107,12 +108,14 @@ public class CandidatesEmailAndEncryptionTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Two_candidates_with_the_same_email_are_allowed_and_encrypt_differently()
+    public async Task A_rejected_candidates_email_can_be_used_again_and_encrypts_differently()
     {
+        // AC-02.36 blocks a second open candidate with one email; a rejected one no longer counts.
         using var client = await AdminAsync();
         var email = UniqueEmail();
 
         var first = await CreateAsync(client, email);
+        await factory.MoveToAsync(first.Candidate.Id, CandidateStatus.Rejected);
         var second = await CreateAsync(client, email);
 
         var ids = new[] { first.Candidate.Id, second.Candidate.Id };

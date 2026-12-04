@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Sites;
@@ -8,7 +9,9 @@ using Npgsql;
 
 namespace CoreSuite.Modules.Hr.Features.Employees.AssignSite;
 
-public sealed record AssignSiteRequest(Guid SiteId, string? RoleAtSite, DateOnly StartDate);
+// Value types are required in the payload: a missing member must be rejected, not read as an empty Guid / date.
+public sealed record AssignSiteRequest(
+    [property: JsonRequired] Guid SiteId, string? RoleAtSite, [property: JsonRequired] DateOnly StartDate);
 
 public sealed class AssignSiteValidator : AbstractValidator<AssignSiteRequest>
 {
@@ -30,17 +33,24 @@ public sealed class AssignSiteHandler(HrDbContext db, ICurrentUser currentUser)
         var actor = currentUser.RequireUserId();
 
         // Employee locked first, then the site shared: assignments of one employee run in turn, and a concurrent
-        // deactivation of the site either commits before the read below (and refuses the assignment) or waits for it.
+        // deactivation of the site either commits before the read below (and refuses the assignment) or waits for
+        // this transaction (and then ends the new assignment too).
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         if (await db.LockEmployeeByIdAsync(employeeId, ct) is not { } employee)
         {
             return Result.Failure<EmployeeSiteResponse>(EmployeeErrors.NotFound);
         }
 
-        var site = (await db.Sites.FromSql($"SELECT * FROM hr.sites WHERE id = {request.SiteId} FOR SHARE").ToListAsync(ct)).SingleOrDefault();
+        var site = await db.LockSiteForUseAsync(request.SiteId, ct);
         if (site is null)
         {
             return Result.Failure<EmployeeSiteResponse>(EmployeeSiteErrors.UnknownSite);
+        }
+
+        // Future starts are allowed (hired ahead of time), but nobody works before their own start date.
+        if (employee.StartDate is { } employeeStart && request.StartDate < employeeStart)
+        {
+            return Result.Failure<EmployeeSiteResponse>(EmployeeSiteErrors.StartBeforeEmployeeStart);
         }
 
         if (await db.EmployeeSites.AnyAsync(row => row.EmployeeId == employeeId && row.SiteId == site.Id && row.IsActive, ct))

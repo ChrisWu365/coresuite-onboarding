@@ -86,4 +86,12 @@ public sealed record CandidateLinkResponse(CandidateSummary Candidate, string Su
 internal static class CandidateErrors
 {
     public static readonly Error NotFound = new(ErrorKind.NotFound, "candidate_not_found", "Candidate not found.");
+
+    // AC-02.36: reported under "email" so the create form shows it next to the field.
+    public static readonly Error DuplicateEmail = new(
+        ErrorKind.Conflict, "candidate_duplicate_email", "A candidate or employee with this email already exists.", "email");
+
+    // AC-02.37: the conversion has no email field of its own, so it is reported under "status".
+    public static readonly Error EmployeeEmailTaken = new(
+        ErrorKind.Conflict, "employee_email_taken", "An employee with this email already exists.");
 }

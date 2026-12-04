@@ -6,7 +6,9 @@ using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Features.Candidates;
 using CoreSuite.Modules.Hr.Features.Employees;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.PortalTestKit;
 using static CoreSuite.IntegrationTests.ReviewTestKit;
@@ -168,10 +170,13 @@ public class CandidateConversionTests(ApiFactory factory)
         var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Approved);
         using var upload = await PostAdminUploadAsync(admin, id, Pdf(), DocumentTypeIds.HsDocs);
         var strayId = Guid.NewGuid();
+        // A real ciphertext (for another address): the duplicate-email check reads every employee's email.
+        var strayEmail = factory.Services.GetRequiredService<IFieldProtector>()
+            .Protect($"stray-{strayId:N}@example.com", $"hr.employees.email|{strayId:D}");
         await factory.QueryAsync(db => db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO hr.employees (id, candidate_id, full_name, email, position_title, lifecycle_status, created_at, updated_at)
-            VALUES ({strayId}, {id}, 'Stray Row', 'never-read', 'Site Manager', 'OnboardingInProgress', now(), now())
+            VALUES ({strayId}, {id}, 'Stray Row', {strayEmail}, 'Site Manager', 'OnboardingInProgress', now(), now())
             """));
         try
         {
@@ -187,7 +192,7 @@ public class CandidateConversionTests(ApiFactory factory)
         }
         finally
         {
-            // The database is shared and the stray row's email is not a ciphertext: it must not be read by a later test.
+            // The database is shared: the stray row must not be seen by a later test.
             await factory.QueryAsync(db => db.Database.ExecuteSqlAsync($"DELETE FROM hr.employees WHERE id = {strayId}"));
         }
 

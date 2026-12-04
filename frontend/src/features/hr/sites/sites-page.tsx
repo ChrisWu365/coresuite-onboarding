@@ -1,7 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Building2, Plus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
-import { sitesQueryKey } from '@/api/query-keys'
 import { listSites, siteListKey, type Site } from '@/api/sites-list-api'
 import { HeaderAction } from '@/components/layout/app-shell'
 import { Button } from '@/components/ui/button'
@@ -9,14 +8,14 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { LoadError } from '@/features/hr/shared/load-error'
+import { DeactivateSiteDialog } from './deactivate-site-dialog'
 import { SiteFormSheet } from './site-form-sheet'
-import { setSiteActive } from './sites-api'
 import { SitesTable } from './sites-table'
+import { useSiteActive } from './use-site-active'
 
 const noSites: Site[] = []
 
 export function SitesPage() {
-  const queryClient = useQueryClient()
   const [showInactive, setShowInactive] = useState(false)
   const [search, setSearch] = useState('')
   // `site` is kept while the sheet closes so its title does not flip during the exit animation.
@@ -26,10 +25,7 @@ export function SitesPage() {
     queryKey: siteListKey(showInactive),
     queryFn: () => listSites(showInactive),
   })
-  const setActive = useMutation({
-    mutationFn: ({ site, isActive }: { site: Site; isActive: boolean }) => setSiteActive(site.id, isActive),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: sitesQueryKey }),
-  })
+  const active = useSiteActive()
 
   const all = sites.data ?? noSites
   const visible = useMemo(() => {
@@ -40,8 +36,6 @@ export function SitesPage() {
 
   const openCreate = useCallback(() => setSheet({ open: true }), [])
   const openEdit = useCallback((site: Site) => setSheet({ open: true, site }), [])
-  const { mutate } = setActive
-  const onSetActive = useCallback((site: Site, isActive: boolean) => mutate({ site, isActive }), [mutate])
 
   return (
     <div className="flex flex-col gap-6">
@@ -70,7 +64,7 @@ export function SitesPage() {
           </div>
         </div>
 
-        {setActive.isError && (
+        {active.failed && (
           <p role="alert" className="border-b border-slate-200/80 px-4 py-2 text-sm text-rose-700">
             Could not change the site status. Please try again.
           </p>
@@ -83,12 +77,22 @@ export function SitesPage() {
           total={all.length}
           visible={visible}
           showInactive={showInactive}
-          busy={setActive.isPending}
+          busy={active.pending}
           onCreate={openCreate}
           onEdit={openEdit}
-          onSetActive={onSetActive}
+          onSetActive={active.setActive}
         />
       </section>
+
+      {active.confirmation && (
+        <DeactivateSiteDialog
+          siteName={active.confirmation.site.name}
+          count={active.confirmation.count}
+          pending={active.pending}
+          onConfirm={active.confirm}
+          onCancel={active.cancel}
+        />
+      )}
 
       <SiteFormSheet open={sheet.open} site={sheet.site} onClose={() => setSheet((s) => ({ ...s, open: false }))} />
     </div>

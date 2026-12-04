@@ -14,10 +14,11 @@ export async function saveSite(id: string | undefined, body: SiteInput): Promise
   throw new SiteApiError(error, response.status)
 }
 
-export async function setSiteActive(id: string, isActive: boolean): Promise<Site> {
+/** Without `endActiveAssignments`, deactivating a site that has active assignments is refused with a 409. */
+export async function setSiteActive(id: string, isActive: boolean, endActiveAssignments = false): Promise<Site> {
   const { data, error, response } = await api.PUT('/api/admin/sites/{id}/active', {
     params: { path: { id } },
-    body: { isActive },
+    body: { isActive, endActiveAssignments },
   })
   if (data) return data
   throw new SiteApiError(error, response.status)
