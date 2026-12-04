@@ -23,8 +23,6 @@ export function SiteDetailPage({ siteId, assignments }: Props) {
   const site = useQuery({
     queryKey: siteDetailKey(siteId),
     queryFn: () => getSite(siteId),
-    // A missing site will not appear on retry.
-    retry: (count, error) => !(error instanceof SiteDetailError && error.status === 404) && count < 1,
   })
   const notFound = site.error instanceof SiteDetailError && site.error.status === 404
 

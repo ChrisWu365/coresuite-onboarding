@@ -9,7 +9,7 @@ export type Site = components['schemas']['SiteResponse']
 export const siteListKey = (includeInactive: boolean) => [...sitesQueryKey, includeInactive] as const
 
 export async function listSites(includeInactive: boolean): Promise<Site[]> {
-  const { data, error } = await api.GET('/api/admin/sites', { params: { query: { includeInactive } } })
+  const { data, error, response } = await api.GET('/api/admin/sites', { params: { query: { includeInactive } } })
   if (data) return data
-  throw new SiteApiError(error)
+  throw new SiteApiError(error, response.status)
 }

@@ -5,12 +5,9 @@ import { ApiFieldError } from '@/api/api-field-error'
 
 /** A failed single-site call. `status` tells a missing site (404) from other failures. */
 export class SiteDetailError extends ApiFieldError {
-  readonly status: number | undefined
-
-  constructor(problem: ConstructorParameters<typeof ApiFieldError>[0], status?: number) {
-    super(problem)
+  constructor(...args: ConstructorParameters<typeof ApiFieldError>) {
+    super(...args)
     this.name = 'SiteDetailError'
-    this.status = status
   }
 }
 

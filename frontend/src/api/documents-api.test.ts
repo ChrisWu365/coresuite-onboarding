@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { CandidateApiError } from '@/api/candidate-api-error'
+import { DocumentApiError } from '@/api/document-api-error'
 import { getAccessToken } from '@/auth/userManager'
 import { mockApiResponse } from '@/test/render-app'
 import { downloadDocument } from './documents-api'
@@ -13,13 +13,13 @@ beforeEach(() => {
 const lastRequest = () => vi.mocked(fetch).mock.calls.at(-1)![0] as Request
 const lastPath = () => new URL(lastRequest().url).pathname
 
-async function failure(call: Promise<unknown>): Promise<CandidateApiError> {
+async function failure(call: Promise<unknown>): Promise<DocumentApiError> {
   const error = await call.then(
     () => undefined,
     (reason: unknown) => reason,
   )
-  expect(error).toBeInstanceOf(CandidateApiError)
-  return error as CandidateApiError
+  expect(error).toBeInstanceOf(DocumentApiError)
+  return error as DocumentApiError
 }
 
 describe('downloadDocument', () => {

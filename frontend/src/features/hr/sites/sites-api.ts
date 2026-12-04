@@ -7,18 +7,18 @@ export type SiteInput = components['schemas']['CreateSiteRequest']
 
 /** Creates a site, or updates the one with the given id. */
 export async function saveSite(id: string | undefined, body: SiteInput): Promise<Site> {
-  const { data, error } = id
+  const { data, error, response } = id
     ? await api.PUT('/api/admin/sites/{id}', { params: { path: { id } }, body })
     : await api.POST('/api/admin/sites', { body })
   if (data) return data
-  throw new SiteApiError(error)
+  throw new SiteApiError(error, response.status)
 }
 
 export async function setSiteActive(id: string, isActive: boolean): Promise<Site> {
-  const { data, error } = await api.PUT('/api/admin/sites/{id}/active', {
+  const { data, error, response } = await api.PUT('/api/admin/sites/{id}/active', {
     params: { path: { id } },
     body: { isActive },
   })
   if (data) return data
-  throw new SiteApiError(error)
+  throw new SiteApiError(error, response.status)
 }

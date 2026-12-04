@@ -174,9 +174,9 @@ describe('site detail states', () => {
     mockApi(() => ({ status: 500, body: { title: 'Server error' } }))
     renderApp(`/sites/${depot.id}`)
 
-    const alert = await screen.findByRole('alert', {}, { timeout: 10_000 })
+    const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe('Could not load the site. Reload the page to try again.')
-  }, 15_000)
+  })
 
   it('reports failed assignments while the summary still shows', async () => {
     mockApi((_method, url) =>
@@ -187,9 +187,9 @@ describe('site detail states', () => {
     renderApp(`/sites/${depot.id}`)
 
     await screen.findByRole('heading', { name: 'Auckland Depot' })
-    const alert = await screen.findByText('Could not load the assignments. Reload the page to try again.', {}, { timeout: 10_000 })
+    const alert = await screen.findByText('Could not load the assignments. Reload the page to try again.')
     expect(alert).toBeTruthy()
-  }, 15_000)
+  })
 })
 
 describe('site detail retry', () => {
@@ -203,12 +203,12 @@ describe('site detail retry', () => {
     })
     renderApp(`/sites/${depot.id}`)
 
-    await screen.findByText('Could not load the assignments. Reload the page to try again.', {}, { timeout: 10_000 })
+    await screen.findByText('Could not load the assignments. Reload the page to try again.')
     failing = false
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByRole('row', { name: /Noor Khan/ })).toBeTruthy()
-  }, 15_000)
+  })
 
   it('retries a failed site load and then shows the site', async () => {
     let failing = true
@@ -218,12 +218,12 @@ describe('site detail retry', () => {
     })
     renderApp(`/sites/${depot.id}`)
 
-    await screen.findByText('Could not load the site. Reload the page to try again.', {}, { timeout: 10_000 })
+    await screen.findByText('Could not load the site. Reload the page to try again.')
     failing = false
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByRole('heading', { name: 'Auckland Depot' })).toBeTruthy()
-  }, 15_000)
+  })
 })
 
 describe('sites list navigation', () => {

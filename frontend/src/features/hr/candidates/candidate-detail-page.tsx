@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
+import { CandidateApiError } from '@/api/candidate-api-error'
 import { LoadError } from '@/features/hr/shared/load-error'
 import { CandidateActions } from './candidate-actions'
 import { CandidateDetailsCard } from './candidate-details-card'
@@ -16,6 +17,8 @@ export function CandidateDetailPage({ candidateId }: Readonly<{ candidateId: str
     queryFn: () => getCandidate(candidateId),
   })
 
+  const notFound = candidate.error instanceof CandidateApiError && candidate.error.status === 404
+
   return (
     <div className="flex flex-col gap-6">
       <Link to="/candidates" className="inline-flex items-center gap-1 text-sm text-indigo-600">
@@ -24,7 +27,10 @@ export function CandidateDetailPage({ candidateId }: Readonly<{ candidateId: str
       </Link>
       {candidate.isPending && <p className={messageClass}>Loading…</p>}
       {candidate.isError && !candidate.data && (
-        <LoadError message="Could not load the candidate. Reload the page to try again." onRetry={() => void candidate.refetch()} />
+        <LoadError
+          message={notFound ? 'Candidate not found.' : 'Could not load the candidate. Reload the page to try again.'}
+          onRetry={notFound ? undefined : () => void candidate.refetch()}
+        />
       )}
       {candidate.data && (
         <>

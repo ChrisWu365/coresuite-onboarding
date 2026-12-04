@@ -14,7 +14,6 @@ export function PortalPage({ token }: Readonly<{ token: string }>) {
   const query = useQuery({
     queryKey: portalQueryKey(token),
     queryFn: () => getPortalForm(token),
-    retry: false,
     // The form keeps what the candidate typed: never refetch behind their back.
     refetchOnWindowFocus: false,
   })

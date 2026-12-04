@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { LogOut } from 'lucide-react'
-import { getCurrentUser, sessionRejected } from '@/api/me-api'
+import { getCurrentUser } from '@/api/me-api'
+import { MeApiError } from '@/api/me-api-error'
 import { signOut } from '@/auth/userManager'
 import { Button } from '@/components/ui/button'
 
@@ -9,8 +10,6 @@ export function UserPanel() {
   const me = useQuery({
     queryKey: ['me'],
     queryFn: getCurrentUser,
-    // Neither a 401 nor a 403 (signed in without the Admin role) fixes itself on retry.
-    retry: false,
   })
 
   return (
@@ -18,7 +17,7 @@ export function UserPanel() {
       <div className="min-w-0 flex-1">
         {me.isPending && <p className="text-sm text-slate-500">Loading…</p>}
         {me.isError && <p className="text-sm text-rose-700">{me.error.message}</p>}
-        {me.isError && me.error.message === sessionRejected && (
+        {me.isError && me.error instanceof MeApiError && me.error.status === 401 && (
           // A plain link on purpose: a full page load re-runs the auth guard from a clean state.
           <a href="/" className="text-sm font-medium text-indigo-600 hover:underline">
             Sign in again
