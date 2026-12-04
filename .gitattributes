@@ -1,2 +1,6 @@
-# Shell scripts must keep LF endings even on Windows checkouts, or bash on the server rejects them.
+# One line-ending policy for every platform: text files are LF in the repository and in every working tree.
+# Generated files (openapi.json, schema.d.ts, routeTree.gen.ts) and the XML-doc text that flows into
+# openapi.json must be byte-identical on Windows and on the Linux CI runner, or the drift check in CI fails.
+* text=auto eol=lf
+# Shell scripts are named explicitly: bash on the server rejects CRLF, so they stay LF even if the rule above changes.
 *.sh text eol=lf
