@@ -3,12 +3,13 @@ import { Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { EmployeeApiError } from '@/api/employee-api-error'
+import { employeeDetailKey } from '@/api/query-keys'
 import { LoadError } from '@/features/hr/shared/load-error'
 import { EmployeeDetailsCard } from './employee-details-card'
 import { EmployeeDocuments } from './employee-documents'
 import { EmployeeFormSheet } from './employee-form-sheet'
 import { EmployeeHistory } from './employee-history'
-import { employeeDetailKey, getEmployee, type EmployeeDetail } from './employees-api'
+import { getEmployee, type EmployeeDetail } from './employees-api'
 
 const messageClass = 'p-12 text-center text-sm text-slate-600'
 
@@ -16,9 +17,11 @@ type Props = Readonly<{
   employeeId: string
   /** The site assignments section: composed by the route, because it belongs to another feature. */
   assignments: (employee: EmployeeDetail) => ReactNode
+  /** The contracts section: composed by the route, like the assignments. */
+  contracts: (employee: EmployeeDetail) => ReactNode
 }>
 
-export function EmployeeDetailPage({ employeeId, assignments }: Props) {
+export function EmployeeDetailPage({ employeeId, assignments, contracts }: Props) {
   const [editing, setEditing] = useState(false)
   const employee = useQuery({
     queryKey: employeeDetailKey(employeeId),
@@ -43,6 +46,7 @@ export function EmployeeDetailPage({ employeeId, assignments }: Props) {
         <>
           <EmployeeDetailsCard employee={employee.data} onEdit={() => setEditing(true)} />
           {assignments(employee.data)}
+          {contracts(employee.data)}
           <EmployeeDocuments employee={employee.data} />
           <EmployeeHistory history={employee.data.history} />
           {editing && <EmployeeFormSheet employee={employee.data} open onClose={() => setEditing(false)} />}

@@ -1,12 +1,10 @@
 import type { LifecycleStatus } from '@/api/employees-list-api'
 import { api } from '@/api/client'
 import { EmployeeApiError } from '@/api/employee-api-error'
-import { employeesQueryKey } from '@/api/query-keys'
 import type { components } from '@/api/schema'
 
 export type EmployeeDetail = components['schemas']['EmployeeDetail']
 
-export const employeeDetailKey = (id: string) => [...employeesQueryKey, 'detail', id] as const
 
 /** Every lifecycle status: drives the filter pills. */
 export const lifecycleStatuses: readonly LifecycleStatus[] = ['OnboardingInProgress']

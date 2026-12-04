@@ -69,7 +69,7 @@ None.
 | Backend tests | 344 unit / 391 integration, 0 failures |
 | Frontend lint, type-check, tests, build | green, 327 tests |
 | Browser E2E | not run (no user-facing change) |
-| Pipeline on `main` | pending (`scripts/**` is not path-ignored, so the merge triggers a run) |
+| Pipeline on `main` | run 47384935764: first attempt **failed** at the SonarCloud quality gate (new Security Hotspot S4036, `scripts/diff-size.mjs:33`, `execFileSync('git')` resolved from PATH; backend, frontend, e2e green, deploy skipped). The human reviewed the hotspot as Safe (local developer tooling, never deployed) on 2026-12-05; re-run of the failed jobs **succeeded** (sonar, deploy green) |
 
 ## Human decisions at the gates
 

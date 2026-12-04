@@ -35,6 +35,7 @@ To guarantee zero-defect business logic, all code must satisfy the layers of ver
 - Do not run `sonar-scanner` locally and do not add a blocking pre-commit hook: a full scan is slow, needs a token on every machine, and duplicates the CI gate.
 - The gate requires 80% coverage on new code. Backend coverage comes from `dotnet test`, frontend coverage from Vitest (`npm run test:coverage`, lcov). Playwright tests do not count toward coverage. Never exclude application code from coverage to pass the gate.
 - IDE analysis covers only open files and does not compute coverage or duplication, so a clean editor does not guarantee a green gate.
+- The gate also requires every new Security Hotspot to be reviewed, and only the human can review one in the SonarCloud UI. A new script that starts a child process by name (for example `execFileSync('git', …)` in `scripts/`) raises S4036 (PATH lookup) and fails the gate until it is reviewed: name it in the Human Gate 2 summary so the human can mark it before the merge.
 
 ## 6. Acceptance Criteria Traceability
 - Acceptance Criteria live in each slice doc (`docs/slices/NN-*.md`, section `## Acceptance Criteria`) with stable IDs `AC-NN.n` in Given-When-Then form. They are the checklist for tests and implementation; IDs are never renumbered (a dropped AC is struck through, a new one gets the next number).

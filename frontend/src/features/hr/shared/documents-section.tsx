@@ -1,11 +1,10 @@
 import { Download } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-import { downloadDocument } from '@/api/documents-api'
+import type { ReactNode } from 'react'
 import type { components } from '@/api/schema'
 import { Button } from '@/components/ui/button'
 import { documentTypeLabel } from './document-types'
 import { formatDateTime } from './format-date-time'
-import { saveBlob } from './save-blob'
+import { useDocumentDownload } from './use-document-download'
 
 type ApiDocument = components['schemas']['DocumentResponse']
 
@@ -20,20 +19,7 @@ type SectionProps = Readonly<{ documents: ApiDocument[]; children?: ReactNode }>
 
 /** The documents table with downloads; `children` is the upload form, when the record accepts one. */
 export function DocumentsSection({ documents, children }: SectionProps) {
-  const [downloading, setDownloading] = useState<string>()
-  const [error, setError] = useState<string>()
-
-  async function download(document: ApiDocument) {
-    setDownloading(document.id)
-    setError(undefined)
-    try {
-      saveBlob(await downloadDocument(document.id), document.originalFileName)
-    } catch {
-      setError(`Could not download ${document.originalFileName}. Please try again.`)
-    } finally {
-      setDownloading(undefined)
-    }
-  }
+  const { downloading, error, download } = useDocumentDownload()
 
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs">
