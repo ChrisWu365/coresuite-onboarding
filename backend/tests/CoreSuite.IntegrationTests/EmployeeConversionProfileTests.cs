@@ -1,7 +1,6 @@
 using CoreSuite.Modules.Hr.Candidates;
 using Microsoft.EntityFrameworkCore;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
-using static CoreSuite.IntegrationTests.EmployeeTestKit;
 using static CoreSuite.IntegrationTests.ReviewTestKit;
 
 namespace CoreSuite.IntegrationTests;

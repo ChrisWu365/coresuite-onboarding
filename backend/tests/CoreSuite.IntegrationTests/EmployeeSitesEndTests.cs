@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Features.Employees;
 using static CoreSuite.IntegrationTests.EmployeeSiteKit;
-using static CoreSuite.IntegrationTests.EmployeeTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -15,7 +14,7 @@ public class EmployeeSitesEndTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
         var assignment = await AssignOkAsync(admin, employee.Id, site.Id);
 
         using var response = await EndAsync(admin, employee.Id, assignment.Id, "2025-04-01");
@@ -39,7 +38,7 @@ public class EmployeeSitesEndTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var assignment = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2025-03-01");
+        var assignment = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id, "2025-03-01");
 
         using var response = await EndAsync(admin, employee.Id, assignment.Id, "2025-03-01");
 
@@ -51,7 +50,7 @@ public class EmployeeSitesEndTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var assignment = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id);
+        var assignment = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id);
         using (await EndAsync(admin, employee.Id, assignment.Id, "2025-04-01"))
         {
         }
@@ -69,7 +68,7 @@ public class EmployeeSitesEndTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var assignment = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2025-03-01");
+        var assignment = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id, "2025-03-01");
 
         using var response = await EndAsync(admin, employee.Id, assignment.Id, "2025-02-28");
 
@@ -83,7 +82,7 @@ public class EmployeeSitesEndTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var assignment = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id);
+        var assignment = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id);
 
         using var response = await admin.PostAsJsonAsync(EndUrl(employee.Id, assignment.Id), new { });
 
@@ -97,7 +96,7 @@ public class EmployeeSitesEndTests(ApiFactory factory)
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var owner = await factory.NewEmployeeAsync(admin);
         var other = await factory.NewEmployeeAsync(admin);
-        var assignment = await AssignOkAsync(admin, owner.Id, (await factory.NewSiteAsync(admin)).Id);
+        var assignment = await AssignOkAsync(admin, owner.Id, (await admin.NewSiteAsync()).Id);
 
         using var response = await EndAsync(admin, other.Id, assignment.Id);
 

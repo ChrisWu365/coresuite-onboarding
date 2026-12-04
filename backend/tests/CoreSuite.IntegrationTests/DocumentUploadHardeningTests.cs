@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.UploadCandidateDocument;

@@ -5,7 +5,6 @@ using CoreSuite.Modules.Hr.Features.Employees;
 using CoreSuite.Modules.Hr.Features.Sites;
 using Microsoft.EntityFrameworkCore;
 using static CoreSuite.IntegrationTests.EmployeeTestKit;
-using static CoreSuite.IntegrationTests.PortalTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -25,7 +24,7 @@ internal static class EmployeeSiteKit
     public static Task<HttpResponseMessage> EndAsync(HttpClient client, Guid employeeId, Guid assignmentId, string endDate = "2025-04-01") =>
         client.PostAsJsonAsync(EndUrl(employeeId, assignmentId), new { endDate });
 
-    public static async Task<SiteResponse> NewSiteAsync(this ApiFactory factory, HttpClient admin, bool active = true)
+    public static async Task<SiteResponse> NewSiteAsync(this HttpClient admin, bool active = true)
     {
         using var created = await admin.PostAsJsonAsync("/api/admin/sites", new { name = SitesApiTests.UniqueName("Assign"), address = "" });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);

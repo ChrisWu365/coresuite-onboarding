@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using CoreSuite.Api;
 using CoreSuite.Api.Auth;
 using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Identity;
@@ -15,7 +16,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddExceptionHandler<StoredFileExceptionHandler>();
 builder.Services.AddPublicRateLimiting(builder.Configuration);
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.NormalizeNewlines());
 builder.Services.AddHealthChecks();
 
 builder.Services.AddIdentityModule();

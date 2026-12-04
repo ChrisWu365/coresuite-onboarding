@@ -1,12 +1,9 @@
 using System.Net;
 using CoreSuite.Modules.Hr;
-using CoreSuite.Modules.Hr.Employees;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using static CoreSuite.IntegrationTests.EmployeeSiteKit;
-using static CoreSuite.IntegrationTests.EmployeeTestKit;
-using static CoreSuite.IntegrationTests.PortalTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -33,7 +30,7 @@ public class EmployeeSiteConstraintTests(ApiFactory factory)
     private async Task<(Guid EmployeeId, Guid SiteId)> NewPairAsync()
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
-        return ((await factory.NewEmployeeAsync(admin)).Id, (await factory.NewSiteAsync(admin)).Id);
+        return ((await factory.NewEmployeeAsync(admin)).Id, (await admin.NewSiteAsync()).Id);
     }
 
     [Fact]
@@ -95,7 +92,7 @@ public class EmployeeSiteConstraintTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
         await using var transaction = await db.Database.BeginTransactionAsync();

@@ -4,7 +4,6 @@ using CoreSuite.Modules.Hr.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.EmployeeSiteKit;
-using static CoreSuite.IntegrationTests.EmployeeTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -19,7 +18,7 @@ public class SiteDeactivationConcurrencyTests(ApiFactory factory)
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         for (var round = 0; round < 5; round++)
         {
-            var site = await factory.NewSiteAsync(admin);
+            var site = await admin.NewSiteAsync();
             var employees = new[] { await factory.NewEmployeeAsync(admin), await factory.NewEmployeeAsync(admin), await factory.NewEmployeeAsync(admin) };
 
             var responses = await Task.WhenAll(
@@ -50,7 +49,7 @@ public class SiteDeactivationConcurrencyTests(ApiFactory factory)
     public async Task Deactivating_waits_for_an_assignment_that_holds_the_site_lock()
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
         await using var transaction = await db.Database.BeginTransactionAsync();
@@ -78,7 +77,7 @@ public class SiteDeactivationConcurrencyTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var assignment = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id);
+        var assignment = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id);
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
         await using var transaction = await db.Database.BeginTransactionAsync();
@@ -109,7 +108,7 @@ public class SiteDeactivationConcurrencyTests(ApiFactory factory)
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         for (var round = 0; round < 5; round++)
         {
-            var site = await factory.NewSiteAsync(admin);
+            var site = await admin.NewSiteAsync();
             var employee = await factory.NewEmployeeAsync(admin);
             var assignment = await AssignOkAsync(admin, employee.Id, site.Id);
 

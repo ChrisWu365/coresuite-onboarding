@@ -4,7 +4,6 @@ using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Documents;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using static CoreSuite.IntegrationTests.EmployeeTestKit;
 using static CoreSuite.IntegrationTests.EmployeeUploadKit;
 using static CoreSuite.IntegrationTests.PortalTestKit;
 

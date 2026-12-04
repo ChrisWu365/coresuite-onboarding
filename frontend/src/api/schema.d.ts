@@ -2180,6 +2180,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** The signed-in administrator, as described by the access token. */
         get: {
             parameters: {
                 query?: never;
@@ -2236,6 +2237,7 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description A site where the employee currently has an active assignment. */
         ActiveSiteResponse: {
             /** Format: uuid */
             siteId: string;
@@ -2276,6 +2278,10 @@ export interface components {
             history: components["schemas"]["CandidateHistoryEntry"][];
             documents: components["schemas"]["DocumentResponse"][];
         };
+        /**
+         * @description What the candidate sees when opening the link: who the form is for, what they entered before, the reviewer's
+         *     note when changes were requested, and the documents they uploaded (metadata only).
+         */
         CandidateFormResponse: {
             fullName: string;
             positionTitle: string;
@@ -2301,6 +2307,10 @@ export interface components {
             /** Format: date-time */
             occurredAt: string;
         };
+        /**
+         * @description The only response that carries the submission link. The token in `SubmissionUrl` is not stored,
+         *     so it cannot be shown again; a lost link is replaced by regenerating it.
+         */
         CandidateLinkResponse: {
             candidate: components["schemas"]["CandidateSummary"];
             submissionUrl: string;
@@ -2308,7 +2318,10 @@ export interface components {
             expiresAt: string;
             emailSent: boolean;
         };
-        /** @enum {unknown} */
+        /**
+         * @description Lifecycle of a candidate. Serialized by name in JSON and stored by name in the database.
+         * @enum {unknown}
+         */
         CandidateStatus: "Draft" | "Submitted" | "PendingReview" | "ChangesRequested" | "Approved" | "Rejected";
         CandidateSubmittedResponse: {
             status: components["schemas"]["CandidateStatus"];
@@ -2340,6 +2353,7 @@ export interface components {
             name: string;
             address: string;
         };
+        /** @description Metadata of a stored file. The content is served only by the admin download endpoint. */
         DocumentResponse: {
             /** Format: uuid */
             id: string;
@@ -2435,7 +2449,11 @@ export interface components {
         };
         /** Format: binary */
         IFormFile: string;
-        /** @enum {unknown} */
+        /**
+         * @description Lifecycle of an employee. Serialized by name in JSON and stored by name in the database. An employee starts
+         *     in the only value there is so far; the state machine arrives together with the first transition.
+         * @enum {unknown}
+         */
         LifecycleStatus: "OnboardingInProgress";
         MeResponse: {
             userId: string;
@@ -2461,8 +2479,12 @@ export interface components {
             reason: string;
         };
         SetSiteActiveRequest: {
+            /** @description Required in the payload: a body without it must be rejected, not read as "deactivate". */
             isActive: boolean;
-            /** @default false */
+            /**
+             * @description Confirms that deactivating also ends the site's active assignments. Optional: absent means false, the safe answer.
+             * @default false
+             */
             endActiveAssignments: boolean;
         };
         SiteAssignmentResponse: {
@@ -2501,6 +2523,7 @@ export interface components {
             emergencyContactPhone: null | string;
             emergencyContactRelationship: null | string;
         };
+        /** @description Whole-object replace: an optional field that is null, missing or blank is cleared. */
         UpdateEmployeeRequest: {
             fullName: string;
             email: string;

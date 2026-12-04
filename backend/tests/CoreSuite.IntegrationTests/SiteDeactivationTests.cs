@@ -6,7 +6,6 @@ using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Features.Sites;
 using Microsoft.EntityFrameworkCore;
 using static CoreSuite.IntegrationTests.EmployeeSiteKit;
-using static CoreSuite.IntegrationTests.EmployeeTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -27,7 +26,7 @@ public class SiteDeactivationTests(ApiFactory factory)
         bool? flag)
     {
         using var admin = await AdminAsync();
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
         var first = await factory.NewEmployeeAsync(admin);
         var second = await factory.NewEmployeeAsync(admin);
         await AssignOkAsync(admin, first.Id, site.Id);
@@ -50,7 +49,7 @@ public class SiteDeactivationTests(ApiFactory factory)
     public async Task Deactivating_with_the_flag_ends_every_active_assignment_with_an_audit_row_each()
     {
         using var admin = await AdminAsync();
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
         var started = await factory.NewEmployeeAsync(admin);
         var notYetStarted = await factory.NewEmployeeAsync(admin);
         var alreadyEnded = await factory.NewEmployeeAsync(admin);
@@ -87,7 +86,7 @@ public class SiteDeactivationTests(ApiFactory factory)
     public async Task A_site_without_active_assignments_deactivates_without_the_flag_and_can_be_activated_again()
     {
         using var admin = await AdminAsync();
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
         var employee = await factory.NewEmployeeAsync(admin);
         var assignment = await AssignOkAsync(admin, employee.Id, site.Id);
         (await EndAsync(admin, employee.Id, assignment.Id)).Dispose();
@@ -105,7 +104,7 @@ public class SiteDeactivationTests(ApiFactory factory)
     public async Task Activating_a_site_does_not_need_the_flag_and_ends_nothing()
     {
         using var admin = await AdminAsync();
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
         var employee = await factory.NewEmployeeAsync(admin);
         await AssignOkAsync(admin, employee.Id, site.Id);
 

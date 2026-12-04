@@ -4,8 +4,6 @@ using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Features.Employees;
 using Microsoft.EntityFrameworkCore;
 using static CoreSuite.IntegrationTests.EmployeeSiteKit;
-using static CoreSuite.IntegrationTests.EmployeeTestKit;
-using static CoreSuite.IntegrationTests.PortalTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -17,7 +15,7 @@ public class EmployeeSitesAssignTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
 
         using var response = await AssignAsync(admin, employee.Id, AssignBody(site.Id, "2025-03-01", " Cook "));
 
@@ -43,7 +41,7 @@ public class EmployeeSitesAssignTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
 
         using var response = await AssignAsync(admin, employee.Id, new { siteId = site.Id, startDate = "2025-03-01" });
 
@@ -56,7 +54,7 @@ public class EmployeeSitesAssignTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var site = await factory.NewSiteAsync(admin, active: false);
+        var site = await admin.NewSiteAsync(active: false);
 
         using var response = await AssignAsync(admin, employee.Id, AssignBody(site.Id));
 
@@ -85,7 +83,7 @@ public class EmployeeSitesAssignTests(ApiFactory factory)
     public async Task An_unknown_employee_returns_404()
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
 
         using var response = await AssignAsync(admin, Guid.NewGuid(), AssignBody(site.Id));
 
@@ -97,7 +95,7 @@ public class EmployeeSitesAssignTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
         await AssignOkAsync(admin, employee.Id, site.Id);
 
         using var response = await AssignAsync(admin, employee.Id, AssignBody(site.Id, "2025-05-01"));
@@ -113,8 +111,8 @@ public class EmployeeSitesAssignTests(ApiFactory factory)
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var first = await factory.NewEmployeeAsync(admin);
         var second = await factory.NewEmployeeAsync(admin);
-        var siteA = await factory.NewSiteAsync(admin);
-        var siteB = await factory.NewSiteAsync(admin);
+        var siteA = await admin.NewSiteAsync();
+        var siteB = await admin.NewSiteAsync();
 
         await AssignOkAsync(admin, first.Id, siteA.Id);
         await AssignOkAsync(admin, first.Id, siteB.Id);
@@ -129,7 +127,7 @@ public class EmployeeSitesAssignTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
         var first = await AssignOkAsync(admin, employee.Id, site.Id);
         using (var ended = await EndAsync(admin, employee.Id, first.Id))
         {
@@ -160,7 +158,7 @@ public class EmployeeSitesAssignTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
         var body = new Dictionary<string, object?>
         {
             ["siteId"] = site.Id,

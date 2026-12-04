@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using System.Text;
 using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Auditing;
-using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.UploadCandidateDocument;
 using CoreSuite.Modules.Hr.Features.Documents;

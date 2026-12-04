@@ -1,4 +1,3 @@
-using CoreSuite.Modules.Hr.Employees;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Features.Employees;

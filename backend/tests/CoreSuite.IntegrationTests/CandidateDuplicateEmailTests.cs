@@ -5,7 +5,6 @@ using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
 using Microsoft.EntityFrameworkCore;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
-using static CoreSuite.IntegrationTests.EmployeeTestKit;
 using static CoreSuite.IntegrationTests.PortalTestKit;
 using static CoreSuite.IntegrationTests.ReviewTestKit;
 
