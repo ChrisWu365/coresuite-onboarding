@@ -14,6 +14,7 @@
 1. Whenever backend endpoints or DTOs change, run `npm run generate-api` (runs `openapi-typescript` against the backend OpenAPI spec).
 2. Generated types live in `src/api/schema.d.ts` — **NEVER edit this file manually**.
 3. Organize UI features under `src/features/[module-name]/` mirroring backend modules.
+4. `src/api/schema.d.ts`, `src/routeTree.gen.ts` and `backend/src/CoreSuite.Api/openapi.json` are committed generated files. CI regenerates them and fails if the committed copy differs, so commit the regenerated files with every contract or route change.
 
 ## 3. UI/UX & Visual Design System (Modern B2B SaaS Style)
 Follow a clean, high-density, low-noise enterprise aesthetic (inspired by Linear & Vercel Dashboard):
@@ -44,3 +45,10 @@ These rules exist because the same nits recurred across review cycles (cross-fea
 - **Dates**: date-only input (`YYYY-MM-DD`) is validated with the shared ISO date rule in `features/hr/shared/iso-date.ts` (exact format and a real calendar date) and formatted with the shared formatter. Never use `Date.parse` or `new Date(string)` to validate a date-only value: it accepts `2026-02-30` and `2026-2-3`.
 - **Server data states**: every component that renders API data handles loading, error (with a Retry action where the user can recover) and empty states explicitly, and each state has a test. A select fed by a query never fails silently.
 - **Duplication**: the second copy of the same UI markup (badges, empty cells, table fragments) is extracted into a shared component.
+
+## 5. API Errors & Retries
+- Every feature error class (`EmployeeApiError`, `SiteApiError`, `CandidateApiError`, ...) extends `ApiFieldError` (`src/api/api-field-error.ts`), and every API function passes `response.status` as its second constructor argument. An `ApiFieldError` without a status is never retried.
+- Decisions on errors use the HTTP `status` (and `fieldErrors` keys such as `status` / `reason`), never the message text.
+- Query retries come from `shouldRetryQuery` (`src/api/query-retry.ts`, via `createQueryClient()` in `main.tsx`): only a 5xx or a network `TypeError`, at most twice. Never add a per-page or per-query `retry` override. Tests render with `retry: false` (`src/test/render-app.tsx`); to test the policy itself, build a client with `createQueryClient()`.
+- Unexpected errors and unknown routes are handled by the router defaults in `src/components/layout/router-defaults.ts` (`RouteError` with Retry + Go home, `PageNotFound`), spread into the router in both `main.tsx` and `render-app.tsx`.
+- Query keys used by more than one feature live in `src/api/query-keys.ts` (constants and factories such as `siteAssignmentsKey`), so an invalidation always hits the key the reader uses.

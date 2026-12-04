@@ -8,12 +8,15 @@ To guarantee zero-defect business logic, all code must satisfy the layers of ver
 
 ## 2. Domain Invariants & Property-Based Testing
 - Encapsulate state mutations inside domain entity methods and assert **domain invariants** at the end of every mutation.
-- For core calculation engines (tax, discounts, proration, stock allocation, scheduling overlaps), write **Property-Based Tests** using **CsCheck** generating at least 1,000 randomized edge cases (zeros, negatives, tiny decimals, rounding boundaries) to prove invariants hold universally.
+- When the first core calculation engine arrives (tax, discounts, proration, stock allocation, scheduling overlaps), write **Property-Based Tests** using **CsCheck** generating at least 1,000 randomized edge cases (zeros, negatives, tiny decimals, rounding boundaries) to prove invariants hold universally. CsCheck is not installed yet: it needs package approval at that cycle's Human Gate 1.
 
 ## 3. Real Database Integration Tests (Testcontainers)
 - Write end-to-end API integration tests using **xUnit** + **Testcontainers.PostgreSql**.
 - **EF Core InMemory provider is strictly forbidden** (it masks SQL transaction isolation, row locks, and constraint violations).
 - Every critical vertical slice must include: (1) Happy path test, (2) Invalid state transition test, and (3) Unauthorized/Forbidden (403) access test.
+- **Lock tests**: every row lock has a test that holds the lock from a second connection and proves the request waits (`SendWhileRowIsLockedAsync`, `BlockedRequest.WaitAsync`). Each lock test is seen failing with the handler's lock removed; record that in the quality record. When the locked table is referenced by a foreign key, hold `FOR NO KEY UPDATE` in the test: a plain `FOR UPDATE` also blocks the FK's key-share lock and passes without the handler lock (`EmployeeUploadLockTests`).
+- **Test kits**: per-area helpers (`EmployeeTestKit`, `EmployeeSiteKit`, `ReviewTestKit`, `PortalTestKit`) create data and wrap requests; add to the area's kit instead of repeating setup. A forced save failure uses a fake `ICurrentUser` whose actor exceeds `audit_logs.actor` (100 characters). A unique-index catch is reached by an uncommitted raw insert under `SET LOCAL session_replication_role = replica` (foreign-key triggers off, so the handler gets past its lock and pre-check and meets the index; needs the Testcontainers superuser, see `EmployeeSiteConstraintTests`).
+- **Pitfalls**: in-memory timestamps have 100 ns precision, PostgreSQL keeps microseconds (compare with a tolerance or reload); a test that corrupts stored data restores it in `finally`.
 
 ## 4. Browser End-to-End Tests (Playwright)
 - E2E tests live in `frontend/e2e/` and use `@playwright/test` (Chromium only). They run against the **real Compose stack** through Caddy (`https://localhost`), never against mocks or the Vite dev server.
@@ -21,6 +24,8 @@ To guarantee zero-defect business logic, all code must satisfy the layers of ver
 - Locate elements by role, label or visible text (`getByRole`, `getByLabel`, `getByText`), not by CSS classes or test ids.
 - Tests share one database and one seeded admin, so they run with a single worker and must create uniquely named data rather than depend on a clean database.
 - Credentials come from `ADMIN_EMAIL` / `ADMIN_PASSWORD`; never hard-code them in a spec.
+- **Locator pitfalls**: `getByLabel` / `getByText` match substrings by default (`'Email'` also matches "Send the link by email", `'Supervisor'` matches "Site Supervisor"): pass `{ exact: true }` for short labels and texts. A Radix Sheet / Dialog's accessible name is its title, so a locator by dialog name breaks when the title changes; re-scope after the change.
+- Wait until the stack answers before running the specs: an API still starting fails the first spec. A new or changed spec is run against the stack before Human Gate 2 (by the dev sub-agent if it can, otherwise by the Main Session); locator bugs surface only there.
 - Run locally with `cd frontend && npm run e2e` against a running stack. CI runs the same command in the `e2e` job, and deployment waits for it.
 
 ## 5. Static Analysis (SonarCloud)
@@ -37,3 +42,9 @@ To guarantee zero-defect business logic, all code must satisfy the layers of ver
 - A cycle's Human Gate 2 report lists every AC in scope with its covering test(s). An AC without a test is a gap, never silently accepted.
 - Known gaps in implemented slices are listed under `### Gaps` (IDs `GAP-NN.n`) in the slice doc; each is either scheduled into a plan or explicitly accepted by the human there.
 
+## 7. Introducing Tools: Ratchet, Don't Sweep
+1. **New code meets every rule immediately**, for every tool (as SonarCloud's new-code gate already does).
+2. **Touched files are fixed in the same cycle**, but only for the rule the change involves. No drive-by reformatting: bulk style fixes get their own behaviour-free commit.
+3. **Measure before introducing a tool.** Count violations per rule; under about 50 mechanical fixes, fix them all in one tooling cycle. Otherwise keep an explicit list of existing violations (a baseline file, or a per-rule `.editorconfig` severity with a removal date) and fail only on new ones; the list only ever shrinks.
+4. **No suppressions** (`eslint-disable`, `#pragma warning disable`, `[SuppressMessage]`) without a written reason and human approval at a gate (AGENTS.md §3.4).
+5. **One tooling change per cycle**, on its own branch, never mixed into a feature diff.

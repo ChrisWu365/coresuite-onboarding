@@ -5,7 +5,7 @@
 - **Web Framework**: ASP.NET Core **Controllers** (`[ApiController]`), kept strictly thin (≤ 15 lines per action).
   - Controllers are ONLY responsible for HTTP routing, `[Authorize]` policy enforcement, model binding, and delegating execution to the vertical slice `Handler`.
   - **NEVER** put business logic, `DbContext` queries, or state transitions inside a Controller.
-  - Every action MUST declare explicit return types (`ActionResult<TResponse>`) so the generated OpenAPI specification is 100% accurate for the frontend.
+  - Every action MUST declare explicit return types (`ActionResult<TResponse>`) so the generated OpenAPI specification is 100% accurate for the frontend. Exception: a file download returns a plain `ActionResult` (the body is a stream, not a schema) and declares its responses with `[ProducesResponseType]` (see `DocumentsController.Download`).
 - **AuthN / AuthZ**: **OpenIddict** embedded in `CoreSuite.Api`, backed by PostgreSQL (OAuth2 / OIDC Authorization Code Flow + PKCE).
 - **Persistence**: EF Core 10 + Npgsql (PostgreSQL 16).
 - **Validation & State Machines**: `FluentValidation` for request validation; `Stateless` for domain state transitions.
@@ -16,16 +16,67 @@ Traditional N-Layer (Controller-Service-Repository) architecture is prohibited. 
 backend/
 ├── CoreSuite.slnx
 ├── src/
-│   ├── CoreSuite.Api/                  # Entrypoint, OpenIddict setup, global error handling, OpenAPI export
-│   ├── CoreSuite.SharedKernel/         # Base entities, Result<T>, domain event dispatcher, audit interceptors
+│   ├── CoreSuite.Api/                  # Entrypoint, OpenIddict setup, exception-handler registration, OpenAPI export
+│   ├── CoreSuite.SharedKernel/         # AuditableEntity, AuditInterceptor, ICurrentUser, Result / Error, ResultControllerBase, exception handlers,
+│   │                                   # field encryption, file storage, email, rate limiting
 │   └── Modules/                        # Isolated business modules (NO cross-module SQL joins!)
 │       ├── CoreSuite.Modules.Identity/ # Users, roles, permissions
-│       └── CoreSuite.Modules.[Name]/   # Domain module (e.g., Inventory, Sales, Hr)
-│           └── Features/               # Vertical slices
-│               └── CreateOrder/        # Self-contained: Endpoint + Command + Validator + Handler
+│       └── CoreSuite.Modules.[Name]/   # Domain module (e.g. Hr)
+│           ├── <Entity area>/          # Domain: entities, configurations, *Locks.cs (e.g. Employees/, Sites/)
+│           └── Features/<Area>/        # One controller per feature area (e.g. EmployeesController.cs)
+│               ├── <Area>Response(s).cs # Response records, the area's error catalogue, area-shared queries
+│               └── <Slice>/            # e.g. AssignSite/AssignSite.cs: request record + validator + handler
 └── tests/
     ├── CoreSuite.UnitTests/
     └── CoreSuite.IntegrationTests/
 ```
-- **Strict Module Boundaries**: Module A must NEVER access Module B's `DbContext` or tables directly. Cross-module communication is allowed ONLY via public query interfaces (`IModuleBQueries`) or domain events.
-- **Audit Trail**: Core business entities must inherit from `AuditableEntity` (`CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy` in UTC).
+- **A slice** is a folder under `Features/<Area>/` holding the request record, its `AbstractValidator<TRequest>` and its `*Handler` (one file or several). The area's controller derives `AdminControllerBase` (admin API) or `PublicControllerBase` (anonymous `api/public/...`) and calls the handler. Validators run before the action through `[ValidateRequest]`; value-type request members are `[property: JsonRequired]` so a missing member is rejected instead of read as a default.
+- **Strict Module Boundaries**: Module A must NEVER access Module B's `DbContext` or tables directly. Cross-module communication is allowed ONLY via public query interfaces (`IModuleBQueries`); none exists yet.
+- **Audit Trail**: Core business entities must inherit from `AuditableEntity` (`CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy` in UTC). Business actions also write an `AuditLog` row in the same `SaveChanges` (`db.AddEmployeeAction(...)`, `Auditing/AuditLog.cs`).
+
+## 3. Architecture Tests
+`backend/tests/CoreSuite.UnitTests/ArchitectureTests.cs` (ArchUnitNET) enforces five rules on every `dotnet test`:
+1. Controllers do not depend on a `DbContext`.
+2. A module depends on another module only through a public `I*Queries` interface.
+3. SharedKernel depends on no `CoreSuite.Modules.*` or `CoreSuite.Api` type.
+4. A slice's `*Handler` is used only by its own slice, its area's controller and the module's `DependencyInjection`. Logic several slices share goes into an area-level query or extension (pattern: `Features/Candidates/CandidateDetailQuery.cs`, `LoadCandidateDetailAsync`), never through another slice's handler.
+5. Domain code (module namespaces outside `Features`; the Identity module is excepted because it is built on ASP.NET Core Identity) does not use `Microsoft.AspNetCore.*`; use BCL equivalents (`System.Buffers.Text.Base64Url`).
+
+Never add an exemption to these rules without human approval at a gate.
+
+## 4. Error Contract
+- Expected failures are `Result` / `Result<T>` carrying an `Error(ErrorKind Kind, string Code, string Message, string? Field, Extensions?)` (`CoreSuite.SharedKernel/Error.cs`). Each area keeps its errors as `static readonly Error` instances in a catalogue (`EmployeeSiteErrors`, `SiteErrors`) or on the entity (`EmployeeSite.EndBeforeStart`). Never compare message strings.
+- `ResultControllerBase` (base of both controller bases) holds the only mapping: `ToActionResult`, `ToCreatedResult` (201), `ToProblem`.
+  - `NotFound` → 404 `ProblemDetails` with the message as `detail`.
+  - `Conflict` → 409 `ValidationProblemDetails` under `errors.<Field ?? "status">`.
+  - `Validation` → 400 under `errors.<Field>`; a validation error must name its field.
+  - `Forbidden` → 403 `ProblemDetails` with extension `reason` = `Code`.
+  - `Extensions` are copied into the 400 / 409 body (e.g. `activeAssignmentCount`).
+  - New errors get a catalogue entry with the right kind and field; never add a controller-level mapping.
+- `DomainException` (`new DomainException(error)`, or `new DomainException(message)` = Conflict code `domain_rule`) signals a broken business rule inside an entity. A handler may catch it around the entity call and return `exception.Error` as a failed `Result` (`AssignSite.cs`, `EndAssignment.cs`); do not add a catch that only re-maps to the same response. Uncaught, it reaches `DomainExceptionHandler` (409 under `errors.status`) and the transaction rolls back on dispose.
+- Unreadable stored files throw `StoredFileUnreadableException` → `StoredFileExceptionHandler` (logged at Error, bare 500).
+- `[ProducesResponseType]` on an abstract controller base is not emitted into OpenAPI; declare it on the concrete controller.
+
+## 5. Persistence & Concurrency
+- **Mappings**: explicit snake_case `IEntityTypeConfiguration` next to the entity (`Employees/EmployeeSiteConfiguration.cs`), schema per module (`hr`).
+- **Migrations**: scaffold with `dotnet-ef` 10.0.x installed to a temp tool path (not global, not in the repo); after `dotnet restore backend/CoreSuite.slnx`, from `backend/`: `dotnet-ef migrations add <Name> -p src/Modules/CoreSuite.Modules.Hr -s src/CoreSuite.Api --context HrDbContext -o Migrations --no-build`.
+  - Expression or partial indexes EF cannot model are hand-written SQL in the migration (`AddSites`, `ix_sites_name_lower`).
+  - A destructive migration (data deleted or rewritten) is shown to the human at Human Gate 2. A hand-written migration needs its snapshot checked in the audit.
+  - Startup migrations, seeding and key checks sit behind `AuthSetup.IsOpenApiBuild`: the build-time OpenAPI export boots the app without a database.
+- **Row locks**: a change that reads, decides and writes runs in a transaction that locks its rows first, with lock helpers as `HrDbContext` extensions in `*Locks.cs` (`EmployeeLocks.LockEmployeeByIdAsync`, `SiteLocks`).
+  - Use `FOR UPDATE` when the row changes, and `FOR SHARE` when the row must stay unchanged while the caller relies on it (`LockSiteForUseAsync`).
+  - Keep the lock order employee → site → assignment rows.
+  - Commit with `CancellationToken.None`: once COMMIT is sent, abandoning it leaves the outcome unknown.
+- **Unique rules**: keep a pre-check for the friendly error, and back it with a unique index whose violation is caught by constraint name (`PostgresErrorCodes.UniqueViolation` + `ConstraintName`, see `AssignSite.cs`). A rule spanning two tables, which no single constraint can enforce, uses a transaction-scoped advisory lock on the normalized key (`PersonEmails.cs`).
+- **Case-insensitive lookups**: an interpolated `FromSql` (`lower(name) = lower({name})`) matching an expression index; Npgsql translates no analyzer-clean LINQ form. `SqlQueryRaw` with interpolation is rejected by EF1002; use `SqlQuery`.
+- **Encrypted fields** (`IFieldProtector`, random-nonce AES-GCM) are searched only through a blind index (`ProtectedField.Index` / `BlindIndex`, a fingerprint column and an index), never by decrypting rows.
+- **Dates**: `WorkCalendar.Today(now)` (Pacific/Auckland) is the only "today"; timestamps are UTC (`DateTimeOffset.UtcNow`).
+- **Optimistic concurrency**: from Slice 04 on, long-lived edit forms where a lost update matters (contracts first) use an `xmin` token → 409 "changed by someone else, reload". Short state transitions keep pessimistic row locks.
+
+## 6. Analyzers & Code Style
+- `AnalysisLevel latest-recommended`, `EnforceCodeStyleInBuild` and `GenerateDocumentationFile` (CS1591 off) are on in `backend/Directory.Build.props`; rule settings live in `backend/.editorconfig`, each exception with a written reason. Fix findings, never suppress them (`#pragma warning disable`, `[SuppressMessage]`) without human approval at a gate.
+- A new build-config file at the `backend/` root must also be copied into the api image (`src/CoreSuite.Api/Dockerfile`), or the CI image build diverges from the local build.
+- Logging uses `[LoggerMessage]` partial methods (CA1848).
+- XML-doc `<summary>` text on API records and endpoints flows into `openapi.json` and `schema.d.ts`: write it for API consumers, and use `<c>Name</c>` instead of `<see cref>` in contract types.
+- Do not run `dotnet format style --diagnostics IDE0005`: it rewrites far more than the unused usings. Remove flagged usings by the build output's line numbers.
+- After any contract change, commit the regenerated `openapi.json` (and `schema.d.ts`): CI fails on a stale generated file.

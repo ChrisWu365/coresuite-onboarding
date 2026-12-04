@@ -1,20 +1,17 @@
-# Plan: none in progress (next: docs cycle, needs Phase 1)
+# Plan: none in progress (next: Slice 04 employment contracts, needs Phase 1)
 
-Previous archives (newest first): `docs/plans/2026-12-04-architecture.md` (read its "Cycle 1 outcome" before adding slices, handlers or cross-module access), `docs/plans/2026-12-04-gates.md` (read its "Cycle 2 outcome" and "Cycle 3 outcome" before touching `backend/.editorconfig`, `Directory.Build.props`, logging, case-insensitive queries, XML-doc comments or the OpenAPI setup), `docs/plans/2026-12-04-robustness.md` (read its "Cycle 4 outcome" before touching auth, storage, rate limiting or forwarded headers), `docs/plans/2026-12-04-slice-03-employees.md`, `docs/plans/2026-12-03-slice-02-candidate-flow.md`, `docs/plans/2026-12-03-slice-01-auth-sites-storage.md`.
+Durable conventions live in `docs/rules/01`-`05` (read `05-golden-sample.md` before creating the slice). Previous archives (newest first, records only): `docs/plans/2026-12-05-docs.md`, `docs/plans/2026-12-04-architecture.md`, `docs/plans/2026-12-04-gates.md`, `docs/plans/2026-12-04-robustness.md`, `docs/plans/2026-12-04-slice-03-employees.md`, `docs/plans/2026-12-03-slice-02-candidate-flow.md`, `docs/plans/2026-12-03-slice-01-auth-sites-storage.md`.
 
 ## Next step
-Start the **docs cycle** from the roadmap below with Phase 1 (AGENTS.md §4): read `docs/reviews/2026-12-04-architecture-assessment.md` §4 and the docs-cycle items under "Open items", draft ACs (no slice doc), and get `APPROVED` at Human Gate 1. Docs only, so no pipeline run.
+Start **Slice 04** (`docs/slices/04-employment-contracts.md`) with Phase 1 (AGENTS.md §4): pipeline check, then check the slice doc's `## Acceptance Criteria` (draft and confirm with the human if missing or `DRAFT`), then design (ERD, endpoints, `Stateless` contract state machine, `xmin` optimistic concurrency for long-lived edit forms per the architecture decision) and get `APPROVED` at Human Gate 1.
 
 ## Open items
-- **Pipeline result of gates 3**: run 47305159795 green; recorded and committed with architecture cycle 1.
-- **Pipeline result of architecture 1**: see its quality record.
-- **Docs-cycle item (architecture 1)**: write the five architecture rules (and the area-shared query pattern) into `docs/rules/01-backend-dotnet.md`, pointing at `ArchitectureTests.cs`.
-- **Docs-cycle item (gates 2 audit F1)**: `docs/rules/01-backend-dotnet.md` must state that file downloads return plain `ActionResult` with `[ProducesResponseType]` metadata (`DocumentsController.Download`).
-- **Docs-cycle item (gates 3)**: promote the analyzer / code-style conventions (`[LoggerMessage]`, `FromSql` case-insensitive lookups, `<c>` not `<see cref>` in contract types, no `dotnet format style` for IDE0005) into `docs/rules/01-backend-dotnet.md`.
+- **Docs cycle 1**: docs-only merge (2026-12-05), no pipeline run expected; recorded in `docs/quality/cycles/2026-12-05-feat-docs-1-rules.md`.
+- `04-domain-rules.md` requires `Stateless` for `Employee.LifecycleStatus`; `Employee.cs` has none yet. Address in Slice 06 (lifecycle).
 
 ## Follow-up roadmap (architecture review, APPROVED by the human 2026-12-04)
 
-Source: `docs/reviews/2026-12-04-architecture-assessment.md` (read-only record; read it before planning any of these). Order: ~~Slice 03 cycle 5~~ (done) → ~~robustness cycle~~ (done, `docs/plans/2026-12-04-robustness.md`) → ~~gates cycle~~ (done, `docs/plans/2026-12-04-gates.md`) → ~~architecture cycle~~ (done, `docs/plans/2026-12-04-architecture.md`) → **docs cycle (next)** (promote conventions to `docs/rules/`, fix drifted rule text, `05-golden-sample.md`, AGENTS.md step 7a). Optimistic concurrency (`xmin`) applies from Slice 04 on for long-lived edit forms. Each item gets its own Phase 1 plan and Human Gate 1 when it starts. When a plan is archived, carry this section into the next `.ai/current-plan.md`.
+Source: `docs/reviews/2026-12-04-architecture-assessment.md` (read-only record; read it before planning any of these). Order: ~~Slice 03 cycle 5~~ (done) → ~~robustness cycle~~ (done, `docs/plans/2026-12-04-robustness.md`) → ~~gates cycle~~ (done, `docs/plans/2026-12-04-gates.md`) → ~~architecture cycle~~ (done, `docs/plans/2026-12-04-architecture.md`) → ~~docs cycle~~ (done, `docs/plans/2026-12-05-docs.md`) → **Slice 04 (next)** (promote conventions to `docs/rules/`, fix drifted rule text, `05-golden-sample.md`, AGENTS.md step 7a). Optimistic concurrency (`xmin`) applies from Slice 04 on for long-lived edit forms. Each item gets its own Phase 1 plan and Human Gate 1 when it starts. When a plan is archived, carry this section into the next `.ai/current-plan.md`.
 
 ## Environment facts
 
