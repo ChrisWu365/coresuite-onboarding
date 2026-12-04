@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Sites;
@@ -15,6 +16,8 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     public DbSet<Candidate> Candidates => Set<Candidate>();
+
+    public DbSet<Contract> Contracts => Set<Contract>();
 
     public DbSet<Document> Documents => Set<Document>();
 
@@ -33,6 +36,7 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
         // A new entity must be added here.
         modelBuilder.ApplyConfiguration(new AuditLogConfiguration());
         modelBuilder.ApplyConfiguration(new CandidateConfiguration());
+        modelBuilder.ApplyConfiguration(new ContractConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentTypeConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentConfiguration());
         modelBuilder.ApplyConfiguration(new EmployeeConfiguration());

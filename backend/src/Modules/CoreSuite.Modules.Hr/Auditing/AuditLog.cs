@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Employees;
 
 namespace CoreSuite.Modules.Hr.Auditing;
@@ -12,6 +13,8 @@ public sealed class AuditLog
     public const string CandidateEntity = "Candidate";
 
     public const string EmployeeEntity = "Employee";
+
+    public const string ContractEntity = "Contract";
 
     /// <summary>Actor recorded for the anonymous public endpoints, where there is no signed-in user.</summary>
     public const string CandidateActor = "candidate";
@@ -89,6 +92,20 @@ public static class EmployeeAuditActions
     public const string SiteAssignmentEnded = "SiteAssignmentEnded";
 }
 
+/// <summary>Action names written to <c>audit_logs.action</c> for contracts; each records the status change.</summary>
+public static class ContractAuditActions
+{
+    public const string Created = "ContractCreated";
+
+    public const string Sent = "ContractSent";
+
+    public const string ContractSigned = "ContractSigned";
+
+    public const string Cancelled = "ContractCancelled";
+
+    public const string Expired = "ContractExpired";
+}
+
 internal static class AuditLogExtensions
 {
     /// <summary>
@@ -122,4 +139,10 @@ internal static class AuditLogExtensions
     public static void AddEmployeeAction(
         this HrDbContext db, Guid employeeId, string action, string actor, DateTimeOffset now, string? detail = null) =>
         db.AuditLogs.Add(new AuditLog(AuditLog.EmployeeEntity, employeeId, action, null, null, detail, actor, now));
+
+    /// <summary>Queues the audit row of a contract's status change (creation: <paramref name="fromStatus"/> is null).</summary>
+    public static void AddContractTransition(
+        this HrDbContext db, Contract contract, string action, ContractStatus? fromStatus, string actor, DateTimeOffset now) =>
+        db.AuditLogs.Add(new AuditLog(
+            AuditLog.ContractEntity, contract.Id, action, fromStatus?.ToString(), contract.Status.ToString(), null, actor, now));
 }

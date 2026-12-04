@@ -10,7 +10,8 @@ import { Label } from '@/components/ui/label'
 import { formatDate } from '@/features/hr/shared/format-date-time'
 import { validIsoDate } from '@/features/hr/shared/iso-date'
 import { endAssignment } from './assignments-api'
-import { refreshAssignments, showServerErrors } from './assignment-form-support'
+import { showServerErrors } from '@/features/hr/shared/show-server-errors'
+import { refreshAssignments } from './assignment-form-support'
 
 type Values = { endDate: string }
 

@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { validIsoDate } from '@/features/hr/shared/iso-date'
 import { assignSite } from './assignments-api'
-import { refreshAssignments, showServerErrors } from './assignment-form-support'
+import { showServerErrors } from '@/features/hr/shared/show-server-errors'
+import { refreshAssignments } from './assignment-form-support'
 import { ChoiceSelect, choicesUnavailable, type Choices } from './choice-select'
 
 const schema = z.object({

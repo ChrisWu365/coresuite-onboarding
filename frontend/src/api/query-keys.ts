@@ -5,3 +5,6 @@ export const employeesQueryKey = ['employees'] as const
 
 /** Assignments of one site (the site page lists them; assigning or ending from any page changes them). */
 export const siteAssignmentsKey = (siteId: string) => ['sites', 'assignments', siteId] as const
+
+/** One employee's detail page data (documents included: uploading a contract adds a document). */
+export const employeeDetailKey = (id: string) => [...employeesQueryKey, 'detail', id] as const

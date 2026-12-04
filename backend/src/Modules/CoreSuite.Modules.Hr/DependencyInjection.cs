@@ -13,6 +13,9 @@ using CoreSuite.Modules.Hr.Features.Candidates.Reject;
 using CoreSuite.Modules.Hr.Features.Candidates.RequestChanges;
 using CoreSuite.Modules.Hr.Features.Candidates.StartReview;
 using CoreSuite.Modules.Hr.Features.Candidates.UploadDocument;
+using CoreSuite.Modules.Hr.Features.Contracts.CancelContract;
+using CoreSuite.Modules.Hr.Features.Contracts.CreateContract;
+using CoreSuite.Modules.Hr.Features.Contracts.ListContracts;
 using CoreSuite.Modules.Hr.Features.Documents.DownloadDocument;
 using CoreSuite.Modules.Hr.Features.Employees.AssignSite;
 using CoreSuite.Modules.Hr.Features.Employees.EndAssignment;
@@ -102,6 +105,12 @@ public static class DependencyInjection
         services.AddSingleton<IValidator<EndAssignmentRequest>, EndAssignmentValidator>();
         services.AddScoped<AssignSiteHandler>();
         services.AddScoped<EndAssignmentHandler>();
+
+        // Contract slices.
+        services.AddSingleton<IValidator<CreateContractRequest>, CreateContractValidator>();
+        services.AddScoped<ListContractsHandler>();
+        services.AddScoped<CreateContractHandler>();
+        services.AddScoped<CancelContractHandler>();
 
         return services;
     }
