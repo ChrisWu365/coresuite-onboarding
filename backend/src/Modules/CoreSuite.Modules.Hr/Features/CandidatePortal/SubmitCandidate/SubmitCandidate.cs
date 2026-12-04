@@ -56,23 +56,15 @@ public sealed class SubmitCandidateHandler(HrDbContext db)
         }
 
         var fromStatus = candidate!.Status;
-        try
-        {
-            candidate.Submit(
-                new CandidateSubmission(
-                    request.DateOfBirth,
-                    request.Phone,
-                    request.Address,
-                    request.EmergencyContactName,
-                    request.EmergencyContactPhone,
-                    request.EmergencyContactRelationship),
-                now);
-        }
-        catch (DomainException exception)
-        {
-            // The validator and the checks above cover every rule of Submit; this is the entity having the last word.
-            return Result.Failure<CandidateSubmittedResponse>(exception.Message);
-        }
+        candidate.Submit(
+            new CandidateSubmission(
+                request.DateOfBirth,
+                request.Phone,
+                request.Address,
+                request.EmergencyContactName,
+                request.EmergencyContactPhone,
+                request.EmergencyContactRelationship),
+            now);
 
         db.AddCandidateTransition(candidate, CandidateAuditActions.Submitted, fromStatus, AuditLog.CandidateActor, now);
         await db.SaveChangesAsync(ct);

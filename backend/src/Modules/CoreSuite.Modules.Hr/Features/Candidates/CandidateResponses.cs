@@ -1,3 +1,4 @@
+using CoreSuite.SharedKernel;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.Documents;
@@ -84,5 +85,5 @@ public sealed record CandidateLinkResponse(CandidateSummary Candidate, string Su
 /// <summary>Expected business failures of the candidate slices; the controller maps each to its HTTP status.</summary>
 internal static class CandidateErrors
 {
-    public const string NotFound = "Candidate not found.";
+    public static readonly Error NotFound = new(ErrorKind.NotFound, "candidate_not_found", "Candidate not found.");
 }

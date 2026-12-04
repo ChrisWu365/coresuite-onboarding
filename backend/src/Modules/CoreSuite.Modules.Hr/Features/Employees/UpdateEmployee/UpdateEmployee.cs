@@ -90,7 +90,7 @@ public sealed class UpdateEmployeeHandler(HrDbContext db, ICurrentUser currentUs
         catch (DomainException exception)
         {
             // The validator covers every rule of UpdateProfile; this is the entity having the last word.
-            return Result.Failure<EmployeeDetail>(exception.Message);
+            return Result.Failure<EmployeeDetail>(exception.Error);
         }
 
         // Records that the profile changed, never to what: the log holds no personal data.

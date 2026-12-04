@@ -34,15 +34,7 @@ public sealed class CandidateReviewRunner(HrDbContext db, ICurrentUser currentUs
             var now = DateTimeOffset.UtcNow;
             // Read before firing: afterwards the entity only knows the new status.
             var fromStatus = candidate.Status;
-            try
-            {
-                transition(candidate);
-            }
-            catch (DomainException exception)
-            {
-                // The state machine refused the move from the current status.
-                return Result.Failure<CandidateDetail>(exception.Message);
-            }
+            transition(candidate);
 
             db.AddCandidateTransition(
                 candidate, auditAction, fromStatus, currentUser.RequireUserId(), now, reason?.Trim());

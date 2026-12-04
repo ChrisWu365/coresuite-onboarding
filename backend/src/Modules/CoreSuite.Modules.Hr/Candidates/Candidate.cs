@@ -20,7 +20,8 @@ public sealed partial class Candidate : AuditableEntity
     public const int ReviewNoteMaxLength = 1000;
 
     /// <summary>Why a second conversion is refused, by the entity or, behind it, by the unique index on the employee.</summary>
-    public const string AlreadyConverted = "The candidate has already been converted to an employee.";
+    public static readonly Error AlreadyConverted = new(
+        ErrorKind.Conflict, "already_converted", "The candidate has already been converted to an employee.");
 
     public static readonly TimeSpan TokenLifetime = TimeSpan.FromDays(7);
 

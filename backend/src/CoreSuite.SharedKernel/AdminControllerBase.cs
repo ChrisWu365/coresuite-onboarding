@@ -12,7 +12,7 @@ namespace CoreSuite.SharedKernel;
 [ValidateRequest]
 [Authorize(Policy = PolicyName)]
 [Route("api/admin/[controller]")]
-public abstract class AdminControllerBase : ControllerBase
+public abstract class AdminControllerBase : ResultControllerBase
 {
     public const string PolicyName = "Admin";
 

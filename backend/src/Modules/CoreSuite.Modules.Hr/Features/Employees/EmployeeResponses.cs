@@ -1,3 +1,4 @@
+using CoreSuite.SharedKernel;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Features.Documents;
@@ -84,7 +85,7 @@ public sealed record EmployeeDetail(
 /// <summary>Expected business failures of the employee slices; the controller maps each to its HTTP status.</summary>
 internal static class EmployeeErrors
 {
-    public const string NotFound = "Employee not found.";
+    public static readonly Error NotFound = new(ErrorKind.NotFound, "employee_not_found", "Employee not found.");
 }
 
 internal static class EmployeeQueries

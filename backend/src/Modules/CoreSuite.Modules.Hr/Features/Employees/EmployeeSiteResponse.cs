@@ -1,3 +1,4 @@
+using CoreSuite.SharedKernel;
 using CoreSuite.Modules.Hr.Employees;
 
 namespace CoreSuite.Modules.Hr.Features.Employees;
@@ -19,9 +20,10 @@ public sealed record EmployeeSiteResponse(
 /// <summary>Expected business failures of the assignment slices; the controller maps each to its HTTP status.</summary>
 internal static class EmployeeSiteErrors
 {
-    public const string AssignmentNotFound = "Assignment not found.";
+    public static readonly Error AssignmentNotFound = new(ErrorKind.NotFound, "assignment_not_found", "Assignment not found.");
 
-    public const string UnknownSite = "The site does not exist.";
+    // AC-03.30: a site id that matches no site is a missing thing, not a conflicting state.
+    public static readonly Error UnknownSite = new(ErrorKind.NotFound, "site_not_found", "The site does not exist.");
 
-    public const string AlreadyAssigned = "The employee already has an active assignment at this site.";
+    public static readonly Error AlreadyAssigned = new(ErrorKind.Conflict, "already_assigned", "The employee already has an active assignment at this site.");
 }

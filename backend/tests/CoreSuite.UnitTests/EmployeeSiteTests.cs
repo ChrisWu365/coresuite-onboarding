@@ -43,7 +43,7 @@ public class EmployeeSiteTests
 
         var exception = Assert.Throws<DomainException>(() => EmployeeSite.Create(Guid.NewGuid(), site, null, Start));
 
-        Assert.Equal(EmployeeSite.InactiveSite, exception.Message);
+        Assert.Equal(EmployeeSite.InactiveSite.Message, exception.Message);
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class EmployeeSiteTests
 
         var exception = Assert.Throws<DomainException>(() => assignment.End(Start.AddDays(9)));
 
-        Assert.Equal(EmployeeSite.AlreadyEnded, exception.Message);
+        Assert.Equal(EmployeeSite.AlreadyEnded.Message, exception.Message);
         Assert.Equal(Start.AddDays(5), assignment.EndDate);
     }
 
@@ -94,7 +94,7 @@ public class EmployeeSiteTests
 
         var exception = Assert.Throws<DomainException>(() => assignment.End(Start.AddDays(-1)));
 
-        Assert.Equal(EmployeeSite.EndBeforeStart, exception.Message);
+        Assert.Equal(EmployeeSite.EndBeforeStart.Message, exception.Message);
         Assert.Null(assignment.EndDate);
         Assert.True(assignment.IsActive);
     }

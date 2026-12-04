@@ -32,10 +32,7 @@ public sealed class SitesController : AdminControllerBase
     public async Task<ActionResult<IReadOnlyList<SiteAssignmentResponse>>> ListAssignments(
         Guid id, [FromServices] ListSiteAssignmentsHandler handler, CancellationToken ct)
     {
-        var result = await handler.HandleAsync(id, ct);
-        return result.IsSuccess
-            ? Ok(result.Value)
-            : Problem(detail: result.Error, statusCode: StatusCodes.Status404NotFound);
+        return ToActionResult(await handler.HandleAsync(id, ct));
     }
 
     [HttpPost]
@@ -67,21 +64,4 @@ public sealed class SitesController : AdminControllerBase
     public async Task<ActionResult<SiteResponse>> SetActive(
         Guid id, SetSiteActiveRequest request, [FromServices] SetSiteActiveHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, request, ct));
-
-    private ActionResult<SiteResponse> ToActionResult(Result<SiteResponse> result)
-    {
-        if (result.IsSuccess)
-        {
-            return result.Value;
-        }
-
-        if (result.Error == SiteErrors.NotFound)
-        {
-            return Problem(detail: result.Error, statusCode: StatusCodes.Status404NotFound);
-        }
-
-        // A taken name is reported like a validation error on "name", so a form can show it next to the field.
-        ModelState.AddModelError("name", result.Error);
-        return ValidationProblem(statusCode: StatusCodes.Status409Conflict);
-    }
 }
