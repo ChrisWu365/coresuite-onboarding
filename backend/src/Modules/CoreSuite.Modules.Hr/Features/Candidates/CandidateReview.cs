@@ -1,6 +1,5 @@
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
-using CoreSuite.Modules.Hr.Features.Candidates.GetCandidate;
 using CoreSuite.SharedKernel;
 using FluentValidation;
 
@@ -10,7 +9,7 @@ namespace CoreSuite.Modules.Hr.Features.Candidates;
 /// The steps every review decision shares (start review, request changes, approve, reject): lock the candidate,
 /// fire the transition, write its audit row in the same save, commit. Each slice says only which transition.
 /// </summary>
-public sealed class CandidateReviewRunner(HrDbContext db, ICurrentUser currentUser, GetCandidateHandler details)
+public sealed class CandidateReviewRunner(HrDbContext db, ICurrentUser currentUser)
 {
     /// <param name="id">The candidate to move.</param>
     /// <param name="auditAction">One of <see cref="CandidateAuditActions"/>.</param>
@@ -44,7 +43,7 @@ public sealed class CandidateReviewRunner(HrDbContext db, ICurrentUser currentUs
         }
 
         // Read back as the detail endpoint does (history and documents included), after the lock is released.
-        return await details.HandleAsync(id, ct);
+        return await db.LoadCandidateDetailAsync(id, ct);
     }
 }
 
