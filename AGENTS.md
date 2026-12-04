@@ -50,13 +50,13 @@ To prevent scope creep and endless back-and-forth questions, strictly obey these
    - Implement EF Core entities, database migrations, API route signatures, and **failing tests** covering core business invariants. Every AC of the cycle maps to at least one test (see `docs/rules/03-verification.md` §6).
    - Regenerate frontend TypeScript API types.
 3. **Phase 3: Incremental Implementation**
-   - Implement **one vertical slice per iteration** (keep changes focused and under 10 files per review cycle).
+   - Implement **one vertical slice per iteration** (keep changes focused: about 10 hand-written production files per review cycle at most; tests, generated files such as `openapi.json`, `schema.d.ts` and migrations, and docs do not count). Size the cycle at Human Gate 1: when the plan exceeds this, split the cycle along AC groups there, not at Gate 2.
    - Add concise comments explaining *why* complex business rules exist.
    - **HUMAN GATE 2**: Stop and present a concise diff summary and test execution output for human Code Review.
 4. **Phase 4: CI/CD & Ship**
-   - Work on a feature branch per review cycle (`feat/<slice>-<cycle>`), never directly on `main`.
+   - Work on a feature branch per review cycle (`feat/<slice>-<cycle>-<keyword>`, one to three kebab-case words naming the cycle's subject, e.g. `feat/robustness-4-security`), never directly on `main`.
    - After the human approves Human Gate 2: commit, merge the branch into `main`, and push. This triggers GitHub Actions, the SonarCloud quality gate, and automated VPS deployment.
-   - Watch the pipeline in the background (`gh run watch <id> --exit-status` as a background command) and continue with the hand-over; report the result when it finishes and record it in the cycle's quality record. If it fails, fix it on a new branch and repeat.
+   - Watch the pipeline in the background and continue with the hand-over: run `until [ "$(gh run view <id> --json status --jq .status)" = completed ]; do sleep 30; done; gh run view <id> --json conclusion,jobs` as a background command (not `gh run watch`, which can exit before the run ends), and never discard its output or exit code; report the result when it finishes and record it in the cycle's quality record. If it fails, fix it on a new branch and repeat.
    - **Pipeline check first**: the first step of every cycle is `gh run list --branch main --limit 1`. A failed or unreported run is fixed (or recorded) before any other work, so no cycle starts on a broken `main`.
 
 ---
@@ -84,7 +84,7 @@ SonarCloud in CI is the authoritative static-analysis gate. Local Sonar feedback
 As the Main Session (Orchestrator), preserve your context window by delegating heavy implementation to isolated sub-agents:
 1. **Plan & Lock**: During Phase 1, discuss with the human and get `APPROVED`. Immediately write the approved specification to `.ai/current-plan.md`.
 2. **Delegate Backend**: Spawn the `backend-dev` sub-agent to execute backend implementation and tests.
-   - **Small runs**: when the cycle's scope is more than about 15 files, split it into two or three delegations along slice boundaries (each one ends with green gates) instead of one long run.
+   - **Small runs**: when a cycle's scope is more than about 10 hand-written production files (counted as in §4 Phase 3), split it into two or three delegations along slice boundaries (each one ends with green gates) instead of one long run.
 3. **Delegate Frontend**: Once backend passes, spawn the `frontend-dev` sub-agent to sync OpenAPI types and build the UI.
 4. **Independent Audit**: Spawn the `code-auditor` sub-agent to review the `git diff`. If violations are found, re-invoke the respective dev sub-agent to fix them.
    - **Fresh context for fixes**: if the dev run that produced the code used more than 50 tool calls and the fixes touch more than three files, spawn a fresh dev sub-agent instead of resuming. Give it the audit findings verbatim and the paths they name; it reads those files, not the whole diff.

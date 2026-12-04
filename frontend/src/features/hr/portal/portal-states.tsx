@@ -35,11 +35,11 @@ export function PortalLoading() {
   )
 }
 
-export function PortalFailed({ onRetry }: Readonly<{ onRetry: () => void }>) {
+export function PortalFailed({ onRetry, message }: Readonly<{ onRetry: () => void; message?: string }>) {
   return (
     <PortalCard title="Something went wrong">
       <p role="alert" className="text-sm text-slate-600">
-        We could not load your form. Please try again.
+        {message ?? 'We could not load your form. Please try again.'}
       </p>
       <div>
         <Button onClick={onRetry}>Try again</Button>

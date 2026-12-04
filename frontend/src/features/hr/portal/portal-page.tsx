@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
-import { PortalApiError, getPortalForm, portalQueryKey, type PortalBlock, type PortalSubmitted } from './portal-api'
+import { PortalApiError, getPortalForm, tooManyAttemptsMessage, portalQueryKey, type PortalBlock, type PortalSubmitted } from './portal-api'
 import { PortalDocuments } from './portal-documents'
 import { PortalForm } from './portal-form'
 import { PortalBlocked, PortalConfirmation, PortalFailed, PortalLoading } from './portal-states'
@@ -56,7 +56,12 @@ export function PortalPage({ token }: Readonly<{ token: string }>) {
       </>
     )
   } else if (query.isError) {
-    content = <PortalFailed onRetry={() => void query.refetch()} />
+    content = (
+      <PortalFailed
+        onRetry={() => void query.refetch()}
+        message={query.error instanceof PortalApiError && query.error.status === 429 ? tooManyAttemptsMessage : undefined}
+      />
+    )
   } else {
     content = <PortalLoading />
   }

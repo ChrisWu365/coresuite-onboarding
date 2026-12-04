@@ -9,8 +9,8 @@ namespace CoreSuite.SharedKernel;
 /// put in the place of another one fails to decrypt.
 /// </summary>
 /// <remarks>
-/// A file is held in memory while it is encrypted or decrypted. Callers cap the upload size (10 MB for
-/// documents), which keeps that acceptable and avoids a chunked file format.
+/// A file is held in memory while it is encrypted or decrypted. The service itself refuses more than
+/// <see cref="IFileStorageService.MaxContentBytes"/> (10 MB), which keeps that acceptable and avoids a chunked file format.
 /// </remarks>
 public sealed class LocalFileStorageService : IFileStorageService
 {
@@ -39,12 +39,11 @@ public sealed class LocalFileStorageService : IFileStorageService
     {
         var storageKey = GenerateKey(DateTimeOffset.UtcNow);
         var path = ResolvePath(storageKey);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
-        // Read and encrypted before the file is created: a failed or cancelled upload then leaves nothing behind.
-        using var plain = new MemoryStream();
-        await content.CopyToAsync(plain, ct);
+        // Read and encrypted before anything is created: a refused, failed or cancelled upload then leaves nothing behind.
+        using var plain = await ReadCappedAsync(content, ct);
         var encrypted = _protector.ProtectBytes(plain.GetBuffer().AsSpan(0, (int)plain.Length), EncryptionContext(storageKey));
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
         // Opened outside the try: if CreateNew itself fails, there is no file of ours to clean up.
         var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize, useAsync: true);
@@ -64,6 +63,36 @@ public sealed class LocalFileStorageService : IFileStorageService
         }
 
         return storageKey;
+    }
+
+    /// <summary>
+    /// Copies at most <see cref="IFileStorageService.MaxContentBytes"/> into memory; a larger stream is refused as
+    /// soon as the limit is crossed, so it is never buffered completely.
+    /// </summary>
+    private static async Task<MemoryStream> ReadCappedAsync(Stream content, CancellationToken ct)
+    {
+        var plain = new MemoryStream();
+        try
+        {
+            var buffer = new byte[BufferSize];
+            int read;
+            while ((read = await content.ReadAsync(buffer, ct)) > 0)
+            {
+                if (plain.Length + read > IFileStorageService.MaxContentBytes)
+                {
+                    throw new FileTooLargeException(IFileStorageService.MaxContentBytes);
+                }
+
+                plain.Write(buffer, 0, read);
+            }
+
+            return plain;
+        }
+        catch
+        {
+            await plain.DisposeAsync();
+            throw;
+        }
     }
 
     /// <summary>

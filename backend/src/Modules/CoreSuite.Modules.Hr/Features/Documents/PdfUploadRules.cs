@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Documents;
+using CoreSuite.SharedKernel;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 
@@ -7,7 +8,7 @@ namespace CoreSuite.Modules.Hr.Features.Documents;
 /// <summary>What an uploaded document must look like, wherever it is uploaded from.</summary>
 internal static class PdfUploadRules
 {
-    public const long MaxFileBytes = 10 * 1024 * 1024;
+    public const long MaxFileBytes = IFileStorageService.MaxContentBytes;
 
     /// <summary>Request body limit of an upload endpoint: the file plus room for the multipart framing and fields.</summary>
     public const long MaxRequestBytes = MaxFileBytes + (64 * 1024);

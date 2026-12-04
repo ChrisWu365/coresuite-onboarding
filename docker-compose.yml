@@ -35,6 +35,9 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       App__DataEncryptionKey: ${DATA_ENCRYPTION_KEY:?set DATA_ENCRYPTION_KEY in .env}
+      # Trust X-Forwarded-* only from this container's own network (where Caddy runs); computed at startup,
+      # so a second Compose project with another subnet needs no change.
+      ForwardedHeaders__TrustContainerNetwork: "true"
       # Optional: without SMTP_HOST the submission link can only be copied, not emailed.
       Smtp__Host: ${SMTP_HOST:-}
       Smtp__Port: ${SMTP_PORT:-587}

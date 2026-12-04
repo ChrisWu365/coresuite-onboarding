@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CoreSuite.SharedKernel;
 
@@ -12,6 +13,7 @@ namespace CoreSuite.SharedKernel;
 [ApiController]
 [ValidateRequest]
 [AllowAnonymous]
+[EnableRateLimiting(PublicRateLimiting.LookupPolicy)]
 public abstract class PublicControllerBase : ResultControllerBase
 {
     public const string RoutePrefix = "api/public";

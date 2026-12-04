@@ -12,7 +12,7 @@ namespace CoreSuite.Api.Auth;
 
 /// <summary>OAuth2 / OIDC endpoints. OpenIddict validates each request before it reaches these actions.</summary>
 [ApiExplorerSettings(IgnoreApi = true)]
-public sealed class ConnectController(TokenPrincipalFactory principals) : ControllerBase
+public sealed class ConnectController(TokenPrincipalFactory principals, TokenRevoker revoker) : ControllerBase
 {
     private const string ServerScheme = OpenIddictServerAspNetCoreDefaults.AuthenticationScheme;
 
@@ -46,8 +46,19 @@ public sealed class ConnectController(TokenPrincipalFactory principals) : Contro
     }
 
     [HttpGet("~/connect/logout")]
-    public async Task<IActionResult> Logout()
+    public async Task<IActionResult> Logout(CancellationToken ct)
     {
+        // Tokens are revoked only for the subject of an id_token_hint that OpenIddict validated. The login cookie
+        // alone must not trigger revocation: any site could navigate the browser here (logout CSRF) and kill the
+        // user's refresh tokens, whereas an attacker cannot obtain the victim's id_token. Without a valid hint the
+        // cookie is still cleared, there is just nothing to revoke.
+        var hint = await HttpContext.AuthenticateAsync(ServerScheme);
+        var subject = hint.Principal?.GetClaim(Claims.Subject);
+        if (subject is not null)
+        {
+            await revoker.RevokeAllAsync(subject, ct);
+        }
+
         await HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
 
         // OpenIddict redirects to the validated post_logout_redirect_uri, or to "/" when none was sent.

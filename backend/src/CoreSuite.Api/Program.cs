@@ -13,6 +13,8 @@ builder.Services.AddRazorPages();
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
+builder.Services.AddExceptionHandler<StoredFileExceptionHandler>();
+builder.Services.AddPublicRateLimiting(builder.Configuration);
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 
@@ -49,6 +51,9 @@ app.UseForwardedHeaders();
 // Unhandled exceptions and bare error status codes are returned as RFC 7807 ProblemDetails.
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+
+// After forwarded headers: the limiter partitions by the real client address.
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

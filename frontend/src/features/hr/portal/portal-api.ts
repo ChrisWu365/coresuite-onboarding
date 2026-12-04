@@ -16,12 +16,15 @@ export type PortalBlock = 'invalid' | 'expired' | 'locked'
 
 type Problem = components['schemas']['ProblemDetails'] | components['schemas']['ValidationProblemDetails']
 
+export const tooManyAttemptsMessage = 'Too many attempts. Please wait a minute and try again.'
+
 /** A failed portal call. `block` is set when the link itself is unusable (404, or 403 expired / locked). */
 export class PortalApiError extends CandidateApiError {
   readonly block: PortalBlock | undefined
 
   constructor(problem: Problem | undefined, httpStatus: number) {
-    super(problem, httpStatus)
+    // AC-02.38: on 429 the server's detail text is not shown; the fixed message goes through the usual `status` field.
+    super(httpStatus === 429 ? { errors: { status: [tooManyAttemptsMessage] } } : problem, httpStatus)
     this.name = 'PortalApiError'
     // `reason` is a ProblemDetails extension member, so it is not part of the generated type.
     const reason = (problem as { reason?: unknown } | undefined)?.reason

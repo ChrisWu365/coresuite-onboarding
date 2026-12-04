@@ -16,6 +16,9 @@ public sealed partial class LocalFileStorageServiceTests : IDisposable
     public LocalFileStorageServiceTests()
     {
         _root = Path.Combine(_parent, "storage");
+
+        // The root is a mounted volume in production, so it exists before the first upload; the service no longer creates it early.
+        Directory.CreateDirectory(_root);
         _storage = new LocalFileStorageService(_root, Protector);
     }
 

@@ -1,0 +1,90 @@
+using System.Globalization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CoreSuite.SharedKernel;
+
+/// <summary>
+/// Throttles the public (candidate portal) endpoints per client IP. The secret in the link makes guessing
+/// infeasible; this stops invalid-token probing and repeated 10 MB uploads against a valid link.
+/// Administrator endpoints are authenticated and are not limited.
+/// </summary>
+public static class PublicRateLimiting
+{
+    public const string LookupPolicy = "public-lookup";
+
+    public const string UploadPolicy = "public-upload";
+
+    public const int DefaultLookupsPerMinute = 30;
+
+    public const int DefaultUploadsPerMinute = 10;
+
+    public const int MaxPerMinute = 100000;
+
+    /// <summary>
+    /// The limits come from <c>RateLimiting:LookupsPerMinute</c> / <c>RateLimiting:UploadsPerMinute</c> so the
+    /// integration tests can use small ones; nothing sets them in production, which keeps the defaults above.
+    /// </summary>
+    public static IServiceCollection AddPublicRateLimiting(this IServiceCollection services, IConfiguration configuration)
+    {
+        var lookups = Limit(configuration, "RateLimiting:LookupsPerMinute", DefaultLookupsPerMinute);
+        var uploads = Limit(configuration, "RateLimiting:UploadsPerMinute", DefaultUploadsPerMinute);
+
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(LookupPolicy, context => PartitionByClient(context, lookups));
+            options.AddPolicy(UploadPolicy, context => PartitionByClient(context, uploads));
+            options.OnRejected = WriteRejectionAsync;
+        });
+        return services;
+    }
+
+    // A misconfigured value fails startup instead of being clamped: a silently weakened limit is worse than a stopped deploy.
+    private static int Limit(IConfiguration configuration, string key, int fallback)
+    {
+        var raw = configuration[key];
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return fallback;
+        }
+
+        if (!int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out var value) || value is < 1 or > MaxPerMinute)
+        {
+            throw new InvalidOperationException($"Configuration '{key}' must be a whole number from 1 to {MaxPerMinute}, but was '{raw}'.");
+        }
+
+        return value;
+    }
+
+    // The address is already the real client's: forwarded headers run first and only a trusted proxy can set it.
+    private static RateLimitPartition<string> PartitionByClient(HttpContext context, int permitLimit) =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitLimit,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+            });
+
+    private static async ValueTask WriteRejectionAsync(OnRejectedContext rejected, CancellationToken ct)
+    {
+        var context = rejected.HttpContext;
+        context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        if (rejected.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+        {
+            context.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+        }
+
+        await context.RequestServices.GetRequiredService<IProblemDetailsService>().TryWriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = context,
+            ProblemDetails = { Status = StatusCodes.Status429TooManyRequests, Detail = "Too many requests. Please wait a minute and try again." },
+        });
+    }
+}

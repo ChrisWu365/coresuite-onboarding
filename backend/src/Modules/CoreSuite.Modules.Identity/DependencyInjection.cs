@@ -18,7 +18,14 @@ public static class DependencyInjection
             options.UseOpenIddict<Guid>();
         });
 
-        services.AddIdentity<IdentityUser<Guid>, IdentityRole<Guid>>(options => options.User.RequireUniqueEmail = true)
+        services.AddIdentity<IdentityUser<Guid>, IdentityRole<Guid>>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                // Stated explicitly (they are also the Identity defaults): 5 wrong passwords lock the account for 5 minutes.
+                options.Lockout.AllowedForNewUsers = true;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+            })
             .AddEntityFrameworkStores<IdentityDbContext>();
 
         // The Identity cookie only carries the user from the login page to /connect/authorize.
