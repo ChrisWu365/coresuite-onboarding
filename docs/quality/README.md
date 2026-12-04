@@ -11,3 +11,4 @@ Records start with the robustness plan (2026-12-04). Earlier cycles are summaris
 | 2026-12-04 | [Robustness 3](cycles/2026-12-04-feat-robustness-3.md) | `feat/robustness-3` | AC-01.32-34, 02.35-37, 03.31-32 | 0 / 1 / 3 | 1 | 418,836 | 324 / 355 / 323 / 8 | success (run 47250955632) |
 | 2026-12-04 | [Robustness 3b](cycles/2026-12-04-feat-robustness-3b.md) | `feat/robustness-3b` | AC-03.33 (+ AC-02.36/37 reimplemented) | 0 / 1 / 4 | 0 (Main Session fixed F1, F2, F5) | 169,222 | 332 / 366 / 323 / 8 | success (run 47262366006) |
 | 2026-12-04 | [Robustness 4](cycles/2026-12-04-feat-robustness-4-security.md) | `feat/robustness-4-security` | AC-01.35-39, 02.38 | 0 / 1 / 3 | 1 | 239,066 | 339 / 391 / 327 / 8 | success (run 47274896104) |
+| 2026-12-04 | [Gates 1 + favicon](cycles/2026-12-04-feat-gates-1-eol.md) | `feat/gates-1-eol`, `feat/ui-favicon` | AC-G.1-2 | 0 / 0 / 3 | 0 | 23,169 | 339 / 391 / 327 / – | pending |
