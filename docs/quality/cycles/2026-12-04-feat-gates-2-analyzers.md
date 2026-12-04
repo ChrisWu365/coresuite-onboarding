@@ -48,7 +48,7 @@ No assertion changed. Mechanical edits only: `Task.WhenAny(request, Task.Delay(.
 | Backend tests | 339 unit / 391 integration passed |
 | Frontend lint, type-check, tests, build | 327 tests passed (frontend unchanged) |
 | Browser E2E | not run (no user-facing flow changed); runs in CI |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | run 47291776494 **failure**: `e2e` (the api Dockerfile did not copy `backend/.editorconfig`, so CA1716 fired inside the image build; a gap in the local gates, which do not build the image) and `sonar` (SonarCloud CE task FAILED with an HTTP 500 from its architecture endpoint, server side). Fixed on `fix/gates-2-docker-editorconfig` (Dockerfile copies `.editorconfig`; local `docker build` green); re-run: pending |
 
 ## Human decisions at the gates
 
