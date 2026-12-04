@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -19,6 +20,9 @@ public sealed class AesGcmFieldProtector : IFieldProtector
 
     private readonly byte[] _key;
 
+    // Derived once; a different subkey from the encryption key, so a fingerprint reveals nothing about the cipher.
+    private readonly byte[] _fingerprintKey;
+
     public AesGcmFieldProtector(byte[] key)
     {
         ArgumentNullException.ThrowIfNull(key);
@@ -28,6 +32,7 @@ public sealed class AesGcmFieldProtector : IFieldProtector
         }
 
         _key = [.. key];
+        _fingerprintKey = HKDF.DeriveKey(HashAlgorithmName.SHA256, _key, KeySizeBytes, info: Encoding.UTF8.GetBytes("coresuite/fingerprint/v1"));
     }
 
     /// <summary>
@@ -53,6 +58,22 @@ public sealed class AesGcmFieldProtector : IFieldProtector
 
     /// <summary>True when this protector uses exactly the given key; lets startup recognise a key it must refuse.</summary>
     public bool UsesKey(ReadOnlySpan<byte> key) => CryptographicOperations.FixedTimeEquals(_key, key);
+
+    public string Fingerprint(string value, string purpose)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentException.ThrowIfNullOrWhiteSpace(purpose);
+        var purposeBytes = Encoding.UTF8.GetBytes(purpose);
+        var valueBytes = Encoding.UTF8.GetBytes(value);
+
+        // The purpose is length-prefixed, so ("ab", "c") and ("a", "bc") can never produce the same MAC input.
+        var input = new byte[sizeof(int) + purposeBytes.Length + valueBytes.Length];
+        // Fixed byte order: fingerprints are stored, so the encoding must not depend on the platform.
+        BinaryPrimitives.WriteInt32LittleEndian(input, purposeBytes.Length);
+        purposeBytes.CopyTo(input, sizeof(int));
+        valueBytes.CopyTo(input, sizeof(int) + purposeBytes.Length);
+        return Convert.ToBase64String(HMACSHA256.HashData(_fingerprintKey, input));
+    }
 
     public string Protect(string plaintext, string context)
     {

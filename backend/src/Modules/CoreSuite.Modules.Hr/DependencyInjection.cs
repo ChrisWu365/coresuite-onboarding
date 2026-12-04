@@ -106,10 +106,16 @@ public static class DependencyInjection
         return services;
     }
 
-    /// <summary>Applies pending migrations of the <c>hr</c> schema (which also seed the document types).</summary>
+    /// <summary>
+    /// Applies pending migrations of the <c>hr</c> schema (which also seed the document types), then fills the email
+    /// fingerprints of rows that predate them. Synchronous on purpose: no request is served before it is done, and a
+    /// duplicate employee email stops the application with a message naming the employee ids.
+    /// </summary>
     public static async Task InitializeHrModuleAsync(this IServiceProvider services)
     {
         await using var scope = services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<HrDbContext>().Database.MigrateAsync();
+        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        await db.Database.MigrateAsync();
+        await EmailFingerprintBackfill.RunAsync(db, scope.ServiceProvider.GetRequiredService<IFieldProtector>(), CancellationToken.None);
     }
 }

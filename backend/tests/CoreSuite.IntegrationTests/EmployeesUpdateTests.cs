@@ -22,7 +22,9 @@ public class EmployeesUpdateTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var employee = await factory.NewEmployeeAsync(admin);
 
-        using var response = await PutAsync(admin, employee.Id, ValidUpdate());
+        var request = ValidUpdate();
+
+        using var response = await PutAsync(admin, employee.Id, request);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = (await response.Content.ReadFromJsonAsync<EmployeeDetail>())!;
@@ -32,7 +34,7 @@ public class EmployeesUpdateTests(ApiFactory factory)
             Assert.Equal(employee.Id, shown.Id);
             Assert.Equal(employee.CandidateId, shown.CandidateId);
             Assert.Equal("Jane Doe-Smith", shown.FullName);
-            Assert.Equal("jane.smith@example.com", shown.Email);
+            Assert.Equal(request["email"], shown.Email);
             Assert.Equal("Regional Manager", shown.PositionTitle);
             Assert.Equal(new DateOnly(2027, 2, 1), shown.StartDate);
             Assert.Equal(new DateOnly(1988, 3, 4), shown.DateOfBirth);

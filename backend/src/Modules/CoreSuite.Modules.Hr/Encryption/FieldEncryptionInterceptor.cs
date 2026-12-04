@@ -12,7 +12,8 @@ namespace CoreSuite.Modules.Hr.Encryption;
 /// plain values while the columns only ever hold ciphertext. This is an interceptor rather than an EF value
 /// converter because a converter sees a single value: it cannot know the row id, and without the row id in the
 /// associated data a ciphertext could be copied from one candidate to another and still decrypt.
-/// Encrypted columns cannot be filtered or sorted in SQL.
+/// Encrypted columns cannot be filtered or sorted in SQL; a field with a <see cref="BlindIndex"/> can be looked up by
+/// equality through its fingerprint column. The fingerprint is set here, where the plain value and the key meet.
 /// </summary>
 internal sealed class FieldEncryptionInterceptor(IFieldProtector protector) : SaveChangesInterceptor, IMaterializationInterceptor
 {
@@ -85,6 +86,24 @@ internal sealed class FieldEncryptionInterceptor(IFieldProtector protector) : Sa
             if (!string.Equals(plaintext, storedPlaintext, StringComparison.Ordinal))
             {
                 stored.CurrentValue = plaintext is null ? null : protector.Protect(plaintext, context);
+            }
+
+            if (field.Index is { } index)
+            {
+                // Also filled when missing (rows from before the index existed): the startup backfill relies on it.
+                var fingerprint = entry.Property<string?>(index.Column);
+                if (plaintext is null)
+                {
+                    fingerprint.CurrentValue = null;
+                }
+                else
+                {
+                    var wanted = protector.Fingerprint(index.Normalize(plaintext), index.Purpose);
+                    if (!string.Equals(fingerprint.CurrentValue, wanted, StringComparison.Ordinal))
+                    {
+                        fingerprint.CurrentValue = wanted;
+                    }
+                }
             }
         }
     }

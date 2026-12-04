@@ -132,13 +132,17 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
             properties.Where(property => !property.Shadow).Select(property => property.Name).Order(StringComparer.Ordinal));
 
         // Every other column is a text shadow property that only FieldEncryptionInterceptor writes.
-        var encrypted = properties.Where(property => property.Shadow).ToList();
+        var encrypted = properties.Where(property => property.Shadow && property.Name != "email_fingerprint").ToList();
         Assert.Equal(
             [
                 "address", "date_of_birth", "email", "emergency_contact_name", "emergency_contact_phone",
                 "emergency_contact_relationship", "phone",
             ],
             encrypted.Select(property => property.Column).Order(StringComparer.Ordinal));
+
+        // The one other shadow column is the blind index of the email (AC-03.33): a plain string, written by the same interceptor.
+        var blindIndex = Assert.Single(properties, property => property.Shadow && property.Name == "email_fingerprint");
+        Assert.Equal(typeof(string), blindIndex.Type);
         Assert.All(encrypted, property =>
         {
             Assert.Equal($"{property.Column}_ciphertext", property.Name);
@@ -169,13 +173,17 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
             properties.Where(property => !property.Shadow).Select(property => property.Name).Order(StringComparer.Ordinal));
 
         // Every other column is a text shadow property that only FieldEncryptionInterceptor writes.
-        var encrypted = properties.Where(property => property.Shadow).ToList();
+        var encrypted = properties.Where(property => property.Shadow && property.Name != "email_fingerprint").ToList();
         Assert.Equal(
             [
                 "address", "date_of_birth", "email", "emergency_contact_name", "emergency_contact_phone",
                 "emergency_contact_relationship", "phone",
             ],
             encrypted.Select(property => property.Column).Order(StringComparer.Ordinal));
+
+        // The one other shadow column is the blind index of the email (AC-03.33): a plain string, written by the same interceptor.
+        var blindIndex = Assert.Single(properties, property => property.Shadow && property.Name == "email_fingerprint");
+        Assert.Equal(typeof(string), blindIndex.Type);
         Assert.All(encrypted, property =>
         {
             Assert.Equal($"{property.Column}_ciphertext", property.Name);

@@ -38,8 +38,8 @@ public sealed class CreateCandidateHandler(HrDbContext db, ICurrentUser currentU
         await using (var transaction = await db.Database.BeginTransactionAsync(ct))
         {
             await db.LockEmailAsync(candidate.Email, ct);
-            if (await db.EmployeeHasEmailAsync(protector, candidate.Email, ct)
-                || await db.OpenCandidateHasEmailAsync(protector, candidate.Email, ct))
+            if (await db.EmployeeHasEmailAsync(protector, candidate.Email, null, ct)
+                || await db.OpenCandidateHasEmailAsync(protector, candidate.Email, null, ct))
             {
                 return Result.Failure<CandidateLinkResponse>(CandidateErrors.DuplicateEmail);
             }

@@ -32,7 +32,8 @@ public sealed partial class Candidate : AuditableEntity
     /// </summary>
     internal static readonly IReadOnlyList<ProtectedField<Candidate>> ProtectedFields =
     [
-        new("email", Required: true, candidate => candidate.Email, (candidate, value) => candidate.Email = value ?? string.Empty),
+        new("email", Required: true, candidate => candidate.Email, (candidate, value) => candidate.Email = value ?? string.Empty,
+            PersonEmails.Index),
         new("date_of_birth", Required: false,
             candidate => candidate.DateOfBirth?.ToString(IsoDate, CultureInfo.InvariantCulture),
             (candidate, value) => candidate.DateOfBirth = value is null ? null : DateOnly.ParseExact(value, IsoDate, CultureInfo.InvariantCulture)),

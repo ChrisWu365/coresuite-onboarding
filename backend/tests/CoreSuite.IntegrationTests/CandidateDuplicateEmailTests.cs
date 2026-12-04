@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.Employees;
+using Microsoft.EntityFrameworkCore;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.EmployeeTestKit;
 using static CoreSuite.IntegrationTests.PortalTestKit;
@@ -99,14 +101,19 @@ public class CandidateDuplicateEmailTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var candidate = await CreateAsync(admin);
         await factory.MoveToAsync(candidate.Candidate.Id, CandidateStatus.Approved);
-        // The employee changes email to the candidate's (the update has no duplicate rule).
+        // The employee gets the candidate's email past the rule (AC-03.33 now refuses it through the API), as a row
+        // from before the rule would have it.
         var other = await factory.NewEmployeeAsync(admin);
-        var body = ValidUpdate();
-        body["email"] = candidate.Candidate.Email;
-        using (var update = await PutAsync(admin, other.Id, body))
+        await factory.QueryAsync(async db =>
         {
-            Assert.Equal(HttpStatusCode.OK, update.StatusCode);
-        }
+            var row = await db.Employees.SingleAsync(employee => employee.Id == other.Id);
+            row.UpdateProfile(
+                row.FullName, candidate.Candidate.Email, row.PositionTitle,
+                new EmployeeProfile(
+                    row.DateOfBirth, row.Phone, row.Address, row.EmergencyContactName, row.EmergencyContactPhone,
+                    row.EmergencyContactRelationship, row.StartDate));
+            return await db.SaveChangesAsync();
+        });
 
         using var response = await PostConvertAsync(admin, candidate.Candidate.Id);
 

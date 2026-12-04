@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.Encryption;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -7,6 +8,8 @@ namespace CoreSuite.Modules.Hr.Employees;
 internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
 {
     public const string Table = "employees";
+
+    public const string UniqueEmailIndex = "ux_employees_email_fingerprint";
 
     public const string UniqueCandidateIndex = "ux_employees_candidate_id";
 
@@ -44,7 +47,14 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         {
             // Ciphertext is longer than the plain text and its length varies, so the column is unbounded text.
             builder.Property<string>(field.ShadowProperty).HasColumnName(field.Column).HasColumnType("text").IsRequired(field.Required);
+            if (field.Index is { } index)
+            {
+                builder.Property<string>(index.Column).HasColumnName(index.Column).HasMaxLength(BlindIndex.Length).IsRequired(false);
+            }
         }
+        // The last line of defence behind the advisory lock of PersonEmails: two employees never share an address.
+        builder.HasIndex(PersonEmails.IndexColumn).IsUnique().HasDatabaseName(UniqueEmailIndex)
+            .HasFilter("email_fingerprint IS NOT NULL");
 
         builder.Property(employee => employee.CreatedAt).HasColumnName("created_at");
         builder.Property(employee => employee.CreatedBy).HasColumnName("created_by").HasMaxLength(100);

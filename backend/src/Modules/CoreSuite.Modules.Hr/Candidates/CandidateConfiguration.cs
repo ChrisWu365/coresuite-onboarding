@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Employees;
+using CoreSuite.Modules.Hr.Encryption;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -36,7 +37,14 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         {
             // Ciphertext is longer than the plain text and its length varies, so the column is unbounded text.
             builder.Property<string>(field.ShadowProperty).HasColumnName(field.Column).HasColumnType("text").IsRequired(field.Required);
+            if (field.Index is { } index)
+            {
+                builder.Property<string>(index.Column).HasColumnName(index.Column).HasMaxLength(BlindIndex.Length).IsRequired(false);
+            }
         }
+        // Equality lookups for the duplicate-email rule (see PersonEmails). Not unique: several candidates may share
+        // an address (a rejected one, then a new invitation). The employees index is unique (EmployeeConfiguration).
+        builder.HasIndex(PersonEmails.IndexColumn).HasDatabaseName("ix_candidates_email_fingerprint");
 
         builder.Property(candidate => candidate.ReviewNote).HasColumnName("review_note").HasMaxLength(Candidate.ReviewNoteMaxLength);
         builder.Property(candidate => candidate.SubmittedAt).HasColumnName("submitted_at");

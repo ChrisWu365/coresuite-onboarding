@@ -51,33 +51,26 @@ Site deactivation + confirmation dialog, assignment date checks (also fix the So
 - `SendEmail` on create / regenerate stays optional (`= false`; existing tests require it). `[JsonRequired]` on `AssignSiteRequest.SiteId/StartDate`, `EndAssignmentRequest.EndDate`.
 - Audit: no must-fix; should-fix race (unlocked EndAssignment read vs deactivation) fixed with `LockAssignmentAsync` + 2 concurrency tests; `WorkCalendarTests` added. Gates: 324 unit + 355 integration, 323 frontend, E2E 8/8. `sites.spec.ts` does not reach the dialog (needs a seeded assignment); covered by unit tests.
 
-### Cycle 3b — CURRENT (awaiting Human Gate 1): email fingerprint + employee email uniqueness (branch `feat/robustness-3b`)
+### Cycle 3b — DONE (merged 2026-12-04): email fingerprint + employee email uniqueness (branch `feat/robustness-3b`)
 Human, 2026-12-04 at Gate 2 of cycle 3: (1) editing an employee's email must keep it unique; (2) replace the decrypt-every-row duplicate check with a production-grade design. Draft design (see the Gate 1 message; record the human's answers here once approved):
 - `IFieldProtector.Fingerprint(value, purpose)`: HMAC-SHA256 with a subkey derived by HKDF from the data encryption key (domain-separated, no new secret), Base64. Deterministic blind index; the plaintext stays encrypted.
 - Migration: nullable `email_fingerprint` on `hr.candidates` and `hr.employees`, indexed; set by the entities on every create / email change. Startup backfill of NULL fingerprints right after `MigrateAsync` (idempotent, before traffic). `PersonEmails` lookups become indexed `WHERE email_fingerprint = @fp` queries; the advisory lock stays (the rule spans two tables, so no single constraint can enforce it).
+- Human answers (Gate 1, 2026-12-04): blind indexing confirmed as the standard pattern; (1) an open candidate other than the employee's own source candidate blocks an employee email change: **yes**; (2) unique index on `hr.employees.email_fingerprint` (partial, `IS NOT NULL`): **yes** — if the startup backfill hits an existing duplicate it fails startup with a clear error naming the clashing employee ids (never emails); (3) NOT NULL follow-up migration: **no**, column stays nullable, entities always set it. Full HMAC output (no truncation). Candidates get a non-unique index.
 - New AC-03.33 (UpdateEmployee): 409 `errors.email` when another employee (or, if confirmed, an open candidate other than the employee's own source candidate) has the email; unchanged email is not a conflict.
 
-### Cycle 4: security and storage (AC-01.35-39, 02.38)
+#### Cycle 3b outcome (read before cycle 4+)
+- Quality record: `docs/quality/cycles/2026-12-04-feat-robustness-3b.md`.
+- `IFieldProtector.Fingerprint(value, purpose)`: HMAC-SHA256 under an HKDF subkey (`coresuite/fingerprint/v1`) of the data key; purpose length-prefixed (little-endian); full 32 bytes, Base64. A protected field opts in with `ProtectedField.Index` (`BlindIndex(Column, Purpose, Normalize)`); `FieldEncryptionInterceptor.Seal` sets it with the ciphertext. To make another encrypted field searchable, add a `BlindIndex`, a column and an index; never decrypt rows to search.
+- `email_fingerprint` on `hr.candidates` (non-unique) and `hr.employees` (unique partial `ux_employees_email_fingerprint`). `EmailFingerprintBackfill` runs after the HR `MigrateAsync` and fails startup naming clashing employee ids. The migration was hand-written (no `dotnet-ef` installed); snapshot verified by the audit.
+- Email uniqueness: advisory lock on the normalized email + indexed lookups in create candidate, convert and `UpdateEmployee` (only on a real change, after the employee row lock). Unique-index violation in `UpdateEmployee` also maps to 409 `errors.email`.
+
+### Cycle 4 — CURRENT: security and storage (AC-01.35-39, 02.38) (branch `feat/robustness-4`)
+First step (AGENTS.md §4 Phase 4): `gh run list --branch main --limit 1`; the merge of `feat/robustness-3b` was watched in the background, so confirm its result before anything else.
 Lockout / invalid_grant tests, sign-out revocation + 15 min tokens, missing / corrupt file mapping, storage size cap, rate limiting + portal 429 message, forwarded-headers trust.
 
-## Agent usage log
+## Quality records
 
-One row per agent run, added by the Main Session at the end of each cycle. Sub-agent figures are the ones the harness reports when the run finishes. Main Session figures come from `node scripts/session-usage.mjs <session-id-prefix>` (the current session is the newest transcript): elapsed = active time (model replies and own tool calls, waits for the human and for background sub-agents excluded) with wall-clock in brackets; tokens are split because Main Session cache reads are not comparable with sub-agent totals.
-
-| Cycle | Role | Agent | Brand / model | Run | Elapsed | Tokens | Tool calls |
-|---|---|---|---|---|---|---|---|
-| 1 | Main | orchestrator | Anthropic Claude Code / `claude-opus-5-5` | whole cycle | 14 min 55 s active (wall 1 h 29 min) | output 21,607 / fresh input 73,489 / cache read 2,454,424 | 25 |
-| 1 | Sub | `backend-dev` | Anthropic / Sonnet | implementation | 10 min 53 s | 110,736 | 32 |
-| 1 | Sub | `code-auditor` | Anthropic / Sonnet (overridden at spawn) | audit (read only, no suites) | 4 min 3 s | 58,378 | 11 |
-| 2 | Main | orchestrator | Anthropic Claude Code / `claude-opus-5-5` | whole cycle (incl. E2E run and the `session-usage.mjs` backfill follow-up) | 20 min 20 s active (wall 1 h 14 min) | output 26,562 / fresh input 83,152 / cache read 3,984,722 | 41 |
-| 2 | Sub | `frontend-dev` | Anthropic / Sonnet | implementation | 4 min 10 s | 55,751 | 13 |
-| 2 | Sub | `code-auditor` | Anthropic / Sonnet (overridden at spawn) | audit (read only, no suites) | 3 min 49 s | 38,346 | 5 |
-| 2 | Sub | `frontend-dev` (resumed) | Anthropic / Sonnet | audit fix round (3 should-fix + 2 nits) | 3 min 19 s | 66,734 (includes re-read context) | 6 |
-| 3 | Main | orchestrator | Anthropic Claude Code / `claude-opus-5-5` | whole cycle (incl. E2E run; figures taken before the merge) | 9 min 8 s active (wall 42 min) | output 15,811 / fresh input 74,589 / cache read 2,194,652 | 21 |
-| 3 | Sub | `backend-dev` | Anthropic / Sonnet | implementation | 13 min 48 s | 154,609 | 46 |
-| 3 | Sub | `frontend-dev` | Anthropic / Sonnet | dialog + type-check fix | 3 min 57 s | 53,957 | 12 |
-| 3 | Sub | `code-auditor` | Anthropic / Sonnet (overridden at spawn) | audit (read only, no suites) | 2 min 2 s | 47,006 | 7 |
-| 3 | Sub | `backend-dev` (resumed) | Anthropic / Sonnet | audit fix round (1 should-fix + 1 nit) | 5 min 9 s | 163,264 (includes re-read context) | 6 |
+Agent runs, audit findings with resolutions, test changes, gate and pipeline results per cycle: `docs/quality/README.md` (one row per cycle) and `docs/quality/cycles/` (AGENTS.md §7 step 6a). Cycles 1-3 of this plan were moved there from the former usage log on 2026-12-04.
 
 ## Follow-up roadmap (architecture review, APPROVED by the human 2026-12-04)
 
@@ -98,5 +91,6 @@ Source: `docs/reviews/2026-12-04-architecture-assessment.md` (read-only record; 
 - Browser E2E recipe: stop the human's stack (`docker compose -p human-resource-management stop`), `docker compose -p coresuite-e2e up -d --build`, wait for `https://localhost/api/health` = 200, `npm run e2e` with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`, `down -v`, then `start` the human's stack. The human gave standing permission (2026-12-04) to stop and restart their stack for E2E; do it without asking.
 - Backend `dotnet test` prints its summary in Chinese (`已通过!`, `失败`, `通过`): grep for those, not "Passed!".
 - SonarCloud PR analysis still needs the project rebound to this repository (push-to-main analysis works).
-- Main Session usage: before handing over at the end of a cycle, run `node scripts/session-usage.mjs <current session id prefix>` and add the `Main | orchestrator` row to the usage log (no `/cost` needed).
+- Main Session usage: before handing over at the end of a cycle, run `node scripts/session-usage.mjs <current session id prefix>` for the quality record's `Main | orchestrator` row (no `/cost` needed). When one session spans several cycles, subtract the previous cycle's figures.
+- Data key rotation (none exists yet) must also recompute every `*_fingerprint` column: the backfill only fills NULLs (audit finding F4 of cycle 3b).
 - Models: Sonnet for sub-agents; pass `model: "sonnet"` when spawning `code-auditor`.
