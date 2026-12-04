@@ -50,7 +50,7 @@ None. The token format is already asserted by `CandidateTests.The_token_is_32_ra
 | Backend tests | 344 unit / 391 integration passed |
 | Frontend lint, type-check, tests, build | 327 tests passed (no frontend change) |
 | Browser E2E | not run locally (no user-facing flow changed); runs in CI |
-| Pipeline on `main` | pending (watched after the merge) |
+| Pipeline on `main` | run 47315000597 **success** (backend, frontend, e2e, sonar, deploy) |
 
 ## Human decisions at the gates
 
