@@ -26,6 +26,34 @@ Main Session figures are taken before the commit and merge.
 | F3 | nit | `SharedKernel/LocalFileStorageService.cs` | Directory created before the capped read, so a refused upload could leave an empty folder. | fixed by `backend-dev`: directory created after the read; AC-01.38 test asserts nothing is created |
 | F4 | nit | `SharedKernel/PublicRateLimiting.cs` (`Limit`) | No upper bound on the config override, so a huge value silently disabled the limit. | fixed by `backend-dev`: values outside 1-100000 fail startup naming the key (theory test) |
 
+## Diff size
+
+From `node scripts/diff-size.mjs` on `8807a14^1..8807a14` (backfilled 2026-12-05).
+
+| Category | Files | Lines + / − |
+|---|---|---|
+| production | 20 | +338 / −28 |
+| tests | 16 | +697 / −2 |
+| generated | 2 | +93 / −0 |
+| docs | 7 | +206 / −83 |
+
+Hand-written production files: 20 (over the limit of about 10; the limit was introduced at the end of this cycle, after it was sized).
+
+## Time
+
+From `node scripts/session-usage.mjs 4a535fc1` (backfilled 2026-12-05).
+
+| Wall | Main active | Waiting on the human | Waiting on background work (sub-agents, pipeline) |
+|---|---|---|---|
+| 1 h 47 min | 13 min 4 s | 54 min 47 s | 39 min 24 s |
+
+Longest Main Session tool calls:
+- 3 min 7 s: Bash: Frontend lint, type-check, test, build
+- 1 min 59 s: Bash: Backend build and test gates
+- 1 min 19 s: Bash: Run E2E on isolated stack, then restore human stack
+
+Speed-ups for the next cycle: not assessed (backfilled).
+
 ## Changes to existing tests
 
 - `AdminAuthorizationTests.Admin_signs_in_with_pkce_and_reads_own_profile`: `expires_in` range 3590-3600 → 890-900, as AC-01.36 sets the access token lifetime to 15 minutes; the range is as tight as before.

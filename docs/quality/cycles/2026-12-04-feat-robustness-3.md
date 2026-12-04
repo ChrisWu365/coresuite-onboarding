@@ -26,6 +26,34 @@
 
 Process note: F3 was presented at Gate 2 as an acceptable trade-off instead of a design gap; the human corrected it. A known weakness inside the delivered scope must be fixed or scheduled, not framed as "fine at this scale" (AGENTS.md §3 rule 4).
 
+## Diff size
+
+From `node scripts/diff-size.mjs` on `49135a2^1..49135a2` (backfilled 2026-12-05).
+
+| Category | Files | Lines + / − |
+|---|---|---|
+| production | 26 | +527 / −43 |
+| tests | 22 | +744 / −50 |
+| generated | 2 | +75 / −7 |
+| docs | 4 | +76 / −10 |
+
+Hand-written production files: 26 (over the limit of about 10; the limit was introduced at the end of robustness 4).
+
+## Time
+
+From `node scripts/session-usage.mjs d5d2b5ab` (backfilled 2026-12-05); the session also covers robustness 3b, so the figures are for both.
+
+| Wall | Main active | Waiting on the human | Waiting on background work (sub-agents, pipeline) |
+|---|---|---|---|
+| 2 h 27 min | 35 min 23 s | 1 h 6 min | 45 min 35 s |
+
+Longest Main Session tool calls:
+- 6 min 59 s: Bash: Watch the pipeline run to completion
+- 4 min 1 s: Bash: Run frontend lint, type-check, test, build
+- 3 min 14 s: Bash: Run frontend lint, type-check, test, build
+
+Speed-ups for the next cycle: not assessed (backfilled).
+
 ## Changes to existing tests
 
 - Assignment test dates 2027 → 2025 (inputs and expectations together): future end dates are now refused (AC-03.32).

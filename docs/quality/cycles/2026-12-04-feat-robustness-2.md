@@ -20,6 +20,34 @@ Backfilled on 2026-12-04 from the plan's outcome notes when quality records were
 
 No blockers; 3 should-fix and 2 nits, all fixed in one round by the resumed `frontend-dev` (not itemised at the time).
 
+## Diff size
+
+From `node scripts/diff-size.mjs` on `640dcee^1..640dcee` (backfilled 2026-12-05).
+
+| Category | Files | Lines + / − |
+|---|---|---|
+| production | 24 | +148 / −80 |
+| tests | 10 | +158 / −23 |
+| generated | 0 | +0 / −0 |
+| docs | 2 | +32 / −4 |
+
+Hand-written production files: 24 (over the limit of about 10; the limit was introduced at the end of robustness 4).
+
+## Time
+
+From `node scripts/session-usage.mjs 1b210bf1` (backfilled 2026-12-05).
+
+| Wall | Main active | Waiting on the human | Waiting on background work (sub-agents, pipeline) |
+|---|---|---|---|
+| 1 h 15 min | 20 min 46 s | 43 min 35 s | 10 min 48 s |
+
+Longest Main Session tool calls:
+- 4 min 24 s: Bash: Watch the pipeline run to completion
+- 2 min 56 s: Bash: Poll pipeline status until complete
+- 2 min 4 s: Bash: Watch the pipeline run for the merge
+
+Speed-ups for the next cycle: not assessed (backfilled).
+
 ## Changes to existing tests
 
 Per-page retry workarounds removed; tests use `retry: false` through `src/test/render-app.tsx`.

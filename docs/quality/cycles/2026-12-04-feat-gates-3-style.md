@@ -35,6 +35,34 @@
 | F2 | nit | `OpenApiLineEndings.cs:15-24` | Parameter, request-body and response descriptions are not normalized | not a defect: no endpoint has a multi-line parameter/response doc today (none appear in `openapi.json`); if one is added, the CI drift check fails and names the file, so it cannot slip through |
 | F3 | nit | `CandidateResponses.cs:80` | `<see cref="SubmissionUrl"/>` rendered as "string CandidateLinkResponse.SubmissionUrl" in the API contract | fixed (Main Session: `<c>SubmissionUrl</c>`; rebuilt 0 warnings, schema regenerated, type-check clean) |
 
+## Diff size
+
+From `node scripts/diff-size.mjs` on `be8724b^1..be8724b` (backfilled 2026-12-05).
+
+| Category | Files | Lines + / − |
+|---|---|---|
+| production | 9 | +67 / −6 |
+| tests | 21 | +56 / −75 |
+| generated | 2 | +44 / −11 |
+| docs | 6 | +168 / −51 |
+
+Hand-written production files: 9 (within the limit of about 10).
+
+## Time
+
+From `node scripts/session-usage.mjs cca502ad` (backfilled 2026-12-05).
+
+| Wall | Main active | Waiting on the human | Waiting on background work (sub-agents, pipeline) |
+|---|---|---|---|
+| 36 min 4 s | 5 min 5 s | 4 min 30 s | 26 min 28 s |
+
+Longest Main Session tool calls:
+- 0 min 16 s: Bash: Find pipeline run for merge
+- 0 min 16 s: Bash: Fix cref text, rebuild, regenerate schema, verify
+- 0 min 6 s: Bash: Review new transformer, regenerate frontend schema
+
+Speed-ups for the next cycle: not assessed (backfilled).
+
 ## Changes to existing tests
 
 No assertion changed. Removed unused usings, one initializer reflowed, and `factory.NewSiteAsync(admin[, active])` → `admin.NewSiteAsync([active])` at every call site (the helper body never used `factory`; behaviour identical, audit confirmed 1:1 mapping).

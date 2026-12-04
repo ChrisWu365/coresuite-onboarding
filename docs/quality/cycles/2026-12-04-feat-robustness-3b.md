@@ -25,6 +25,34 @@ Main Session figures are the session total minus the cycle 3 snapshot (same tran
 | F4 | nit | `AesGcmFieldProtector.cs` | Rotating the data key invalidates every fingerprint; backfill fills only NULLs. | deferred → the cycle that introduces key rotation (noted in the plan's environment facts) |
 | F5 | nit | `Hr/Candidates/CandidateConfiguration.cs` | Index comment also describes the employees index. | fixed by the Main Session |
 
+## Diff size
+
+From `node scripts/diff-size.mjs` on `11de948^1..11de948` (backfilled 2026-12-05).
+
+| Category | Files | Lines + / − |
+|---|---|---|
+| production | 15 | +272 / −43 |
+| tests | 9 | +438 / −14 |
+| generated | 3 | +701 / −0 |
+| docs | 10 | +277 / −22 |
+
+Hand-written production files: 15 (over the limit of about 10; the limit was introduced at the end of robustness 4).
+
+## Time
+
+From `node scripts/session-usage.mjs d5d2b5ab` (backfilled 2026-12-05); the session also covers robustness 3, so the figures are for both.
+
+| Wall | Main active | Waiting on the human | Waiting on background work (sub-agents, pipeline) |
+|---|---|---|---|
+| 2 h 27 min | 35 min 23 s | 1 h 6 min | 45 min 35 s |
+
+Longest Main Session tool calls:
+- 6 min 59 s: Bash: Watch the pipeline run to completion
+- 4 min 1 s: Bash: Run frontend lint, type-check, test, build
+- 3 min 14 s: Bash: Run frontend lint, type-check, test, build
+
+Speed-ups for the next cycle: not assessed (backfilled).
+
 ## Changes to existing tests
 
 - `CandidateDuplicateEmailTests` (AC-02.37): the duplicate employee email is now set by a direct entity save, because the update API refuses it (AC-03.33); assertions unchanged.
