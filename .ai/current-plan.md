@@ -30,11 +30,18 @@ Scope (backend only; response shapes stay the same except AC-03.30):
 - Audit: passed, nits only; the null-guard nit was fixed. Using-directive ordering in six `*Responses.cs` files is a style nit left for the gates cycle (`.editorconfig`). Gates: 310 unit + 331 integration green.
 - Tests: `ErrorMappingTests`, `DomainExceptionHandlerTests` (unit), `ErrorHandlingTests` (integration), `EmployeeSitesAssignTests.An_unknown_site_returns_404`.
 
-### Cycle 2 — CURRENT: frontend error handling (AC-01.29, 01.30, 01.31, 02.39) (branch `feat/robustness-2`)
+### Cycle 2 — DONE (merged 2026-12-04): frontend error handling (AC-01.29, 01.30, 01.31, 02.39) (branch `feat/robustness-2`)
 Router `defaultErrorComponent` (Retry + Go home) and root `notFoundComponent`; QueryClient `retry` never on 4xx, max 2 otherwise, tests use `retry: false`; `CandidateApiError.status`, hide Retry on 404; own error class for `documents-api.ts`; `site-api-error` extends `ApiFieldError`; remove per-page retry workarounds.
 
-### Cycle 3: business-rule gaps (AC-01.32-34, 02.35-37, 03.31-32)
-Site deactivation + confirmation dialog, assignment date checks, link expiry reset, duplicate email (migration likely). Backend then frontend; may split in two delegations.
+#### Cycle 2 outcome (read before cycle 3+)
+- `ApiFieldError` carries an optional HTTP `status` (second constructor argument); every feature error class (`CandidateApiError`, `EmployeeApiError`, `SiteApiError`, `PortalApiError`, `DocumentApiError`, `MeApiError`, `SiteDetailError`) extends it and every API function passes `response.status`. New API functions must do the same: an `ApiFieldError` without a status is never retried.
+- `src/api/query-retry.ts`: `shouldRetryQuery` retries only an `ApiFieldError` with status >= 500 or a network `TypeError`, at most twice; `createQueryClient()` is used by `main.tsx`. Tests use `retry: false` (`src/test/render-app.tsx`); to test the policy itself, build a client with `createQueryClient()`. No per-page `retry` overrides remain; do not add new ones.
+- `src/components/layout/router-defaults.ts` (`RouteError` with Retry + Go home, `PageNotFound`) is spread into the router in both `main.tsx` and `render-app.tsx`.
+- Decisions on errors use `status`, never message text (`user-panel.tsx` "Sign in again" = `MeApiError` 401). Candidate detail on 404: "Candidate not found." (confirmed by the human), link back, no Retry.
+- Audit: no blockers; all 3 should-fix items and 2 nits fixed. Gates: 317 frontend tests, build, E2E 8/8 green.
+
+### Cycle 3 — CURRENT: business-rule gaps (AC-01.32-34, 02.35-37, 03.31-32) (branch `feat/robustness-3`)
+Site deactivation + confirmation dialog, assignment date checks (also fix the SonarCloud warning on `EndAssignment.cs:9`: a value-type request property must be nullable / `required` / `[JsonRequired]` to avoid under-posting; check the other request records for the same pattern), link expiry reset, duplicate email (migration likely). Backend then frontend; may split in two delegations.
 
 ### Cycle 4: security and storage (AC-01.35-39, 02.38)
 Lockout / invalid_grant tests, sign-out revocation + 15 min tokens, missing / corrupt file mapping, storage size cap, rate limiting + portal 429 message, forwarded-headers trust.
@@ -55,7 +62,7 @@ Source: `docs/reviews/2026-12-04-architecture-assessment.md` (read-only record; 
 
 - Frontend gates: `npm run lint && npm run type-check && npm run test && npm run build` (lint is type-aware, ~25 s). `npm run build` rewrites `src/routeTree.gen.ts` with line endings only: `git checkout` it before committing.
 - Boundary rule: `frontend/eslint.config.js` (`eslint-plugin-boundaries`); fix violations by moving code to `features/<module>/shared/` or `src/api/`, never by exceptions. Cross-feature composition happens in route files (render prop pattern, see `routes/employees/$employeeId.tsx`).
-- Browser E2E recipe: stop the human's stack (`docker compose -p human-resource-management stop`), `docker compose -p coresuite-e2e up -d --build`, wait for `https://localhost/api/health` = 200, `npm run e2e` with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`, `down -v`, then `start` the human's stack. In auto mode the permission classifier denied the stop on 2026-12-04; ask the human to run it with `!` or to allow it.
+- Browser E2E recipe: stop the human's stack (`docker compose -p human-resource-management stop`), `docker compose -p coresuite-e2e up -d --build`, wait for `https://localhost/api/health` = 200, `npm run e2e` with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`, `down -v`, then `start` the human's stack. The human gave standing permission (2026-12-04) to stop and restart their stack for E2E; do it without asking.
 - Backend `dotnet test` prints its summary in Chinese (`已通过!`, `失败`, `通过`): grep for those, not "Passed!".
 - SonarCloud PR analysis still needs the project rebound to this repository (push-to-main analysis works).
 - Models: Sonnet for sub-agents; pass `model: "sonnet"` when spawning `code-auditor`.

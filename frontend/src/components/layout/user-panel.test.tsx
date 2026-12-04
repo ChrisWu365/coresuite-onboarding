@@ -1,6 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createQueryClient } from '@/api/query-retry'
 import { removeUser } from '@/auth/__mocks__/userManager'
 import { getAccessToken, signIn, signOut } from '@/auth/userManager'
 import { adminUser, mockApiResponse } from '@/test/render-app'
@@ -8,9 +9,12 @@ import { UserPanel } from './user-panel'
 
 vi.mock('@/auth/userManager')
 
+// The app's retry policy, without the back-off delay.
 function renderPanel() {
+  const client = createQueryClient()
+  client.setDefaultOptions({ queries: { ...client.getDefaultOptions().queries, retryDelay: 0 } })
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <UserPanel />
     </QueryClientProvider>,
   )
@@ -58,6 +62,17 @@ describe('UserPanel', () => {
     expect(link.getAttribute('href')).toBe('/')
     expect(signIn).not.toHaveBeenCalled()
     expect(removeUser).toHaveBeenCalledOnce()
+  })
+
+  it.each<[number, string]>([
+    [401, 'Your session was rejected by the server.'],
+    [403, 'Rejected'],
+  ])('AC-01.31 sends one request for a %i, without retrying', async (status, message) => {
+    mockApiResponse(status, { title: 'Rejected', status })
+    renderPanel()
+
+    await screen.findByText(message)
+    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1)
   })
 
   it('signs out when the sign-out button is clicked', async () => {

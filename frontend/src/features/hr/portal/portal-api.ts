@@ -18,13 +18,11 @@ type Problem = components['schemas']['ProblemDetails'] | components['schemas']['
 
 /** A failed portal call. `block` is set when the link itself is unusable (404, or 403 expired / locked). */
 export class PortalApiError extends CandidateApiError {
-  readonly httpStatus: number
   readonly block: PortalBlock | undefined
 
   constructor(problem: Problem | undefined, httpStatus: number) {
-    super(problem)
+    super(problem, httpStatus)
     this.name = 'PortalApiError'
-    this.httpStatus = httpStatus
     // `reason` is a ProblemDetails extension member, so it is not part of the generated type.
     const reason = (problem as { reason?: unknown } | undefined)?.reason
     if (httpStatus === 404) this.block = 'invalid'

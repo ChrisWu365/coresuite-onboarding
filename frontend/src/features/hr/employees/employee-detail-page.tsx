@@ -23,8 +23,6 @@ export function EmployeeDetailPage({ employeeId, assignments }: Props) {
   const employee = useQuery({
     queryKey: employeeDetailKey(employeeId),
     queryFn: () => getEmployee(employeeId),
-    // A missing employee will not appear on retry.
-    retry: (count, error) => !(error instanceof EmployeeApiError && error.status === 404) && count < 1,
   })
   const notFound = employee.error instanceof EmployeeApiError && employee.error.status === 404
 

@@ -92,12 +92,22 @@ describe('candidate detail', () => {
   })
 
   it('reports a failed load', async () => {
-    mockApi(() => ({ status: 404, body: { title: 'Not found' } }))
+    mockApi(() => ({ status: 500, body: { title: 'Boom' } }))
     renderApp(`/candidates/${detailId}`)
 
-    const alert = await screen.findByRole('alert', {}, { timeout: 10_000 })
+    const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe('Could not load the candidate. Reload the page to try again.')
-  }, 15_000)
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
+  })
+
+  it('AC-02.39 says "Candidate not found." with a link back and no Retry for an unknown candidate', async () => {
+    mockApi(() => ({ status: 404, body: { status: 404, title: 'Not Found' } }))
+    renderApp(`/candidates/${detailId}`)
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Candidate not found.')
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Back to candidates' }).getAttribute('href')).toBe('/candidates')
+  })
 
   it('retries a failed load and then shows the candidate', async () => {
     let failing = true

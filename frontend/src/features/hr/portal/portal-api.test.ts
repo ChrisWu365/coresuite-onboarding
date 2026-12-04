@@ -52,7 +52,7 @@ describe('public portal API', () => {
 
     const server = await failure(() => getPortalForm(token))
     expect(server.block).toBeUndefined()
-    expect(server.httpStatus).toBe(500)
+    expect(server.status).toBe(500)
     const invalid = await failure(() => submitPortalForm(token, submission))
     expect(invalid.block).toBeUndefined()
     expect(invalid.fieldErrors).toEqual({ phone: ['Too long.'] })
