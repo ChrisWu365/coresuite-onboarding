@@ -53,7 +53,7 @@ No assertion changed. Removed unused usings, one initializer reflowed, and `fact
 | Backend tests | 339 unit / 391 integration passed |
 | Frontend lint, type-check, tests, build | 327 tests passed |
 | Browser E2E | not run locally (no user-facing flow changed); runs in CI |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | run 47305159795 **success** (backend, frontend, e2e, sonar, deploy); first Linux proof that `openapi.json` with XML docs matches the Windows build |
 
 ## Human decisions at the gates
 
