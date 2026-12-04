@@ -3,7 +3,6 @@ using CoreSuite.Modules.Hr;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.EmployeeSiteKit;
-using static CoreSuite.IntegrationTests.EmployeeTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -16,7 +15,7 @@ public class EmployeeSitesConcurrencyTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
 
         var responses = await Task.WhenAll(
             AssignAsync(admin, employee.Id, AssignBody(site.Id)),
@@ -43,7 +42,7 @@ public class EmployeeSitesConcurrencyTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
         await using var transaction = await db.Database.BeginTransactionAsync();
@@ -77,7 +76,7 @@ public class EmployeeSitesConcurrencyTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var assignment = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id);
+        var assignment = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id);
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
         await using var transaction = await db.Database.BeginTransactionAsync();
@@ -105,7 +104,7 @@ public class EmployeeSitesConcurrencyTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
         await using var transaction = await db.Database.BeginTransactionAsync();

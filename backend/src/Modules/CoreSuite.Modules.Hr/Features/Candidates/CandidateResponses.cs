@@ -77,7 +77,7 @@ public sealed record CandidateDetail(
 }
 
 /// <summary>
-/// The only response that carries the submission link. The token in <see cref="SubmissionUrl"/> is not stored,
+/// The only response that carries the submission link. The token in <c>SubmissionUrl</c> is not stored,
 /// so it cannot be shown again; a lost link is replaced by regenerating it.
 /// </summary>
 public sealed record CandidateLinkResponse(CandidateSummary Candidate, string SubmissionUrl, DateTimeOffset ExpiresAt, bool EmailSent);

@@ -1,6 +1,5 @@
 using System.Net;
 using static CoreSuite.IntegrationTests.EmployeeSiteKit;
-using static CoreSuite.IntegrationTests.EmployeeTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -12,9 +11,9 @@ public class EmployeeSitesAuthorizationTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
         var assignment = await AssignOkAsync(admin, employee.Id, site.Id);
-        var other = await factory.NewSiteAsync(admin);
+        var other = await admin.NewSiteAsync();
 
         using var assign = await AssignAsync(client, employee.Id, AssignBody(other.Id));
         using var end = await EndAsync(client, employee.Id, assignment.Id);

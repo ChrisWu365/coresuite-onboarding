@@ -7,7 +7,7 @@ namespace CoreSuite.SharedKernel;
 public interface IFileStorageService
 {
     /// <summary>The largest file the storage accepts (10 MB). Upload validation and the storage service share this one value.</summary>
-    public const long MaxContentBytes = 10 * 1024 * 1024;
+    const long MaxContentBytes = 10 * 1024 * 1024;
 
     /// <summary>
     /// Stores the content and returns the server-generated storage key. Throws <see cref="FileTooLargeException"/>,

@@ -55,7 +55,7 @@ public class SiteAssignmentsListTests(ApiFactory factory)
     public async Task A_site_without_assignments_returns_an_empty_list()
     {
         using var admin = await AdminAsync();
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
 
         Assert.Empty(await ListAsync(admin, site.Id));
     }
@@ -64,7 +64,7 @@ public class SiteAssignmentsListTests(ApiFactory factory)
     public async Task The_site_lists_decrypted_employee_details_active_first_then_ended_each_newest_start_first()
     {
         using var admin = await AdminAsync();
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
         var ended = await factory.NewEmployeeAsync(admin);
         var activeOld = await factory.NewEmployeeAsync(admin);
         var activeNew = await factory.NewEmployeeAsync(admin);
@@ -95,7 +95,7 @@ public class SiteAssignmentsListTests(ApiFactory factory)
     public async Task The_site_filter_finds_employees_with_an_active_assignment_and_combines_with_the_lifecycle_filter()
     {
         using var admin = await AdminAsync();
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
         var inside = await factory.NewEmployeeAsync(admin);
         var outside = await factory.NewEmployeeAsync(admin);
         await AssignOkAsync(admin, inside.Id, site.Id);
@@ -121,9 +121,9 @@ public class SiteAssignmentsListTests(ApiFactory factory)
     public async Task The_list_shows_the_active_sites_of_each_employee_and_not_the_ended_ones()
     {
         using var admin = await AdminAsync();
-        var siteA = await factory.NewSiteAsync(admin);
-        var siteB = await factory.NewSiteAsync(admin);
-        var siteC = await factory.NewSiteAsync(admin);
+        var siteA = await admin.NewSiteAsync();
+        var siteB = await admin.NewSiteAsync();
+        var siteC = await admin.NewSiteAsync();
         var multi = await factory.NewEmployeeAsync(admin);
         var none = await factory.NewEmployeeAsync(admin);
         await AssignOkAsync(admin, multi.Id, siteA.Id);
@@ -145,10 +145,10 @@ public class SiteAssignmentsListTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var employee = await factory.NewEmployeeAsync(admin);
-        var oldEnded = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2025-01-01");
-        var newEnded = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2025-02-01");
-        var oldActive = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2025-03-01");
-        var newActive = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2025-04-01");
+        var oldEnded = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id, "2025-01-01");
+        var newEnded = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id, "2025-02-01");
+        var oldActive = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id, "2025-03-01");
+        var newActive = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id, "2025-04-01");
         (await EndAsync(admin, employee.Id, oldEnded.Id, "2025-05-01")).Dispose();
         (await EndAsync(admin, employee.Id, newEnded.Id, "2025-05-01")).Dispose();
 
@@ -163,8 +163,8 @@ public class SiteAssignmentsListTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var employee = await factory.NewEmployeeAsync(admin);
-        var siteA = await factory.NewSiteAsync(admin);
-        var siteB = await factory.NewSiteAsync(admin);
+        var siteA = await admin.NewSiteAsync();
+        var siteB = await admin.NewSiteAsync();
         var rowA = await AssignOkAsync(admin, employee.Id, siteA.Id);
         var rowB = await AssignOkAsync(admin, employee.Id, siteB.Id);
 

@@ -3,7 +3,6 @@ using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Sites;
 using CoreSuite.SharedKernel;
-using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Features.Sites.SetSiteActive;
 

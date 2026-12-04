@@ -148,7 +148,11 @@ public class CandidatePortalRulesTests
     {
         var document = new Document
         {
-            DocumentTypeId = DocumentTypeIds.IdDocs, OriginalFileName = "first.pdf", ContentType = "application/pdf", SizeBytes = 100, StorageKey = "2026/12/first",
+            DocumentTypeId = DocumentTypeIds.IdDocs,
+            OriginalFileName = "first.pdf",
+            ContentType = "application/pdf",
+            SizeBytes = 100,
+            StorageKey = "2026/12/first",
         };
 
         Assert.ThrowsAny<ArgumentException>(() => document.ReplaceContent(fileName, contentType, size, storageKey));

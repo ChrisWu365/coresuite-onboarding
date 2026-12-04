@@ -3404,6 +3404,7 @@
         "tags": [
           "Me"
         ],
+        "summary": "The signed-in administrator, as described by the access token.",
         "responses": {
           "200": {
             "description": "OK",
@@ -3485,7 +3486,8 @@
           "siteName": {
             "type": "string"
           }
-        }
+        },
+        "description": "A site where the employee currently has an active assignment."
       },
       "AssignSiteRequest": {
         "required": [
@@ -3713,7 +3715,8 @@
               "$ref": "#/components/schemas/DocumentResponse"
             }
           }
-        }
+        },
+        "description": "What the candidate sees when opening the link: who the form is for, what they entered before, the reviewer's\nnote when changes were requested, and the documents they uploaded (metadata only)."
       },
       "CandidateHistoryEntry": {
         "required": [
@@ -3778,7 +3781,8 @@
           "emailSent": {
             "type": "boolean"
           }
-        }
+        },
+        "description": "The only response that carries the submission link. The token in `SubmissionUrl` is not stored,\nso it cannot be shown again; a lost link is replaced by regenerating it."
       },
       "CandidateStatus": {
         "enum": [
@@ -3788,7 +3792,8 @@
           "ChangesRequested",
           "Approved",
           "Rejected"
-        ]
+        ],
+        "description": "Lifecycle of a candidate. Serialized by name in JSON and stored by name in the database."
       },
       "CandidateSubmittedResponse": {
         "required": [
@@ -3936,7 +3941,8 @@
             "type": "string",
             "format": "date-time"
           }
-        }
+        },
+        "description": "Metadata of a stored file. The content is served only by the admin download endpoint."
       },
       "EmployeeDetail": {
         "required": [
@@ -4246,7 +4252,8 @@
       "LifecycleStatus": {
         "enum": [
           "OnboardingInProgress"
-        ]
+        ],
+        "description": "Lifecycle of an employee. Serialized by name in JSON and stored by name in the database. An employee starts\nin the only value there is so far; the state machine arrives together with the first transition."
       },
       "MeResponse": {
         "required": [
@@ -4346,10 +4353,12 @@
         "type": "object",
         "properties": {
           "isActive": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Required in the payload: a body without it must be rejected, not read as \"deactivate\"."
           },
           "endActiveAssignments": {
             "type": "boolean",
+            "description": "Confirms that deactivating also ends the site's active assignments. Optional: absent means false, the safe answer.",
             "default": false
           }
         }
@@ -4556,7 +4565,8 @@
               "string"
             ]
           }
-        }
+        },
+        "description": "Whole-object replace: an optional field that is null, missing or blank is cleared."
       },
       "UpdateSiteRequest": {
         "required": [

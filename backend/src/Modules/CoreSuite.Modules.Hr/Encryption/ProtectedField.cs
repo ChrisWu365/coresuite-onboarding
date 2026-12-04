@@ -24,7 +24,7 @@ internal sealed record ProtectedField<TEntity>(
 }
 
 /// <summary>
-/// A plain <c>varchar(44)</c> column holding <see cref="IFieldProtector.Fingerprint"/> of the normalized value. It is
+/// A plain <c>varchar(44)</c> column holding <see cref="SharedKernel.IFieldProtector.Fingerprint"/> of the normalized value. It is
 /// written by <see cref="FieldEncryptionInterceptor"/> in the same save as the ciphertext, so no code path that sets
 /// the value can forget the index.
 /// </summary>

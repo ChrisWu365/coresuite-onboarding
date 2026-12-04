@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Net;
-using System.Net.Http.Json;
 using CoreSuite.Modules.Hr.Auditing;
 using static CoreSuite.IntegrationTests.EmployeeSiteKit;
 using static CoreSuite.IntegrationTests.EmployeeTestKit;
@@ -30,7 +29,7 @@ public class EmployeeSitesDateTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var employeeId = await EmployeeStartingAsync(admin, "2025-06-01");
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
 
         using var response = await AssignAsync(admin, employeeId, AssignBody(site.Id, "2025-05-31"));
 
@@ -47,8 +46,8 @@ public class EmployeeSitesDateTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var employeeId = await EmployeeStartingAsync(admin, "2025-06-01");
 
-        using var onStart = await AssignAsync(admin, employeeId, AssignBody((await factory.NewSiteAsync(admin)).Id, "2025-06-01"));
-        using var future = await AssignAsync(admin, employeeId, AssignBody((await factory.NewSiteAsync(admin)).Id, "2099-01-01"));
+        using var onStart = await AssignAsync(admin, employeeId, AssignBody((await admin.NewSiteAsync()).Id, "2025-06-01"));
+        using var future = await AssignAsync(admin, employeeId, AssignBody((await admin.NewSiteAsync()).Id, "2099-01-01"));
 
         Assert.Equal(HttpStatusCode.Created, onStart.StatusCode);
         Assert.Equal(HttpStatusCode.Created, future.StatusCode);
@@ -61,7 +60,7 @@ public class EmployeeSitesDateTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var employee = await factory.NewEmployeeAsync(admin);
 
-        using var response = await AssignAsync(admin, employee.Id, AssignBody((await factory.NewSiteAsync(admin)).Id, "1999-01-01"));
+        using var response = await AssignAsync(admin, employee.Id, AssignBody((await admin.NewSiteAsync()).Id, "1999-01-01"));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
@@ -72,7 +71,7 @@ public class EmployeeSitesDateTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var employee = await factory.NewEmployeeAsync(admin);
-        var assignment = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2025-03-01");
+        var assignment = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id, "2025-03-01");
 
         using var response = await EndAsync(admin, employee.Id, assignment.Id, NzToday().AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
@@ -87,7 +86,7 @@ public class EmployeeSitesDateTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var employee = await factory.NewEmployeeAsync(admin);
-        var assignment = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2025-03-01");
+        var assignment = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id, "2025-03-01");
 
         using var response = await EndAsync(admin, employee.Id, assignment.Id, NzToday().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
@@ -102,7 +101,7 @@ public class EmployeeSitesDateTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var employee = await factory.NewEmployeeAsync(admin);
-        var site = await factory.NewSiteAsync(admin);
+        var site = await admin.NewSiteAsync();
         using var content = new StringContent(template.Replace("{site}", site.Id.ToString()), System.Text.Encoding.UTF8, "application/json");
 
         using var response = await admin.PostAsync(SitesUrl(employee.Id), content);
