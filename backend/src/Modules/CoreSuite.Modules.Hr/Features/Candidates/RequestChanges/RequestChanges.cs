@@ -16,5 +16,9 @@ public sealed class RequestChangesHandler(CandidateReviewRunner review)
     /// <summary>PendingReview → ChangesRequested: the candidate may edit and submit again; the reason is shown to them.</summary>
     public Task<Result<CandidateDetail>> HandleAsync(Guid id, RequestChangesRequest request, CancellationToken ct) =>
         review.RunAsync(
-            id, CandidateAuditActions.ChangesRequested, candidate => candidate.RequestChanges(request.Reason), request.Reason, ct);
+            id,
+            CandidateAuditActions.ChangesRequested,
+            candidate => candidate.RequestChanges(request.Reason, DateTimeOffset.UtcNow),
+            request.Reason,
+            ct);
 }

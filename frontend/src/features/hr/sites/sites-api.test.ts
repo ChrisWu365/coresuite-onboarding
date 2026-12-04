@@ -51,6 +51,20 @@ describe('SiteApiError', () => {
   })
 })
 
+describe('setSiteActive', () => {
+  it('AC-01.34 exposes activeAssignmentCount of a 409', async () => {
+    mockApiResponse(409, { status: 409, title: 'Conflict', errors: { status: ['x'] }, activeAssignmentCount: 2 })
+
+    expect((await failure(setSiteActive(id, false))).activeAssignmentCount).toBe(2)
+  })
+
+  it('ignores a malformed activeAssignmentCount', async () => {
+    mockApiResponse(409, { status: 409, title: 'Conflict', activeAssignmentCount: 'many' })
+
+    expect((await failure(setSiteActive(id, false))).activeAssignmentCount).toBeUndefined()
+  })
+})
+
 describe('saveSite', () => {
   it('returns the saved site', async () => {
     const site = { id, name: 'Depot', address: '', isActive: true, createdAt: '', updatedAt: '' }

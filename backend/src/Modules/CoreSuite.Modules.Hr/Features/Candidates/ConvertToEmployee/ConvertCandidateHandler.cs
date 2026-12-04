@@ -8,7 +8,7 @@ using Npgsql;
 
 namespace CoreSuite.Modules.Hr.Features.Candidates.ConvertToEmployee;
 
-public sealed class ConvertCandidateHandler(HrDbContext db, ICurrentUser currentUser)
+public sealed class ConvertCandidateHandler(HrDbContext db, ICurrentUser currentUser, IFieldProtector protector)
 {
     /// <summary>
     /// Turns an approved candidate into an employee: creates the employee, hands the candidate's documents over
@@ -28,6 +28,14 @@ public sealed class ConvertCandidateHandler(HrDbContext db, ICurrentUser current
 
         // Not approved, or converted before: the entity throws and DomainExceptionHandler answers 409.
         var employee = candidate.ConvertToEmployee();
+
+        // Under the email lock (taken after the candidate row, never the other way round) so an employee created
+        // for the same address at the same moment is seen. Leaving here rolls the transaction back: no employee.
+        await db.LockEmailAsync(employee.Email, ct);
+        if (await db.EmployeeHasEmailAsync(protector, employee.Email, ct))
+        {
+            return Result.Failure<EmployeeResponse>(CandidateErrors.EmployeeEmailTaken);
+        }
 
         db.Employees.Add(employee);
         foreach (var document in await db.Documents.Where(row => row.CandidateId == candidate.Id).ToListAsync(ct))

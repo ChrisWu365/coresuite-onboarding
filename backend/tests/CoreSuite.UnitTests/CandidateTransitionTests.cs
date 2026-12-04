@@ -75,7 +75,7 @@ public class CandidateTransitionTests
                 candidate.Reject("Not suitable.");
                 break;
             case CandidateStatus.ChangesRequested:
-                candidate.RequestChanges("Phone number is wrong.");
+                candidate.RequestChanges("Phone number is wrong.", DateTimeOffset.UtcNow);
                 break;
         }
 
@@ -94,7 +94,7 @@ public class CandidateTransitionTests
                 candidate.StartReview();
                 break;
             case CandidateTrigger.RequestChanges:
-                candidate.RequestChanges("Please fix the address.");
+                candidate.RequestChanges("Please fix the address.", DateTimeOffset.UtcNow);
                 break;
             case CandidateTrigger.Approve:
                 candidate.Approve();
@@ -187,7 +187,7 @@ public class CandidateTransitionTests
         }
         else
         {
-            candidate.RequestChanges($"  {reason}  ");
+            candidate.RequestChanges($"  {reason}  ", DateTimeOffset.UtcNow);
         }
 
         Assert.Equal(reason, candidate.ReviewNote);
@@ -233,7 +233,7 @@ public class CandidateTransitionTests
         }
         else
         {
-            candidate.RequestChanges(reason);
+            candidate.RequestChanges(reason, DateTimeOffset.UtcNow);
         }
     }
 }

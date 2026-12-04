@@ -22,4 +22,11 @@ internal static class SiteErrors
 
     // Reported under "name", so a form can show it next to the field.
     public static readonly Error DuplicateName = new(ErrorKind.Conflict, "site_duplicate_name", "A site with this name already exists.", "name");
+
+    // The count lets the client ask for confirmation; the 409 is reported under "status" (no single field is at fault).
+    public static Error HasActiveAssignments(int count) => new(
+        ErrorKind.Conflict,
+        "site_has_active_assignments",
+        $"The site has {count} active assignment(s). Deactivating it ends them.",
+        Extensions: new Dictionary<string, object?> { ["activeAssignmentCount"] = count });
 }

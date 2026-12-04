@@ -444,6 +444,17 @@ export interface paths {
                         "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
             };
         };
         post?: never;
@@ -1155,6 +1166,17 @@ export interface paths {
                         "text/plain": components["schemas"]["ProblemDetails"];
                         "application/json": components["schemas"]["ProblemDetails"];
                         "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
             };
@@ -2278,6 +2300,7 @@ export interface components {
             fullName: string;
             email: string;
             positionTitle: string;
+            /** @default false */
             sendEmail: boolean;
         };
         CreateSiteRequest: {
@@ -2395,6 +2418,7 @@ export interface components {
             instance?: null | string;
         };
         RegenerateLinkRequest: {
+            /** @default false */
             sendEmail: boolean;
         };
         RejectRequest: {
@@ -2405,6 +2429,8 @@ export interface components {
         };
         SetSiteActiveRequest: {
             isActive: boolean;
+            /** @default false */
+            endActiveAssignments: boolean;
         };
         SiteAssignmentResponse: {
             /** Format: uuid */

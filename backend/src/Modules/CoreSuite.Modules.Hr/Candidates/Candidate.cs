@@ -154,7 +154,15 @@ public sealed partial class Candidate : AuditableEntity
 
     public void Approve() => Machine.Fire(CandidateTrigger.Approve);
 
-    public void RequestChanges(string reason) => FireWithReason(CandidateTrigger.RequestChanges, reason);
+    /// <summary>
+    /// Sends the candidate back to edit. The link expiry restarts from now: the review may have used up the days left
+    /// on it, and the candidate would find an expired link while the admin is the one who asked for the changes.
+    /// </summary>
+    public void RequestChanges(string reason, DateTimeOffset now)
+    {
+        FireWithReason(CandidateTrigger.RequestChanges, reason);
+        TokenExpiresAt = now.ToUniversalTime() + TokenLifetime;
+    }
 
     public void Reject(string reason) => FireWithReason(CandidateTrigger.Reject, reason);
 

@@ -38,13 +38,26 @@ public abstract class ResultControllerBase : ControllerBase
             case ErrorKind.Validation:
                 ModelState.AddModelError(
                     error.Field ?? throw new InvalidOperationException("A validation error must name its field."), error.Message);
-                return ValidationProblem(statusCode: StatusCodes.Status400BadRequest);
+                return WithExtensions(ValidationProblem(statusCode: StatusCodes.Status400BadRequest), error);
             case ErrorKind.Conflict:
                 // Reported like a validation error so a form can show it next to the field.
                 ModelState.AddModelError(error.Field ?? DefaultConflictField, error.Message);
-                return ValidationProblem(statusCode: StatusCodes.Status409Conflict);
+                return WithExtensions(ValidationProblem(statusCode: StatusCodes.Status409Conflict), error);
             default:
                 throw new ArgumentOutOfRangeException(nameof(error), error.Kind, "Unmapped error kind.");
         }
+    }
+
+    private static ActionResult WithExtensions(ActionResult problem, Error error)
+    {
+        if (error.Extensions is not null && problem is ObjectResult { Value: ProblemDetails details })
+        {
+            foreach (var (key, value) in error.Extensions)
+            {
+                details.Extensions[key] = value;
+            }
+        }
+
+        return problem;
     }
 }

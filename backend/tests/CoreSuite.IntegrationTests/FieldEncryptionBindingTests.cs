@@ -103,7 +103,7 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
         await ChangeAsync(factory, id, row =>
         {
             row.StartReview();
-            row.RequestChanges("Phone number is wrong.");
+            row.RequestChanges("Phone number is wrong.", DateTimeOffset.UtcNow);
             row.Submit(Submission with { Phone = "021 555 0111" }, DateTimeOffset.UtcNow);
         });
         var second = await RawReviewedPhoneAsync();

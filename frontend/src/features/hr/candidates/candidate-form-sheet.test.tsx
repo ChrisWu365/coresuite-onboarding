@@ -61,6 +61,22 @@ describe('validation', () => {
     expect(screen.getByRole('dialog', { name: 'New candidate' })).toBeTruthy()
   })
 
+  it('shows a duplicate-email conflict (409) under the email field', async () => {
+    serve([], () => ({
+      status: 409,
+      body: { status: 409, title: 'Conflict', errors: { email: ['A candidate or employee with this email already exists.'] } },
+    }))
+    renderApp('/candidates')
+    const sheet = await openNewCandidate()
+
+    fill(sheet)
+    submit(sheet)
+
+    const error = await sheet.findByText('A candidate or employee with this email already exists.')
+    expect(error.id).toBe(sheet.getByLabelText('Email').getAttribute('aria-describedby'))
+    expect(sheet.queryByText('Could not create the candidate. Please try again.')).toBeNull()
+  })
+
   it('shows a general message for errors that belong to no field', async () => {
     serve([], () => ({ status: 500, body: { status: 500, title: 'Server error' } }))
     renderApp('/candidates')

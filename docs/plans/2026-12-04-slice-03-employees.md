@@ -276,22 +276,22 @@ Status: approved by the human 2026-12-04 (after the nit fix round) and merged to
 
 | Cycle | Role | Agent | Brand / model | Run | Elapsed | Tokens | Tool calls |
 |---|---|---|---|---|---|---|---|
-| 1 | Main | orchestrator | Anthropic Claude Code / `claude-opus-5-5` (human switched models during the turn) | whole cycle | n/a | n/a | n/a |
+| 1 | Main | orchestrator | Anthropic Claude Code / `claude-opus-5-5` (human switched models during the turn) | whole cycle (incl. Slice 03 Phase 1 planning) | 8 min 52 s active (wall 4 h 14 min) | output 35,830 / fresh input 202,808 / cache read 4,574,478 | 47 |
 | 1 | Sub | `backend-dev` | Anthropic / Sonnet | (a) profile, migration, conversion, list / get / update | 8 min 33 s | 149,002 | 40 |
 | 1 | Sub | `backend-dev` | Anthropic / Sonnet | (b) employee upload + `DocumentFileCommit` extraction | 6 min 46 s | 93,538 | 57 |
 | 1 | Sub | `code-auditor` | Anthropic / Sonnet (overridden at spawn) | audit (read only, no suites) | 1 min 28 s | 54,347 | 7 |
 | 1 | Sub | `backend-dev` (resumed (b)) | Anthropic / Sonnet | audit fix round (3 nits) | 3 min 22 s | 103,377 (includes re-read context) | 9 |
-| 2 | Main | orchestrator | Anthropic Claude Code / `claude-opus-5-5` | whole cycle | n/a | n/a | n/a |
+| 2 | Main | orchestrator | Anthropic Claude Code / `claude-opus-5-5` | whole cycle (incl. `feat/ci-speedup-1`; two transcripts) | 34 min 34 s active (wall 1 h 19 min) | output 38,538 / fresh input 126,821 / cache read 4,480,635 | 47 |
 | 2 | Sub | `backend-dev` | Anthropic / Sonnet | (a) entity, migration, assign / end | 7 min 42 s | 91,119 | 30 |
 | 2 | Sub | `backend-dev` | Anthropic / Sonnet | (b) site assignments endpoint, `siteId` filter, `activeSites`, spec test | 4 min 23 s | 58,645 | 15 |
 | 2 | Sub | `code-auditor` | Anthropic / Sonnet (overridden at spawn) | audit (read only, no suites) | 0 min 50 s | 48,273 | 7 |
 | 2 | Sub | `backend-dev` (resumed (a)) | Anthropic / Sonnet | audit fix round (nits 1-2: lock + constraint tests) | 4 min 14 s | 103,661 (includes re-read context) | 10 |
-| 3 | Main | orchestrator | Anthropic Claude Code / `claude-opus-5-5` | whole cycle | n/a | n/a | n/a |
+| 3 | Main | orchestrator | Anthropic Claude Code / `claude-opus-5-5` | whole cycle | 11 min 43 s active (wall 35 min) | output 20,234 / fresh input 76,848 / cache read 3,483,220 | 36 |
 | 3 | Sub | `frontend-dev` | Anthropic / Sonnet | (a) employees list | 3 min 7 s | 58,685 | 22 |
 | 3 | Sub | `frontend-dev` | Anthropic / Sonnet | (b) employee detail, edit, documents, candidate link | 3 min 59 s | 87,814 | 16 |
 | 3 | Sub | `code-auditor` | Anthropic / Sonnet (overridden at spawn) | audit (read only, no suites) | 0 min 45 s | 60,370 | 6 |
 | 3 | Sub | `frontend-dev` (resumed (b)) | Anthropic / Sonnet | audit fix round (nits 1, 2, 3, 7) | 1 min 54 s | 99,535 (includes re-read context) | 6 |
-| 4 | Main | orchestrator | Anthropic Claude Code / `claude-opus-5-5` | whole cycle (incl. inline E2E selector fix) | n/a | n/a | n/a |
+| 4 | Main | orchestrator | Anthropic Claude Code / `claude-opus-5-5` | whole cycle (incl. inline E2E selector fix) | 24 min 41 s active (wall 10 h 6 min) | output 66,306 / fresh input 209,085 / cache read 9,998,894 | 69 |
 | 4 | Sub | `frontend-dev` | Anthropic / Sonnet | (a) employee assignments, list site filter | 7 min 26 s | 88,477 | 25 |
 | 4 | Sub | `frontend-dev` | Anthropic / Sonnet | (b) site detail page, route move, employees E2E | 6 min 39 s | 100,748 | 20 |
 | 4 | Sub | `code-auditor` | Anthropic / Sonnet (overridden at spawn) | audit (read only, no suites) | 1 min 48 s | 66,642 | 10 |
@@ -299,8 +299,10 @@ Status: approved by the human 2026-12-04 (after the nit fix round) and merged to
 | 4 | Sub | `frontend-dev` | Anthropic / Sonnet | fix round 2 (nits 4, 5, 7: iso-date, tests, empty-state lookup) | 5 min 33 s | 44,169 | 14 |
 | 4 | Sub | `code-auditor` | Anthropic / Sonnet (overridden at spawn) | re-audit (read only, no suites) | 1 min 11 s | 52,086 | 6 |
 | 4 | Sub | `frontend-dev` (resumed fix round 2) | Anthropic / Sonnet | re-audit nits 1-4 (iso-date years, key factories, Retry, placeholder) | 1 min 56 s | 61,315 (includes re-read context) | 8 |
-| 5 | Main | orchestrator | Anthropic Claude Code / `claude-opus-5-5` | whole cycle | n/a | n/a | n/a |
+| 5 | Main | orchestrator | Anthropic Claude Code / `claude-opus-5-5` | whole cycle (incl. `feat/acceptance-criteria-1`) | 27 min 50 s active (wall 1 h 42 min) | output 66,281 / fresh input 159,053 / cache read 7,757,556 | 56 |
 | 5 | Sub | `frontend-dev` | Anthropic / Sonnet | (a) ESLint packages, config, lint script, per-rule report | 7 min 22 s | 74,795 | 31 |
 | 5 | Sub | `frontend-dev` | Anthropic / Sonnet | (b1) boundary moves, route composition, `@/api/client` leak | 6 min 13 s | 93,630 | 28 |
 | 5 | Sub | `frontend-dev` | Anthropic / Sonnet | (b2) typed-rule fixes, Retry gap (`LoadError`), import order | 15 min 28 s | 85,356 | 45 |
 | 5 | Sub | `code-auditor` | Anthropic / Sonnet (overridden at spawn) | audit (read only, no suites) | 1 min 10 s | 87,480 | 13 |
+
+Main Session rows backfilled on 2026-12-04, at the human's request, from the session transcripts with `node scripts/session-usage.mjs` (one transcript per `/clear`, matched to the cycle by its git branch). Elapsed = active time (model replies and the Main Session's own tool calls; waits for the human and for background sub-agents excluded), wall-clock in brackets. Tokens are split because every Main Session request re-reads the conversation from cache, so its cache reads are not comparable with the sub-agent totals. This is the only edit to this archived plan.

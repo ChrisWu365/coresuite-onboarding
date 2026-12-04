@@ -1,0 +1,37 @@
+using CoreSuite.Modules.Hr.Employees;
+using Microsoft.EntityFrameworkCore;
+
+namespace CoreSuite.Modules.Hr.Sites;
+
+/// <summary>
+/// Locks a site row until the caller's transaction ends, so assigning an employee to a site and deactivating the
+/// site run one after the other: whichever comes second sees what the first did. Without it an assignment could be
+/// added to a site while it is being deactivated and stay active on an inactive site. Call inside a transaction.
+/// </summary>
+internal static class SiteLocks
+{
+    /// <summary>Exclusive (<c>FOR UPDATE</c>): the site is about to change. Waits for every shared holder.</summary>
+    public static async Task<Site?> LockSiteForChangeAsync(this HrDbContext db, Guid id, CancellationToken ct) =>
+        // Materialized before SingleOrDefault so the statement runs as written: composing over it would wrap it in a subquery.
+        (await db.Sites.FromSql($"SELECT * FROM hr.sites WHERE id = {id} FOR UPDATE").ToListAsync(ct)).SingleOrDefault();
+
+    /// <summary>
+    /// Shared (<c>FOR SHARE</c>): the site must not change while the caller relies on it. Assignments to one site do
+    /// not wait for each other, only for a deactivation.
+    /// </summary>
+    public static async Task<Site?> LockSiteForUseAsync(this HrDbContext db, Guid id, CancellationToken ct) =>
+        (await db.Sites.FromSql($"SELECT * FROM hr.sites WHERE id = {id} FOR SHARE").ToListAsync(ct)).SingleOrDefault();
+
+    /// <summary>
+    /// One assignment of one employee, locked so a site deactivation that ends it at the same moment is seen: the row
+    /// returned after waiting is the committed one, already ended, instead of a stale read that would be overwritten.
+    /// </summary>
+    public static async Task<EmployeeSite?> LockAssignmentAsync(this HrDbContext db, Guid id, Guid employeeId, CancellationToken ct) =>
+        (await db.EmployeeSites.FromSql($"SELECT * FROM hr.employee_sites WHERE id = {id} AND employee_id = {employeeId} FOR UPDATE").ToListAsync(ct))
+            .SingleOrDefault();
+
+    /// <summary>The site's active assignments, locked so a concurrent end of one of them is not overwritten.</summary>
+    public static async Task<List<EmployeeSite>> LockActiveAssignmentsAsync(this HrDbContext db, Guid siteId, CancellationToken ct) =>
+        // A row ended meanwhile no longer matches once the lock is granted, so it is skipped rather than ended twice.
+        await db.EmployeeSites.FromSql($"SELECT * FROM hr.employee_sites WHERE site_id = {siteId} AND is_active FOR UPDATE").ToListAsync(ct);
+}

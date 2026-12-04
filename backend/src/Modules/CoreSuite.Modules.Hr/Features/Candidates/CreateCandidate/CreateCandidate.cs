@@ -5,7 +5,7 @@ using FluentValidation;
 
 namespace CoreSuite.Modules.Hr.Features.Candidates.CreateCandidate;
 
-public sealed record CreateCandidateRequest(string FullName, string Email, string PositionTitle, bool SendEmail);
+public sealed record CreateCandidateRequest(string FullName, string Email, string PositionTitle, bool SendEmail = false);
 
 public sealed class CreateCandidateValidator : AbstractValidator<CreateCandidateRequest>
 {
@@ -26,17 +26,32 @@ public sealed class CreateCandidateValidator : AbstractValidator<CreateCandidate
     }
 }
 
-public sealed class CreateCandidateHandler(HrDbContext db, ICurrentUser currentUser, CandidateLinkService links)
+public sealed class CreateCandidateHandler(HrDbContext db, ICurrentUser currentUser, IFieldProtector protector, CandidateLinkService links)
 {
-    public async Task<CandidateLinkResponse> HandleAsync(CreateCandidateRequest request, CancellationToken ct)
+    public async Task<Result<CandidateLinkResponse>> HandleAsync(CreateCandidateRequest request, CancellationToken ct)
     {
         var now = DateTimeOffset.UtcNow;
         var (candidate, token) = Candidate.Create(request.FullName, request.Email, request.PositionTitle, now);
-        db.Candidates.Add(candidate);
-        db.AddCandidateTransition(candidate, CandidateAuditActions.Created, fromStatus: null, currentUser.RequireUserId(), now);
-        await db.SaveChangesAsync(ct);
+
+        // The email lock is held until commit: a second create with the same address waits, then finds the first
+        // candidate and is refused. Checking without the lock would let both through.
+        await using (var transaction = await db.Database.BeginTransactionAsync(ct))
+        {
+            await db.LockEmailAsync(candidate.Email, ct);
+            if (await db.EmployeeHasEmailAsync(protector, candidate.Email, ct)
+                || await db.OpenCandidateHasEmailAsync(protector, candidate.Email, ct))
+            {
+                return Result.Failure<CandidateLinkResponse>(CandidateErrors.DuplicateEmail);
+            }
+
+            db.Candidates.Add(candidate);
+            db.AddCandidateTransition(candidate, CandidateAuditActions.Created, fromStatus: null, currentUser.RequireUserId(), now);
+            await db.SaveChangesAsync(ct);
+            // Not cancellable: once COMMIT is on its way, abandoning it would leave the outcome unknown.
+            await transaction.CommitAsync(CancellationToken.None);
+        }
 
         // Sent only after the candidate is stored, so nobody receives a link that does not work.
-        return await links.BuildAsync(candidate, token, request.SendEmail, ct);
+        return Result.Success(await links.BuildAsync(candidate, token, request.SendEmail, ct));
     }
 }

@@ -25,5 +25,13 @@ internal static class EmployeeSiteErrors
     // AC-03.30: a site id that matches no site is a missing thing, not a conflicting state.
     public static readonly Error UnknownSite = new(ErrorKind.NotFound, "site_not_found", "The site does not exist.");
 
+    // AC-03.31: an assignment cannot start before the employee did.
+    public static readonly Error StartBeforeEmployeeStart = new(
+        ErrorKind.Validation, "start_before_employee_start", "The start date cannot be before the employee's start date.", "startDate");
+
+    // AC-03.32: an end date is a fact that has happened, so it cannot lie in the future.
+    public static readonly Error EndInFuture = new(
+        ErrorKind.Validation, "end_in_future", "The end date cannot be in the future.", "endDate");
+
     public static readonly Error AlreadyAssigned = new(ErrorKind.Conflict, "already_assigned", "The employee already has an active assignment at this site.");
 }

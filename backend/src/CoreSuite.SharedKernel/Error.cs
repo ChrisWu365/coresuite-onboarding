@@ -19,6 +19,8 @@ public enum ErrorKind
 /// <summary>
 /// An expected failure. <paramref name="Code"/> is stable and machine-readable, <paramref name="Message"/> is safe to
 /// show, and <paramref name="Field"/> names the request member a 400 / 409 is reported under (required for
-/// <see cref="ErrorKind.Validation"/>).
+/// <see cref="ErrorKind.Validation"/>). <paramref name="Extensions"/> are extra machine-readable members added to the
+/// <c>ProblemDetails</c> of a 400 / 409 (for example a count the client needs to ask for confirmation).
 /// </summary>
-public sealed record Error(ErrorKind Kind, string Code, string Message, string? Field = null);
+public sealed record Error(
+    ErrorKind Kind, string Code, string Message, string? Field = null, IReadOnlyDictionary<string, object?>? Extensions = null);

@@ -96,7 +96,7 @@ describe('site list', () => {
 })
 
 describe('activate and deactivate', () => {
-  it('deactivates a site and reloads the list', async () => {
+  it('AC-01.34 deactivates a site without active assignments, with no dialog, and reloads the list', async () => {
     const api = serve([depot], () => ({ status: 200, body: { ...depot, isActive: false } }))
     renderApp('/sites')
 
@@ -104,7 +104,7 @@ describe('activate and deactivate', () => {
 
     await waitFor(() => expect(api.calls.filter((call) => call.method === 'GET')).toHaveLength(2))
     expect(api.writes()).toEqual([
-      { method: 'PUT', path: `/api/admin/sites/${depot.id}/active`, query: '', body: { isActive: false } },
+      { method: 'PUT', path: `/api/admin/sites/${depot.id}/active`, query: '', body: { isActive: false, endActiveAssignments: false } },
     ])
   })
 
@@ -128,5 +128,69 @@ describe('activate and deactivate', () => {
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe('Could not change the site status. Please try again.')
     expect(screen.getByText('Auckland Depot')).toBeTruthy()
+  })
+
+  describe('with active assignments', () => {
+    const refusal = {
+      status: 409,
+      body: { status: 409, title: 'Conflict', errors: { status: ['Site has active assignments.'] }, activeAssignmentCount: 3 },
+    }
+    const path = `/api/admin/sites/${depot.id}/active`
+
+    it('AC-01.34 asks for confirmation stating the number of assignments, and Cancel sends nothing further', async () => {
+      const api = serve([depot], () => refusal)
+      renderApp('/sites')
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Deactivate Auckland Depot' }))
+      const dialog = within(await screen.findByRole('dialog', { name: 'Deactivate site' }))
+      expect(dialog.getByText(/will end all\s+3 active assignments/)).toBeTruthy()
+      expect(screen.queryByRole('alert')).toBeNull()
+
+      fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(api.writes()).toHaveLength(1)
+      expect(screen.getByText('Auckland Depot')).toBeTruthy()
+    })
+
+    it('AC-01.34 Confirm resends with endActiveAssignments and the site becomes inactive', async () => {
+      let first = true
+      const api = serve([depot], () => {
+        if (first) {
+          first = false
+          return refusal
+        }
+        return { status: 200, body: { ...depot, isActive: false } }
+      })
+      renderApp('/sites')
+      fireEvent.click(await screen.findByRole('button', { name: 'Deactivate Auckland Depot' }))
+      const dialog = within(await screen.findByRole('dialog', { name: 'Deactivate site' }))
+
+      fireEvent.click(dialog.getByRole('button', { name: 'Deactivate and end assignments' }))
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(api.writes().map((call) => call.body)).toEqual([
+        { isActive: false, endActiveAssignments: false },
+        { isActive: false, endActiveAssignments: true },
+      ])
+      expect(api.writes().every((call) => call.path === path)).toBe(true)
+      await waitFor(() => expect(api.calls.filter((call) => call.method === 'GET').length).toBeGreaterThan(1))
+    })
+
+    it('reports a failed confirmed deactivation instead of reopening the dialog', async () => {
+      serve([depot], (call) =>
+        (call.body as { endActiveAssignments: boolean }).endActiveAssignments
+          ? { status: 500, body: { status: 500, title: 'Server error' } }
+          : refusal,
+      )
+      renderApp('/sites')
+      fireEvent.click(await screen.findByRole('button', { name: 'Deactivate Auckland Depot' }))
+      const dialog = within(await screen.findByRole('dialog', { name: 'Deactivate site' }))
+
+      fireEvent.click(dialog.getByRole('button', { name: 'Deactivate and end assignments' }))
+
+      expect((await screen.findByRole('alert')).textContent).toBe('Could not change the site status. Please try again.')
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
   })
 })

@@ -5,7 +5,7 @@ using FluentValidation;
 
 namespace CoreSuite.Modules.Hr.Features.Candidates.RegenerateLink;
 
-public sealed record RegenerateLinkRequest(bool SendEmail);
+public sealed record RegenerateLinkRequest(bool SendEmail = false);
 
 /// <summary>Nothing to check: a missing flag means "do not email". Registered because every request has a validator.</summary>
 public sealed class RegenerateLinkValidator : AbstractValidator<RegenerateLinkRequest>;

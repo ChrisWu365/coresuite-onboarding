@@ -36,7 +36,7 @@ public class CandidatePortalRulesTests
                 candidate.Reject("Not suitable.");
                 break;
             case CandidateStatus.ChangesRequested:
-                candidate.RequestChanges("Phone number is wrong.");
+                candidate.RequestChanges("Phone number is wrong.", DateTimeOffset.UtcNow);
                 break;
         }
 

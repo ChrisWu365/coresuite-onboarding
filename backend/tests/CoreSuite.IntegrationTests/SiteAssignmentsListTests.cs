@@ -69,12 +69,12 @@ public class SiteAssignmentsListTests(ApiFactory factory)
         var activeOld = await factory.NewEmployeeAsync(admin);
         var activeNew = await factory.NewEmployeeAsync(admin);
         var endedLater = await factory.NewEmployeeAsync(admin);
-        var endedRow = await AssignOkAsync(admin, ended.Id, site.Id, "2027-01-10");
-        var activeOldRow = await AssignOkAsync(admin, activeOld.Id, site.Id, "2027-02-01");
-        var activeNewRow = await AssignOkAsync(admin, activeNew.Id, site.Id, "2027-05-01");
-        var endedLaterRow = await AssignOkAsync(admin, endedLater.Id, site.Id, "2027-03-01");
-        (await EndAsync(admin, ended.Id, endedRow.Id, "2027-06-01")).Dispose();
-        (await EndAsync(admin, endedLater.Id, endedLaterRow.Id, "2027-06-01")).Dispose();
+        var endedRow = await AssignOkAsync(admin, ended.Id, site.Id, "2025-01-10");
+        var activeOldRow = await AssignOkAsync(admin, activeOld.Id, site.Id, "2025-02-01");
+        var activeNewRow = await AssignOkAsync(admin, activeNew.Id, site.Id, "2025-05-01");
+        var endedLaterRow = await AssignOkAsync(admin, endedLater.Id, site.Id, "2025-03-01");
+        (await EndAsync(admin, ended.Id, endedRow.Id, "2025-06-01")).Dispose();
+        (await EndAsync(admin, endedLater.Id, endedLaterRow.Id, "2025-06-01")).Dispose();
 
         var rows = await ListAsync(admin, site.Id);
 
@@ -84,11 +84,11 @@ public class SiteAssignmentsListTests(ApiFactory factory)
         Assert.Equal(activeNew.FullName, first.EmployeeName);
         Assert.Equal("Site Manager", first.PositionTitle);
         Assert.Equal("Cook", first.RoleAtSite);
-        Assert.Equal(new DateOnly(2027, 5, 1), first.StartDate);
+        Assert.Equal(new DateOnly(2025, 5, 1), first.StartDate);
         Assert.Null(first.EndDate);
         Assert.True(first.IsActive);
         Assert.False(rows[3].IsActive);
-        Assert.Equal(new DateOnly(2027, 6, 1), rows[3].EndDate);
+        Assert.Equal(new DateOnly(2025, 6, 1), rows[3].EndDate);
     }
 
     [Fact]
@@ -145,12 +145,12 @@ public class SiteAssignmentsListTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var employee = await factory.NewEmployeeAsync(admin);
-        var oldEnded = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2027-01-01");
-        var newEnded = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2027-02-01");
-        var oldActive = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2027-03-01");
-        var newActive = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2027-04-01");
-        (await EndAsync(admin, employee.Id, oldEnded.Id, "2027-05-01")).Dispose();
-        (await EndAsync(admin, employee.Id, newEnded.Id, "2027-05-01")).Dispose();
+        var oldEnded = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2025-01-01");
+        var newEnded = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2025-02-01");
+        var oldActive = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2025-03-01");
+        var newActive = await AssignOkAsync(admin, employee.Id, (await factory.NewSiteAsync(admin)).Id, "2025-04-01");
+        (await EndAsync(admin, employee.Id, oldEnded.Id, "2025-05-01")).Dispose();
+        (await EndAsync(admin, employee.Id, newEnded.Id, "2025-05-01")).Dispose();
 
         var detail = await GetDetailAsync(admin, employee.Id);
 
@@ -173,11 +173,11 @@ public class SiteAssignmentsListTests(ApiFactory factory)
         Assert.Contains(await EmployeesAsync(admin, $"?siteId={siteA.Id}"), row => row.Id == employee.Id);
         Assert.Contains(await EmployeesAsync(admin, $"?siteId={siteB.Id}"), row => row.Id == employee.Id);
 
-        (await EndAsync(admin, employee.Id, rowA.Id, "2027-04-01")).Dispose();
+        (await EndAsync(admin, employee.Id, rowA.Id, "2025-04-01")).Dispose();
 
         var ended = Assert.Single(await ListAsync(admin, siteA.Id));
         Assert.False(ended.IsActive);
-        Assert.Equal(new DateOnly(2027, 4, 1), ended.EndDate);
+        Assert.Equal(new DateOnly(2025, 4, 1), ended.EndDate);
         var stillActive = Assert.Single(await ListAsync(admin, siteB.Id));
         Assert.True(stillActive.IsActive);
         Assert.Null(stillActive.EndDate);

@@ -61,6 +61,7 @@ public sealed class SitesController : AdminControllerBase
     [ProducesResponseType<SiteResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<SiteResponse>> SetActive(
         Guid id, SetSiteActiveRequest request, [FromServices] SetSiteActiveHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, request, ct));

@@ -40,11 +40,14 @@ public sealed class CandidatesController : AdminControllerBase
     [HttpPost]
     [ProducesResponseType<CandidateLinkResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<CandidateLinkResponse>> Create(
         CreateCandidateRequest request, [FromServices] CreateCandidateHandler handler, CancellationToken ct)
     {
-        var created = await handler.HandleAsync(request, ct);
-        return CreatedAtAction(nameof(Get), new { id = created.Candidate.Id }, created);
+        var result = await handler.HandleAsync(request, ct);
+        return result.IsSuccess
+            ? CreatedAtAction(nameof(Get), new { id = result.Value.Candidate.Id }, result.Value)
+            : ToActionResult(result);
     }
 
     [HttpPost("{id:guid}/link")]

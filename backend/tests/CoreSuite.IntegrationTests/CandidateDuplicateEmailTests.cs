@@ -1,0 +1,118 @@
+using System.Net;
+using System.Net.Http.Json;
+using CoreSuite.Modules.Hr.Candidates;
+using static CoreSuite.IntegrationTests.CandidatesApiTests;
+using static CoreSuite.IntegrationTests.EmployeeTestKit;
+using static CoreSuite.IntegrationTests.PortalTestKit;
+using static CoreSuite.IntegrationTests.ReviewTestKit;
+
+namespace CoreSuite.IntegrationTests;
+
+/// <summary>One email, one person: candidates and employees may not share an address (rejected candidates excepted).</summary>
+[Collection(ApiCollection.Name)]
+public class CandidateDuplicateEmailTests(ApiFactory factory)
+{
+    private const string DuplicateMessage = "A candidate or employee with this email already exists.";
+
+    private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
+
+    private static Task<HttpResponseMessage> PostCreateAsync(HttpClient client, string email) =>
+        client.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email, positionTitle = "Cook", sendEmail = false });
+
+    [Theory]
+    [InlineData("{0}")]
+    [InlineData("{0}  ")]
+    [InlineData("  {0}")]
+    [Trait("AC", "AC-02.36")]
+    public async Task Creating_a_candidate_with_the_email_of_an_open_candidate_returns_409_under_email_and_creates_nothing(string pattern)
+    {
+        using var admin = await AdminAsync();
+        var email = UniqueEmail("Mixed.Case");
+        var first = await CreateAsync(admin, email);
+
+        // Case and surrounding whitespace do not make a different address.
+        using var response = await PostCreateAsync(admin, string.Format(pattern, email.ToUpperInvariant()));
+
+        await AssertFieldErrorAsync(response, HttpStatusCode.Conflict, "email", DuplicateMessage);
+        var candidates = await admin.GetFromJsonAsync<List<CoreSuite.Modules.Hr.Features.Candidates.CandidateSummary>>(CandidatesUrl);
+        Assert.Single(candidates!, candidate => candidate.Id == first.Candidate.Id);
+        Assert.Equal(1, candidates!.Count(candidate => candidate.Email.Equals(email, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    [Fact]
+    [Trait("AC", "AC-02.36")]
+    public async Task Creating_a_candidate_with_the_email_of_an_employee_returns_409()
+    {
+        using var admin = await AdminAsync();
+        var employee = await factory.NewEmployeeAsync(admin);
+        var email = (await factory.EmployeeAsync(employee.Id)).Email;
+
+        using var response = await PostCreateAsync(admin, email);
+
+        await AssertFieldErrorAsync(response, HttpStatusCode.Conflict, "email", DuplicateMessage);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-02.36")]
+    public async Task A_rejected_candidates_email_may_be_used_again_but_an_approved_ones_may_not()
+    {
+        using var admin = await AdminAsync();
+        var rejected = await CreateAsync(admin);
+        await factory.MoveToAsync(rejected.Candidate.Id, CandidateStatus.Rejected);
+        var approved = await CreateAsync(admin);
+        await factory.MoveToAsync(approved.Candidate.Id, CandidateStatus.Approved);
+
+        using var again = await PostCreateAsync(admin, rejected.Candidate.Email);
+        using var blocked = await PostCreateAsync(admin, approved.Candidate.Email);
+
+        Assert.Equal(HttpStatusCode.Created, again.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-02.36")]
+    public async Task Two_simultaneous_creates_with_one_email_give_one_201_and_one_409()
+    {
+        using var admin = await AdminAsync();
+        var email = UniqueEmail("race");
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => PostCreateAsync(admin, email)));
+
+        try
+        {
+            Assert.Equal(1, responses.Count(response => response.StatusCode == HttpStatusCode.Created));
+            Assert.Equal(3, responses.Count(response => response.StatusCode == HttpStatusCode.Conflict));
+        }
+        finally
+        {
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "AC-02.37")]
+    public async Task Converting_a_candidate_whose_email_belongs_to_an_employee_returns_409_under_status_and_creates_no_employee()
+    {
+        using var admin = await AdminAsync();
+        var candidate = await CreateAsync(admin);
+        await factory.MoveToAsync(candidate.Candidate.Id, CandidateStatus.Approved);
+        // The employee changes email to the candidate's (the update has no duplicate rule).
+        var other = await factory.NewEmployeeAsync(admin);
+        var body = ValidUpdate();
+        body["email"] = candidate.Candidate.Email;
+        using (var update = await PutAsync(admin, other.Id, body))
+        {
+            Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        }
+
+        using var response = await PostConvertAsync(admin, candidate.Candidate.Id);
+
+        await AssertFieldErrorAsync(response, HttpStatusCode.Conflict, "status", "An employee with this email already exists.");
+        Assert.Empty(await factory.EmployeesOfAsync(candidate.Candidate.Id));
+        Assert.Null((await factory.CandidateAsync(candidate.Candidate.Id)).ConvertedEmployeeId);
+        Assert.Equal(CandidateStatus.Approved, (await factory.CandidateAsync(candidate.Candidate.Id)).Status);
+    }
+}
