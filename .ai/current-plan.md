@@ -42,6 +42,7 @@ Quality record: `docs/quality/cycles/2026-12-04-feat-gates-2-analyzers.md` (audi
 - Logging uses `[LoggerMessage]` partial methods (CA1848); new log calls must too.
 - Case-insensitive site-name check is an interpolated `FromSql` (`lower(name) = lower({name})`, matches `ix_sites_name_lower`): Npgsql translates no analyzer-clean LINQ form (`ToLowerInvariant`, `string.Equals(.., OrdinalIgnoreCase)` fail at runtime). Use the same pattern for future case-insensitive lookups.
 - Tests: "still blocked" checks use `BlockedRequest.WaitAsync`; the shared xUnit collection is `SharedApiDefinition` (name "Api"; CA1711 forbids a `Collection` suffix).
+- `backend/.editorconfig` must be copied into the api image (`backend/src/CoreSuite.Api/Dockerfile`); any new build-config file at `backend/` root needs the same, or the CI `e2e` / deploy image build diverges from the local build (run 47291776494). Cycle 3's style rules live in the same file, so they apply in the image too.
 - Docs-cycle item (audit F1): `docs/rules/01-backend-dotnet.md` must state that file downloads return plain `ActionResult` with `[ProducesResponseType]` metadata (`DocumentsController.Download`).
 
 ### Cycle 3 — CURRENT (branch `feat/gates-3-style`): `EnforceCodeStyleInBuild` + code-style rules (AC-G.4, AC-G.5, AC-G.6)

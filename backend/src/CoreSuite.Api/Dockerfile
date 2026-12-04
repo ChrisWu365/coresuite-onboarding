@@ -10,6 +10,8 @@ COPY src/Modules/CoreSuite.Modules.Identity/CoreSuite.Modules.Identity.csproj sr
 COPY src/Modules/CoreSuite.Modules.Hr/CoreSuite.Modules.Hr.csproj src/Modules/CoreSuite.Modules.Hr/
 RUN dotnet restore src/CoreSuite.Api/CoreSuite.Api.csproj
 
+# The analyzer settings (.editorconfig) apply to the compile, not the restore, so they join the sources.
+COPY .editorconfig ./
 COPY src/ src/
 # openapi.json is a committed artifact of the normal dev/CI build; do not regenerate it inside the image.
 RUN dotnet publish src/CoreSuite.Api/CoreSuite.Api.csproj -c Release -o /app/publish --no-restore \
