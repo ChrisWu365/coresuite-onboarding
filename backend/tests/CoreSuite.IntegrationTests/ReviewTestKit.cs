@@ -88,7 +88,7 @@ internal static class ReviewTestKit
         var request = send();
         try
         {
-            await Task.WhenAny(request, Task.Delay(LockHold));
+            await BlockedRequest.WaitAsync(request, LockHold);
             Assert.False(request.IsCompleted, "The request finished while another transaction held the candidate's row lock.");
         }
         finally

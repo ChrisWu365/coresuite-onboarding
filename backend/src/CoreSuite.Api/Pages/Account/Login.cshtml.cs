@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace CoreSuite.Api.Pages.Account;
 
 [AllowAnonymous]
-public sealed class LoginModel(SignInManager<IdentityUser<Guid>> signInManager, ILogger<LoginModel> logger) : PageModel
+public sealed partial class LoginModel(SignInManager<IdentityUser<Guid>> signInManager, ILogger<LoginModel> logger) : PageModel
 {
     [BindProperty]
     [Required]
@@ -44,11 +44,14 @@ public sealed class LoginModel(SignInManager<IdentityUser<Guid>> signInManager, 
 
         if (result.IsLockedOut)
         {
-            logger.LogWarning("A sign-in attempt was rejected because the account is locked out.");
+            LogLockedOut();
         }
 
         // One message for every failure, so the page never reveals whether an account exists or is locked.
         ModelState.AddModelError(string.Empty, "Invalid email or password.");
         return Page();
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A sign-in attempt was rejected because the account is locked out.")]
+    private partial void LogLockedOut();
 }

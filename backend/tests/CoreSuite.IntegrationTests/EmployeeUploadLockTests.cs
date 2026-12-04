@@ -11,7 +11,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>An employee upload runs in turn with other changes to the same employee.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class EmployeeUploadLockTests(ApiFactory factory)
 {
     [Fact]
@@ -29,7 +29,7 @@ public class EmployeeUploadLockTests(ApiFactory factory)
         var request = PostEmployeeUploadAsync(admin, employee.Id, Pdf(), DocumentTypeIds.Other);
         try
         {
-            await Task.WhenAny(request, Task.Delay(TimeSpan.FromSeconds(2)));
+            await BlockedRequest.WaitAsync(request, TimeSpan.FromSeconds(2));
             Assert.False(request.IsCompleted, "The upload finished while another transaction held the employee's row lock.");
         }
         finally

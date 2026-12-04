@@ -8,7 +8,7 @@ using static CoreSuite.IntegrationTests.EmployeeTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Reading assignments from the site side and from the employee side.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class SiteAssignmentsListTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

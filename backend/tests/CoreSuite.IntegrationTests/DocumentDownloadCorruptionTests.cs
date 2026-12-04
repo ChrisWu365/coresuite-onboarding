@@ -6,7 +6,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class DocumentDownloadCorruptionTests(ApiFactory factory)
 {
     [Fact]

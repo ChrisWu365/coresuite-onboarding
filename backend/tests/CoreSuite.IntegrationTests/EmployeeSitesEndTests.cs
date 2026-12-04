@@ -7,7 +7,7 @@ using static CoreSuite.IntegrationTests.EmployeeTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class EmployeeSitesEndTests(ApiFactory factory)
 {
     [Fact]

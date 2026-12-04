@@ -14,7 +14,7 @@ namespace CoreSuite.Modules.Hr.Features.Documents;
 /// alike: one document per (candidate, type), a second upload replaces the first, every upload is audited, and
 /// no file is left behind when the database refuses the change.
 /// </summary>
-internal sealed class CandidateDocumentStore(HrDbContext db, IFileStorageService storage, ILogger logger)
+internal sealed partial class CandidateDocumentStore(HrDbContext db, IFileStorageService storage, ILogger logger)
 {
     private readonly DocumentFileCommit _commit = new(storage);
 
@@ -51,12 +51,12 @@ internal sealed class CandidateDocumentStore(HrDbContext db, IFileStorageService
             // request now would make the uploader do it again for nothing. What remains is an unreferenced
             // (encrypted) file, reported here for clean-up. Only the document id and the exception type are
             // logged: file names and I/O messages (which contain paths) stay out of the log.
-            logger.LogWarning(
-                "The replaced file of document {DocumentId} could not be deleted from storage ({Failure}); it is no longer referenced.",
-                documentId,
-                exception.GetType().Name);
+            LogReplacedFileNotDeleted(documentId, exception.GetType().Name);
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The replaced file of document {DocumentId} could not be deleted from storage ({Failure}); it is no longer referenced.")]
+    private partial void LogReplacedFileNotDeleted(Guid documentId, string failure);
 
     private async Task<(Document Document, string? ReplacedStorageKey)> SaveAsync(
         Candidate candidate, DocumentType type, IFormFile file, string storageKey, string actor, DateTimeOffset now, CancellationToken ct)

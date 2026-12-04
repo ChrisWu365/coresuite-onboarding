@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -10,7 +11,7 @@ using static CoreSuite.IntegrationTests.EmployeeTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Deactivating a site that still has active assignments: confirm first, then end them all with it.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class SiteDeactivationTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
@@ -56,7 +57,7 @@ public class SiteDeactivationTests(ApiFactory factory)
         var today = NzToday();
         var future = today.AddDays(30);
         await AssignOkAsync(admin, started.Id, site.Id, "2025-03-01");
-        await AssignOkAsync(admin, notYetStarted.Id, site.Id, future.ToString("yyyy-MM-dd"));
+        await AssignOkAsync(admin, notYetStarted.Id, site.Id, future.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         var ended = await AssignOkAsync(admin, alreadyEnded.Id, site.Id, "2025-03-01");
         (await EndAsync(admin, alreadyEnded.Id, ended.Id, "2025-04-01")).Dispose();
 

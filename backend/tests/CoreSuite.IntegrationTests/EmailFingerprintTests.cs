@@ -15,7 +15,7 @@ namespace CoreSuite.IntegrationTests;
 /// The blind index of the email: the entities keep it current on every save, and the duplicate-email lookups use it
 /// instead of decrypting rows.
 /// </summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class EmailFingerprintTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

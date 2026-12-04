@@ -7,7 +7,7 @@ using OpenIddict.Abstractions;
 
 namespace CoreSuite.IntegrationTests;
 
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class IdentitySeedingTests(ApiFactory factory)
 {
     [Fact]

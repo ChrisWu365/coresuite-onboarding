@@ -14,7 +14,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Uploads at their edges: hostile file names and a storage that fails after the database has committed.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class DocumentUploadHardeningTests(ApiFactory factory)
 {
     private async Task<(Guid Id, string Token)> NewCandidateAsync()

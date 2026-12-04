@@ -16,7 +16,7 @@ using static CoreSuite.IntegrationTests.ReviewTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Turning an approved candidate into an employee: one employee per candidate, documents handed over, audited.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class CandidateConversionTests(ApiFactory factory)
 {
     private const string AlreadyConverted = "The candidate has already been converted to an employee.";

@@ -12,7 +12,7 @@ using static CoreSuite.IntegrationTests.ReviewTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Who may convert, what two simultaneous conversions do, and how the employee's email is stored.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class CandidateConversionGuardTests(ApiFactory factory)
 {
     private const int Rounds = 5;

@@ -34,14 +34,21 @@ Quality record: `docs/quality/cycles/2026-12-04-feat-gates-1-eol.md` (audit pass
 - `.gitattributes` `* text=auto eol=lf`: every working tree is LF (renormalizing changed no content; the working tree was rewritten by deleting tracked files and `git checkout -- .`, because `git checkout-index -f -a` left CRLF files alone). XML-doc text in `openapi.json` is therefore identical on Windows and Linux, which cycle 3 (`GenerateDocumentationFile`) relies on.
 - CI: the backend job fails if `openapi.json` differs after the build; the frontend job runs `generate-api` + build and fails if `schema.d.ts` / `routeTree.gen.ts` differ (`::error file=` names the file). Proven locally in the stale and fresh case. The first Linux proof is the post-merge pipeline (see the quality record). After any contract change, commit the regenerated `openapi.json` and `schema.d.ts`, or CI fails.
 
-### Cycle 2 — CURRENT (branch `feat/gates-2-analyzers`): `AnalysisLevel latest-recommended` (AC-G.3, AC-G.5, AC-G.6)
-`Directory.Build.props`; minimal `.editorconfig` with the Q1 / Q2 settings and migrations as generated code; fix every other finding in the measurement (no suppressions). CA2027: one shared test helper for "still blocked after N seconds".
+### Cycle 2 — DONE (merged 2026-12-04, branch `feat/gates-2-analyzers`): `AnalysisLevel latest-recommended` (AC-G.3, AC-G.5, AC-G.6)
+Quality record: `docs/quality/cycles/2026-12-04-feat-gates-2-analyzers.md` (audit passed, 2 minor / 2 nits: two fixed, F1 deferred to the docs cycle, one not a defect).
 
-### Cycle 3 (branch `feat/gates-3-style`): `EnforceCodeStyleInBuild` + code-style rules (AC-G.4, AC-G.5, AC-G.6)
+#### Cycle 2 outcome (read before cycle 3+)
+- `backend/.editorconfig` exists (`root = true`, C#-only sections, no `[*]`): `[*.cs]` CA1716 none, `[tests/**.cs]` CA1707 none, `[**/Migrations/*.cs]` `generated_code = true`. Cycle 3 adds its code-style rules to this file.
+- Logging uses `[LoggerMessage]` partial methods (CA1848); new log calls must too.
+- Case-insensitive site-name check is an interpolated `FromSql` (`lower(name) = lower({name})`, matches `ix_sites_name_lower`): Npgsql translates no analyzer-clean LINQ form (`ToLowerInvariant`, `string.Equals(.., OrdinalIgnoreCase)` fail at runtime). Use the same pattern for future case-insensitive lookups.
+- Tests: "still blocked" checks use `BlockedRequest.WaitAsync`; the shared xUnit collection is `SharedApiDefinition` (name "Api"; CA1711 forbids a `Collection` suffix).
+- Docs-cycle item (audit F1): `docs/rules/01-backend-dotnet.md` must state that file downloads return plain `ActionResult` with `[ProducesResponseType]` metadata (`DocumentsController.Download`).
+
+### Cycle 3 — CURRENT (branch `feat/gates-3-style`): `EnforceCodeStyleInBuild` + code-style rules (AC-G.4, AC-G.5, AC-G.6)
 `EnforceCodeStyleInBuild`, `GenerateDocumentationFile` + CS1591 off (Q3); `.editorconfig` C#-only sections (no `[*]` section, so Prettier is unaffected) with the measured rule set at warning; fix the hits; regenerate `openapi.json` and `schema.d.ts`.
 
 ## Open items
-- **Pipeline result of `feat/robustness-4-security`**: run 47274896104 green (all five jobs); recorded in the quality record and index, uncommitted, commit with the next cycle's code.
+- **Pipeline result of `feat/gates-2-analyzers`**: watched after the merge; recorded in its quality record and the index (commit with cycle 3's code).
 
 ## Follow-up roadmap (architecture review, APPROVED by the human 2026-12-04)
 

@@ -10,7 +10,7 @@ using static CoreSuite.IntegrationTests.CandidatesApiTests;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Where a candidate's personal information goes: the optional email and the encrypted columns.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class CandidatesEmailAndEncryptionTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

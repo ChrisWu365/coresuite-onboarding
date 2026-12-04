@@ -10,7 +10,7 @@ using static OpenIddict.Abstractions.OpenIddictConstants;
 namespace CoreSuite.Modules.Identity;
 
 /// <summary>Startup initialisation for the identity schema. Safe to run on every boot.</summary>
-public sealed class IdentitySeeder(
+public sealed partial class IdentitySeeder(
     IdentityDbContext dbContext,
     RoleManager<IdentityRole<Guid>> roleManager,
     UserManager<IdentityUser<Guid>> userManager,
@@ -52,7 +52,7 @@ public sealed class IdentitySeeder(
                 throw new InvalidOperationException("ADMIN_EMAIL and ADMIN_PASSWORD must be set in Production.");
             }
 
-            logger.LogWarning("ADMIN_EMAIL / ADMIN_PASSWORD are not set; no admin user was seeded.");
+            LogNoAdminSeeded();
             return;
         }
 
@@ -130,6 +130,9 @@ public sealed class IdentitySeeder(
             yield return ViteDevOrigin;
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "ADMIN_EMAIL / ADMIN_PASSWORD are not set; no admin user was seeded.")]
+    private partial void LogNoAdminSeeded();
 
     private static void Ensure(IdentityResult result, string action)
     {

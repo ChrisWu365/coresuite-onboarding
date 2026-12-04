@@ -5,7 +5,7 @@ using static CoreSuite.IntegrationTests.ReviewTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class CandidateRequestChangesExpiryTests(ApiFactory factory)
 {
     [Fact]

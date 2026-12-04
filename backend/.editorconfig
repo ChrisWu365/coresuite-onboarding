@@ -1,0 +1,15 @@
+# C# only on purpose: no [*] section, so other tools (Prettier) are unaffected.
+root = true
+
+# CA1716 (identifiers must not match language keywords): the rule protects
+# VB-keyword interop for published libraries. This is a C#-only application.
+[*.cs]
+dotnet_diagnostic.CA1716.severity = none
+
+# CA1707 (no underscores in identifiers): underscored test method names are the house style.
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none
+
+# EF Core migrations are generated code; analyzers skip generated code.
+[**/Migrations/*.cs]
+generated_code = true

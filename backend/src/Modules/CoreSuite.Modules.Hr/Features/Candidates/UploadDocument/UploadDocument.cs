@@ -42,7 +42,7 @@ public sealed class AdminUploadDocumentHandler(
     public async Task<Result<DocumentResponse>> HandleAsync(Guid id, AdminUploadDocumentRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request.File);
-        ArgumentNullException.ThrowIfNull(request.DocumentTypeId);
+        var documentTypeId = request.DocumentTypeId ?? throw new ArgumentException("The document type is required.", nameof(request));
 
         // Locked like the public upload: two uploads of one type, or an upload racing a review decision, run in turn.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -55,6 +55,6 @@ public sealed class AdminUploadDocumentHandler(
         candidate.EnsureAcceptsAdminDocuments();
 
         return Result.Success(await _store.StoreAsync(
-            transaction, candidate, request.File, request.DocumentTypeId.Value, currentUser.RequireUserId(), DateTimeOffset.UtcNow, ct));
+            transaction, candidate, request.File, documentTypeId, currentUser.RequireUserId(), DateTimeOffset.UtcNow, ct));
     }
 }

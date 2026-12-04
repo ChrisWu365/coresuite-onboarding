@@ -29,7 +29,7 @@ internal static class SignOutKit
     });
 }
 
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class SignOutTests(ApiFactory factory)
 {
     [Fact]

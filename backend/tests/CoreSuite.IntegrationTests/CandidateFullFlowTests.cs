@@ -12,7 +12,7 @@ using static CoreSuite.IntegrationTests.ReviewTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The whole candidate journey through the HTTP API only, from the invitation to the employee.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(SharedApiDefinition.Name)]
 public class CandidateFullFlowTests(ApiFactory factory)
 {
     private const string Reason = "Phone number is missing a digit.";
