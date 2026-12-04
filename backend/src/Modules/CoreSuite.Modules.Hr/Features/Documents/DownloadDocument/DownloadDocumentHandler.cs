@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,9 +25,14 @@ public sealed class DownloadDocumentHandler(HrDbContext db, IFileStorageService 
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException)
         {
             // The row exists but storage has no readable file for it (lost volume, restored database). For the
-            // caller that is the same as a document that does not exist. A file that fails to decrypt is not
-            // caught here: that is tampering or a wrong key and must surface as a server error.
+            // caller that is the same as a document that does not exist.
             return Result.Failure<DocumentContent>(DocumentErrors.NotFound);
+        }
+        catch (CryptographicException exception)
+        {
+            // Tampering or a wrong key, not a missing document: a server error that is logged by its handler
+            // and names the document for the operator, but gives the caller nothing.
+            throw new StoredFileUnreadableException($"document {id}", exception);
         }
     }
 }

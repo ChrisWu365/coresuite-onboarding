@@ -84,6 +84,7 @@ public class DocumentDownloadTests(ApiFactory factory)
     }
 
     [Fact]
+    [Trait("AC", "AC-01.37")]
     public async Task A_document_whose_file_is_missing_from_storage_returns_404()
     {
         using var admin = await AdminAsync();

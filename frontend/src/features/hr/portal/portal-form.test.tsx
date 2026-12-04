@@ -77,6 +77,16 @@ describe('form validation', () => {
 })
 
 describe('submit', () => {
+  it('AC-02.38 shows the too-many-attempts message when the submit gets 429, and not the server detail', async () => {
+    await open({ submit: () => ({ status: 429, body: { title: 'Too Many Requests', detail: 'Rate limit exceeded for this client.' } }) })
+    fillAll()
+
+    fireEvent.click(submitButton())
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Too many attempts. Please wait a minute and try again.')
+    expect(screen.queryByText(/Rate limit exceeded/)).toBeNull()
+  })
+
   it('sends the trimmed fields without an auth header and shows the confirmation instead of the form', async () => {
     const calls = await open({ submit: () => ({ status: 200, body: submitted }) })
     fillAll({ Phone: '  021 555 0100  ' })
@@ -207,6 +217,16 @@ describe('documents', () => {
     await open()
     upload()
     expect((await screen.findByRole('alert')).textContent).toBe('Choose a PDF file.')
+  })
+
+  it('AC-02.38 shows the too-many-attempts message when an upload gets 429, and not the server detail', async () => {
+    await open({ upload: () => ({ status: 429, body: { title: 'Too Many Requests', detail: 'Rate limit exceeded for this client.' } }) })
+    choose(pdf('cv.pdf'))
+
+    upload()
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Too many attempts. Please wait a minute and try again.')
+    expect(screen.queryByText(/Rate limit exceeded/)).toBeNull()
   })
 
   it('uploads the chosen type and refreshes the list', async () => {

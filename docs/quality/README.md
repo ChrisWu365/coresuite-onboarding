@@ -9,4 +9,5 @@ Records start with the robustness plan (2026-12-04). Earlier cycles are summaris
 | 2026-12-04 | [Robustness 1](cycles/2026-12-04-feat-robustness-1.md) | `feat/robustness-1` | AC-01.27, 01.28, 03.30 | 0 / 0 / 2 (not itemised) | 0 (Main fixed 1 nit) | 169,114 | 310 / 331 / – / – | success |
 | 2026-12-04 | [Robustness 2](cycles/2026-12-04-feat-robustness-2.md) | `feat/robustness-2` | AC-01.29-31, 02.39 | 0 / 3 / 2 (not itemised) | 1 | 160,831 | – / – / 317 / 8 | success |
 | 2026-12-04 | [Robustness 3](cycles/2026-12-04-feat-robustness-3.md) | `feat/robustness-3` | AC-01.32-34, 02.35-37, 03.31-32 | 0 / 1 / 3 | 1 | 418,836 | 324 / 355 / 323 / 8 | success (run 47250955632) |
-| 2026-12-04 | [Robustness 3b](cycles/2026-12-04-feat-robustness-3b.md) | `feat/robustness-3b` | AC-03.33 (+ AC-02.36/37 reimplemented) | 0 / 1 / 4 | 0 (Main Session fixed F1, F2, F5) | 169,222 | 332 / 366 / 323 / 8 | see record |
+| 2026-12-04 | [Robustness 3b](cycles/2026-12-04-feat-robustness-3b.md) | `feat/robustness-3b` | AC-03.33 (+ AC-02.36/37 reimplemented) | 0 / 1 / 4 | 0 (Main Session fixed F1, F2, F5) | 169,222 | 332 / 366 / 323 / 8 | success (run 47262366006) |
+| 2026-12-04 | [Robustness 4](cycles/2026-12-04-feat-robustness-4-security.md) | `feat/robustness-4-security` | AC-01.35-39, 02.38 | 0 / 1 / 3 | 1 | 239,066 | 339 / 391 / 327 / 8 | pending |

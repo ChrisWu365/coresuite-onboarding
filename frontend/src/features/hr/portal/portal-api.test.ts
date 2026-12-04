@@ -85,4 +85,12 @@ describe('public portal API', () => {
     const file = new File(['x'], 'a.pdf')
     expect((await failure(() => uploadPortalDocument(token, 1, file))).block).toBe('locked')
   })
+
+  it('AC-02.38 gives a 429 the fixed message instead of the server detail', async () => {
+    servePortal({ get: () => ({ status: 429, body: { title: 'Too Many Requests', detail: 'Rate limit exceeded for this client.' } }) })
+    const error = await failure(() => getPortalForm(token))
+    expect(error.status).toBe(429)
+    expect(error.fieldErrors.status).toEqual(['Too many attempts. Please wait a minute and try again.'])
+    expect(error.block).toBeUndefined()
+  })
 })

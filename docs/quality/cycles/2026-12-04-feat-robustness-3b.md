@@ -39,7 +39,7 @@ Main Session figures are the session total minus the cycle 3 snapshot (same tran
 | Backend tests | 332 unit / 366 integration |
 | Frontend lint, type-check, tests, build | green, 323 tests (no frontend change; `errors.email` already mapped) |
 | Browser E2E | 8 / 8 on a fresh stack (proves the migration and backfill at startup) |
-| Pipeline on `main` | watched in the background; result reported to the human and checked at the start of the next cycle |
+| Pipeline on `main` | success (run 47262366006: backend, frontend, e2e, sonar, deploy). The first background `gh run watch` exited before the run finished (cause unknown: its output was discarded); a status poll until `completed` replaced it. |
 
 ## Human decisions at the gates
 

@@ -5,6 +5,7 @@ using CoreSuite.Modules.Hr.Features.Documents;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CoreSuite.Modules.Hr.Features.CandidatePortal;
 
@@ -15,6 +16,7 @@ namespace CoreSuite.Modules.Hr.Features.CandidatePortal;
 [Route(RoutePrefix + "/candidates/{token}")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
 public sealed class CandidatePortalController : PublicControllerBase
 {
     [HttpGet]
@@ -25,6 +27,7 @@ public sealed class CandidatePortalController : PublicControllerBase
 
     [HttpPost("documents")]
     [Consumes("multipart/form-data")]
+    [EnableRateLimiting(PublicRateLimiting.UploadPolicy)]
     [RequestSizeLimit(PdfUploadRules.MaxRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = PdfUploadRules.MaxRequestBytes)]
     [ProducesResponseType<DocumentResponse>(StatusCodes.Status201Created)]

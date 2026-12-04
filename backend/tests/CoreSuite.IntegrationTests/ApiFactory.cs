@@ -29,6 +29,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     // Generated per run, like the admin password: no key is hard-coded and nothing depends on a particular one.
     public string DataEncryptionKey { get; } = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
+    public ClientAddressFilter ClientAddress { get; } = new();
+
     /// <summary>Stands in for SMTP: records every message instead of sending it.</summary>
     public RecordingEmailSender EmailSender { get; } = new();
 
@@ -54,8 +56,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ADMIN_EMAIL", AdminEmail);
         builder.UseSetting("ADMIN_PASSWORD", AdminPassword);
         builder.UseSetting("App:DataEncryptionKey", DataEncryptionKey);
+        // Far above anything the suite sends from one address; the rate limit tests build their own host with small limits.
+        builder.UseSetting("RateLimiting:LookupsPerMinute", "100000");
+        builder.UseSetting("RateLimiting:UploadsPerMinute", "100000");
         builder.ConfigureTestServices(services =>
         {
+            services.AddSingleton<IStartupFilter>(ClientAddress);
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(EmailSender);
         });

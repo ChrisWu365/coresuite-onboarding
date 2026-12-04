@@ -144,4 +144,14 @@ describe('states', () => {
 
     await waitFor(() => expect(screen.getByText('Something went wrong')).toBeTruthy())
   })
+
+  it('AC-02.38 shows the too-many-attempts message when the link lookup gets 429, and not the server detail', async () => {
+    servePortal({ get: () => ({ status: 429, body: { title: 'Too Many Requests', detail: 'Rate limit exceeded for this client.' } }) })
+
+    open()
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Too many attempts. Please wait a minute and try again.')
+    expect(screen.queryByText(/Rate limit exceeded/)).toBeNull()
+    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1)
+  })
 })

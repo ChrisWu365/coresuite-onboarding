@@ -2,7 +2,6 @@ using System.Reflection;
 using System.Security.Cryptography.X509Certificates;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.HttpOverrides;
 using OpenIddict.Validation.AspNetCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
@@ -39,7 +38,7 @@ public static class AuthSetup
 
                 options.AllowAuthorizationCodeFlow().AllowRefreshTokenFlow().RequireProofKeyForCodeExchange();
                 options.RegisterScopes(Scopes.Profile, Scopes.Roles, Scopes.OfflineAccess);
-                options.SetAccessTokenLifetime(TimeSpan.FromHours(1)).SetRefreshTokenLifetime(TimeSpan.FromDays(14));
+                options.SetAccessTokenLifetime(TimeSpan.FromMinutes(15)).SetRefreshTokenLifetime(TimeSpan.FromDays(14));
 
                 if (IsOpenApiBuild)
                 {
@@ -80,13 +79,7 @@ public static class AuthSetup
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
 
-        builder.Services.Configure<ForwardedHeadersOptions>(options =>
-        {
-            options.ForwardedHeaders = ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
-            // Caddy's address on the Compose network is not known in advance, so the default loopback-only
-            // proxy allow-list is cleared. Safe ONLY while the api container publishes no port of its own.
-            options.KnownIPNetworks.Clear();
-            options.KnownProxies.Clear();
-        });
+        builder.Services.AddScoped<TokenRevoker>();
+        builder.AddCoreSuiteForwardedHeaders();
     }
 }

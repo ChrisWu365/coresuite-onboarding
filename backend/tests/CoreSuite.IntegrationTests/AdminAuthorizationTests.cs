@@ -73,8 +73,8 @@ public class AdminAuthorizationTests(ApiFactory factory)
 
         var tokens = await OAuthFlow.SignInAsync(browser, ApiFactory.AdminEmail, factory.AdminPassword);
 
-        // One hour, minus the moment that passed while the response was produced.
-        Assert.InRange(tokens.ExpiresIn, 3590, 3600);
+        // 15 minutes (AC-01.36), minus the moment that passed while the response was produced.
+        Assert.InRange(tokens.ExpiresIn, 890, 900);
         Assert.False(string.IsNullOrEmpty(tokens.IdToken));
         Assert.False(string.IsNullOrEmpty(tokens.RefreshToken));
 
