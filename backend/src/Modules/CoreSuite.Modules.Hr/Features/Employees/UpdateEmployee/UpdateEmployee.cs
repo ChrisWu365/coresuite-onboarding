@@ -3,6 +3,8 @@ using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.SharedKernel;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace CoreSuite.Modules.Hr.Features.Employees.UpdateEmployee;
 
@@ -57,7 +59,7 @@ public sealed class UpdateEmployeeValidator : AbstractValidator<UpdateEmployeeRe
         RuleFor(field).MaximumLength(maxLength).WithMessage($"{label} must be at most {maxLength} characters.");
 }
 
-public sealed class UpdateEmployeeHandler(HrDbContext db, ICurrentUser currentUser)
+public sealed class UpdateEmployeeHandler(HrDbContext db, ICurrentUser currentUser, IFieldProtector protector)
 {
     public async Task<Result<EmployeeDetail>> HandleAsync(Guid id, UpdateEmployeeRequest request, CancellationToken ct)
     {
@@ -70,6 +72,14 @@ public sealed class UpdateEmployeeHandler(HrDbContext db, ICurrentUser currentUs
         if (employee is null)
         {
             return Result.Failure<EmployeeDetail>(EmployeeErrors.NotFound);
+        }
+
+        // Only a real change of address needs the cross-table check and its lock; saving the form with the same
+        // email (the common case) stays lock-free. The lock comes after the employee row, as in the conversion.
+        if (PersonEmails.Normalize(request.Email) != PersonEmails.Normalize(employee.Email)
+            && await EmailInUseAsync(employee, request.Email, ct))
+        {
+            return Result.Failure<EmployeeDetail>(EmployeeErrors.EmailTaken);
         }
 
         try
@@ -95,11 +105,37 @@ public sealed class UpdateEmployeeHandler(HrDbContext db, ICurrentUser currentUs
 
         // Records that the profile changed, never to what: the log holds no personal data.
         db.AddEmployeeAction(employee, EmployeeAuditActions.ProfileUpdated, actor, DateTimeOffset.UtcNow);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: EmployeeConfiguration.UniqueEmailIndex,
+        })
+        {
+            // The lock makes this unreachable for two ordinary requests; the unique index still refuses whatever
+            // wrote the other row. Leaving here rolls the update back.
+            return Result.Failure<EmployeeDetail>(EmployeeErrors.EmailTaken);
+        }
+
         // Not cancellable: once COMMIT is on its way, abandoning it would leave the outcome unknown.
         await transaction.CommitAsync(CancellationToken.None);
 
         // Not cancellable either: the change is committed, so the response must describe it even if the client has gone.
         return Result.Success(await db.BuildDetailAsync(employee, CancellationToken.None));
+    }
+
+    /// <summary>
+    /// Another employee, or a candidate that is not rejected and is not this employee's own source candidate
+    /// (which still carries the old address), holds the email. Takes the email lock first so a concurrent change
+    /// to the same address is seen.
+    /// </summary>
+    private async Task<bool> EmailInUseAsync(Employee employee, string email, CancellationToken ct)
+    {
+        await db.LockEmailAsync(email, ct);
+        return await db.EmployeeHasEmailAsync(protector, email, employee.Id, ct)
+            || await db.OpenCandidateHasEmailAsync(protector, email, employee.CandidateId, ct);
     }
 }

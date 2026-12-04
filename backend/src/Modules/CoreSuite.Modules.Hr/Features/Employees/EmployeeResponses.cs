@@ -86,6 +86,10 @@ public sealed record EmployeeDetail(
 internal static class EmployeeErrors
 {
     public static readonly Error NotFound = new(ErrorKind.NotFound, "employee_not_found", "Employee not found.");
+
+    // AC-03.33: reported under "email" so the edit form shows it next to the field.
+    public static readonly Error EmailTaken = new(
+        ErrorKind.Conflict, "employee_email_taken", "Another employee or candidate with this email already exists.", "email");
 }
 
 internal static class EmployeeQueries

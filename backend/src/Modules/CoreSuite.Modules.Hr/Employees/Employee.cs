@@ -26,7 +26,8 @@ public sealed class Employee : AuditableEntity
     /// </summary>
     internal static readonly IReadOnlyList<ProtectedField<Employee>> ProtectedFields =
     [
-        new("email", Required: true, employee => employee.Email, (employee, value) => employee.Email = value ?? string.Empty),
+        new("email", Required: true, employee => employee.Email, (employee, value) => employee.Email = value ?? string.Empty,
+            PersonEmails.Index),
         new("date_of_birth", Required: false,
             employee => employee.DateOfBirth?.ToString(IsoDate, CultureInfo.InvariantCulture),
             (employee, value) => employee.DateOfBirth = value is null ? null : DateOnly.ParseExact(value, IsoDate, CultureInfo.InvariantCulture)),

@@ -157,6 +157,11 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("text")
                         .HasColumnName("email");
 
+                    b.Property<string>("email_fingerprint")
+                        .HasMaxLength(44)
+                        .HasColumnType("character varying(44)")
+                        .HasColumnName("email_fingerprint");
+
                     b.Property<string>("emergency_contact_name_ciphertext")
                         .HasColumnType("text")
                         .HasColumnName("emergency_contact_name");
@@ -182,6 +187,9 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.HasIndex("TokenHash")
                         .IsUnique()
                         .HasDatabaseName("ix_candidates_token_hash");
+
+                    b.HasIndex("email_fingerprint")
+                        .HasDatabaseName("ix_candidates_email_fingerprint");
 
                     b.ToTable("candidates", "hr");
                 });
@@ -395,6 +403,11 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("text")
                         .HasColumnName("email");
 
+                    b.Property<string>("email_fingerprint")
+                        .HasMaxLength(44)
+                        .HasColumnType("character varying(44)")
+                        .HasColumnName("email_fingerprint");
+
                     b.Property<string>("emergency_contact_name_ciphertext")
                         .HasColumnType("text")
                         .HasColumnName("emergency_contact_name");
@@ -416,6 +429,11 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.HasIndex("CandidateId")
                         .IsUnique()
                         .HasDatabaseName("ux_employees_candidate_id");
+
+                    b.HasIndex("email_fingerprint")
+                        .IsUnique()
+                        .HasDatabaseName("ux_employees_email_fingerprint")
+                        .HasFilter("email_fingerprint IS NOT NULL");
 
                     b.ToTable("employees", "hr");
                 });

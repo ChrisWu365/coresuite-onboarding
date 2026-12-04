@@ -22,4 +22,12 @@ public interface IFieldProtector
 
     /// <summary>The byte form of <see cref="Unprotect"/>.</summary>
     byte[] UnprotectBytes(ReadOnlySpan<byte> protectedBytes, string context);
+
+    /// <summary>
+    /// A deterministic "blind index" of a value: Base64 of a keyed HMAC-SHA256 (44 characters). Equal values give equal
+    /// fingerprints, so a database can look a value up by equality without being able to read it, which the random
+    /// ciphertext does not allow. The caller normalizes the value first. The <paramref name="purpose"/> (for example
+    /// <c>email</c>) is part of the input, so the same text fingerprints differently for different uses.
+    /// </summary>
+    string Fingerprint(string value, string purpose);
 }

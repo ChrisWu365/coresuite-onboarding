@@ -14,11 +14,14 @@ internal static class EmployeeTestKit
 {
     public const string EmployeesUrl = "/api/admin/employees";
 
-    /// <summary>A complete valid update; individual tests override one property to break one rule.</summary>
+    /// <summary>
+    /// A complete valid update; individual tests override one property to break one rule. The email is unique per call:
+    /// two employees may not share one (AC-03.33), and the database is shared by all tests.
+    /// </summary>
     public static Dictionary<string, object?> ValidUpdate(string fullName = "Jane Doe-Smith") => new()
     {
         ["fullName"] = fullName,
-        ["email"] = "jane.smith@example.com",
+        ["email"] = $"jane.smith-{Guid.NewGuid():N}@example.com",
         ["positionTitle"] = "Regional Manager",
         ["startDate"] = "2027-02-01",
         ["dateOfBirth"] = "1988-03-04",

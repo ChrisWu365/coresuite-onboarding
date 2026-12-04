@@ -18,11 +18,12 @@ public class EmployeeEncryptionTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var employee = await factory.NewEmployeeAsync(admin);
-        using var response = await PutAsync(admin, employee.Id, ValidUpdate());
+        var request = ValidUpdate();
+        using var response = await PutAsync(admin, employee.Id, request);
         Assert.True(response.IsSuccessStatusCode);
         var plain = new Dictionary<string, string>
         {
-            ["email"] = "jane.smith@example.com",
+            ["email"] = (string)request["email"]!,
             ["date_of_birth"] = "1988-03-04",
             ["phone"] = "09 123 4567",
             ["address"] = "2 King Street, Wellington",

@@ -32,7 +32,7 @@ public sealed class ConvertCandidateHandler(HrDbContext db, ICurrentUser current
         // Under the email lock (taken after the candidate row, never the other way round) so an employee created
         // for the same address at the same moment is seen. Leaving here rolls the transaction back: no employee.
         await db.LockEmailAsync(employee.Email, ct);
-        if (await db.EmployeeHasEmailAsync(protector, employee.Email, ct))
+        if (await db.EmployeeHasEmailAsync(protector, employee.Email, null, ct))
         {
             return Result.Failure<EmployeeResponse>(CandidateErrors.EmployeeEmailTaken);
         }

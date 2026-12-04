@@ -8,7 +8,9 @@ namespace CoreSuite.Modules.Hr.Encryption;
 /// <param name="Required">Whether the column is <c>NOT NULL</c>.</param>
 /// <param name="Read">Returns the plain value as text, or null when there is none.</param>
 /// <param name="Write">Puts a decrypted value back into the entity when a row is read.</param>
-internal sealed record ProtectedField<TEntity>(string Column, bool Required, Func<TEntity, string?> Read, Action<TEntity, string?> Write)
+/// <param name="Index">Optional blind index kept next to the ciphertext, for equality lookups.</param>
+internal sealed record ProtectedField<TEntity>(
+    string Column, bool Required, Func<TEntity, string?> Read, Action<TEntity, string?> Write, BlindIndex? Index = null)
 {
     /// <summary>Name of the shadow property that holds the ciphertext.</summary>
     public string ShadowProperty => $"{Column}_ciphertext";
@@ -19,4 +21,14 @@ internal sealed record ProtectedField<TEntity>(string Column, bool Required, Fun
     /// different context and is rejected.
     /// </summary>
     public string Context(string table, Guid rowId) => $"{HrDbContext.Schema}.{table}.{Column}|{rowId:D}";
+}
+
+/// <summary>
+/// A plain <c>varchar(44)</c> column holding <see cref="IFieldProtector.Fingerprint"/> of the normalized value. It is
+/// written by <see cref="FieldEncryptionInterceptor"/> in the same save as the ciphertext, so no code path that sets
+/// the value can forget the index.
+/// </summary>
+internal sealed record BlindIndex(string Column, string Purpose, Func<string, string> Normalize)
+{
+    public const int Length = 44;
 }
