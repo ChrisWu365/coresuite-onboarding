@@ -24,13 +24,17 @@ Previous archives (newest first): `docs/plans/2026-12-04-robustness.md` (its cyc
 
 ## Review cycles (one tooling change each)
 
-### Favicon — CURRENT (branch `feat/ui-favicon`)
-`favicon.svg` (repo root, added by the human) → `frontend/public/favicon.svg` (Vite copies it to the site root; Caddy serves it); `<link rel="icon" type="image/svg+xml" href="/favicon.svg">` in `frontend/index.html` and in the Razor sign-in page `Pages/Account/Login.cshtml` (same origin behind Caddy).
+### Favicon — DONE (merged 2026-12-04, branch `feat/ui-favicon`)
+`frontend/public/favicon.svg` (Vite copies it to the site root; Caddy serves it), linked from `frontend/index.html` and the Razor sign-in page `Pages/Account/Login.cshtml` (same origin behind Caddy / the Vite proxy).
 
-### Cycle 1 — CURRENT (branch `feat/gates-1-eol`): line endings + OpenAPI drift check (AC-G.1, AC-G.2)
-`.gitattributes`: `* text=auto eol=lf` (keep the `*.sh` rule); `git add --renormalize .`. CI: backend job after the build `git diff --exit-code -- backend/src/CoreSuite.Api/openapi.json`; frontend job `npm run generate-api` before the build and after the build `git diff --exit-code -- src/api/schema.d.ts src/routeTree.gen.ts`. Prove the failing case with a stale file on the branch (CI run on a pushed branch / PR), then remove it.
+### Cycle 1 — DONE (merged 2026-12-04, branch `feat/gates-1-eol`): line endings + OpenAPI drift check (AC-G.1, AC-G.2)
+Quality record: `docs/quality/cycles/2026-12-04-feat-gates-1-eol.md` (audit passed, 3 nits, none a defect).
 
-### Cycle 2 (branch `feat/gates-2-analyzers`): `AnalysisLevel latest-recommended` (AC-G.3, AC-G.5, AC-G.6)
+#### Cycle 1 outcome (read before cycle 2+)
+- `.gitattributes` `* text=auto eol=lf`: every working tree is LF (renormalizing changed no content; the working tree was rewritten by deleting tracked files and `git checkout -- .`, because `git checkout-index -f -a` left CRLF files alone). XML-doc text in `openapi.json` is therefore identical on Windows and Linux, which cycle 3 (`GenerateDocumentationFile`) relies on.
+- CI: the backend job fails if `openapi.json` differs after the build; the frontend job runs `generate-api` + build and fails if `schema.d.ts` / `routeTree.gen.ts` differ (`::error file=` names the file). Proven locally in the stale and fresh case. The first Linux proof is the post-merge pipeline (see the quality record). After any contract change, commit the regenerated `openapi.json` and `schema.d.ts`, or CI fails.
+
+### Cycle 2 — CURRENT (branch `feat/gates-2-analyzers`): `AnalysisLevel latest-recommended` (AC-G.3, AC-G.5, AC-G.6)
 `Directory.Build.props`; minimal `.editorconfig` with the Q1 / Q2 settings and migrations as generated code; fix every other finding in the measurement (no suppressions). CA2027: one shared test helper for "still blocked after N seconds".
 
 ### Cycle 3 (branch `feat/gates-3-style`): `EnforceCodeStyleInBuild` + code-style rules (AC-G.4, AC-G.5, AC-G.6)
@@ -45,7 +49,7 @@ Source: `docs/reviews/2026-12-04-architecture-assessment.md` (read-only record; 
 
 ## Environment facts
 
-- Frontend gates: `npm run lint && npm run type-check && npm run test && npm run build` (lint is type-aware, ~25 s). `npm run build` rewrites `src/routeTree.gen.ts` with line endings only: `git checkout` it before committing (until cycle 1 lands).
+- Frontend gates: `npm run lint && npm run type-check && npm run test && npm run build` (lint is type-aware, ~25 s). Since gates cycle 1 (LF working trees) `npm run build` no longer leaves a line-ending diff in `src/routeTree.gen.ts`; a real diff there is now a CI failure.
 - Boundary rule: `frontend/eslint.config.js` (`eslint-plugin-boundaries`); fix violations by moving code to `features/<module>/shared/` or `src/api/`, never by exceptions. Cross-feature composition happens in route files (render prop pattern, see `routes/employees/$employeeId.tsx`).
 - Browser E2E recipe: stop the human's stack (`docker compose -p human-resource-management stop`), `docker compose -p coresuite-e2e up -d --build`, wait for `https://localhost/api/health` = 200, `npm run e2e` with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`, `down -v`, then `start` the human's stack. The human gave standing permission (2026-12-04) to stop and restart their stack for E2E; do it without asking.
 - Backend `dotnet test` prints its summary in Chinese (`已通过!`, `失败`, `通过`): grep for those, not "Passed!".

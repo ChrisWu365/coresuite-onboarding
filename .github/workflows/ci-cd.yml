@@ -39,6 +39,13 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-
       - name: Build (warnings as errors)
         run: dotnet build backend/CoreSuite.slnx -warnaserror
+      # The build regenerates openapi.json; the committed copy must match it, or the frontend types drift.
+      - name: OpenAPI document is up to date
+        run: |
+          git diff --exit-code -- backend/src/CoreSuite.Api/openapi.json || {
+            echo "::error file=backend/src/CoreSuite.Api/openapi.json::openapi.json is stale. Build the backend and commit the regenerated file."
+            exit 1
+          }
       # Integration tests use Testcontainers; Docker is preinstalled on ubuntu runners.
       - name: Test (fork pull requests only)
         if: env.FORK_PR == 'true'
@@ -64,7 +71,18 @@ jobs:
       - name: Unit tests (fork pull requests only)
         if: env.FORK_PR == 'true'
         run: npm run test
+      # Regenerates schema.d.ts from the committed openapi.json (checked in the backend job), so together the two
+      # jobs prove the whole contract chain is fresh. The build regenerates routeTree.gen.ts.
+      - run: npm run generate-api
       - run: npm run build
+      - name: Generated files are up to date
+        run: |
+          stale=$(git diff --name-only -- src/api/schema.d.ts src/routeTree.gen.ts)
+          if [ -n "$stale" ]; then
+            for f in $stale; do echo "::error file=$f::$f is stale. Run 'npm run generate-api' / 'npm run build' and commit the regenerated file."; done
+            git diff -- src/api/schema.d.ts src/routeTree.gen.ts
+            exit 1
+          fi
 
   # Browser tests against the real Compose stack (Caddy + API + Postgres), built from this commit.
   e2e:
