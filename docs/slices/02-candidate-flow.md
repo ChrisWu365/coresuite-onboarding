@@ -68,6 +68,13 @@ Status: **CONFIRMED** (as implemented; reverse-engineered from the code and test
 - **AC-02.33** Given any create, regenerate, submit, review decision, document upload / replace or conversion, Then an audit row (action, from / to status, reason, actor: admin id or the fixed candidate actor) is written in the same save. [`CandidatesApiTests.Create_writes_one_audit_row…`, `CandidateAdminUploadTests`]
 - **AC-02.34** Given the detail GET, Then decrypted fields, history (oldest first) and document metadata are returned. [`CandidatesApiTests.Get_returns_the_detail_with_decrypted_fields_and_history`]
 
+### Robustness cycle (CONFIRMED by the human 2026-12-04; closes GAP-02.1, 02.2, 02.5)
+- **AC-02.35** Given a candidate under review, When the admin requests changes, Then the link expiry is reset to 7 days from that moment.
+- **AC-02.36** Given an employee or any candidate that is not `Rejected` with the same email (case-insensitive, trimmed), When the admin creates a candidate with that email, Then `409` under `errors.email` and nothing is created; two simultaneous creates with one email give one `201` and one `409`.
+- **AC-02.37** Given an approved candidate whose email already belongs to an employee, When converted, Then `409` under `errors.status` and no employee is created.
+- **AC-02.38** Given one client IP, When it exceeds 30 public link lookups or 10 public uploads per minute, Then `429` with `Retry-After`; the portal shows "Too many attempts. Please wait a minute and try again."
+- **AC-02.39** Given a candidate id that does not exist, When the admin opens its detail page, Then "Candidate not found." with a link back to the list and no Retry button.
+
 ### Gaps
 - **GAP-02.1** (Medium) **Scheduled: robustness cycle.** No rate limiting on public token lookups or uploads (`SharedKernel/PublicControllerBase.cs`); 256-bit tokens make guessing infeasible, but invalid-token probes and 10 MB uploads per valid link are unthrottled.
 - **GAP-02.2** (Medium) **Scheduled: robustness cycle.** Requesting changes does not extend the link expiry (`Candidate.cs:156`); if 7 days pass during review the candidate sees "expired" and the admin must regenerate. Untested, and the admin UI gives no warning.

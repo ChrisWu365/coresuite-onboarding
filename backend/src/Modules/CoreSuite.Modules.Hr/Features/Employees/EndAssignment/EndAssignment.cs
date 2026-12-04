@@ -41,7 +41,7 @@ public sealed class EndAssignmentHandler(HrDbContext db, ICurrentUser currentUse
         }
         catch (DomainException exception)
         {
-            return Result.Failure<EmployeeSiteResponse>(exception.Message);
+            return Result.Failure<EmployeeSiteResponse>(exception.Error);
         }
 
         var siteName = await db.Sites.Where(site => site.Id == assignment.SiteId).Select(site => site.Name).SingleAsync(ct);

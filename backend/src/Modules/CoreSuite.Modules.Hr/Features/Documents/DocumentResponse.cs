@@ -1,3 +1,4 @@
+using CoreSuite.SharedKernel;
 using CoreSuite.Modules.Hr.Documents;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,7 +20,7 @@ public sealed record DocumentResponse(
 
 internal static class DocumentErrors
 {
-    public const string NotFound = "Document not found.";
+    public static readonly Error NotFound = new(ErrorKind.NotFound, "document_not_found", "Document not found.");
 }
 
 internal static class DocumentQueries

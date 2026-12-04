@@ -52,15 +52,7 @@ public sealed class AdminUploadDocumentHandler(
             return Result.Failure<DocumentResponse>(CandidateErrors.NotFound);
         }
 
-        try
-        {
-            candidate.EnsureAcceptsAdminDocuments();
-        }
-        catch (DomainException exception)
-        {
-            // Not yet submitted, or already converted: reported as a conflict with the candidate's lifecycle.
-            return Result.Failure<DocumentResponse>(exception.Message);
-        }
+        candidate.EnsureAcceptsAdminDocuments();
 
         return Result.Success(await _store.StoreAsync(
             transaction, candidate, request.File, request.DocumentTypeId.Value, currentUser.RequireUserId(), DateTimeOffset.UtcNow, ct));

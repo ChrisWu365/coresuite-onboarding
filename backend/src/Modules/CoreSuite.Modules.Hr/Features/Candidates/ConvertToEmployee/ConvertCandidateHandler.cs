@@ -26,16 +26,8 @@ public sealed class ConvertCandidateHandler(HrDbContext db, ICurrentUser current
             return Result.Failure<EmployeeResponse>(CandidateErrors.NotFound);
         }
 
-        Employee employee;
-        try
-        {
-            employee = candidate.ConvertToEmployee();
-        }
-        catch (DomainException exception)
-        {
-            // Not approved, or converted before.
-            return Result.Failure<EmployeeResponse>(exception.Message);
-        }
+        // Not approved, or converted before: the entity throws and DomainExceptionHandler answers 409.
+        var employee = candidate.ConvertToEmployee();
 
         db.Employees.Add(employee);
         foreach (var document in await db.Documents.Where(row => row.CandidateId == candidate.Id).ToListAsync(ct))

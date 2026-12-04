@@ -12,7 +12,7 @@ namespace CoreSuite.SharedKernel;
 [ApiController]
 [ValidateRequest]
 [AllowAnonymous]
-public abstract class PublicControllerBase : ControllerBase
+public abstract class PublicControllerBase : ResultControllerBase
 {
     public const string RoutePrefix = "api/public";
 }

@@ -67,15 +67,17 @@ public class EmployeeSitesAssignTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task An_unknown_site_returns_409()
+    [Trait("AC", "AC-03.30")]
+    public async Task An_unknown_site_returns_404()
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var employee = await factory.NewEmployeeAsync(admin);
 
         using var response = await AssignAsync(admin, employee.Id, AssignBody(Guid.NewGuid()));
 
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.NotNull(await ErrorAsync(response, "status"));
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        Assert.Equal("The site does not exist.", problem.GetProperty("detail").GetString());
         Assert.Empty(await factory.AssignmentsOfAsync(employee.Id));
     }
 

@@ -11,13 +11,15 @@ public sealed class EmployeeSite : AuditableEntity
 {
     public const int RoleMaxLength = 100;
 
-    public const string InactiveSite = "The site is not active.";
+    public static readonly Error InactiveSite = new(ErrorKind.Conflict, "site_inactive", "The site is not active.");
 
-    public const string AlreadyEnded = "The assignment has already ended.";
+    public static readonly Error AlreadyEnded = new(ErrorKind.Conflict, "assignment_ended", "The assignment has already ended.");
 
-    public const string EndBeforeStart = "The end date cannot be before the start date.";
+    public static readonly Error EndBeforeStart = new(
+        ErrorKind.Validation, "end_before_start", "The end date cannot be before the start date.", "endDate");
 
-    public const string RoleTooLong = "The role must be at most 100 characters.";
+    public static readonly Error RoleTooLong = new(
+        ErrorKind.Validation, "role_too_long", "The role must be at most 100 characters.", "roleAtSite");
 
     // Used by EF Core when it materializes a row.
     private EmployeeSite()

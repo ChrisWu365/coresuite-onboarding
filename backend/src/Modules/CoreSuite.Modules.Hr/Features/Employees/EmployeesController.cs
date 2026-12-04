@@ -51,8 +51,7 @@ public sealed class EmployeesController : AdminControllerBase
     public async Task<ActionResult<DocumentResponse>> UploadDocument(
         Guid id, [FromForm] UploadEmployeeDocumentRequest request, [FromServices] UploadEmployeeDocumentHandler handler, CancellationToken ct)
     {
-        var result = await handler.HandleAsync(id, request, ct);
-        return result.IsSuccess ? StatusCode(StatusCodes.Status201Created, result.Value) : ToActionResult(result);
+        return ToCreatedResult(await handler.HandleAsync(id, request, ct));
     }
 
     [HttpPost("{id:guid}/sites")]
@@ -63,8 +62,7 @@ public sealed class EmployeesController : AdminControllerBase
     public async Task<ActionResult<EmployeeSiteResponse>> AssignSite(
         Guid id, AssignSiteRequest request, [FromServices] AssignSiteHandler handler, CancellationToken ct)
     {
-        var result = await handler.HandleAsync(id, request, ct);
-        return result.IsSuccess ? StatusCode(StatusCodes.Status201Created, result.Value) : ToActionResult(result);
+        return ToCreatedResult(await handler.HandleAsync(id, request, ct));
     }
 
     [HttpPost("{id:guid}/sites/{assignmentId:guid}/end")]
@@ -75,42 +73,4 @@ public sealed class EmployeesController : AdminControllerBase
     public async Task<ActionResult<EmployeeSiteResponse>> EndAssignment(
         Guid id, Guid assignmentId, EndAssignmentRequest request, [FromServices] EndAssignmentHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, assignmentId, request, ct));
-
-    private ActionResult<T> ToActionResult<T>(Result<T> result)
-    {
-        if (result.IsSuccess)
-        {
-            return result.Value;
-        }
-
-        if (result.Error is EmployeeErrors.NotFound or EmployeeSiteErrors.AssignmentNotFound)
-        {
-            return Problem(detail: result.Error, statusCode: StatusCodes.Status404NotFound);
-        }
-
-        // Rules of the assignment dates and role that the validator cannot see (the end date against the stored start date).
-        if (result.Error == EmployeeSite.EndBeforeStart)
-        {
-            ModelState.AddModelError("endDate", result.Error);
-            return ValidationProblem(statusCode: StatusCodes.Status400BadRequest);
-        }
-
-        if (result.Error == EmployeeSite.RoleTooLong)
-        {
-            ModelState.AddModelError("roleAtSite", result.Error);
-            return ValidationProblem(statusCode: StatusCodes.Status400BadRequest);
-        }
-
-        // The state of the site or the assignment does not allow the action: reported under "status".
-        if (result.Error is EmployeeSiteErrors.UnknownSite or EmployeeSiteErrors.AlreadyAssigned
-            or EmployeeSite.InactiveSite or EmployeeSite.AlreadyEnded)
-        {
-            ModelState.AddModelError("status", result.Error);
-            return ValidationProblem(statusCode: StatusCodes.Status409Conflict);
-        }
-
-        // A rule the validator did not catch: the entity refused the values.
-        ModelState.AddModelError("profile", result.Error);
-        return ValidationProblem(statusCode: StatusCodes.Status400BadRequest);
-    }
 }

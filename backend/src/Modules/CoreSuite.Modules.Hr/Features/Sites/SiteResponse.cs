@@ -1,3 +1,4 @@
+using CoreSuite.SharedKernel;
 using CoreSuite.Modules.Hr.Sites;
 
 namespace CoreSuite.Modules.Hr.Features.Sites;
@@ -17,7 +18,8 @@ public sealed record SiteResponse(
 /// <summary>Expected business failures of the site slices; the controller maps each to its HTTP status.</summary>
 internal static class SiteErrors
 {
-    public const string NotFound = "Site not found.";
+    public static readonly Error NotFound = new(ErrorKind.NotFound, "site_not_found", "Site not found.");
 
-    public const string DuplicateName = "A site with this name already exists.";
+    // Reported under "name", so a form can show it next to the field.
+    public static readonly Error DuplicateName = new(ErrorKind.Conflict, "site_duplicate_name", "A site with this name already exists.", "name");
 }

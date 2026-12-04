@@ -23,6 +23,6 @@ public sealed class DocumentsController : AdminControllerBase
         var result = await handler.HandleAsync(id, ct);
         return result.IsSuccess
             ? TypedResults.File(result.Value.Content, result.Value.ContentType, result.Value.FileName)
-            : TypedResults.Problem(detail: result.Error, statusCode: StatusCodes.Status404NotFound);
+            : TypedResults.Problem(detail: result.Error.Message, statusCode: StatusCodes.Status404NotFound);
     }
 }

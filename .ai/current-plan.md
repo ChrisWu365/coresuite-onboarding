@@ -1,15 +1,43 @@
-# Current Plan: none in progress (next: robustness cycle, needs Phase 1)
+# Current Plan: Robustness cycle (APPROVED by the human 2026-12-04)
 
-Status: no approved plan. Slice 03 was completed and archived on 2026-12-04 as `docs/plans/2026-12-04-slice-03-employees.md` (read its "Notes from cycle 1-4", "Cycle 5 progress and human decisions" and the environment facts: they still apply). Earlier archives: `docs/plans/2026-12-03-slice-02-candidate-flow.md`, `docs/plans/2026-12-03-slice-01-auth-sites-storage.md`.
+Previous archives: `docs/plans/2026-12-04-slice-03-employees.md` (its cycle notes and environment facts still apply), `docs/plans/2026-12-03-slice-02-candidate-flow.md`, `docs/plans/2026-12-03-slice-01-auth-sites-storage.md`. Design source: `docs/reviews/2026-12-04-architecture-assessment.md` §3.
 
-Next step: Phase 1 (Plan) for the **robustness cycle** from the roadmap below, then Human Gate 1. Do not write production code before `APPROVED`.
+ACs: the "Robustness cycle" sections in `docs/slices/01-*.md` (AC-01.27-39), `02-*.md` (AC-02.35-39), `03-*.md` (AC-03.30-32), all CONFIRMED 2026-12-04. Every AC maps to a test named with its ID (`docs/rules/03-verification.md` §6).
 
-## Acceptance Criteria baseline (2026-12-04, branch `feat/acceptance-criteria-1`)
+## Human decisions (Human Gate 1, 2026-12-04)
+- Site deactivation with active assignments: **ask for confirmation, then end all active assignments with the deactivation** (AC-01.32-34). API: `SetSiteActiveRequest.endActiveAssignments` (bool, default false); without it → 409 `errors.status` + extension `activeAssignmentCount`; the UI shows the confirmation dialog on that 409 and resends with the flag (race-safe: the server decides, not a pre-count). End date = today (Pacific/Auckland) or the assignment's start date if later (future-start assignments are allowed).
+- Assignment dates: start ≥ employee start date; end ≤ today; future starts allowed.
+- ChangesRequested resets link expiry to now + 7 days.
+- Duplicate email: 409 `errors.email` on candidate create if an employee or a non-`Rejected` candidate has it (case-insensitive, trimmed); convert refuses (409) if an employee has it. (`Approved` blocks too, because converted candidates stay `Approved`.) Concurrency-safe (unique index or lock, not check-then-insert only).
+- Sign-out revokes refresh tokens; access token lifetime 1 h → 15 min.
+- Rate limiting: built-in `Microsoft.AspNetCore.RateLimiting` (no package), per client IP, 30 lookups/min and 10 uploads/min on public endpoints, 429 + `Retry-After`. Forwarded headers trusted only from the Docker network (closes GAP-01.14).
+- "Candidate not found." text chosen by default (AC-02.39); confirm at Gate 2.
 
-- Rule added: AGENTS.md §4 Phase 1 (ACs `CONFIRMED` in the slice doc before design; 3-5 clarifying questions) and Phase 2 (every AC maps to a test); `docs/rules/03-verification.md` §6 (AC IDs in test names / `[Trait("AC", …)]`, Human Gate 2 lists AC → tests, gaps tracked as `GAP-NN.n`).
-- Slices 01-03: `## Acceptance Criteria` sections reverse-engineered from code and tests (26 / 34 / 29 ACs, 14 / 13 / 11 gaps), status `CONFIRMED` (human, 2026-12-04). **Human decision: all Medium gaps are scheduled into the robustness cycle**; Low gaps are deferred (not accepted, not scheduled). Medium gaps: site deactivation with active assignments (GAP-01.2 = GAP-03.1), unknown site on assign returns 409 (GAP-03.2), assignment date cross-checks (GAP-03.3), missing / corrupt stored file mapping (GAP-01.7), storage size cap (GAP-01.8), link expiry not extended on ChangesRequested (GAP-02.2), duplicate candidate / employee email (GAP-02.5), public rate limiting (GAP-02.1), untested lockout / `invalid_grant` (GAP-01.4), no token revocation on sign-out (GAP-01.5).
-- Slices 04-06: ACs drafted and `CONFIRMED` with the human's answers (H&S via emailed token link; new version re-targets prior assignees, only the current version counts; contract expiry is a lazy `ExpiresAt` check; offboarding allowed from `OnboardingInProgress`). Default not asked: a contract is created directly in `ReadyToSend`.
-- The robustness cycle's Phase 1 should start from these ACs and include the gaps the human schedules.
+## Review cycles
+
+### Cycle 1 — DONE (merged 2026-12-04): backend typed errors and one shared mapping (branch `feat/robustness-1`)
+Scope (backend only; response shapes stay the same except AC-03.30):
+- `SharedKernel`: `Error(ErrorKind Kind, string Code, string Message, string? Field = null)` with `ErrorKind { NotFound, Conflict, Validation, Forbidden }`; `Result` / `Result<T>` carry `Error?` instead of `string?`. Error catalogues (`SiteErrors`, `CandidateErrors`, `PortalErrors`, `EmployeeErrors`, `EmployeeSiteErrors`, entity constants such as `EmployeeSite.EndBeforeStart`) become `static readonly Error` instances; no string comparison of messages anywhere.
+- One `ToActionResult` (and the 201 variant) shared by `AdminControllerBase` and `PublicControllerBase` (common base or extension in SharedKernel): NotFound → 404 Problem(detail); Conflict → 409 ValidationProblem under `Field ?? "status"`; Validation → 400 under `Field` (required for Validation); Forbidden → 403 Problem with extension `reason` = `Code` (portal's `expired` / `locked` reasons must stay byte-identical). Delete the four controller copies.
+- `DomainExceptionHandler : IExceptionHandler` registered in `Program.cs`: stray `DomainException` → 409 ValidationProblemDetails under `errors.status` (AC-01.28). Remove handler-level `catch (DomainException)` blocks that only re-map to the same response; keep those that add context or a field.
+- GAP-03.2: unknown site on assign → NotFound (AC-03.30).
+- Tests: all existing API tests pass unchanged (they are the regression net for the shapes); new tests for the mapping per kind (AC-01.27), the exception handler (AC-01.28), AC-03.30. Regenerate `openapi.json`; if `schema.d.ts` changes, regenerate it and run frontend gates.
+
+#### Cycle 1 outcome (read before cycle 2+)
+- `SharedKernel/Error.cs` (`ErrorKind`, `Error(Kind, Code, Message, Field?)`), `ResultControllerBase.cs` (`ToActionResult`, `ToCreatedResult`, `ToProblem`; base of `AdminControllerBase` and `PublicControllerBase`), `DomainExceptionHandler.cs` (registered in `Program.cs`). New errors: add a `static readonly Error` to the feature's catalogue with the right Kind and `Field`; never add a controller-level mapping. `new DomainException(string)` = Conflict, code `domain_rule`, under `errors.status`. Validation errors require a `Field`.
+- Handlers catch `DomainException` only when it carries a field (`AssignSite`, `EndAssignment`, `UpdateEmployee` return `exception.Error`); otherwise let it reach the handler (transaction rolls back on dispose).
+- `Error.Code` is emitted only for Forbidden (`reason`). .NET 10 does not log exceptions handled by an `IExceptionHandler`, so expected refusals are not logged.
+- Audit: passed, nits only; the null-guard nit was fixed. Using-directive ordering in six `*Responses.cs` files is a style nit left for the gates cycle (`.editorconfig`). Gates: 310 unit + 331 integration green.
+- Tests: `ErrorMappingTests`, `DomainExceptionHandlerTests` (unit), `ErrorHandlingTests` (integration), `EmployeeSitesAssignTests.An_unknown_site_returns_404`.
+
+### Cycle 2 — CURRENT: frontend error handling (AC-01.29, 01.30, 01.31, 02.39) (branch `feat/robustness-2`)
+Router `defaultErrorComponent` (Retry + Go home) and root `notFoundComponent`; QueryClient `retry` never on 4xx, max 2 otherwise, tests use `retry: false`; `CandidateApiError.status`, hide Retry on 404; own error class for `documents-api.ts`; `site-api-error` extends `ApiFieldError`; remove per-page retry workarounds.
+
+### Cycle 3: business-rule gaps (AC-01.32-34, 02.35-37, 03.31-32)
+Site deactivation + confirmation dialog, assignment date checks, link expiry reset, duplicate email (migration likely). Backend then frontend; may split in two delegations.
+
+### Cycle 4: security and storage (AC-01.35-39, 02.38)
+Lockout / invalid_grant tests, sign-out revocation + 15 min tokens, missing / corrupt file mapping, storage size cap, rate limiting + portal 429 message, forwarded-headers trust.
 
 ## Follow-up roadmap (architecture review, APPROVED by the human 2026-12-04)
 

@@ -28,15 +28,7 @@ public sealed class RegenerateLinkHandler(HrDbContext db, ICurrentUser currentUs
             }
 
             var now = DateTimeOffset.UtcNow;
-            try
-            {
-                token = candidate.RegenerateToken(now);
-            }
-            catch (DomainException exception)
-            {
-                // The state machine refused: the candidate cannot edit in this status, so there is no link to issue.
-                return Result.Failure<CandidateLinkResponse>(exception.Message);
-            }
+            token = candidate.RegenerateToken(now);
 
             db.AddCandidateAction(candidate, CandidateAuditActions.LinkRegenerated, currentUser.RequireUserId(), now);
             await db.SaveChangesAsync(ct);

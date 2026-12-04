@@ -1,3 +1,4 @@
+using CoreSuite.SharedKernel;
 using CoreSuite.Modules.Hr.Candidates;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,11 +7,12 @@ namespace CoreSuite.Modules.Hr.Features.CandidatePortal;
 /// <summary>Why the portal refuses a request; the controller maps each to its HTTP status.</summary>
 internal static class PortalErrors
 {
-    public const string NotFound = "This link is not valid.";
+    public static readonly Error NotFound = new(ErrorKind.NotFound, "link_not_found", "This link is not valid.");
 
-    public const string Expired = "This link has expired. Ask for a new one.";
+    // The codes "expired" and "locked" are the portal's documented 403 reasons; keep them stable.
+    public static readonly Error Expired = new(ErrorKind.Forbidden, "expired", "This link has expired. Ask for a new one.");
 
-    public const string Locked = "Your details have been submitted and can no longer be changed.";
+    public static readonly Error Locked = new(ErrorKind.Forbidden, "locked", "Your details have been submitted and can no longer be changed.");
 }
 
 /// <summary>
@@ -32,7 +34,7 @@ internal static class PortalAccess
     }
 
     /// <summary>The reason the candidate may not use the portal right now, or null when they may.</summary>
-    public static string? Denial(Candidate? candidate, DateTimeOffset now)
+    public static Error? Denial(Candidate? candidate, DateTimeOffset now)
     {
         if (candidate is null)
         {

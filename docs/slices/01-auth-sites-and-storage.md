@@ -56,9 +56,24 @@ Status: **CONFIRMED** (as implemented; reverse-engineered from the code and test
 - **AC-01.25** Given a key with `../`, an absolute path or a sibling-prefix escape, Then `ArgumentException`. [`LocalFileStorageServiceTests.Keys_that_leave_the_root_are_rejected`]
 - **AC-01.26** Given the migration, Then the seven document types are seeded; a document cannot share a storage key or reference an unknown type. [`DocumentStorageTests`]
 
+### Robustness cycle (CONFIRMED by the human 2026-12-04; closes GAP-01.2, 01.4, 01.5, 01.7, 01.8, 01.14)
+- **AC-01.27** Given any admin or public endpoint, When it fails because a resource does not exist, Then `404` ProblemDetails without `errors`; When a business rule conflicts, Then `409` ValidationProblemDetails with the message under `errors.<field>` (a named field such as `name`, `email`) or `errors.status`; When the entity rejects a value, Then `400` under `errors.<field>`. One shared mapping produces this shape for every controller.
+- **AC-01.28** Given a `DomainException` that no handler catches, When the request runs, Then `409` ValidationProblemDetails under `errors.status` (not `500`), and nothing is saved.
+- **AC-01.29** Given a render or loader error on any route, Then an error page with "Retry" and "Go home" is shown instead of a blank screen.
+- **AC-01.30** Given an unknown URL inside the app, Then a "Page not found" page with a link home is shown.
+- **AC-01.31** Given a query that fails with a `4xx`, Then it is not retried; a `5xx` or network failure is retried at most twice before the page shows its error state.
+- **AC-01.32** Given an active site with N > 0 active assignments, When PUT `{id}/active` with `isActive: false` and without `endActiveAssignments: true`, Then `409` under `errors.status` with the extension `activeAssignmentCount: N`, and nothing changes.
+- **AC-01.33** Given the same site, When PUT with `isActive: false, endActiveAssignments: true`, Then the site is inactive and each of its active assignments is ended (end date today in `Pacific/Auckland`, or its start date if that is later) with an audit row each, all in one transaction. A site with no active assignments deactivates without the flag. Concurrent assign and deactivate never leave an active assignment on an inactive site.
+- **AC-01.34** Given the sites UI, When the admin deactivates a site with active assignments, Then a confirmation dialog states that all N active assignments will be ended; Cancel changes nothing, Confirm deactivates and ends them. A site without active assignments deactivates without a dialog.
+- **AC-01.35** Given a user who entered a wrong password 5 times, Then the account is locked and the token request gives `invalid_grant` even with the correct password; Given a refresh token of a locked or deleted user, When refreshed, Then `invalid_grant`.
+- **AC-01.36** Given a signed-in admin, When they sign out, Then their refresh tokens are revoked (a later refresh gives `invalid_grant`); access tokens live 15 minutes.
+- **AC-01.37** Given a document whose stored file is missing, When downloaded, Then `404` ProblemDetails; Given a stored file that fails decryption, Then `500` ProblemDetails without internal details, and the error is logged.
+- **AC-01.38** Given a stream larger than 10 MB, When passed to the storage service, Then it is refused and no file is written.
+- **AC-01.39** Forwarded headers are trusted only from the Docker network the reverse proxy runs in; a forwarded header from any other source is ignored.
+
 ### Gaps
 - **GAP-01.1** (Medium) **Scheduled: robustness cycle.** No optimistic concurrency on `Site`: edit / edit and toggle / edit are last-write-wins (`UpdateSite.cs`, `SetSiteActive.cs`). Already on the roadmap (`xmin` from Slice 04).
-- **GAP-01.2** (Medium) **Scheduled: robustness cycle.** Deactivating a site with active assignments is allowed with no check or warning (`SetSiteActive.cs`); the toggle has no confirmation.
+- **GAP-01.2** (Medium) **Scheduled: robustness cycle (AC-01.32-34).** Deactivating a site with active assignments is allowed with no check or warning (`SetSiteActive.cs`); the toggle has no confirmation.
 - **GAP-01.4** (Medium) **Scheduled: robustness cycle.** Lockout and `invalid_grant` for a removed / locked user are implemented but untested.
 - **GAP-01.5** (Medium) **Scheduled: robustness cycle.** Sign-out does not revoke issued access tokens (valid up to 1 h); no API-level logout test.
 - **GAP-01.7** (Medium) **Scheduled: robustness cycle.** A missing or corrupt stored file (`FileNotFound`, `CryptographicException` in `LocalFileStorageService.GetStreamAsync`) has no tested mapping to a user-facing status.

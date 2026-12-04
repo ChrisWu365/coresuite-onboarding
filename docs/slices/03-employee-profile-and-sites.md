@@ -62,6 +62,11 @@ Status: **CONFIRMED** (as implemented; reverse-engineered from the code and test
 - **AC-03.28** Given a profile update, assign, end or upload, Then one audit row with the actor and no personal values is written in the same transaction. [`EmployeesUpdateTests.Update_writes_an_audit_row_with_the_admin_actor_and_no_values`]
 - **AC-03.29** Given the browser, Then the admin assigns an employee to two sites, ends one, and both site pages show it correctly. [`employees.spec.ts`]
 
+### Robustness cycle (CONFIRMED by the human 2026-12-04; closes GAP-03.1 via AC-01.32-34, GAP-03.2, 03.3)
+- **AC-03.30** Given a `siteId` that does not exist, When assigning, Then `404`.
+- **AC-03.31** Given an assignment start date before the employee's start date, When assigning, Then `400` under `errors.startDate`. Future start dates stay allowed.
+- **AC-03.32** Given an end date after today (`Pacific/Auckland`), When ending an assignment, Then `400` under `errors.endDate`.
+
 ### Gaps
 - **GAP-03.1** (Medium) **Scheduled: robustness cycle.** Deactivating a site with active assignments is unguarded (`SetSiteActive.cs`, `Site.cs`); those assignments stay active. Same as GAP-01.2; the rule is undecided.
 - **GAP-03.2** (Medium) **Scheduled: robustness cycle.** An unknown `siteId` on assign returns `409` instead of `404` / `400`, inconsistent with the other not-found answers.

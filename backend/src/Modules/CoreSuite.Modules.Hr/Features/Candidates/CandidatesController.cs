@@ -99,8 +99,7 @@ public sealed class CandidatesController : AdminControllerBase
     public async Task<ActionResult<DocumentResponse>> UploadDocument(
         Guid id, [FromForm] AdminUploadDocumentRequest request, [FromServices] AdminUploadDocumentHandler handler, CancellationToken ct)
     {
-        var result = await handler.HandleAsync(id, request, ct);
-        return result.IsSuccess ? StatusCode(StatusCodes.Status201Created, result.Value) : ToActionResult(result);
+        return ToCreatedResult(await handler.HandleAsync(id, request, ct));
     }
 
     [HttpPost("{id:guid}/convert")]
@@ -110,24 +109,6 @@ public sealed class CandidatesController : AdminControllerBase
     public async Task<ActionResult<EmployeeResponse>> ConvertToEmployee(
         Guid id, [FromServices] ConvertCandidateHandler handler, CancellationToken ct)
     {
-        var result = await handler.HandleAsync(id, ct);
-        return result.IsSuccess ? StatusCode(StatusCodes.Status201Created, result.Value) : ToActionResult(result);
-    }
-
-    private ActionResult<T> ToActionResult<T>(Result<T> result)
-    {
-        if (result.IsSuccess)
-        {
-            return result.Value;
-        }
-
-        if (result.Error == CandidateErrors.NotFound)
-        {
-            return Problem(detail: result.Error, statusCode: StatusCodes.Status404NotFound);
-        }
-
-        // Every other failure is a rule of the candidate's lifecycle, reported under "status".
-        ModelState.AddModelError("status", result.Error);
-        return ValidationProblem(statusCode: StatusCodes.Status409Conflict);
+        return ToCreatedResult(await handler.HandleAsync(id, ct));
     }
 }

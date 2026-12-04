@@ -126,7 +126,8 @@ public sealed class Employee : AuditableEntity
 
         return trimmed.Length <= maxLength
             ? trimmed
-            : throw new DomainException($"{label} must be at most {maxLength} characters.");
+            : throw new DomainException(
+                new Error(ErrorKind.Validation, "profile_invalid", $"{label} must be at most {maxLength} characters.", "profile"));
     }
 
     private static string Required(string value, int maxLength, string paramName)

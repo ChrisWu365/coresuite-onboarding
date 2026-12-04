@@ -55,7 +55,7 @@ public sealed class AssignSiteHandler(HrDbContext db, ICurrentUser currentUser)
         }
         catch (DomainException exception)
         {
-            return Result.Failure<EmployeeSiteResponse>(exception.Message);
+            return Result.Failure<EmployeeSiteResponse>(exception.Error);
         }
 
         db.EmployeeSites.Add(assignment);
