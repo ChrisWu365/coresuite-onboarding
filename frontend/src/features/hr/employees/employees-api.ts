@@ -1,6 +1,6 @@
 import type { LifecycleStatus } from '@/api/employees-list-api'
 import { api } from '@/api/client'
-import { EmployeeApiError } from '@/api/employee-api-error'
+import { ActivationBlockedError, EmployeeApiError } from '@/api/employee-api-error'
 import type { components } from '@/api/schema'
 
 export type EmployeeDetail = components['schemas']['EmployeeDetail']
@@ -39,5 +39,23 @@ export async function uploadEmployeeDocument(id: string, documentTypeId: number,
     },
   })
   if (data) return data
+  throw new EmployeeApiError(error, response.status)
+}
+
+/**
+ * Activates an onboarding employee. Without `overrideReason` unmet readiness items answer 409 with the list under
+ * `missingItems` (an `ActivationBlockedError`); 400 = invalid `overrideReason`; any other 409 = transition refused.
+ */
+export async function activateEmployee(id: string, overrideReason?: string): Promise<EmployeeDetail> {
+  const { data, error, response } = await api.POST('/api/admin/employees/{id}/activate', {
+    params: { path: { id } },
+    body: { overrideReason: overrideReason ?? null },
+  })
+  if (data) return data
+  // The generated type does not describe problem extensions: read the one list we need defensively.
+  const missing = (error as { missingItems?: unknown } | undefined)?.missingItems
+  if (response.status === 409 && Array.isArray(missing)) {
+    throw new ActivationBlockedError(missing.map(String), error, response.status)
+  }
   throw new EmployeeApiError(error, response.status)
 }

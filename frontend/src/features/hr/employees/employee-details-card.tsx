@@ -3,6 +3,7 @@ import { Pencil } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { formatDate, formatDateTime } from '@/features/hr/shared/format-date-time'
+import { ActivateEmployee } from './activate-employee'
 import { LifecycleStatusBadge } from './lifecycle-status-badge'
 import type { EmployeeDetail } from './employees-api'
 
@@ -29,10 +30,13 @@ export function EmployeeDetailsCard({ employee: e, onEdit }: Props) {
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-lg font-semibold">{e.fullName}</h1>
         <LifecycleStatusBadge status={e.lifecycleStatus} />
-        <Button variant="outline" size="sm" className="ml-auto" onClick={onEdit}>
-          <Pencil className="size-4" />
-          Edit profile
-        </Button>
+        <div className="ml-auto flex items-center gap-2">
+          <ActivateEmployee employee={e} />
+          <Button variant="outline" size="sm" onClick={onEdit}>
+            <Pencil className="size-4" />
+            Edit profile
+          </Button>
+        </div>
       </div>
       <p className="text-sm text-slate-600">
         <Link to="/candidates/$candidateId" params={{ candidateId: e.candidateId }} className="text-indigo-600">
