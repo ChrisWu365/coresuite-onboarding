@@ -29,6 +29,7 @@ Decisions (human): employees acknowledge through an emailed token link, with no 
 - **AC-05.2** Given an active H&S document at version n, When the admin publishes a new version with a new PDF, Then `Version` becomes n + 1, `DocumentId` points to the new PDF, the old PDF stays downloadable as version n, and `AuditLog` records the version.
 - **AC-05.3** Given invalid input (non-PDF, > 10 MB, blank title), When uploading or publishing, Then `400` and the version does not change.
 - **AC-05.4** Given two admins publish a new version of the same document at once, When both run, Then versions stay strictly sequential (n + 1, n + 2) or one gets `409`; no duplicate version number exists (unique `(HSDocumentId, Version)`).
+- **AC-05.19** (added at Human Gate 1b, 2026-12-05) Given an H&S document, When the admin deactivates it, Then `IsActive = false`, assigning and publishing a new version return `409`, and existing acknowledgements are unchanged; reactivating restores both actions. Both write `AuditLog`.
 - **AC-05.5** Uploading or publishing an H&S document never sets any acknowledgement to `Acknowledged` (PRD invariant 2).
 
 ### Assignment
@@ -44,6 +45,7 @@ Decisions (human): employees acknowledge through an emailed token link, with no 
 - **AC-05.12** Given the employee clicks "I have read and acknowledge", Then status becomes `Acknowledged`, `AcknowledgedAt` is stamped in UTC, the actor is recorded as the employee via the link (`AcknowledgedByUserId` empty, a fixed "employee link" actor in the audit), and `AuditLog` `HsAcknowledged` is written.
 - **AC-05.13** Given an acknowledgement already `Acknowledged`, When acknowledging again, Then the response is idempotent (no second timestamp, no second audit row).
 - **AC-05.14** Given an employee acknowledged v1 and v2 is published, When checking compliance, Then v2 is `Pending`: acknowledging v1 never satisfies v2.
+- **AC-05.20** (added at Human Gate 1b, 2026-12-05) Given a `Pending` acknowledgement for a version older than the document's current version (superseded), Then the employee link does not show it, acknowledging it returns `409` with `superseded`, and the admin's employee view shows it as "Superseded".
 - **AC-05.15** Given someone else's acknowledgement id, an invalid or expired link, When accessing or acknowledging, Then `404` (unknown) or `403` with `reason=expired` (expired), and nothing about the document or employee is revealed. An `OffboardingInProgress` / `Inactive` employee's link is locked (`403`).
 - **AC-05.16** Given an unauthenticated or non-admin caller, When calling admin H&S endpoints, Then `401` / `403`.
 

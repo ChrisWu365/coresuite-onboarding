@@ -19,7 +19,7 @@
 ## 3. UI/UX & Visual Design System (Modern B2B SaaS Style)
 Follow a clean, high-density, low-noise enterprise aesthetic (inspired by Linear & Vercel Dashboard):
 - **Layout Shell**:
-  - Fixed left sidebar (`w-64`, subtle border-r) with grouped navigation (`Dashboard`, `Candidates`, `Employees`, `Contracts`, `H&S Docs`, `Sites`) and current user profile at the bottom.
+  - Fixed left sidebar (`w-64`, subtle border-r) with grouped navigation (`Dashboard`, `Candidates`, `Employees`, `Contracts`, `H&S documents`, `Sites`) and current user profile at the bottom.
   - Sticky top header (`h-14`) showing breadcrumb navigation and primary page action button on the right.
   - Main content area with `max-w-7xl mx-auto p-6` and generous whitespace (`gap-6`).
 - **Color & Surface Palette**:

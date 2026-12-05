@@ -1,0 +1,65 @@
+import { fireEvent, screen, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getAccessToken } from '@/auth/userManager'
+import { mockApi, renderApp } from '@/test/render-app'
+import { hsDocumentOf } from './hs-document-fixtures'
+
+vi.mock('@/auth/userManager')
+
+beforeEach(() => {
+  vi.mocked(getAccessToken).mockResolvedValue('token-123')
+})
+
+describe('AC-05.18 H&S document list', () => {
+  it('lists title, current version, mandatory and active status, linking to the detail page', async () => {
+    mockApi(() => ({
+      status: 200,
+      body: [hsDocumentOf(), hsDocumentOf({ id: 'h-2', title: 'Manual handling', currentVersion: 1, isMandatory: false, isActive: false })],
+    }))
+    renderApp('/hs-documents')
+
+    const fire = within(await screen.findByRole('row', { name: /Fire safety/ }))
+    expect(fire.getByText('v2')).toBeTruthy()
+    expect(fire.getByText('Yes')).toBeTruthy()
+    expect(fire.getByText('Active').className).toContain('bg-emerald-50')
+    expect(fire.getByRole('link', { name: 'Fire safety' }).getAttribute('href')).toBe('/hs-documents/h-1')
+    const manual = within(screen.getByRole('row', { name: /Manual handling/ }))
+    expect(manual.getByText('No')).toBeTruthy()
+    expect(manual.getByText('Inactive').className).toContain('bg-rose-50')
+  })
+
+  it('shows a loading state while the list loads', async () => {
+    vi.mocked(fetch).mockImplementation(() => new Promise(() => undefined))
+    renderApp('/hs-documents')
+
+    expect(await screen.findByText('Loading H&S documents…')).toBeTruthy()
+  })
+
+  it('shows the empty state', async () => {
+    mockApi(() => ({ status: 200, body: [] }))
+    renderApp('/hs-documents')
+
+    expect(await screen.findByText('No H&S documents yet.')).toBeTruthy()
+  })
+
+  it('shows an error with Retry that loads the list again', async () => {
+    let fail = true
+    mockApi(() => (fail ? { status: 500, body: { title: 'x' } } : { status: 200, body: [hsDocumentOf()] }))
+    renderApp('/hs-documents')
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not load the H&S documents.')
+    fail = false
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByText('Fire safety')).toBeTruthy()
+  })
+
+  it('opens the upload dialog from the header action', async () => {
+    mockApi(() => ({ status: 200, body: [] }))
+    renderApp('/hs-documents')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Upload H&S document' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Upload H&S document' })).toBeTruthy()
+  })
+})

@@ -25,6 +25,11 @@ using CoreSuite.Modules.Hr.Features.Employees.GetEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.ListEmployees;
 using CoreSuite.Modules.Hr.Features.Employees.UpdateEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.UploadEmployeeDocument;
+using CoreSuite.Modules.Hr.Features.HsDocuments.CreateHsDocument;
+using CoreSuite.Modules.Hr.Features.HsDocuments.GetHsDocument;
+using CoreSuite.Modules.Hr.Features.HsDocuments.ListHsDocuments;
+using CoreSuite.Modules.Hr.Features.HsDocuments.PublishHsVersion;
+using CoreSuite.Modules.Hr.Features.HsDocuments.SetHsDocumentActive;
 using CoreSuite.Modules.Hr.Features.Sites.CreateSite;
 using CoreSuite.Modules.Hr.Features.Sites.GetSite;
 using CoreSuite.Modules.Hr.Features.Sites.ListSiteAssignments;
@@ -116,6 +121,15 @@ public static class DependencyInjection
         services.AddScoped<CancelContractHandler>();
         services.AddScoped<SendContractHandler>();
         services.AddScoped<SignContractHandler>();
+
+        // H&S document slices.
+        services.AddSingleton<IValidator<CreateHsDocumentRequest>, CreateHsDocumentValidator>();
+        services.AddSingleton<IValidator<PublishHsVersionRequest>, PublishHsVersionValidator>();
+        services.AddScoped<ListHsDocumentsHandler>();
+        services.AddScoped<GetHsDocumentHandler>();
+        services.AddScoped<CreateHsDocumentHandler>();
+        services.AddScoped<PublishHsVersionHandler>();
+        services.AddScoped<SetHsDocumentActiveHandler>();
 
         return services;
     }
