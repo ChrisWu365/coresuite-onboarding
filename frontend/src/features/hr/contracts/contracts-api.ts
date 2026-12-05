@@ -45,3 +45,24 @@ export async function cancelContract(id: string): Promise<Contract> {
 export function canCancel(status: ContractStatus): boolean {
   return status === 'ReadyToSend' || status === 'Sent'
 }
+
+/**
+ * `expiresOn` is an optional sign-by date (`YYYY-MM-DD`). 400 = `expiresOn` field error, 404 = contract missing,
+ * 409 under `errors.status`, 502 = the email failed and the contract is unchanged (readable `detail`).
+ */
+export async function sendContract(id: string, expiresOn?: string): Promise<Contract> {
+  const { data, error, response } = await api.POST('/api/admin/contracts/{id}/send', {
+    params: { path: { id } },
+    // The generated type requires the key (nullable); null means no sign-by date.
+    body: { expiresOn: expiresOn ?? null },
+  })
+  if (data) return data
+  // The 502 carries its message in `detail`; map it to the `status` key every dialog already shows.
+  if (response.status === 502 && error?.detail) throw new ApiFieldError({ errors: { status: [error.detail] } }, 502)
+  throw new ApiFieldError(error, response.status)
+}
+
+/** Only a ready-to-send contract can be sent (`ReadyToSend` --Send--> `Sent`). */
+export function canSend(status: ContractStatus): boolean {
+  return status === 'ReadyToSend'
+}

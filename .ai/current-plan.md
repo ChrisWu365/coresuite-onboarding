@@ -38,13 +38,17 @@ Slice doc and ACs (CONFIRMED): `docs/slices/04-employment-contracts.md`. Durable
 
 ## Cycles
 1. **DONE (merged 2026-12-05): `feat/contracts-1-create`**: entity + full state machine, migration `20261204222717_AddContracts`, create / list / cancel, contracts section on the employee page. ACs: 04.1, 04.2, 04.4, 04.5, 04.9, 04.12, 04.14, 04.16, 04.17, 04.18 (create / list / cancel). Record: `docs/quality/cycles/2026-12-05-feat-contracts-1-create.md`.
-2. **CURRENT: `feat/contracts-2-send`**:
-   - Backend: `IEmailSender` gets an optional PDF attachment (`SmtpEmailSender` builds a multipart MIME message; existing plain-text callers unchanged). `POST /api/admin/contracts/{id}/send` (`{ expiresOn?: date }`) under the contract row lock, email sent while the lock is held (decision 4); 502 with a readable message on email failure and nothing changed (AC-04.7).
-   - Lazy expiry on write for send AND cancel: fire `Expire`, write `ContractExpired`, commit, then 409. **Includes audit finding F3 of cycle 1**: a lapsed `Sent` contract must not be cancellable; integration test required.
-   - Frontend: send dialog on the employee page (optional sign-by date; server field / 409 / 502 errors), "Send" only for `ReadyToSend`.
-   - Tests replace `IEmailSender` with a fake that counts calls and can be told to throw.
-   - ACs: 04.6, 04.7, 04.8, 04.15, 04.18 (send), 04.19 (concurrent send + cancel: one wins, at most one email). Size: about 10 production files; separate backend and frontend delegations.
-3. `feat/contracts-3-signed`: signed upload endpoint (`POST /api/admin/contracts/{id}/signed`, reuse `PdfFile()` and `DocumentFileCommit`, no orphan file on 409) + dialog, E2E journey (upload, send, sign, download). ACs: 04.10, 04.11, 04.13, 04.18 (signed).
+2. **DONE (merged 2026-12-05): `feat/contracts-2-send`**: `IEmailSender` PDF attachment, `POST /api/admin/contracts/{id}/send` under the row lock (502 `contract_email_failed`, nothing changed), shared lazy expiry on send and cancel (F3 of cycle 1 closed), send dialog. ACs: 04.6, 04.7, 04.8, 04.15, 04.18 (send), 04.19 (reworded at Gate 2: serialised, at most one email). Record: `docs/quality/cycles/2026-12-05-feat-contracts-2-send.md`.
+3. **CURRENT: `feat/contracts-3-signed`**: signed upload endpoint (`POST /api/admin/contracts/{id}/signed`, multipart `file`; reuse `PdfFile()` and `DocumentFileCommit`, no orphan file on 409) under the contract row lock, with lazy expiry first via `ContractExpiry.ExpireIfLapsedAsync` (a lapsed `Sent` contract: persist `Expired`, 409, AC-04.15); then the signed-upload dialog (shown only for `Sent`; invalidate `contractsKey` and `employeeDetailKey`, since the signed PDF is an employee document) and an E2E journey (upload, send, sign, download) in `frontend/e2e/`. ACs: 04.10, 04.11, 04.13, 04.15 (signed upload 409), 04.18 (signed). Keep near 10 production files; separate backend and frontend delegations.
+   - E2E needs the send step to succeed, but the compose stack has no mail server: `SMTP_HOST` is optional and `SmtpEmailSender` throws when it is empty, so send returns 502 (AC-04.7, correct behaviour). Options for Human Gate 1 of cycle 3: a mail-sink container in an E2E-only compose override, or an E2E journey that covers upload, the send 502 message and download only. Ask; never add a container silently.
+
+## Notes from cycle 2 (read before cycle 3)
+- Code: `Features/Contracts/ContractExpiry.cs` (`ExpireIfLapsedAsync`: fires `Expire`, writes `ContractExpired`, saves and commits, returns true; the handler then returns `ContractErrors.Expired`), `Features/Contracts/SendContract/SendContract.cs` (lock -> 404 -> lazy expiry 409 -> state 409 -> date 400 -> email -> transition), `Contract.EnsureCanSend` / `NeedsExpiry`. Reuse the same order for the signed upload.
+- SharedKernel: `ErrorKind.BadGateway` maps to 502 `ProblemDetails`; `IEmailSender.SendAsync(..., ct, EmailAttachment? attachment = null)`; `SmtpEmailSender.BuildMessage` is public static for unit tests.
+- Tests: `RecordingEmailSender` (in `ApiFactory.cs`) records attachments and has a `BeforeSend` hook (gate or throw; reset in `finally`; safe only because the shared collection runs serially). `ContractKit.SendAsync`, `MoveToLapsedSentAsync`.
+- Frontend: `send-contract-dialog.tsx`; `sendContract` maps a 502 `detail` into an `ApiFieldError` under `status` so the shared form error shows it. The generated `SendContractRequest` needs `expiresOn: null` when no date.
+- Known flaky (unrelated, not fixed): `employee-form-sheet.test.tsx` "ignores Escape and the overlay until the request has finished" failed once and passed on re-run.
+- Cycle 2 was 15 production files (plan said about 10): count SharedKernel and DI/controller wiring at Gate 1.
 
 ## Notes from cycle 1 (read before cycle 2)
 - Code: `Contracts/Contract.cs` (state machine, `EffectiveStatus(today)`, `IsAllowedFor`), `Contracts/ContractLocks.cs` (`LockContractByIdAsync`), `Features/Contracts/*` (`ContractsController`, `ContractResponse.cs` with `ContractErrors` and `ContractQueries`), `Auditing/AuditLog.cs` (`AddContractTransition`, `ContractAuditActions`; the sign action constant is `ContractAuditActions.ContractSigned`). Frontend: `frontend/src/features/hr/contracts/*`, composed in `src/routes/employees/$employeeId.tsx`.
@@ -55,7 +59,7 @@ Slice doc and ACs (CONFIRMED): `docs/slices/04-employment-contracts.md`. Durable
 - Cycle 1 was 29 production files; keep cycle 2 near 10.
 
 ## Open items
-- **Pipeline of Slice 04 cycle 1**: the merge run result goes into `docs/quality/cycles/2026-12-05-feat-contracts-1-create.md` (Pipeline row) and its README index row (both say pending); check `gh run list --branch main --limit 1` first.
+- **Pipeline of Slice 04 cycle 2**: the merge run result goes into `docs/quality/cycles/2026-12-05-feat-contracts-2-send.md` (Pipeline row) and its README index row if they still say pending; check `gh run list --branch main --limit 1` first.
 - `04-domain-rules.md` requires `Stateless` for `Employee.LifecycleStatus`; `Employee.cs` has none yet. Address in Slice 06 (lifecycle), together with AC-04.3's test: an HTTP test of the 409 `employee_not_eligible` path of `CreateContractHandler` (audit finding F5 of cycle 1) and adding `Active` to `Contract.StatusesAllowingNewContract` (AC-04.1).
 
 ## Follow-up roadmap (architecture review, APPROVED by the human 2026-12-04)

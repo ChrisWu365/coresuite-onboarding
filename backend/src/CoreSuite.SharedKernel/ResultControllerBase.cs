@@ -43,6 +43,8 @@ public abstract class ResultControllerBase : ControllerBase
                 // Reported like a validation error so a form can show it next to the field.
                 ModelState.AddModelError(error.Field ?? DefaultConflictField, error.Message);
                 return WithExtensions(ValidationProblem(statusCode: StatusCodes.Status409Conflict), error);
+            case ErrorKind.BadGateway:
+                return Problem(detail: error.Message, statusCode: StatusCodes.Status502BadGateway);
             default:
                 throw new ArgumentOutOfRangeException(nameof(error), error.Kind, "Unmapped error kind.");
         }

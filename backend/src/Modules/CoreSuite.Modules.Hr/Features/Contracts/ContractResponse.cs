@@ -44,6 +44,12 @@ public sealed record ContractResponse(
 internal static class ContractErrors
 {
     public static readonly Error NotFound = new(ErrorKind.NotFound, "contract_not_found", "Contract not found.");
+
+    public static readonly Error Expired = new(
+        ErrorKind.Conflict, "contract_expired", "The sign-by date has passed; the contract is now Expired.");
+
+    public static readonly Error EmailFailed = new(
+        ErrorKind.BadGateway, "contract_email_failed", "The email could not be sent, so the contract was not changed. Try again later.");
 }
 
 internal static class ContractQueries

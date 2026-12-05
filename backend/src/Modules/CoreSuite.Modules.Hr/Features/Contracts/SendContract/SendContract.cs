@@ -1,0 +1,83 @@
+using CoreSuite.Modules.Hr.Auditing;
+using CoreSuite.Modules.Hr.Contracts;
+using CoreSuite.SharedKernel;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace CoreSuite.Modules.Hr.Features.Contracts.SendContract;
+
+/// <summary>Body of the send action.</summary>
+/// <param name="ExpiresOn">The last day (New Zealand date) the employee may sign; must be after today. Empty: the contract never expires.</param>
+public sealed record SendContractRequest(DateOnly? ExpiresOn);
+
+public sealed partial class SendContractHandler(
+    HrDbContext db, ICurrentUser currentUser, IFileStorageService storage, IEmailSender emailSender, ILogger<SendContractHandler> logger)
+{
+    /// <summary>Emails the unsigned PDF to the employee and marks a <c>ReadyToSend</c> contract <c>Sent</c>.</summary>
+    public async Task<Result<ContractResponse>> HandleAsync(Guid id, SendContractRequest request, CancellationToken ct)
+    {
+        var actor = currentUser.RequireUserId();
+
+        // The row lock is held across the email on purpose: a concurrent cancel (or send) waits, then meets the
+        // status this request left, so the employee is emailed at most once and never for a contract cancelled first.
+        // The cost is a request that waits up to the SMTP timeout (10 s), and an admin action is rare enough for that.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if (await db.LockContractByIdAsync(id, ct) is not { } contract)
+        {
+            return Result.Failure<ContractResponse>(ContractErrors.NotFound);
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        if (await db.ExpireIfLapsedAsync(contract, transaction, actor, now, ct))
+        {
+            return Result.Failure<ContractResponse>(ContractErrors.Expired);
+        }
+
+        try
+        {
+            contract.EnsureCanSend(now, request.ExpiresOn);
+        }
+        catch (DomainException exception)
+        {
+            return Result.Failure<ContractResponse>(exception.Error);
+        }
+
+        var email = await db.Employees.AsNoTracking()
+            .Where(employee => employee.Id == contract.EmployeeId).Select(employee => employee.Email).SingleAsync(ct);
+        var document = await db.Documents.AsNoTracking().SingleAsync(row => row.Id == contract.UnsignedDocumentId, ct);
+        await using var content = await storage.GetStreamAsync(document.StorageKey, ct);
+        using var buffer = new MemoryStream();
+        await content.CopyToAsync(buffer, ct);
+
+        try
+        {
+            await emailSender.SendAsync(
+                email, $"Your employment contract: {contract.Title}", Body(contract, request.ExpiresOn), ct,
+                new EmailAttachment(document.OriginalFileName, buffer.ToArray()));
+        }
+        catch (Exception exception) when (!ct.IsCancellationRequested)
+        {
+            // Leaving without a commit rolls back: the contract stays ReadyToSend and can be sent again.
+            // Only the exception type is logged: SMTP error replies often echo the recipient address.
+            LogNotSent(contract.Id, exception.GetType().Name);
+            return Result.Failure<ContractResponse>(ContractErrors.EmailFailed);
+        }
+
+        var from = contract.Status;
+        contract.Send(now, request.ExpiresOn);
+        db.AddContractTransition(contract, ContractAuditActions.Sent, from, actor, now);
+        await db.SaveChangesAsync(ct);
+        // Not cancellable: the email is out, so abandoning the commit would leave the outcome unknown.
+        await transaction.CommitAsync(CancellationToken.None);
+        return Result.Success(await db.ToResponseAsync(contract, now, ct));
+    }
+
+    private static string Body(Contract contract, DateOnly? expiresOn)
+    {
+        var deadline = expiresOn is { } date ? $"\nPlease return it signed by {date:d MMMM yyyy}.\n" : string.Empty;
+        return $"Please find your employment contract \"{contract.Title}\" attached.\n{deadline}";
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Contract {ContractId} was not emailed ({Failure}).")]
+    private partial void LogNotSent(Guid contractId, string failure);
+}

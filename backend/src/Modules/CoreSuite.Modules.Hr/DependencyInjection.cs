@@ -16,6 +16,7 @@ using CoreSuite.Modules.Hr.Features.Candidates.UploadDocument;
 using CoreSuite.Modules.Hr.Features.Contracts.CancelContract;
 using CoreSuite.Modules.Hr.Features.Contracts.CreateContract;
 using CoreSuite.Modules.Hr.Features.Contracts.ListContracts;
+using CoreSuite.Modules.Hr.Features.Contracts.SendContract;
 using CoreSuite.Modules.Hr.Features.Documents.DownloadDocument;
 using CoreSuite.Modules.Hr.Features.Employees.AssignSite;
 using CoreSuite.Modules.Hr.Features.Employees.EndAssignment;
@@ -111,6 +112,7 @@ public static class DependencyInjection
         services.AddScoped<ListContractsHandler>();
         services.AddScoped<CreateContractHandler>();
         services.AddScoped<CancelContractHandler>();
+        services.AddScoped<SendContractHandler>();
 
         return services;
     }

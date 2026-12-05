@@ -70,7 +70,7 @@ None. The frontend moved `showServerErrors` and extracted `useDocumentDownload` 
 | Backend tests | 379 / 418 (was 344 / 391) |
 | Frontend lint, type-check, tests, build | 354 tests (was 327) |
 | Browser E2E | 8/8 (run before the Gate 2 rename; the rename changes only an enum value that no E2E spec covers yet) |
-| Pipeline on `main` | see the plan file / filled at hand-over |
+| Pipeline on `main` | run 47440018902: success (backend, frontend, e2e, sonar, deploy all green, 8 min 25 s) |
 
 ## Human decisions at the gates
 

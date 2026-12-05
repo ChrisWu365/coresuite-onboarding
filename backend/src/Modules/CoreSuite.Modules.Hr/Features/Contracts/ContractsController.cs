@@ -1,6 +1,7 @@
 using CoreSuite.Modules.Hr.Features.Contracts.CancelContract;
 using CoreSuite.Modules.Hr.Features.Contracts.CreateContract;
 using CoreSuite.Modules.Hr.Features.Contracts.ListContracts;
+using CoreSuite.Modules.Hr.Features.Contracts.SendContract;
 using CoreSuite.Modules.Hr.Features.Documents;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Http;
@@ -35,6 +36,16 @@ public sealed class ContractsController : AdminControllerBase
     {
         return ToCreatedResult(await handler.HandleAsync(employeeId, request, ct));
     }
+
+    [HttpPost("{id:guid}/send")]
+    [ProducesResponseType<ContractResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway)]
+    public async Task<ActionResult<ContractResponse>> Send(
+        Guid id, [FromBody] SendContractRequest request, [FromServices] SendContractHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(id, request, ct));
 
     [HttpPost("{id:guid}/cancel")]
     [ProducesResponseType<ContractResponse>(StatusCodes.Status200OK)]
