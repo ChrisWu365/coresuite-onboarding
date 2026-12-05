@@ -14,11 +14,15 @@ const POLL_SECONDS = 30
 const MAX_CONSECUTIVE_ERRORS = 10
 const PERMANENT_ERROR = /HTTP 404|could not find|gh auth login|ENOENT/i
 
-const runId = process.argv[2]
-if (!/^\d+$/.test(runId ?? '')) {
+const arg = process.argv[2] ?? ''
+// Only a rebuilt decimal string reaches `gh`, never the raw argument: this sanitises it (SonarCloud S8705),
+// so nothing but a plain run id can be passed on as a CLI argument.
+const runNumber = /^\d{1,15}$/.test(arg) ? Number.parseInt(arg, 10) : Number.NaN
+if (!Number.isSafeInteger(runNumber) || runNumber <= 0) {
   console.error('Usage: node scripts/watch-run.mjs <run-id>   (numeric id from `gh run list`)')
   process.exit(2)
 }
+const runId = runNumber.toString(10)
 
 function viewRun() {
   const json = execFileSync('gh', ['run', 'view', runId, '--json', 'status,conclusion,displayTitle,url,jobs'], {

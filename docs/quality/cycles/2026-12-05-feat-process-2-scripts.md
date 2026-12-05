@@ -60,7 +60,7 @@ None.
 | Backend tests | skipped (no `backend/` change) |
 | Frontend lint, type-check, tests, build | skipped (no `frontend/` change) |
 | Browser E2E | 8/8 via `node scripts/e2e.mjs`, twice (before and after the audit fixes); stack removed, local stack restarted, password absent from the output |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | failed: run 47468883883, `sonar` (backend, frontend, e2e green; deploy skipped). Quality gate `new_security_rating` C from `jssecurity:S8705` at `scripts/watch-run.mjs:24` (the raw run-id argument reached `execFileSync`; the regex check is not a recognised sanitiser). Fixed on `feat/process-2-sonarfix`: only a decimal string rebuilt from the parsed number reaches `gh`. Missed by the audit and by local gates, since Sonar runs only in CI. |
 
 ## Human decisions at the gates
 
