@@ -58,7 +58,7 @@ Speed-ups for the next cycle: none.
 | Backend tests | 424 / 566 |
 | Frontend lint, type-check, tests, build | 461 |
 | Browser E2E | passed |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | success (47554340446): backend, frontend, e2e, sonar, deploy |
 
 Lock-test mutation evidence: with `FOR UPDATE` removed from `LockHsLinkJobsToCancelAsync`, both new tests in `EmailOutboxAdminConcurrencyTests` failed (`Copying_a_link_waits_for_the_row_lock_of_a_job_it_cancels`: the copy finished while the lock was held; `A_job_the_sender_marks_sent_while_the_copy_waits_is_not_cancelled`: the sent job was overwritten to `Cancelled`).
 

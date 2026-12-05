@@ -1,15 +1,69 @@
-# Plan: none in progress
+# Plan: Slice 06 — Employee lifecycle, offboarding & admin dashboard
 
-The Slice 05 plan is done and archived (`docs/plans/2026-12-06-slice-05-hs-acknowledgements.md`, record only). No cycle is `CURRENT`: start Phase 1 for the first roadmap item not marked done (Slice 06, `docs/slices/06-lifecycle-offboarding-dashboard.md`), including the Slice 06 open items below. Durable conventions: `docs/rules/01`-`05`.
+Slice doc: `docs/slices/06-lifecycle-offboarding-dashboard.md` (ACs `CONFIRMED` 2026-12-04). Design APPROVED by the human 2026-12-06 (Human Gate 1b), with all three questions answered Yes: (1) CsCheck may be installed in the test project only (latest stable, central package version); (2) offboarding notes are encrypted at rest as a protected field; (3) six cycles as below. Durable conventions: `docs/rules/01`-`05`. Previous plan: `docs/plans/2026-12-06-slice-05-hs-acknowledgements.md` (record only).
+
+## Approved design
+
+### Domain
+- `LifecycleStatus` gains `Active`, `OffboardingInProgress`, `Inactive` (stored by name, varchar(30): no migration for the values).
+- `Employee` gets a `Stateless` machine (new partial file `Employee.Lifecycle.cs`, keep files < 250 lines; copy the `Candidate` / `Contract` pattern, `OnUnhandledTrigger` throws):
+  - `OnboardingInProgress` --Activate--> `Active` (`PermitIf` guard: readiness met OR a valid override reason).
+  - `OnboardingInProgress` | `Active` --StartOffboarding(date, notes)--> `OffboardingInProgress`.
+  - `OffboardingInProgress` --CompleteOffboarding--> `Inactive` (final).
+  - Any other trigger: `DomainException` Conflict `employee_transition_refused` (409) (AC-06.4, AC-06.11).
+- `ActivationReadiness.Evaluate(contractStatuses, currentMandatoryAckStatuses)`: pure function returning the unmet items in a fixed order: `"No signed contract"` when no contract is `Signed`; `"H&S: n pending"` when n > 0 acknowledgements are `Pending`. Only rows whose H&S document is `IsMandatory && IsActive` and whose `DocumentVersion == CurrentVersion` are passed in (AC-06.5). The CsCheck property test (≥ 1,000 cases, AC-06.2) targets this function plus `Employee.Activate`. The dashboard (cycle 3a) reuses it.
+- Override reason: null = no override; provided but blank/whitespace or > 500 chars = 400 (`override_reason_invalid`, field `overrideReason`) regardless of readiness. With unmet items and no override: 409 `activation_blocked` with ProblemDetails extension `missingItems: string[]` (via `Error.Extensions`), status unchanged.
+- Eligibility: add `Active` to `Contract.StatusesAllowingNewContract` (AC-04.1) and `HsAcknowledgement.EligibleStatuses` (AC-05.6/05.8); frontend `ELIGIBLE_STATUSES` in `assign-hs-document-dialog.tsx` in cycle 1b. `AssignSite` refuses `Inactive` with 409 (AC-06.10, cycle 2a); `OffboardingInProgress` may still get a site (no AC forbids it).
+- Concurrency: every lifecycle change loads the employee with `LockEmployeeByIdAsync` (FOR UPDATE) inside a transaction. Readiness is evaluated under that lock. Only a new `Pending` H&S row can make readiness worse, and its writers already take the employee FOR SHARE lock (serialized); `Signed` is a final contract status. Completing offboarding locks the employee, then the employee's active `EmployeeSite` rows FOR UPDATE ordered by id (lock order employee → site → assignment); AC-06.12 second completer sees `Inactive` → 409. Lock tests and mutation evidence per `03-verification.md` §3 for every new `Lock*Async`.
+- Completion may happen before `OffboardingDate` (no AC restricts it). `OffboardingDate` is required, no range rule.
+
+### Schema (cycle 2a, one migration)
+`hr.employees`: `offboarding_date date NULL`, `end_date date NULL`, `offboarding_notes_ciphertext text NULL` (protected field `offboarding_notes`, `Employee.ProtectedFields` + `Ignore` in `EmployeeConfiguration`).
+
+### API (admin only; 401 / 403 tests, AC-06.18)
+- `POST /api/employees/{id}/activate` body `{ overrideReason?: string }` → 200 `EmployeeDetail` | 400 | 404 | 409 (`activation_blocked` + `missingItems`, or `employee_transition_refused`).
+- `POST /api/employees/{id}/offboarding` body `{ offboardingDate, notes? (≤ 2000) }` → 200 | 400 | 404 | 409.
+- `POST /api/employees/{id}/offboarding/complete` → 200 | 404 | 409.
+- `GET /api/dashboard/review-queue` → `{ count, items[{ id, fullName, status }] }` (Submitted / PendingReview) (AC-06.13).
+- `GET /api/dashboard/onboarding` → `[{ id, fullName, latestContractStatus?, hsPendingCount, activeSiteCount, readyToActivate }]` (AC-06.14).
+- `GET /api/dashboard/site-headcount` → active sites with the count of active assignments of `Active` employees, 0 included (AC-06.15).
+- `GET /api/dashboard/activity` → latest 20 audit rows `{ occurredAt, actor, action, entityType, entityId }`, newest first; never the `reason` column (AC-06.16).
+- `EmployeeDetail` gains `offboardingDate`, `endDate` (cycle 2a) and `offboardingNotes` (decrypted, admin only).
+
+### Audit
+- `EmployeeActivated`: from/to status; with an override, `reason` = `"Override: <reason> | Unmet: <items joined by '; '>"`.
+- `OffboardingStarted`: from/to status, `reason` = the ISO date only (never the notes).
+- `OffboardingCompleted`: from/to status; plus the existing `SiteAssignmentEnded` per ended assignment (detail = site name).
+- New helper `AddEmployeeTransition(employee, action, fromStatus, actor, now, reason)`.
+
+### Frontend
+- Activate button tries a plain activation; on 409 `activation_blocked` a dialog lists `missingItems` and offers an override reason (1-500) and "Activate with override".
+- Offboarding: start dialog (date, notes) and complete confirmation; `Inactive` filter on the employee list.
+- `/` becomes the dashboard (replaces the redirect to `/sites`); four independent panels each with loading / error + Retry / empty (AC-06.17); times in Pacific/Auckland.
+
+## Cycles
+- ~~**1a**~~ (done, merged 2026-12-06; record `docs/quality/cycles/2026-12-06-feat-lifecycle-1a-activation.md`). Activation backend, CsCheck 5.0.2 (unit test project only).
+- **1b — CURRENT** — branch `feat/lifecycle-1b-activation-ui`. Frontend only (`frontend-dev`): on the employee detail page an "Activate" action for `OnboardingInProgress` employees calling `POST /api/admin/employees/{id}/activate` without a body reason; on 409 `activation_blocked` a dialog lists `missingItems` (ProblemDetails extension) and offers an override reason (1-500, not whitespace; client validation mirrors the server's 400 on `overrideReason`) with "Activate with override"; 409 `employee_transition_refused` and other errors shown inline; success refreshes the employee (badge `Active`). Add `Active` to `ELIGIBLE_STATUSES` in `assign-hs-document-dialog.tsx`. Unit tests per AC (AC-06.1–06.4 UI paths) and an E2E for activation (blocked → override → Active). Gates 1-4.
+
+### Cycle 1a outcome (for later cycles)
+- Endpoint routes carry the `AdminControllerBase` prefix: `/api/admin/employees/{id}/...` (the design's `/api/employees/...` paths and `/api/dashboard/...` become `/api/admin/...`).
+- The state machine has only the `Activate` trigger (`Employee.Lifecycle.cs`); cycle 2a adds `StartOffboarding` / `CompleteOffboarding` and their `Configure` blocks. Every unconfigured trigger already throws 409 `employee_transition_refused` via `OnUnhandledTrigger`.
+- An override reason given when nothing is unmet: success, audit `reason` null (approved at Gate 2). The override is validated by FluentValidation and again in `Employee.Activate` via the shared `Employee.IsValidOverrideReason`.
+- Integration tests that assign H&S to all employees must call `factory.DrainOutboxAsync()` at the end: the queued link emails otherwise push `EmailOutboxWorkerTests.A_tick_that_fails_is_survived...` past its 30 s limit.
+- Test kit for lifecycle tests: `backend/tests/CoreSuite.IntegrationTests/EmployeeActivationKit.cs`.
+- `docs/rules/04-domain-rules.md` still says "`Active` joins in Slice 06": fix it at archive (§7a).
+- **2a** — Offboarding backend + migration (AC-06.6–06.12, 06.18) + `AssignSite` Inactive guard + open items marked "Slice 06" below that need an ineligible status.
+- **2b** — Offboarding UI + `Inactive` filter. E2E.
+- **3a** — Dashboard backend (AC-06.13–06.16, 06.18).
+- **3b** — Dashboard UI (AC-06.13–06.17). E2E.
 
 ## Open items
-- Record the merge run of `feat/hs-3e-link-cancel` (run id: `gh run list --branch main --limit 1`) in `docs/quality/cycles/2026-12-06-feat-hs-3e-link-cancel.md` and its README row.
 - Slice 06 (cycle 3a audit F1 / F3): tests for an ineligible employee on `POST employees/{id}/hs-link` and `/hs-link/email` (409 `employee_not_eligible`) and in `EmailOutboxProcessor` (attempt fails with `employee_not_eligible`, no email, no link), including the sender's employee share lock held while the status flips.
 - Slice 06: add the HTTP test of 409 `employee_not_eligible` for an explicitly listed ineligible employee (decision (c) of cycle 2a), and the exclusion tests of AC-05.8.
 - Slice 06 (cycle 3e audit F1): extend `EmailOutboxCancelTests.A_refused_copy_cancels_nothing` with the 409 `employee_not_eligible` path (ineligible employee with a `Pending` job: copy -> 409, job still `Pending`, no `HsLinkEmailCancelled` row); not testable before Slice 06 adds an ineligible lifecycle status.
 - Slice 06 (cycle 3b note): `403 locked` portal test (ineligible employee) on all three public H&S endpoints.
 - Slice 06 (cycle 2b note): add `Active` to the frontend `ELIGIBLE_STATUSES` (`assign-hs-document-dialog.tsx`) together with `HsAcknowledgement.AllowedStatuses()`.
-- Slice 06 (lifecycle): `04-domain-rules.md` requires `Stateless` for `Employee.LifecycleStatus` (`Employee.cs` has none yet); add `Active` to `Contract.StatusesAllowingNewContract` (AC-04.1) and AC-04.3's HTTP test of the 409 `employee_not_eligible` path of `CreateContractHandler` (audit finding F5 of Slice 04 cycle 1).
+- Slice 06 (cycle 2a; `Stateless` and `Active` done in 1a): AC-04.3's HTTP test of the 409 `employee_not_eligible` path of `CreateContractHandler` (audit finding F5 of Slice 04 cycle 1).
 - Known flaky (unrelated, not fixed): `employee-form-sheet.test.tsx` "ignores Escape and the overlay until the request has finished" failed once and passed on re-run (Slice 04 cycle 2).
 - Auditor brief: ask `code-auditor` to check `03-verification.md` §3 lock-test coverage and mutation evidence for every new `Lock*Async` call (missed in Slice 04 cycle 3).
 
