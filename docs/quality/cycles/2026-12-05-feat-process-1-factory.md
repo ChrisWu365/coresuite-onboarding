@@ -57,7 +57,7 @@ None.
 | Backend tests | skipped (no `backend/` change) |
 | Frontend lint, type-check, tests, build | skipped (no `frontend/` change) |
 | Browser E2E | not run (no user-facing change) |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | run 47463875095: success (backend, frontend, e2e, sonar, deploy all green) |
 
 ## Human decisions at the gates
 

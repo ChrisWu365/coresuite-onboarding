@@ -1,0 +1,115 @@
+#!/usr/bin/env node
+// Browser E2E gate against an isolated stack (AGENTS.md §5 gate 4), as one command that matches one allow rule.
+//
+// Usage (from the repo root): node scripts/e2e.mjs
+// 1. Stops the human's local stack (the folder's default Compose project) if any of its services run.
+// 2. Builds and starts the isolated project `coresuite-e2e` and waits for https://localhost/api/health = 200.
+// 3. Runs Playwright (`npm run e2e` in frontend/) with the stack's ADMIN_EMAIL / ADMIN_PASSWORD, taken from
+//    `docker compose config` (so .env quoting, comments and `$` interpolation resolve exactly as for the stack);
+//    the values are passed through the environment only and never printed.
+// 4. Always removes the isolated stack with its volumes and restarts the local stack if it was running.
+// Exits with Playwright's exit code, or 1 when the stack could not be started or became healthy within 180 s.
+
+import { spawnSync, execFileSync } from 'node:child_process'
+import { request } from 'node:https'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
+import path from 'node:path'
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const E2E_PROJECT = 'coresuite-e2e'
+const HEALTH_URL = 'https://localhost/api/health'
+const HEALTH_TIMEOUT_SECONDS = 180
+
+// Ctrl+C reaches a running child process too, which ends it; the handler only records the interrupt so that
+// the health wait stops early and the cleanup below still runs.
+let interrupted = false
+process.on('SIGINT', () => {
+  interrupted = true
+  console.error('Interrupted: cleaning up the E2E stack...')
+})
+
+// Returns the exit code; a process that cannot be spawned counts as exit code 1, so cleanup steps never throw.
+function run(command, args, options = {}) {
+  console.log(`> ${command} ${args.join(' ')}`)
+  // npm is a .cmd shim on Windows, which Node only starts through cmd.exe. The arguments are constants.
+  const [file, fileArgs] =
+    process.platform === 'win32' && command === 'npm'
+      ? [process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', 'npm', ...args]]
+      : [command, args]
+  const result = spawnSync(file, fileArgs, { cwd: repoRoot, stdio: 'inherit', ...options })
+  if (result.error) {
+    console.error(`Could not run ${command}: ${result.error.message}`)
+    return 1
+  }
+  return result.status ?? 1
+}
+
+// The admin account exactly as Compose resolves it for the api service. The output holds secrets: never printed.
+function readAdminAccount() {
+  const json = execFileSync('docker', ['compose', 'config', '--format', 'json'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'],
+    maxBuffer: 16 * 1024 * 1024,
+  })
+  const { ADMIN_EMAIL, ADMIN_PASSWORD } = JSON.parse(json).services.api.environment ?? {}
+  if (!ADMIN_EMAIL || !ADMIN_PASSWORD) throw new Error('.env must set ADMIN_EMAIL and ADMIN_PASSWORD.')
+  return { ADMIN_EMAIL, ADMIN_PASSWORD }
+}
+
+// Caddy serves "localhost" with a certificate from its own internal CA, so it is not verified here (localhost only).
+function healthStatus() {
+  return new Promise((resolve) => {
+    const req = request(HEALTH_URL, { rejectUnauthorized: false, timeout: 5000 }, (res) => {
+      res.resume()
+      resolve(res.statusCode)
+    })
+    req.on('timeout', () => req.destroy())
+    req.on('error', () => resolve(0))
+    req.end()
+  })
+}
+
+async function waitForHealth() {
+  const deadline = Date.now() + HEALTH_TIMEOUT_SECONDS * 1000
+  while (Date.now() < deadline && !interrupted) {
+    if ((await healthStatus()) === 200) return true
+    await sleep(2000)
+  }
+  return false
+}
+
+const admin = readAdminAccount()
+const localServices = execFileSync('docker', ['compose', 'ps', '--services', '--status', 'running'], { cwd: repoRoot, encoding: 'utf8' })
+  .split(/\r?\n/)
+  .filter(Boolean)
+const localWasRunning = localServices.length > 0
+
+let exitCode = 1
+try {
+  if (localWasRunning && run('docker', ['compose', 'stop']) !== 0) throw new Error('Could not stop the local stack.')
+  if (run('docker', ['compose', '-p', E2E_PROJECT, 'up', '-d', '--build']) !== 0) throw new Error('Could not start the E2E stack.')
+  console.log(`Waiting for ${HEALTH_URL} ...`)
+  if (!(await waitForHealth())) {
+    throw new Error(interrupted ? 'Interrupted.' : `${HEALTH_URL} did not return 200 within ${HEALTH_TIMEOUT_SECONDS} s.`)
+  }
+  exitCode = run('npm', ['run', 'e2e'], {
+    cwd: path.join(repoRoot, 'frontend'),
+    env: { ...process.env, ADMIN_EMAIL: admin.ADMIN_EMAIL, ADMIN_PASSWORD: admin.ADMIN_PASSWORD },
+  })
+} catch (error) {
+  console.error(error.message)
+} finally {
+  // Cleanup failures are reported and fail the run, but never skip the local-stack restart.
+  if (run('docker', ['compose', '-p', E2E_PROJECT, 'down', '-v']) !== 0) {
+    console.error(`Could not remove the ${E2E_PROJECT} stack; remove it by hand.`)
+    exitCode ||= 1
+  }
+  if (localWasRunning && run('docker', ['compose', 'start']) !== 0) {
+    console.error('Could not restart the local stack; run `docker compose start` from the repo root.')
+    exitCode ||= 1
+  }
+}
+console.log(`E2E ${exitCode === 0 ? 'passed' : `failed (exit code ${exitCode})`}.`)
+process.exit(exitCode)
