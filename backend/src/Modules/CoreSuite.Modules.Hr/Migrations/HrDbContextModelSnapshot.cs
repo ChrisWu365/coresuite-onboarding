@@ -582,6 +582,57 @@ namespace CoreSuite.Modules.Hr.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CoreSuite.Modules.Hr.HsDocuments.HsAcknowledgement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AcknowledgedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("acknowledged_at");
+
+                    b.Property<Guid?>("AcknowledgedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("acknowledged_by_user_id");
+
+                    b.Property<DateTimeOffset>("AssignedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("assigned_at");
+
+                    b.Property<int>("DocumentVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("document_version");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("employee_id");
+
+                    b.Property<Guid>("HsDocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("hs_document_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId", "HsDocumentId", "DocumentVersion")
+                        .IsUnique()
+                        .HasDatabaseName("ux_hs_acknowledgements_employee_document_version");
+
+                    b.HasIndex("HsDocumentId", "DocumentVersion", "Status")
+                        .HasDatabaseName("ix_hs_acknowledgements_document_version_status");
+
+                    b.ToTable("hs_acknowledgements", "hr", t =>
+                        {
+                            t.HasCheckConstraint("ck_hs_acknowledgements_acknowledged_has_time", "status <> 'Acknowledged' OR acknowledged_at IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("CoreSuite.Modules.Hr.HsDocuments.HsDocument", b =>
                 {
                     b.Property<Guid>("Id")
@@ -789,6 +840,21 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.HasOne("CoreSuite.Modules.Hr.Sites.Site", null)
                         .WithMany()
                         .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CoreSuite.Modules.Hr.HsDocuments.HsAcknowledgement", b =>
+                {
+                    b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CoreSuite.Modules.Hr.HsDocuments.HsDocument", null)
+                        .WithMany()
+                        .HasForeignKey("HsDocumentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

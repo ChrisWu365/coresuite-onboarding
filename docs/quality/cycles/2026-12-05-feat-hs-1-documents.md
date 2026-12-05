@@ -61,7 +61,7 @@ Speed-ups for the next cycle:
 | Backend tests | 401 / 465 |
 | Frontend lint, type-check, tests, build | 396 |
 | Browser E2E | passed (`node scripts/e2e.mjs`; no new journey this cycle) |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | merge run 47485418080: success (backend, frontend, e2e, sonar, deploy) |
 
 ## Human decisions at the gates
 

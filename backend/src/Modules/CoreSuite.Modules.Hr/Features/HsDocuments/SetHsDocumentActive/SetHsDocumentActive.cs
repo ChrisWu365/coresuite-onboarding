@@ -47,6 +47,8 @@ public sealed class SetHsDocumentActiveHandler(HrDbContext db, ICurrentUser curr
 
         var file = await db.Documents.AsNoTracking().Include(row => row.DocumentType)
             .SingleAsync(row => row.Id == document.CurrentDocumentId, ct);
-        return Result.Success(HsDocumentResponse.From(document, DocumentResponse.From(file, file.DocumentType!)));
+        var counts = (await db.CountCurrentVersionAsync([document], ct))[document.Id];
+        return Result.Success(HsDocumentResponse.From(
+            document, DocumentResponse.From(file, file.DocumentType!), counts.Pending, counts.Acknowledged));
     }
 }

@@ -6,7 +6,8 @@ namespace CoreSuite.Modules.Hr.Auditing;
 
 /// <summary>
 /// One append-only line of history for a business entity: who did what, when, and which status change it
-/// caused. Rows are only ever inserted, in the same <c>SaveChanges</c> as the change they describe.
+/// caused. Rows are only ever inserted, in the same transaction as the change they describe: usually its
+/// <c>SaveChanges</c>, for H&amp;S assignments a set-based insert (<c>HsAssignments</c>).
 /// </summary>
 public sealed class AuditLog
 {
@@ -92,6 +93,9 @@ public static class EmployeeAuditActions
 
     /// <summary>An assignment was ended; the detail is the site name.</summary>
     public const string SiteAssignmentEnded = "SiteAssignmentEnded";
+
+    /// <summary>An H&amp;S document version was assigned; the detail is the document id and version, no personal data.</summary>
+    public const string HsAssigned = "HsAssigned";
 }
 
 /// <summary>Action names written to <c>audit_logs.action</c> for contracts; each records the status change.</summary>

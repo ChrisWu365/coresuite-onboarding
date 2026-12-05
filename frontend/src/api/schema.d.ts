@@ -847,6 +847,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/hs-documents/{id}/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gives the current version to the chosen employees, or to every eligible employee; existing rows are skipped. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssignHsDocumentRequest"];
+                    "text/json": components["schemas"]["AssignHsDocumentRequest"];
+                    "application/*+json": components["schemas"]["AssignHsDocumentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AssignHsDocumentResponse"];
+                        "application/json": components["schemas"]["AssignHsDocumentResponse"];
+                        "text/json": components["schemas"]["AssignHsDocumentResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/employees": {
         parameters: {
             query?: never;
@@ -3077,6 +3178,31 @@ export interface components {
             siteId: string;
             siteName: string;
         };
+        /** @description Who gets the current version: exactly one of `employeeIds` (1 to 500) or `all: true`. */
+        AssignHsDocumentRequest: {
+            /** @description The employees to assign; duplicates are ignored. */
+            employeeIds: null | string[];
+            /** @description When true, every eligible employee. */
+            all: null | boolean;
+        };
+        /** @description What the assignment did. */
+        AssignHsDocumentResponse: {
+            /**
+             * Format: int32
+             * @description The document version that was assigned (the current one).
+             */
+            version: number | string;
+            /**
+             * Format: int32
+             * @description Employees who got a new `Pending` row.
+             */
+            assignedCount: number | string;
+            /**
+             * Format: int32
+             * @description Employees who already held a row for this version; nothing changed for them.
+             */
+            alreadyAssignedCount: number | string;
+        };
         AssignSiteRequest: {
             /** Format: uuid */
             siteId: string;
@@ -3361,6 +3487,16 @@ export interface components {
              * @description When version 1 was uploaded (UTC).
              */
             createdAt: string;
+            /**
+             * Format: int32
+             * @description Employees whose row for the current version is still `Pending`.
+             */
+            pendingCount: number | string;
+            /**
+             * Format: int32
+             * @description Employees who acknowledged the current version.
+             */
+            acknowledgedCount: number | string;
         };
         /** @description One published version and its PDF. */
         HsDocumentVersionResponse: {

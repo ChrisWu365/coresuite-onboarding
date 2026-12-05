@@ -12,7 +12,9 @@ internal static class HsDocumentQueries
             .OrderByDescending(document => document.CreatedAt).ThenByDescending(document => document.Id)
             .ToListAsync(ct);
         var files = await db.LoadDocumentResponsesAsync(documents.Select(document => document.CurrentDocumentId), ct);
-        return documents.Select(document => HsDocumentResponse.From(document, files[document.CurrentDocumentId])).ToList();
+        var counts = await db.CountCurrentVersionAsync(documents, ct);
+        return documents.Select(document => HsDocumentResponse.From(
+            document, files[document.CurrentDocumentId], counts[document.Id].Pending, counts[document.Id].Acknowledged)).ToList();
     }
 
     public static async Task<HsDocumentDetailResponse?> GetHsDocumentDetailAsync(this HrDbContext db, Guid id, CancellationToken ct)
@@ -28,8 +30,9 @@ internal static class HsDocumentQueries
             .OrderByDescending(version => version.Version)
             .ToListAsync(ct);
         var files = await db.LoadDocumentResponsesAsync(versions.Select(version => version.DocumentId), ct);
+        var counts = (await db.CountCurrentVersionAsync([document], ct))[document.Id];
         return new HsDocumentDetailResponse(
-            HsDocumentResponse.From(document, files[document.CurrentDocumentId]),
+            HsDocumentResponse.From(document, files[document.CurrentDocumentId], counts.Pending, counts.Acknowledged),
             versions.Select(version => new HsDocumentVersionResponse(version.Version, files[version.DocumentId], version.PublishedAt)).ToList());
     }
 

@@ -20,6 +20,8 @@ export function hsDocumentOf(over: Partial<HsDocument> = {}): HsDocument {
     currentVersion: 2,
     currentDocument: pdfDocument('d-2', 'fire-v2.pdf'),
     createdAt: '2026-12-01T00:00:00Z',
+    pendingCount: 0,
+    acknowledgedCount: 0,
     ...over,
   }
 }

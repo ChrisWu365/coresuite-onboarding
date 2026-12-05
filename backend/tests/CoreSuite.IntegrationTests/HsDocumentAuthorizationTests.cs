@@ -22,14 +22,16 @@ public class HsDocumentAuthorizationTests(ApiFactory factory)
         using var create = await PostHsAsync(client, Pdf());
         using var publish = await PublishAsync(client, created.Id, Pdf());
         using var active = await client.PostAsJsonAsync($"{Url}/{created.Id}/active", new { isActive = false });
+        using var assign = await AssignHsAsync(client, created.Id, new { all = true });
 
         Assert.All(
-            new[] { list, get, create, publish, active }, response => Assert.Equal(expected, response.StatusCode));
+            new[] { list, get, create, publish, active, assign }, response => Assert.Equal(expected, response.StatusCode));
         Assert.Equal(count, await factory.HsDocumentCountAsync());
         Assert.Equal(files, factory.StoredFiles());
         var row = await factory.HsRowAsync(created.Id);
         Assert.Equal((1, true), (row.CurrentVersion, row.IsActive));
         Assert.Single(await factory.HsAuditAsync(created.Id));
+        Assert.Empty(await factory.AcksOfDocumentAsync(created.Id));
     }
 
     [Fact]
