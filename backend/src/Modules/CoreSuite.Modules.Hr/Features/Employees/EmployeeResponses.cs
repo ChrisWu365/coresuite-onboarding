@@ -53,6 +53,9 @@ public sealed record EmployeeDetail(
     string? EmergencyContactPhone,
     string? EmergencyContactRelationship,
     DateTimeOffset UpdatedAt,
+    DateOnly? OffboardingDate,
+    DateOnly? EndDate,
+    string? OffboardingNotes,
     IReadOnlyList<DocumentResponse> Documents,
     IReadOnlyList<EmployeeHistoryEntry> History,
     IReadOnlyList<EmployeeSiteResponse> Assignments)
@@ -77,6 +80,9 @@ public sealed record EmployeeDetail(
         employee.EmergencyContactPhone,
         employee.EmergencyContactRelationship,
         employee.UpdatedAt,
+        employee.OffboardingDate,
+        employee.EndDate,
+        employee.OffboardingNotes,
         documents,
         [.. history.Select(EmployeeHistoryEntry.From)],
         assignments);

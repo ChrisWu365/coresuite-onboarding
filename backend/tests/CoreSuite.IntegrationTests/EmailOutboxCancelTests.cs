@@ -87,6 +87,17 @@ public class EmailOutboxCancelTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
         Assert.Equal(EmailOutboxStatus.Pending, (await factory.JobAsync(job)).Status);
         Assert.Empty(await factory.CancelAuditAsync(employeeId));
+
+        // An employee who is no longer eligible: the copy is refused with 409 and the waiting job is left as it was.
+        var inactive = await factory.NewInactiveEmployeeAsync(admin);
+        var inactiveJob = await factory.AddJobAsync(inactive.Id, EmailOutboxStatus.Pending, DateTimeOffset.UtcNow);
+
+        using var notEligible = await admin.PostAsync(LinkUrl(inactive.Id), null);
+
+        Assert.Equal(HttpStatusCode.Conflict, notEligible.StatusCode);
+        Assert.Equal(EmailOutboxStatus.Pending, (await factory.JobAsync(inactiveJob)).Status);
+        Assert.Empty(await factory.CancelAuditAsync(inactive.Id));
+        await factory.DrainOutboxAsync();
     }
 
     [Fact]

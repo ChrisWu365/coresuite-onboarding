@@ -5,6 +5,7 @@ using CoreSuite.Modules.Hr.Features.Employees.AssignSite;
 using CoreSuite.Modules.Hr.Features.Employees.EndAssignment;
 using CoreSuite.Modules.Hr.Features.Employees.GetEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.ListEmployees;
+using CoreSuite.Modules.Hr.Features.Employees.Offboarding;
 using CoreSuite.Modules.Hr.Features.Employees.UpdateEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.UploadEmployeeDocument;
 using CoreSuite.SharedKernel;
@@ -50,6 +51,23 @@ public sealed class EmployeesController : AdminControllerBase
     public async Task<ActionResult<EmployeeDetail>> Activate(
         Guid id, ActivateEmployeeRequest request, [FromServices] ActivateEmployeeHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, request, ct));
+
+    [HttpPost("{id:guid}/offboarding")]
+    [ProducesResponseType<EmployeeDetail>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<EmployeeDetail>> StartOffboarding(
+        Guid id, StartOffboardingRequest request, [FromServices] StartOffboardingHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(id, request, ct));
+
+    [HttpPost("{id:guid}/offboarding/complete")]
+    [ProducesResponseType<EmployeeDetail>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<EmployeeDetail>> CompleteOffboarding(
+        Guid id, [FromServices] CompleteOffboardingHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(id, ct));
 
     [HttpPost("{id:guid}/documents")]
     [Consumes("multipart/form-data")]

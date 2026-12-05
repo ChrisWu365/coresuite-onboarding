@@ -34,4 +34,19 @@ internal static class SiteLocks
     public static async Task<List<EmployeeSite>> LockActiveAssignmentsAsync(this HrDbContext db, Guid siteId, CancellationToken ct) =>
         // A row ended meanwhile no longer matches once the lock is granted, so it is skipped rather than ended twice.
         await db.EmployeeSites.FromSql($"SELECT * FROM hr.employee_sites WHERE site_id = {siteId} AND is_active FOR UPDATE").ToListAsync(ct);
+
+    /// <summary>
+    /// Shared (<c>FOR SHARE</c>) in id order for several sites at once: an employee's offboarding must not run through a site
+    /// that is being deactivated at the same moment. Shares do not wait for each other; the fixed order keeps callers from deadlocking.
+    /// </summary>
+    public static async Task LockSitesForUseAsync(this HrDbContext db, Guid[] ids, CancellationToken ct) =>
+        await db.Database.ExecuteSqlAsync($"SELECT id FROM hr.sites WHERE id = ANY({ids}) ORDER BY id FOR SHARE", ct);
+
+    /// <summary>
+    /// The employee's active assignments in id order, locked so a site deactivation ending one of them at the same moment is
+    /// not overwritten: a row ended meanwhile no longer matches once the lock is granted, so it is not ended twice.
+    /// </summary>
+    public static async Task<List<EmployeeSite>> LockActiveAssignmentsOfEmployeeAsync(this HrDbContext db, Guid employeeId, CancellationToken ct) =>
+        await db.EmployeeSites.FromSql($"SELECT * FROM hr.employee_sites WHERE employee_id = {employeeId} AND is_active ORDER BY id FOR UPDATE")
+            .ToListAsync(ct);
 }

@@ -39,6 +39,8 @@ public sealed partial class Employee : AuditableEntity
             employee => employee.EmergencyContactPhone, (employee, value) => employee.EmergencyContactPhone = value),
         new("emergency_contact_relationship", Required: false,
             employee => employee.EmergencyContactRelationship, (employee, value) => employee.EmergencyContactRelationship = value),
+        // Free text the admin writes when offboarding starts; it may name health or family circumstances.
+        new("offboarding_notes", Required: false, employee => employee.OffboardingNotes, (employee, value) => employee.OffboardingNotes = value),
     ];
 
     // Used by EF Core when it materializes a row.
@@ -74,6 +76,15 @@ public sealed partial class Employee : AuditableEntity
 
     /// <summary>The first day of employment; plain text in the database, it is not personal information.</summary>
     public DateOnly? StartDate { get; private set; }
+
+    /// <summary>The date the admin entered when offboarding started; plain text in the database. Set by the state machine only.</summary>
+    public DateOnly? OffboardingDate { get; private set; }
+
+    /// <summary>The last day of employment, set when offboarding completes (the offboarding date). Set by the state machine only.</summary>
+    public DateOnly? EndDate { get; private set; }
+
+    /// <summary>Optional notes of the offboarding (at most 2000 characters); encrypted at rest, never written to the audit log.</summary>
+    public string? OffboardingNotes { get; private set; }
 
     /// <summary>Creates the employee of a candidate, starting its onboarding, with the profile it brings along (if any).</summary>
     public static Employee Create(Guid candidateId, string fullName, string email, string positionTitle, EmployeeProfile? profile = null)

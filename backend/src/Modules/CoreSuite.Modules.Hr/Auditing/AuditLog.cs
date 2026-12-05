@@ -115,6 +115,12 @@ public static class EmployeeAuditActions
     /// <summary>The employee became <c>Active</c>; with an override the detail holds the reason and the unmet items.</summary>
     public const string Activated = "EmployeeActivated";
 
+    /// <summary>Offboarding started; the detail is the offboarding date (ISO), never the notes.</summary>
+    public const string OffboardingStarted = "OffboardingStarted";
+
+    /// <summary>Offboarding completed: the employee is <c>Inactive</c> and their assignments ended.</summary>
+    public const string OffboardingCompleted = "OffboardingCompleted";
+
     /// <summary>The employee acknowledged an H&amp;S document version through their link; the detail is the document id and version.</summary>
     public const string HsAcknowledged = "HsAcknowledged";
 }

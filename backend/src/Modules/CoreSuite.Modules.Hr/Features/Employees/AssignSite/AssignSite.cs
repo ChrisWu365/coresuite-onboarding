@@ -41,6 +41,11 @@ public sealed class AssignSiteHandler(HrDbContext db, ICurrentUser currentUser)
             return Result.Failure<EmployeeSiteResponse>(EmployeeErrors.NotFound);
         }
 
+        if (employee.LifecycleStatus == LifecycleStatus.Inactive)
+        {
+            return Result.Failure<EmployeeSiteResponse>(EmployeeSiteErrors.EmployeeInactive);
+        }
+
         var site = await db.LockSiteForUseAsync(request.SiteId, ct);
         if (site is null)
         {
