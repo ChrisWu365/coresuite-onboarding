@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { formatDate, formatDateTime } from '@/features/hr/shared/format-date-time'
 import { ActivateEmployee } from './activate-employee'
+import { OffboardingActions } from './offboarding-actions'
 import { LifecycleStatusBadge } from './lifecycle-status-badge'
 import type { EmployeeDetail } from './employees-api'
 
@@ -32,6 +33,7 @@ export function EmployeeDetailsCard({ employee: e, onEdit }: Props) {
         <LifecycleStatusBadge status={e.lifecycleStatus} />
         <div className="ml-auto flex items-center gap-2">
           <ActivateEmployee employee={e} />
+          <OffboardingActions employee={e} />
           <Button variant="outline" size="sm" onClick={onEdit}>
             <Pencil className="size-4" />
             Edit profile
@@ -55,6 +57,13 @@ export function EmployeeDetailsCard({ employee: e, onEdit }: Props) {
         <Field label="Emergency contact name">{e.emergencyContactName}</Field>
         <Field label="Emergency contact phone">{e.emergencyContactPhone}</Field>
         <Field label="Emergency contact relationship">{e.emergencyContactRelationship}</Field>
+        {e.offboardingDate && <Field label="Offboarding date">{formatDate(e.offboardingDate)}</Field>}
+        {e.endDate && <Field label="End date">{formatDate(e.endDate)}</Field>}
+        {e.offboardingNotes && (
+          <Field label="Offboarding notes">
+            <span className="whitespace-pre-wrap break-words">{e.offboardingNotes}</span>
+          </Field>
+        )}
       </dl>
     </section>
   )
