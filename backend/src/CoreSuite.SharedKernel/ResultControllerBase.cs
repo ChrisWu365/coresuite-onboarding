@@ -22,6 +22,10 @@ public abstract class ResultControllerBase : ControllerBase
     protected ActionResult<T> ToCreatedResult<T>(Result<T> result) =>
         result.IsSuccess ? StatusCode(StatusCodes.Status201Created, result.Value) : ToProblem(result.Error);
 
+    /// <summary>202 with the value on success (the work continues in the background), the mapped failure otherwise.</summary>
+    protected ActionResult<T> ToAcceptedResult<T>(Result<T> result) =>
+        result.IsSuccess ? StatusCode(StatusCodes.Status202Accepted, result.Value) : ToProblem(result.Error);
+
     protected ActionResult ToProblem(Error error)
     {
         ArgumentNullException.ThrowIfNull(error);

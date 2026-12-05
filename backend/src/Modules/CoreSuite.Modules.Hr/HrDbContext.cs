@@ -4,6 +4,7 @@ using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.HsDocuments;
+using CoreSuite.Modules.Hr.Outbox;
 using CoreSuite.Modules.Hr.Sites;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,6 +25,8 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
 
     public DbSet<DocumentType> DocumentTypes => Set<DocumentType>();
 
+    public DbSet<EmailOutboxItem> EmailOutbox => Set<EmailOutboxItem>();
+
     public DbSet<Employee> Employees => Set<Employee>();
 
     public DbSet<EmployeeSite> EmployeeSites => Set<EmployeeSite>();
@@ -33,6 +36,8 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
     public DbSet<HsDocument> HsDocuments => Set<HsDocument>();
 
     public DbSet<HsDocumentVersion> HsDocumentVersions => Set<HsDocumentVersion>();
+
+    public DbSet<HsLink> HsLinks => Set<HsLink>();
 
     public DbSet<Site> Sites => Set<Site>();
 
@@ -46,11 +51,13 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
         modelBuilder.ApplyConfiguration(new ContractConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentTypeConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentConfiguration());
+        modelBuilder.ApplyConfiguration(new EmailOutboxConfiguration());
         modelBuilder.ApplyConfiguration(new EmployeeConfiguration());
         modelBuilder.ApplyConfiguration(new EmployeeSiteConfiguration());
         modelBuilder.ApplyConfiguration(new HsAcknowledgementConfiguration());
         modelBuilder.ApplyConfiguration(new HsDocumentConfiguration());
         modelBuilder.ApplyConfiguration(new HsDocumentVersionConfiguration());
+        modelBuilder.ApplyConfiguration(new HsLinkConfiguration());
         modelBuilder.ApplyConfiguration(new SiteConfiguration());
     }
 }

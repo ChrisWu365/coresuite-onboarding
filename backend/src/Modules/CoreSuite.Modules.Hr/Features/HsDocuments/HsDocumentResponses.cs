@@ -61,6 +61,10 @@ internal static class HsDocumentErrors
     public static readonly Error EmployeeNotEligible = new(
         ErrorKind.Conflict, "employee_not_eligible", "An employee in this status cannot be assigned an H&S document. Nobody was assigned.");
 
+    // An H&S link needs the same eligible status as an assignment.
+    public static readonly Error LinkNotEligible = new(
+        ErrorKind.Conflict, "employee_not_eligible", "An employee in this status has no H&S link.");
+
     // The unique index caught a second assignment of the same version: the caller can simply try again.
     public static readonly Error AssignmentConflict = new(
         ErrorKind.Conflict, "hs_assignment_conflict", "The assignment changed at the same time. Reload and try again.");

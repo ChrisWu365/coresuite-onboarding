@@ -27,10 +27,12 @@ using CoreSuite.Modules.Hr.Features.Employees.UpdateEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.UploadEmployeeDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments.AssignHsDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments.CreateHsDocument;
+using CoreSuite.Modules.Hr.Features.HsDocuments.EmailHsLink;
 using CoreSuite.Modules.Hr.Features.HsDocuments.GetHsDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments.ListEmployeeHsAcknowledgements;
 using CoreSuite.Modules.Hr.Features.HsDocuments.ListHsDocuments;
 using CoreSuite.Modules.Hr.Features.HsDocuments.PublishHsVersion;
+using CoreSuite.Modules.Hr.Features.HsDocuments.RegenerateHsLink;
 using CoreSuite.Modules.Hr.Features.HsDocuments.SetHsDocumentActive;
 using CoreSuite.Modules.Hr.Features.Sites.CreateSite;
 using CoreSuite.Modules.Hr.Features.Sites.GetSite;
@@ -38,6 +40,8 @@ using CoreSuite.Modules.Hr.Features.Sites.ListSiteAssignments;
 using CoreSuite.Modules.Hr.Features.Sites.ListSites;
 using CoreSuite.Modules.Hr.Features.Sites.SetSiteActive;
 using CoreSuite.Modules.Hr.Features.Sites.UpdateSite;
+using CoreSuite.Modules.Hr.HsDocuments;
+using CoreSuite.Modules.Hr.Outbox;
 using CoreSuite.SharedKernel;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -135,6 +139,13 @@ public static class DependencyInjection
         services.AddSingleton<IValidator<AssignHsDocumentRequest>, AssignHsDocumentValidator>();
         services.AddScoped<AssignHsDocumentHandler>();
         services.AddScoped<ListEmployeeHsAcknowledgementsHandler>();
+        services.AddScoped<HsLinkService>();
+        services.AddScoped<RegenerateHsLinkHandler>();
+        services.AddScoped<EmailHsLinkHandler>();
+
+        // Email outbox: the background sender and the processor it calls every few seconds.
+        services.AddScoped<EmailOutboxProcessor>();
+        services.AddHostedService<EmailOutboxWorker>();
 
         return services;
     }

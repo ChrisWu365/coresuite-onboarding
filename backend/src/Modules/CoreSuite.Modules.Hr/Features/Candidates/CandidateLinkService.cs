@@ -10,7 +10,7 @@ namespace CoreSuite.Modules.Hr.Features.Candidates;
 public sealed partial class CandidateLinkService(IConfiguration configuration, IEmailSender emailSender, ILogger<CandidateLinkService> logger)
 {
     // Production always sets App:PublicUrl (checked at startup); the fallback is the Vite dev server.
-    private const string DevelopmentPublicUrl = "http://localhost:5173";
+    internal const string DevelopmentPublicUrl = "http://localhost:5173";
 
     public async Task<CandidateLinkResponse> BuildAsync(Candidate candidate, string token, bool sendEmail, CancellationToken ct)
     {
