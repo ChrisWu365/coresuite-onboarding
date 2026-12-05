@@ -1,6 +1,7 @@
 import createClient from 'openapi-fetch'
 import type { components, paths } from '@/api/schema'
 import { CandidateApiError } from '@/api/candidate-api-error'
+import { tooManyAttemptsMessage } from '@/features/hr/shared/too-many-attempts'
 
 // The candidate is anonymous: this client deliberately has none of the auth middleware of
 // `@/api/client` (no bearer token, and no sign-in redirect on a 401). The link token is the only credential.
@@ -15,8 +16,6 @@ export type PortalDocument = components['schemas']['DocumentResponse']
 export type PortalBlock = 'invalid' | 'expired' | 'locked'
 
 type Problem = components['schemas']['ProblemDetails'] | components['schemas']['ValidationProblemDetails']
-
-export const tooManyAttemptsMessage = 'Too many attempts. Please wait a minute and try again.'
 
 /** A failed portal call. `block` is set when the link itself is unusable (404, or 403 expired / locked). */
 export class PortalApiError extends CandidateApiError {
