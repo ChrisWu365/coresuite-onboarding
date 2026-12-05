@@ -63,7 +63,7 @@ Speed-ups for the next cycle: brief the dev agent with the "refetch on 409" conv
 | Backend tests | dev run: 435 / 622; Main re-run skipped (no backend change) |
 | Frontend lint, type-check, tests, build | 501 |
 | Browser E2E | 14 / 14 |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | success (run 47575738347: backend, frontend, e2e, sonar, deploy) |
 
 ## Human decisions at the gates
 

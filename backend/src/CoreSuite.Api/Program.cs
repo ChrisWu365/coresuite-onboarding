@@ -16,7 +16,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddExceptionHandler<StoredFileExceptionHandler>();
 builder.Services.AddPublicRateLimiting(builder.Configuration);
-builder.Services.AddOpenApi(options => options.NormalizeNewlines());
+builder.Services.AddOpenApi(options => options.NormalizeNewlines().StripNullFromEnums());
 builder.Services.AddHealthChecks();
 
 builder.Services.AddIdentityModule();

@@ -20,5 +20,7 @@ internal sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
         builder.Property(log => log.OccurredAt).HasColumnName("occurred_at");
         // History is always read per entity.
         builder.HasIndex(log => new { log.EntityType, log.EntityId }).HasDatabaseName("ix_audit_logs_entity");
+        // The dashboard reads the newest rows across all entities.
+        builder.HasIndex(log => new { log.OccurredAt, log.Id }).HasDatabaseName("ix_audit_logs_occurred_at").IsDescending(true, true);
     }
 }

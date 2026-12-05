@@ -18,6 +18,10 @@ using CoreSuite.Modules.Hr.Features.Contracts.CreateContract;
 using CoreSuite.Modules.Hr.Features.Contracts.ListContracts;
 using CoreSuite.Modules.Hr.Features.Contracts.SendContract;
 using CoreSuite.Modules.Hr.Features.Contracts.SignContract;
+using CoreSuite.Modules.Hr.Features.Dashboard.Activity;
+using CoreSuite.Modules.Hr.Features.Dashboard.Onboarding;
+using CoreSuite.Modules.Hr.Features.Dashboard.ReviewQueue;
+using CoreSuite.Modules.Hr.Features.Dashboard.SiteHeadcount;
 using CoreSuite.Modules.Hr.Features.Documents.DownloadDocument;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.ListEmailOutbox;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.RetryEmail;
@@ -131,6 +135,12 @@ public static class DependencyInjection
         services.AddSingleton<IValidator<StartOffboardingRequest>, StartOffboardingValidator>();
         services.AddScoped<StartOffboardingHandler>();
         services.AddScoped<CompleteOffboardingHandler>();
+
+        // Dashboard slices (read only).
+        services.AddScoped<ReviewQueueHandler>();
+        services.AddScoped<OnboardingHandler>();
+        services.AddScoped<SiteHeadcountHandler>();
+        services.AddScoped<RecentActivityHandler>();
 
         // Contract slices.
         services.AddSingleton<IValidator<CreateContractRequest>, CreateContractValidator>();
