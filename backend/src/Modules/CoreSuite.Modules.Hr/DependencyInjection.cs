@@ -19,6 +19,9 @@ using CoreSuite.Modules.Hr.Features.Contracts.ListContracts;
 using CoreSuite.Modules.Hr.Features.Contracts.SendContract;
 using CoreSuite.Modules.Hr.Features.Contracts.SignContract;
 using CoreSuite.Modules.Hr.Features.Documents.DownloadDocument;
+using CoreSuite.Modules.Hr.Features.EmailOutbox.ListEmailOutbox;
+using CoreSuite.Modules.Hr.Features.EmailOutbox.RetryEmail;
+using CoreSuite.Modules.Hr.Features.EmailOutbox.RetryFailedEmails;
 using CoreSuite.Modules.Hr.Features.Employees.AssignSite;
 using CoreSuite.Modules.Hr.Features.Employees.EndAssignment;
 using CoreSuite.Modules.Hr.Features.Employees.GetEmployee;
@@ -150,6 +153,10 @@ public static class DependencyInjection
         services.AddScoped<GetHsPortalHandler>();
         services.AddScoped<DownloadHsPortalContentHandler>();
         services.AddScoped<AcknowledgeHsPortalItemHandler>();
+
+        services.AddScoped<ListEmailOutboxHandler>();
+        services.AddScoped<RetryEmailHandler>();
+        services.AddScoped<RetryFailedEmailsHandler>();
 
         // Email outbox: the background sender and the processor it calls every few seconds.
         services.AddScoped<EmailOutboxProcessor>();

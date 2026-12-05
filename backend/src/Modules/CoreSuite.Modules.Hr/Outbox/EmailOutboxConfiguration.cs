@@ -1,12 +1,17 @@
 using CoreSuite.Modules.Hr.Employees;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Npgsql;
 
 namespace CoreSuite.Modules.Hr.Outbox;
 
 internal sealed class EmailOutboxConfiguration : IEntityTypeConfiguration<EmailOutboxItem>
 {
     public const string UniquePendingIndex = "ux_email_outbox_pending_kind_employee";
+
+    /// <summary>True when <paramref name="exception"/> is the partial unique index refusing a second pending job of a kind for an employee.</summary>
+    public static bool IsPendingConflict(PostgresException exception) =>
+        exception is { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: UniquePendingIndex };
 
     public void Configure(EntityTypeBuilder<EmailOutboxItem> builder)
     {

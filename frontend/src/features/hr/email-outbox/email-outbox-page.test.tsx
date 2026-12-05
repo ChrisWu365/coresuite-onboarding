@@ -1,0 +1,155 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getAccessToken } from '@/auth/userManager'
+import { mockApi, renderApp } from '@/test/render-app'
+import { outboxItemOf, outboxPageOf } from './email-outbox-fixtures'
+
+vi.mock('@/auth/userManager')
+
+beforeEach(() => {
+  vi.mocked(getAccessToken).mockResolvedValue('token-123')
+})
+
+const failed = outboxItemOf({
+  id: 'o-2',
+  employeeId: 'e-2',
+  employeeName: 'Ben Hall',
+  status: 'Failed',
+  attempts: 5,
+  lastError: 'SmtpException',
+  sentAt: null,
+})
+const pending = outboxItemOf({
+  id: 'o-3',
+  employeeName: 'Cara Lee',
+  status: 'Pending',
+  attempts: 1,
+  sentAt: null,
+  nextAttemptAt: '2026-12-06T01:00:00Z',
+})
+
+describe('AC-05.21 email outbox list', () => {
+  it('lists kind, employee link, status, attempts, last error and Auckland dates', async () => {
+    mockApi(() => ({
+      status: 200,
+      body: outboxPageOf([outboxItemOf(), failed, pending]),
+    }))
+    renderApp('/email-outbox')
+
+    const sent = within(await screen.findByRole('row', { name: /Aroha Ngata/ }))
+    expect(sent.getByText('HsLink')).toBeTruthy()
+    expect(sent.getByRole('link', { name: 'Aroha Ngata' }).getAttribute('href')).toBe('/employees/e-1')
+    expect(sent.getByText('Sent').className).toContain('bg-emerald-50')
+    expect(sent.getByText(/6 Dec 2026, 12:30/)).toBeTruthy()
+    expect(sent.getByText(/6 Dec 2026, 12:31/)).toBeTruthy()
+    expect(sent.queryByRole('button', { name: /Retry/ })).toBeNull()
+
+    const fail = within(screen.getByRole('row', { name: /Ben Hall/ }))
+    expect(fail.getByText('Failed').className).toContain('bg-rose-50')
+    expect(fail.getByText('SmtpException')).toBeTruthy()
+    expect(fail.getByText('5')).toBeTruthy()
+    expect(fail.getByRole('button', { name: 'Retry email for Ben Hall' })).toBeTruthy()
+
+    const wait = within(screen.getByRole('row', { name: /Cara Lee/ }))
+    expect(wait.getByText('Pending').className).toContain('bg-amber-50')
+    expect(wait.getByText(/6 Dec 2026, 2:00/)).toBeTruthy()
+  })
+
+  it('asks for the filtered status and page from the URL and switches filter with the filter buttons', async () => {
+    const urls: string[] = []
+    mockApi((_m, url) => {
+      urls.push(url.search)
+      return { status: 200, body: outboxPageOf([failed], { totalCount: 1 }) }
+    })
+    const router = renderApp('/email-outbox?status=Failed')
+
+    await screen.findByText('Ben Hall')
+    expect(urls[0]).toContain('status=Failed')
+    expect(screen.getByRole('button', { name: 'Failed' }).getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pending' }))
+
+    await waitFor(() => expect(urls.at(-1)).toContain('status=Pending'))
+    expect(router.state.location.search).toEqual({ status: 'Pending' })
+    fireEvent.click(screen.getByRole('button', { name: 'All' }))
+    await waitFor(() => expect(urls.at(-1)).not.toContain('status='))
+  })
+
+  it('shows the range and pages with Previous and Next', async () => {
+    const pages: string[] = []
+    mockApi((_m, url) => {
+      const page = url.searchParams.get('page') ?? '1'
+      pages.push(page)
+      return {
+        status: 200,
+        body: outboxPageOf([outboxItemOf({ id: `o-p${page}` })], {
+          totalCount: 120,
+          page: Number(page),
+        }),
+      }
+    })
+    const router = renderApp('/email-outbox')
+
+    expect(await screen.findByText('Showing 1–50 of 120')).toBeTruthy()
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Previous' }).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText('Showing 51–100 of 120')).toBeTruthy()
+    expect(router.state.location.search).toEqual({ page: 2 })
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText('Showing 101–120 of 120')).toBeTruthy()
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Next' }).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
+    expect(await screen.findByText('Showing 51–100 of 120')).toBeTruthy()
+    expect(pages).toContain('3')
+  })
+
+  it('falls back to page 1 for an out-of-range page in the URL', async () => {
+    const urls: string[] = []
+    mockApi((_m, url) => {
+      urls.push(url.search)
+      return { status: 200, body: outboxPageOf([failed]) }
+    })
+    renderApp('/email-outbox?page=1e21')
+
+    await screen.findByText('Ben Hall')
+    expect(urls[0]).toContain('page=1')
+    expect(urls[0]).not.toContain('e21')
+  })
+
+  it('shows the empty state', async () => {
+    mockApi(() => ({ status: 200, body: outboxPageOf([]) }))
+    renderApp('/email-outbox')
+
+    expect(await screen.findByText('No emails in the outbox.')).toBeTruthy()
+  })
+
+  it('offers a way back from a page past the end', async () => {
+    mockApi(() => ({
+      status: 200,
+      body: outboxPageOf([], { totalCount: 3, page: 4 }),
+    }))
+    const router = renderApp('/email-outbox?page=4')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Back to the first page' }))
+
+    await waitFor(() => expect(router.state.location.search).toEqual({}))
+  })
+
+  it('shows a loading state while the list loads', async () => {
+    vi.mocked(fetch).mockImplementation(() => new Promise(() => undefined))
+    renderApp('/email-outbox')
+    expect(await screen.findByText('Loading the email outbox…')).toBeTruthy()
+  })
+
+  it('shows an error with Retry that loads the list again', async () => {
+    let fail = true
+    mockApi(() => (fail ? { status: 500, body: { title: 'x' } } : { status: 200, body: outboxPageOf([failed]) }))
+    renderApp('/email-outbox')
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not load the email outbox.')
+    fail = false
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByText('Ben Hall')).toBeTruthy()
+  })
+})

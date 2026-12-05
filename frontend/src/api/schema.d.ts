@@ -1926,6 +1926,235 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/email-outbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One page of email jobs (50 per page), newest first, optionally of one status. */
+        get: {
+            parameters: {
+                query?: {
+                    status?: components["schemas"]["EmailOutboxStatus"];
+                    page?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EmailOutboxPageResponse"];
+                        "application/json": components["schemas"]["EmailOutboxPageResponse"];
+                        "text/json": components["schemas"]["EmailOutboxPageResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/email-outbox/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Puts one failed email back in the queue. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EmailOutboxItemResponse"];
+                        "application/json": components["schemas"]["EmailOutboxItemResponse"];
+                        "text/json": components["schemas"]["EmailOutboxItemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/email-outbox/retry-failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retries the newest failed email of every employee who has none waiting; the rest are skipped. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RetryFailedEmailsResponse"];
+                        "application/json": components["schemas"]["RetryFailedEmailsResponse"];
+                        "text/json": components["schemas"]["RetryFailedEmailsResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/documents/{id}/content": {
         parameters: {
             query?: never;
@@ -3847,6 +4076,77 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /** @description One email job. It never carries an address: only the employee's name. */
+        EmailOutboxItemResponse: {
+            /**
+             * Format: uuid
+             * @description The job id.
+             */
+            id: string;
+            /** @description What the email is; `HsLink` is a fresh H&amp;S link. */
+            kind: components["schemas"]["EmailOutboxKind"];
+            /**
+             * Format: uuid
+             * @description The employee the email is for.
+             */
+            employeeId: string;
+            /** @description The employee's full name. */
+            employeeName: string;
+            /** @description `Pending` (waiting or retrying), `Sent` or `Failed` (gave up after 5 attempts). */
+            status: components["schemas"]["EmailOutboxStatus"];
+            /**
+             * Format: int32
+             * @description Failed attempts so far.
+             */
+            attempts: number | string;
+            /** @description The exception type name or code of the last failed attempt; empty when none. */
+            lastError: null | string;
+            /**
+             * Format: date-time
+             * @description When the job was queued (UTC).
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the sender tries next (UTC).
+             */
+            nextAttemptAt: string;
+            /**
+             * Format: date-time
+             * @description When the email was sent (UTC); empty until then.
+             */
+            sentAt: null | string;
+        };
+        /**
+         * @description What an outbox job emails. Stored by name.
+         * @enum {unknown}
+         */
+        EmailOutboxKind: "HsLink";
+        /** @description One page of email jobs, newest first. */
+        EmailOutboxPageResponse: {
+            /** @description The jobs of this page; empty past the last page. */
+            items: components["schemas"]["EmailOutboxItemResponse"][];
+            /**
+             * Format: int32
+             * @description Every job matching the filter.
+             */
+            totalCount: number | string;
+            /**
+             * Format: int32
+             * @description The requested page, starting at 1.
+             */
+            page: number | string;
+            /**
+             * Format: int32
+             * @description Jobs per page (fixed).
+             */
+            pageSize: number | string;
+        };
+        /**
+         * @description Serialized by name in JSON and stored by name in the database.
+         * @enum {unknown}
+         */
+        EmailOutboxStatus: "Pending" | "Sent" | "Failed";
         EmployeeDetail: {
             /** Format: uuid */
             id: string;
@@ -4118,6 +4418,19 @@ export interface components {
         };
         RequestChangesRequest: {
             reason: string;
+        };
+        /** @description The outcome of "retry all failed". */
+        RetryFailedEmailsResponse: {
+            /**
+             * Format: int32
+             * @description Failed jobs put back in the queue.
+             */
+            retriedCount: number | string;
+            /**
+             * Format: int32
+             * @description Failed jobs left as they are: an older failure of an employee whose newest failure was retried, or an employee with a job already pending.
+             */
+            skippedCount: number | string;
         };
         /** @description Body of the send action. */
         SendContractRequest: {
