@@ -59,6 +59,8 @@ function DocumentsTable({ documents }: Readonly<{ documents: HsDocument[] }>) {
           <th className="px-4 py-2">Current version</th>
           <th className="px-4 py-2">Mandatory</th>
           <th className="px-4 py-2">Status</th>
+          <th className="px-4 py-2">Pending</th>
+          <th className="px-4 py-2">Acknowledged</th>
         </tr>
       </thead>
       <tbody>
@@ -74,6 +76,8 @@ function DocumentsTable({ documents }: Readonly<{ documents: HsDocument[] }>) {
             <td className="px-4 py-2">
               <HsActiveBadge isActive={document.isActive} />
             </td>
+            <td className="px-4 py-2">{document.pendingCount}</td>
+            <td className="px-4 py-2">{document.acknowledgedCount}</td>
           </tr>
         ))}
       </tbody>

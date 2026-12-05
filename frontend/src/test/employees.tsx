@@ -84,7 +84,8 @@ export function serveEmployeeDetail(initial: EmployeeDetail, write: (call: Write
       const reply = write(call)
       return reply.status === 200 && reply.body === undefined ? { status: 200, body: detail } : reply
     }
-    return url.pathname.startsWith('/api/admin/employees/') ? { status: 200, body: detail } : { status: 200, body: [] }
+    // Only the employee itself is the detail; its nested lists (contracts, H&S acknowledgements) are empty arrays.
+    return /^\/api\/admin\/employees\/[^/]+$/.test(url.pathname) ? { status: 200, body: detail } : { status: 200, body: [] }
   })
   return {
     calls,

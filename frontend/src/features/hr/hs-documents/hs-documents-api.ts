@@ -1,5 +1,6 @@
 import { ApiFieldError } from '@/api/api-field-error'
 import { api } from '@/api/client'
+import { employeesQueryKey } from '@/api/query-keys'
 import type { components } from '@/api/schema'
 
 export type HsDocument = components['schemas']['HsDocumentResponse']
@@ -60,6 +61,35 @@ export async function setHsDocumentActive(id: string, isActive: boolean): Promis
   const { data, error, response } = await api.POST('/api/admin/hs-documents/{id}/active', {
     params: { path: { id } },
     body: { isActive },
+  })
+  if (data) return data
+  throw new ApiFieldError(error, response.status)
+}
+
+export type EmployeeHsAcknowledgement = components['schemas']['EmployeeHsAcknowledgementResponse']
+export type AssignmentResult = components['schemas']['AssignHsDocumentResponse']
+
+/** One employee's H&S acknowledgements (the employee page lists them; assigning a document changes them). */
+export const employeeHsAcknowledgementsPrefix = [...employeesQueryKey, 'hs-acknowledgements'] as const
+export const employeeHsAcknowledgementsKey = (employeeId: string) => [...employeeHsAcknowledgementsPrefix, employeeId] as const
+
+/** Every row of the employee, all versions: the server's order (title, then newest version). 404 = employee missing. */
+export async function listEmployeeHsAcknowledgements(employeeId: string): Promise<EmployeeHsAcknowledgement[]> {
+  const { data, error, response } = await api.GET('/api/admin/employees/{employeeId}/hs-acknowledgements', {
+    params: { path: { employeeId } },
+  })
+  if (data) return data
+  throw new ApiFieldError(error, response.status)
+}
+
+/**
+ * Assigns the current version to the listed employees, or to every eligible one (`'all'`). 400 = field errors
+ * (`employeeIds`), 404 = document missing, 409 = inactive, an ineligible employee or a concurrent change.
+ */
+export async function assignHsDocument(id: string, target: readonly string[] | 'all'): Promise<AssignmentResult> {
+  const { data, error, response } = await api.POST('/api/admin/hs-documents/{id}/assignments', {
+    params: { path: { id } },
+    body: target === 'all' ? { all: true, employeeIds: null } : { all: null, employeeIds: [...target] },
   })
   if (data) return data
   throw new ApiFieldError(error, response.status)

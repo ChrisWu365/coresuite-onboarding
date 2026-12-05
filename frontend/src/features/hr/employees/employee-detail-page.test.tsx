@@ -130,6 +130,13 @@ const pdf = (name = 'cv.pdf', size = 1024) => {
 const choose = (file: File) => fireEvent.change(screen.getByLabelText('PDF file'), { target: { files: [file] } })
 const upload = () => fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
 
+describe('AC-05.17 H&S section on the employee page', () => {
+  it('renders the section with its empty state', async () => {
+    await open()
+    expect(await screen.findByText('No H&S documents assigned.')).toBeTruthy()
+  })
+})
+
 describe('employee documents upload', () => {
   it('offers only the three employee types and says that uploads add a document', async () => {
     await open()

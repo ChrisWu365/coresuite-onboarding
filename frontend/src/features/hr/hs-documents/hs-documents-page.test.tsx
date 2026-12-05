@@ -28,6 +28,17 @@ describe('AC-05.18 H&S document list', () => {
     expect(manual.getByText('Inactive').className).toContain('bg-rose-50')
   })
 
+  it('shows the pending and acknowledged counts of the current version (AC-05.18)', async () => {
+    mockApi(() => ({ status: 200, body: [hsDocumentOf({ pendingCount: 7, acknowledgedCount: 12 })] }))
+    renderApp('/hs-documents')
+
+    const row = within(await screen.findByRole('row', { name: /Fire safety/ }))
+    expect(screen.getByRole('columnheader', { name: 'Pending' })).toBeTruthy()
+    expect(screen.getByRole('columnheader', { name: 'Acknowledged' })).toBeTruthy()
+    expect(row.getByText('7')).toBeTruthy()
+    expect(row.getByText('12')).toBeTruthy()
+  })
+
   it('shows a loading state while the list loads', async () => {
     vi.mocked(fetch).mockImplementation(() => new Promise(() => undefined))
     renderApp('/hs-documents')
