@@ -30,7 +30,7 @@ public class HsAssignTests(ApiFactory factory)
 
         var result = await AssignHsOkAsync(admin, document.Id, first.Id, second.Id);
 
-        Assert.Equal(new AssignHsDocumentResponse(1, 2, 0), result);
+        Assert.Equal(new AssignHsDocumentResponse(1, 2, 0, 2), result);
         var rows = await factory.AcksOfDocumentAsync(document.Id);
         Assert.Equal(2, rows.Count);
         Assert.All(rows, row =>
@@ -61,10 +61,10 @@ public class HsAssignTests(ApiFactory factory)
 
         var result = await AssignHsOkAsync(admin, document.Id, first.Id, second.Id);
 
-        Assert.Equal(new AssignHsDocumentResponse(1, 1, 1), result);
+        Assert.Equal(new AssignHsDocumentResponse(1, 1, 1, 1), result);
         Assert.Equal(2, (await factory.AcksOfDocumentAsync(document.Id)).Count);
         Assert.Single(await factory.HsAssignedAuditAsync(first.Id));
-        Assert.Equal(new AssignHsDocumentResponse(1, 0, 2), await AssignHsOkAsync(admin, document.Id, first.Id, second.Id));
+        Assert.Equal(new AssignHsDocumentResponse(1, 0, 2, 0), await AssignHsOkAsync(admin, document.Id, first.Id, second.Id));
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public class HsAssignTests(ApiFactory factory)
 
         var result = await AssignHsOkAsync(admin, document.Id, employee.Id, employee.Id);
 
-        Assert.Equal(new AssignHsDocumentResponse(1, 1, 0), result);
+        Assert.Equal(new AssignHsDocumentResponse(1, 1, 0, 1), result);
         Assert.Single(await factory.AcksOfDocumentAsync(document.Id));
     }
 
@@ -126,7 +126,7 @@ public class HsAssignTests(ApiFactory factory)
         {
         }
 
-        Assert.Equal(new AssignHsDocumentResponse(1, 1, 0), await AssignHsOkAsync(admin, document.Id, employee.Id));
+        Assert.Equal(new AssignHsDocumentResponse(1, 1, 0, 1), await AssignHsOkAsync(admin, document.Id, employee.Id));
     }
 
     [Fact]

@@ -1,10 +1,12 @@
 using CoreSuite.Modules.Hr.Features.Documents;
 using CoreSuite.Modules.Hr.Features.HsDocuments.AssignHsDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments.CreateHsDocument;
+using CoreSuite.Modules.Hr.Features.HsDocuments.EmailHsLink;
 using CoreSuite.Modules.Hr.Features.HsDocuments.GetHsDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments.ListEmployeeHsAcknowledgements;
 using CoreSuite.Modules.Hr.Features.HsDocuments.ListHsDocuments;
 using CoreSuite.Modules.Hr.Features.HsDocuments.PublishHsVersion;
+using CoreSuite.Modules.Hr.Features.HsDocuments.RegenerateHsLink;
 using CoreSuite.Modules.Hr.Features.HsDocuments.SetHsDocumentActive;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Http;
@@ -80,4 +82,22 @@ public sealed class HsDocumentsController : AdminControllerBase
     public async Task<ActionResult<IReadOnlyList<EmployeeHsAcknowledgementResponse>>> ListForEmployee(
         Guid employeeId, [FromServices] ListEmployeeHsAcknowledgementsHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(employeeId, ct));
+
+    /// <summary>Issues a new H&amp;S link now and returns it for copying; the employee's previous link stops working.</summary>
+    [HttpPost("~/api/admin/employees/{employeeId:guid}/hs-link")]
+    [ProducesResponseType<HsLinkResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<HsLinkResponse>> RegenerateLink(
+        Guid employeeId, [FromServices] RegenerateHsLinkHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(employeeId, ct));
+
+    /// <summary>Queues an email with a fresh H&amp;S link for the background sender; one waiting email per employee.</summary>
+    [HttpPost("~/api/admin/employees/{employeeId:guid}/hs-link/email")]
+    [ProducesResponseType<HsLinkEmailQueuedResponse>(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<HsLinkEmailQueuedResponse>> EmailLink(
+        Guid employeeId, [FromServices] EmailHsLinkHandler handler, CancellationToken ct) =>
+        ToAcceptedResult(await handler.HandleAsync(employeeId, ct));
 }

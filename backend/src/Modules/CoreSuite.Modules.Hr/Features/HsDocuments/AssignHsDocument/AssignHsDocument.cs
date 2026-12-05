@@ -16,7 +16,8 @@ public sealed record AssignHsDocumentRequest(Guid[]? EmployeeIds, bool? All);
 /// <param name="Version">The document version that was assigned (the current one).</param>
 /// <param name="AssignedCount">Employees who got a new <c>Pending</c> row.</param>
 /// <param name="AlreadyAssignedCount">Employees who already held a row for this version; nothing changed for them.</param>
-public sealed record AssignHsDocumentResponse(int Version, int AssignedCount, int AlreadyAssignedCount);
+/// <param name="EmailsQueued">Link emails newly queued for the sender; an employee with a link email already waiting gets no second one.</param>
+public sealed record AssignHsDocumentResponse(int Version, int AssignedCount, int AlreadyAssignedCount, int EmailsQueued);
 
 public sealed class AssignHsDocumentValidator : AbstractValidator<AssignHsDocumentRequest>
 {
@@ -93,7 +94,7 @@ public sealed class AssignHsDocumentHandler(HrDbContext db, ICurrentUser current
 
         // Not cancellable: once COMMIT is on its way, abandoning it would leave the outcome unknown.
         await transaction.CommitAsync(CancellationToken.None);
-        return Result.Success(new AssignHsDocumentResponse(document.CurrentVersion, outcome.Assigned, outcome.AlreadyAssigned));
+        return Result.Success(new AssignHsDocumentResponse(document.CurrentVersion, outcome.Assigned, outcome.AlreadyAssigned, outcome.EmailsQueued));
     }
 
     private async Task<Guid[]> EligibleEmployeeIdsAsync(CancellationToken ct)

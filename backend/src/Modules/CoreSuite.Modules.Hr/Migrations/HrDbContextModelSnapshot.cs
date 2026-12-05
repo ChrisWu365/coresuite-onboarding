@@ -724,6 +724,97 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.ToTable("hs_document_versions", "hr");
                 });
 
+            modelBuilder.Entity("CoreSuite.Modules.Hr.HsDocuments.HsLink", b =>
+                {
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("employee_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("token_hash")
+                        .IsFixedLength();
+
+                    b.HasKey("EmployeeId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ux_hs_links_token_hash");
+
+                    b.ToTable("hs_links", "hr");
+                });
+
+            modelBuilder.Entity("CoreSuite.Modules.Hr.Outbox.EmailOutboxItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("employee_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("last_error");
+
+                    b.Property<DateTimeOffset>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at");
+
+                    b.Property<DateTimeOffset?>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId");
+
+                    b.HasIndex("Kind", "EmployeeId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_email_outbox_pending_kind_employee")
+                        .HasFilter("status = 'Pending'");
+
+                    b.HasIndex("Status", "NextAttemptAt")
+                        .HasDatabaseName("ix_email_outbox_status_next_attempt");
+
+                    b.ToTable("email_outbox", "hr", t =>
+                        {
+                            t.HasCheckConstraint("ck_email_outbox_sent_has_time", "status <> 'Sent' OR sent_at IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("CoreSuite.Modules.Hr.Sites.Site", b =>
                 {
                     b.Property<Guid>("Id")
@@ -879,6 +970,24 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.HasOne("CoreSuite.Modules.Hr.HsDocuments.HsDocument", null)
                         .WithMany()
                         .HasForeignKey("HsDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CoreSuite.Modules.Hr.HsDocuments.HsLink", b =>
+                {
+                    b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
+                        .WithOne()
+                        .HasForeignKey("CoreSuite.Modules.Hr.HsDocuments.HsLink", "EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CoreSuite.Modules.Hr.Outbox.EmailOutboxItem", b =>
+                {
+                    b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

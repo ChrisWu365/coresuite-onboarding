@@ -71,7 +71,7 @@ Speed-ups for the next cycle:
 | Backend tests | 407 / 493 |
 | Frontend lint, type-check, tests, build | 417 |
 | Browser E2E | passed (`node scripts/e2e.mjs`, run by frontend-dev after the build and after the fixes; no new journey this cycle) |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | success ([run 47501989021](https://github.com/ChrisWu365/human-resource-management/actions/runs/47501989021): backend, frontend, sonar, e2e, deploy) |
 
 ## Human decisions at the gates
 

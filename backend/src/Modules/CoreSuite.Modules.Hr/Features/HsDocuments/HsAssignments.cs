@@ -1,12 +1,13 @@
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.HsDocuments;
+using CoreSuite.Modules.Hr.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace CoreSuite.Modules.Hr.Features.HsDocuments;
 
-internal readonly record struct AssignmentOutcome(int Assigned, int AlreadyAssigned);
+internal readonly record struct AssignmentOutcome(int Assigned, int AlreadyAssigned, int EmailsQueued);
 
 /// <summary>
 /// The one place that creates <c>Pending</c> rows: the assign endpoint and the retarget inside a publish both use it.
@@ -35,6 +36,7 @@ internal static class HsAssignments
         var rows = ids.Where(id => !holders.Contains(id))
             .Select(id => HsAcknowledgement.Create(id, document.Id, document.CurrentVersion, at))
             .ToList();
+        var emailsQueued = 0;
         if (rows.Count > 0)
         {
             var detail = $"{document.Id} v{document.CurrentVersion}";
@@ -42,9 +44,11 @@ internal static class HsAssignments
                 AuditLog.EmployeeEntity, row.EmployeeId, EmployeeAuditActions.HsAssigned, null, null, detail, actor, at)).ToList();
             await db.InsertAcknowledgementsAsync(rows, ct);
             await db.InsertAuditLogsAsync(audits, ct);
+            // The link email job joins the assignment's transaction (AC-05.11); an employee who already has one pending is skipped.
+            emailsQueued = await db.QueueHsLinksAsync(rows.Select(row => row.EmployeeId).ToList(), at, ct);
         }
 
-        return new AssignmentOutcome(rows.Count, holders.Count);
+        return new AssignmentOutcome(rows.Count, holders.Count, emailsQueued);
     }
 
     private static Task<int> InsertAcknowledgementsAsync(this HrDbContext db, List<HsAcknowledgement> rows, CancellationToken ct)

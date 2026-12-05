@@ -96,6 +96,12 @@ public static class EmployeeAuditActions
 
     /// <summary>An H&amp;S document version was assigned; the detail is the document id and version, no personal data.</summary>
     public const string HsAssigned = "HsAssigned";
+
+    /// <summary>The admin issued a new H&amp;S link for copying; the old link stopped working. No link or address is recorded.</summary>
+    public const string HsLinkRegenerated = "HsLinkRegenerated";
+
+    /// <summary>The admin queued an H&amp;S link email; the detail is the job id.</summary>
+    public const string HsLinkEmailQueued = "HsLinkEmailQueued";
 }
 
 /// <summary>Action names written to <c>audit_logs.action</c> for contracts; each records the status change.</summary>
