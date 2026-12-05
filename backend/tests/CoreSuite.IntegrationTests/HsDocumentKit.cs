@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using CoreSuite.Modules.Hr.Auditing;
+using CoreSuite.Modules.Hr.Features.HsDocuments.AssignHsDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments;
 using CoreSuite.Modules.Hr.HsDocuments;
 using Microsoft.EntityFrameworkCore;
@@ -97,4 +98,38 @@ internal static class HsDocumentKit
 
     public static Task<int> HsDocumentCountAsync(this ApiFactory factory) =>
         factory.QueryAsync(db => db.HsDocuments.CountAsync());
+
+    public static Task<HttpResponseMessage> AssignHsAsync(HttpClient client, Guid id, object body) =>
+        client.PostAsJsonAsync($"{Url}/{id}/assignments", body);
+
+    public static async Task<AssignHsDocumentResponse> AssignHsOkAsync(HttpClient admin, Guid id, params Guid[] employeeIds)
+    {
+        using var response = await AssignHsAsync(admin, id, new { employeeIds });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<AssignHsDocumentResponse>())!;
+    }
+
+    /// <summary>The rows of one document, oldest version first.</summary>
+    public static Task<List<HsAcknowledgement>> AcksOfDocumentAsync(this ApiFactory factory, Guid hsDocumentId) =>
+        factory.QueryAsync(db => db.HsAcknowledgements.AsNoTracking().Where(row => row.HsDocumentId == hsDocumentId)
+            .OrderBy(row => row.DocumentVersion).ThenBy(row => row.Id).ToListAsync());
+
+    public static Task<List<HsAcknowledgement>> AcksOfAsync(this ApiFactory factory, Guid hsDocumentId, Guid employeeId) =>
+        factory.QueryAsync(db => db.HsAcknowledgements.AsNoTracking()
+            .Where(row => row.HsDocumentId == hsDocumentId && row.EmployeeId == employeeId)
+            .OrderBy(row => row.DocumentVersion).ToListAsync());
+
+    /// <summary>Acknowledges a row through the domain machine (the endpoint arrives in a later cycle).</summary>
+    public static Task AcknowledgeAsync(this ApiFactory factory, Guid ackId) => factory.QueryAsync(async db =>
+    {
+        var row = await db.HsAcknowledgements.SingleAsync(ack => ack.Id == ackId);
+        row.Acknowledge(DateTimeOffset.UtcNow);
+        await db.SaveChangesAsync();
+        return 0;
+    });
+
+    public static Task<List<AuditLog>> HsAssignedAuditAsync(this ApiFactory factory, Guid employeeId) =>
+        factory.QueryAsync(db => db.AuditLogs.AsNoTracking()
+            .Where(log => log.EntityType == AuditLog.EmployeeEntity && log.EntityId == employeeId && log.Action == EmployeeAuditActions.HsAssigned)
+            .OrderBy(log => log.OccurredAt).ThenBy(log => log.Id).ToListAsync());
 }

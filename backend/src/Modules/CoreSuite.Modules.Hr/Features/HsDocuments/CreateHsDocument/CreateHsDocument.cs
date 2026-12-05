@@ -68,6 +68,6 @@ public sealed class CreateHsDocumentHandler(HrDbContext db, ICurrentUser current
             return (document, pdf);
         }, ct);
 
-        return Result.Success(HsDocumentResponse.From(saved.document, DocumentResponse.From(saved.pdf, type)));
+        return Result.Success(HsDocumentResponse.From(saved.document, DocumentResponse.From(saved.pdf, type), 0, 0));
     }
 }

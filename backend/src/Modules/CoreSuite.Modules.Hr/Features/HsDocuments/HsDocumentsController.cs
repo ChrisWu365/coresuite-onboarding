@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Features.Documents;
+using CoreSuite.Modules.Hr.Features.HsDocuments.AssignHsDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments.CreateHsDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments.GetHsDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments.ListHsDocuments;
@@ -59,5 +60,15 @@ public sealed class HsDocumentsController : AdminControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<HsDocumentResponse>> SetActive(
         Guid id, SetHsDocumentActiveRequest request, [FromServices] SetHsDocumentActiveHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(id, request, ct));
+
+    /// <summary>Gives the current version to the chosen employees, or to every eligible employee; existing rows are skipped.</summary>
+    [HttpPost("{id:guid}/assignments")]
+    [ProducesResponseType<AssignHsDocumentResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AssignHsDocumentResponse>> Assign(
+        Guid id, AssignHsDocumentRequest request, [FromServices] AssignHsDocumentHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, request, ct));
 }

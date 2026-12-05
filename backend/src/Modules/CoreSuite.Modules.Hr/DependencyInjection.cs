@@ -25,6 +25,7 @@ using CoreSuite.Modules.Hr.Features.Employees.GetEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.ListEmployees;
 using CoreSuite.Modules.Hr.Features.Employees.UpdateEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.UploadEmployeeDocument;
+using CoreSuite.Modules.Hr.Features.HsDocuments.AssignHsDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments.CreateHsDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments.GetHsDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments.ListHsDocuments;
@@ -130,6 +131,8 @@ public static class DependencyInjection
         services.AddScoped<CreateHsDocumentHandler>();
         services.AddScoped<PublishHsVersionHandler>();
         services.AddScoped<SetHsDocumentActiveHandler>();
+        services.AddSingleton<IValidator<AssignHsDocumentRequest>, AssignHsDocumentValidator>();
+        services.AddScoped<AssignHsDocumentHandler>();
 
         return services;
     }

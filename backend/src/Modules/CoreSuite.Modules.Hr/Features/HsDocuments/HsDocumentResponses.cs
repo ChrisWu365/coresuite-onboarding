@@ -13,6 +13,8 @@ namespace CoreSuite.Modules.Hr.Features.HsDocuments;
 /// <param name="CurrentVersion">The latest published version number, starting at 1.</param>
 /// <param name="CurrentDocument">The PDF of the current version.</param>
 /// <param name="CreatedAt">When version 1 was uploaded (UTC).</param>
+/// <param name="PendingCount">Employees whose row for the current version is still <c>Pending</c>.</param>
+/// <param name="AcknowledgedCount">Employees who acknowledged the current version.</param>
 public sealed record HsDocumentResponse(
     Guid Id,
     string Title,
@@ -21,9 +23,11 @@ public sealed record HsDocumentResponse(
     bool IsActive,
     int CurrentVersion,
     DocumentResponse CurrentDocument,
-    DateTimeOffset CreatedAt)
+    DateTimeOffset CreatedAt,
+    int PendingCount,
+    int AcknowledgedCount)
 {
-    internal static HsDocumentResponse From(HsDocument document, DocumentResponse current) => new(
+    internal static HsDocumentResponse From(HsDocument document, DocumentResponse current, int pending, int acknowledged) => new(
         document.Id,
         document.Title,
         document.Description,
@@ -31,7 +35,9 @@ public sealed record HsDocumentResponse(
         document.IsActive,
         document.CurrentVersion,
         current,
-        document.CreatedAt);
+        document.CreatedAt,
+        pending,
+        acknowledged);
 }
 
 /// <summary>One published version and its PDF.</summary>
@@ -48,6 +54,16 @@ public sealed record HsDocumentDetailResponse(HsDocumentResponse Document, IRead
 internal static class HsDocumentErrors
 {
     public static readonly Error NotFound = new(ErrorKind.NotFound, "hs_document_not_found", "H&S document not found.");
+
+    public static readonly Error UnknownEmployee = new(
+        ErrorKind.Validation, "employee_unknown", "One or more employees do not exist.", "employeeIds");
+
+    public static readonly Error EmployeeNotEligible = new(
+        ErrorKind.Conflict, "employee_not_eligible", "An employee in this status cannot be assigned an H&S document. Nobody was assigned.");
+
+    // The unique index caught a second assignment of the same version: the caller can simply try again.
+    public static readonly Error AssignmentConflict = new(
+        ErrorKind.Conflict, "hs_assignment_conflict", "The assignment changed at the same time. Reload and try again.");
 
     // The unique index caught a second publish of the same version: the caller can simply try again.
     public static readonly Error VersionConflict = new(

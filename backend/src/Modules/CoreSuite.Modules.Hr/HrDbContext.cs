@@ -28,6 +28,8 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
 
     public DbSet<EmployeeSite> EmployeeSites => Set<EmployeeSite>();
 
+    public DbSet<HsAcknowledgement> HsAcknowledgements => Set<HsAcknowledgement>();
+
     public DbSet<HsDocument> HsDocuments => Set<HsDocument>();
 
     public DbSet<HsDocumentVersion> HsDocumentVersions => Set<HsDocumentVersion>();
@@ -46,6 +48,7 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
         modelBuilder.ApplyConfiguration(new DocumentConfiguration());
         modelBuilder.ApplyConfiguration(new EmployeeConfiguration());
         modelBuilder.ApplyConfiguration(new EmployeeSiteConfiguration());
+        modelBuilder.ApplyConfiguration(new HsAcknowledgementConfiguration());
         modelBuilder.ApplyConfiguration(new HsDocumentConfiguration());
         modelBuilder.ApplyConfiguration(new HsDocumentVersionConfiguration());
         modelBuilder.ApplyConfiguration(new SiteConfiguration());
