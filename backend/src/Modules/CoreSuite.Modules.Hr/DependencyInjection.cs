@@ -17,6 +17,7 @@ using CoreSuite.Modules.Hr.Features.Contracts.CancelContract;
 using CoreSuite.Modules.Hr.Features.Contracts.CreateContract;
 using CoreSuite.Modules.Hr.Features.Contracts.ListContracts;
 using CoreSuite.Modules.Hr.Features.Contracts.SendContract;
+using CoreSuite.Modules.Hr.Features.Contracts.SignContract;
 using CoreSuite.Modules.Hr.Features.Documents.DownloadDocument;
 using CoreSuite.Modules.Hr.Features.Employees.AssignSite;
 using CoreSuite.Modules.Hr.Features.Employees.EndAssignment;
@@ -109,10 +110,12 @@ public static class DependencyInjection
 
         // Contract slices.
         services.AddSingleton<IValidator<CreateContractRequest>, CreateContractValidator>();
+        services.AddSingleton<IValidator<SignContractRequest>, SignContractValidator>();
         services.AddScoped<ListContractsHandler>();
         services.AddScoped<CreateContractHandler>();
         services.AddScoped<CancelContractHandler>();
         services.AddScoped<SendContractHandler>();
+        services.AddScoped<SignContractHandler>();
 
         return services;
     }

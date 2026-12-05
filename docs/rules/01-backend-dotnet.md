@@ -31,6 +31,7 @@ backend/
     └── CoreSuite.IntegrationTests/
 ```
 - **A slice** is a folder under `Features/<Area>/` holding the request record, its `AbstractValidator<TRequest>` and its `*Handler` (one file or several). The area's controller derives `AdminControllerBase` (admin API) or `PublicControllerBase` (anonymous `api/public/...`) and calls the handler. Validators run before the action through `[ValidateRequest]`; value-type request members are `[property: JsonRequired]` so a missing member is rejected instead of read as a default.
+- **Sizing a cycle at Human Gate 1**: count every hand-written production file the plan touches, including SharedKernel changes, DI registration and controller wiring (Slice 04 cycle 2 planned about 10 and landed at 15).
 - **Strict Module Boundaries**: Module A must NEVER access Module B's `DbContext` or tables directly. Cross-module communication is allowed ONLY via public query interfaces (`IModuleBQueries`); none exists yet.
 - **Audit Trail**: Core business entities must inherit from `AuditableEntity` (`CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy` in UTC). Business actions also write an `AuditLog` row in the same `SaveChanges` (`db.AddEmployeeAction(...)`, `Auditing/AuditLog.cs`).
 
@@ -51,6 +52,7 @@ Never add an exemption to these rules without human approval at a gate.
   - `Conflict` → 409 `ValidationProblemDetails` under `errors.<Field ?? "status">`.
   - `Validation` → 400 under `errors.<Field>`; a validation error must name its field.
   - `Forbidden` → 403 `ProblemDetails` with extension `reason` = `Code`.
+  - `BadGateway` → 502 `ProblemDetails`: an outside service (SMTP) failed and nothing was changed (`ContractErrors.EmailFailed`).
   - `Extensions` are copied into the 400 / 409 body (e.g. `activeAssignmentCount`).
   - New errors get a catalogue entry with the right kind and field; never add a controller-level mapping.
 - `DomainException` (`new DomainException(error)`, or `new DomainException(message)` = Conflict code `domain_rule`) signals a broken business rule inside an entity. A handler may catch it around the entity call and return `exception.Error` as a failed `Result` (`AssignSite.cs`, `EndAssignment.cs`); do not add a catch that only re-maps to the same response. Uncaught, it reaches `DomainExceptionHandler` (409 under `errors.status`) and the transaction rolls back on dispose.
@@ -67,14 +69,18 @@ Never add an exemption to these rules without human approval at a gate.
   - Use `FOR UPDATE` when the row changes, and `FOR SHARE` when the row must stay unchanged while the caller relies on it (`LockSiteForUseAsync`).
   - Keep the lock order employee → site → assignment rows.
   - Commit with `CancellationToken.None`: once COMMIT is sent, abandoning it leaves the outcome unknown.
+  - A transition handler runs in this order: transaction → lock (404) → lazy expiry (409) → entity `EnsureCan…` check (409) → side effect (email, file) → transition + audit in one save → commit (`SendContract.cs`, `SignContract.cs`). The check runs before any file is stored, so a refused request leaves no orphan file.
+  - The lock may be held across a slow side effect (SMTP up to 10 s, a file write) when that is what serialises it with concurrent transitions: the employee is emailed at most once, and no signed PDF lands on a cancelled contract.
+- **Lazy expiry**: a status that lapses by date is derived on read (`Contract.EffectiveStatus(today)`) and persisted on the next write: `ContractExpiry.ExpireIfLapsedAsync` fires the transition, writes the audit row, commits, and the handler returns 409. There is no background job.
+- **Email**: `IEmailSender.SendAsync(..., ct, EmailAttachment? attachment = null)` (SharedKernel) is the only email port; extend it rather than adding a second one. Only the exception type of a failed send is logged (SMTP replies echo the recipient address). `SmtpEmailSender` always uses STARTTLS with certificate validation, so there is no local mail sink.
 - **Unique rules**: keep a pre-check for the friendly error, and back it with a unique index whose violation is caught by constraint name (`PostgresErrorCodes.UniqueViolation` + `ConstraintName`, see `AssignSite.cs`). A rule spanning two tables, which no single constraint can enforce, uses a transaction-scoped advisory lock on the normalized key (`PersonEmails.cs`).
 - **Case-insensitive lookups**: an interpolated `FromSql` (`lower(name) = lower({name})`) matching an expression index; Npgsql translates no analyzer-clean LINQ form. `SqlQueryRaw` with interpolation is rejected by EF1002; use `SqlQuery`.
 - **Encrypted fields** (`IFieldProtector`, random-nonce AES-GCM) are searched only through a blind index (`ProtectedField.Index` / `BlindIndex`, a fingerprint column and an index), never by decrypting rows.
 - **Dates**: `WorkCalendar.Today(now)` (Pacific/Auckland) is the only "today"; timestamps are UTC (`DateTimeOffset.UtcNow`).
-- **Optimistic concurrency**: from Slice 04 on, long-lived edit forms where a lost update matters (contracts first) use an `xmin` token → 409 "changed by someone else, reload". Short state transitions keep pessimistic row locks.
+- **Optimistic concurrency**: long-lived edit forms where a lost update matters use an `xmin` token → 409 "changed by someone else, reload". Short state transitions keep pessimistic row locks; contracts have no edit form (title not editable), so they use row locks only.
 
 ## 6. Analyzers & Code Style
-- `AnalysisLevel latest-recommended`, `EnforceCodeStyleInBuild` and `GenerateDocumentationFile` (CS1591 off) are on in `backend/Directory.Build.props`; rule settings live in `backend/.editorconfig`, each exception with a written reason. Fix findings, never suppress them (`#pragma warning disable`, `[SuppressMessage]`) without human approval at a gate.
+- `AnalysisLevel latest-recommended`, `EnforceCodeStyleInBuild` and `GenerateDocumentationFile` (CS1591 off) are on in `backend/Directory.Build.props`; rule settings live in `backend/.editorconfig`, each exception with a written reason. Fix findings, never suppress them (`#pragma warning disable`, `[SuppressMessage]`) without human approval at a gate. The one approved suppression is CA1720 on the domain term `ContractStatus.Signed` (2026-12-05); any other CA1720 hit is renamed.
 - A new build-config file at the `backend/` root must also be copied into the api image (`src/CoreSuite.Api/Dockerfile`), or the CI image build diverges from the local build.
 - Logging uses `[LoggerMessage]` partial methods (CA1848).
 - XML-doc `<summary>` text on API records and endpoints flows into `openapi.json` and `schema.d.ts`: write it for API consumers, and use `<c>Name</c>` instead of `<see cref>` in contract types.
