@@ -75,6 +75,10 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.HasIndex("EntityType", "EntityId")
                         .HasDatabaseName("ix_audit_logs_entity");
 
+                    b.HasIndex("OccurredAt", "Id")
+                        .IsDescending()
+                        .HasDatabaseName("ix_audit_logs_occurred_at");
+
                     b.ToTable("audit_logs", "hr");
                 });
 

@@ -2508,6 +2508,246 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/dashboard/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Candidates in `Submitted` or `PendingReview`, oldest submission first. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReviewQueueResponse"];
+                        "application/json": components["schemas"]["ReviewQueueResponse"];
+                        "text/json": components["schemas"]["ReviewQueueResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dashboard/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Employees in `OnboardingInProgress` with their contract, H&amp;S and site progress, by name. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OnboardingItem"][];
+                        "application/json": components["schemas"]["OnboardingItem"][];
+                        "text/json": components["schemas"]["OnboardingItem"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dashboard/site-headcount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active sites by name with the number of active assignments of `Active` employees (0 included). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SiteHeadcountItem"][];
+                        "application/json": components["schemas"]["SiteHeadcountItem"][];
+                        "text/json": components["schemas"]["SiteHeadcountItem"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dashboard/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The latest 20 audit rows, newest first, without their reason text. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ActivityItem"][];
+                        "application/json": components["schemas"]["ActivityItem"][];
+                        "text/json": components["schemas"]["ActivityItem"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/employees/{employeeId}/contracts": {
         parameters: {
             query?: never;
@@ -4165,6 +4405,16 @@ export interface components {
             siteId: string;
             siteName: string;
         };
+        /** @description One audit row without personal data: no reason text and no status values. */
+        ActivityItem: {
+            /** Format: date-time */
+            occurredAt: string;
+            actor: string;
+            action: string;
+            entityType: string;
+            /** Format: uuid */
+            entityId: string;
+        };
         /** @description Who gets the current version: exactly one of `employeeIds` (1 to 500) or `all: true`. */
         AssignHsDocumentRequest: {
             /** @description The employees to assign; duplicates are ignored. */
@@ -4334,11 +4584,7 @@ export interface components {
              */
             createdAt: string;
         };
-        /**
-         * @description Lifecycle of an employment contract. Serialized by name in JSON and stored by name in the database.
-         *     `Draft` exists for completeness: a contract is created directly in `ReadyToSend`.
-         * @enum {unknown}
-         */
+        /** @enum {unknown} */
         ContractStatus: "Draft" | "ReadyToSend" | "Sent" | "Signed" | "Cancelled" | "Expired";
         CreateCandidateRequest: {
             fullName: string;
@@ -4696,6 +4942,21 @@ export interface components {
             email: string;
             roles: string[];
         };
+        /**
+         * @description One employee still onboarding. `ReadyToActivate` is true when activation would need no override;
+         *     `HsPendingCount` counts the pending acknowledgements of current mandatory H&amp;S documents.
+         */
+        OnboardingItem: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+            latestContractStatus: null | components["schemas"]["ContractStatus"];
+            /** Format: int32 */
+            hsPendingCount: number | string;
+            /** Format: int32 */
+            activeSiteCount: number | string;
+            readyToActivate: boolean;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -4726,6 +4987,19 @@ export interface components {
              * @description Failed jobs left as they are: an older failure of an employee whose newest failure was retried, or an employee with a job already pending.
              */
             skippedCount: number | string;
+        };
+        /** @description One candidate in the review queue; `Status` is `Submitted` or `PendingReview`. */
+        ReviewQueueItem: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+            status: components["schemas"]["CandidateStatus"];
+        };
+        /** @description Candidates waiting for an admin decision: `Count` equals the number of `Items`. */
+        ReviewQueueResponse: {
+            /** Format: int32 */
+            count: number | string;
+            items: components["schemas"]["ReviewQueueItem"][];
         };
         /** @description Body of the send action. */
         SendContractRequest: {
@@ -4761,6 +5035,14 @@ export interface components {
             /** Format: date */
             endDate: null | string;
             isActive: boolean;
+        };
+        /** @description An active site with the number of active assignments held by `Active` employees. */
+        SiteHeadcountItem: {
+            /** Format: uuid */
+            siteId: string;
+            siteName: string;
+            /** Format: int32 */
+            headcount: number | string;
         };
         SiteResponse: {
             /** Format: uuid */
