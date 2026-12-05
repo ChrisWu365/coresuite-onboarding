@@ -33,5 +33,8 @@ internal static class EmployeeSiteErrors
     public static readonly Error EndInFuture = new(
         ErrorKind.Validation, "end_in_future", "The end date cannot be in the future.", "endDate");
 
+    // AC-06.10: an offboarded employee is not given new work.
+    public static readonly Error EmployeeInactive = new(ErrorKind.Conflict, "employee_inactive", "The employee is inactive.");
+
     public static readonly Error AlreadyAssigned = new(ErrorKind.Conflict, "already_assigned", "The employee already has an active assignment at this site.");
 }

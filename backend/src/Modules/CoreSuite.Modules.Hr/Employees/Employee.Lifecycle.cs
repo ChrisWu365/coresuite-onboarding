@@ -6,15 +6,19 @@ namespace CoreSuite.Modules.Hr.Employees;
 internal enum EmployeeTrigger
 {
     Activate,
+    StartOffboarding,
+    CompleteOffboarding,
 }
 
 /// <summary>
 /// The lifecycle state machine. <see cref="LifecycleStatus"/> changes only through the methods here; an illegal move
-/// throws <see cref="DomainException"/>. Offboarding triggers arrive with the offboarding endpoints.
+/// throws <see cref="DomainException"/>.
 /// </summary>
 public sealed partial class Employee
 {
     public const int OverrideReasonMaxLength = 500;
+
+    public const int OffboardingNotesMaxLength = 2000;
 
     public static readonly Error OverrideReasonInvalid = new(
         ErrorKind.Validation, "override_reason_invalid",
@@ -22,6 +26,8 @@ public sealed partial class Employee
 
     private StateMachine<LifecycleStatus, EmployeeTrigger>? _machine;
     private StateMachine<LifecycleStatus, EmployeeTrigger>.TriggerWithParameters<IReadOnlyList<string>, string?>? _activateTrigger;
+
+    private StateMachine<LifecycleStatus, EmployeeTrigger>.TriggerWithParameters<DateOnly, string?>? _startOffboardingTrigger;
 
     private StateMachine<LifecycleStatus, EmployeeTrigger> Machine => _machine ??= BuildMachine();
 
@@ -57,6 +63,19 @@ public sealed partial class Employee
         Machine.Fire(_activateTrigger!, unmetItems, overrideReason);
     }
 
+    /// <summary>
+    /// <c>OnboardingInProgress</c> or <c>Active</c> to <c>OffboardingInProgress</c>, without the activation guards (a hire who
+    /// withdraws before starting leaves too). Blank <paramref name="notes"/> are stored as none.
+    /// </summary>
+    public void StartOffboarding(DateOnly offboardingDate, string? notes) =>
+        Machine.Fire(_startOffboardingTrigger!, offboardingDate, notes);
+
+    /// <summary>
+    /// <c>OffboardingInProgress</c> to <c>Inactive</c> (final); the offboarding date becomes the employee's end date. Ending the
+    /// site assignments is the caller's part of the same transaction.
+    /// </summary>
+    public void CompleteOffboarding() => Machine.Fire(EmployeeTrigger.CompleteOffboarding);
+
     private StateMachine<LifecycleStatus, EmployeeTrigger> BuildMachine()
     {
         var machine = new StateMachine<LifecycleStatus, EmployeeTrigger>(() => LifecycleStatus, status => LifecycleStatus = status);
@@ -64,9 +83,24 @@ public sealed partial class Employee
             ErrorKind.Conflict, "employee_transition_refused", $"'{trigger}' is not allowed while the employee is {status}.")));
         _activateTrigger = machine.SetTriggerParameters<IReadOnlyList<string>, string?>(EmployeeTrigger.Activate);
 
+        _startOffboardingTrigger = machine.SetTriggerParameters<DateOnly, string?>(EmployeeTrigger.StartOffboarding);
+
         machine.Configure(LifecycleStatus.OnboardingInProgress)
             // Ready, or knowingly overridden: the reason itself is validated before the trigger fires.
-            .PermitIf(_activateTrigger, LifecycleStatus.Active, (unmet, reason) => unmet.Count == 0 || reason is not null);
+            .PermitIf(_activateTrigger, LifecycleStatus.Active, (unmet, reason) => unmet.Count == 0 || reason is not null)
+            .Permit(EmployeeTrigger.StartOffboarding, LifecycleStatus.OffboardingInProgress);
+        machine.Configure(LifecycleStatus.Active)
+            .Permit(EmployeeTrigger.StartOffboarding, LifecycleStatus.OffboardingInProgress);
+        machine.Configure(LifecycleStatus.OffboardingInProgress)
+            .OnEntryFrom(_startOffboardingTrigger, (date, notes) =>
+            {
+                OffboardingDate = date;
+                OffboardingNotes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+            })
+            .Permit(EmployeeTrigger.CompleteOffboarding, LifecycleStatus.Inactive);
+        // Inactive is final: no trigger is configured, so every one is refused.
+        machine.Configure(LifecycleStatus.Inactive)
+            .OnEntryFrom(EmployeeTrigger.CompleteOffboarding, () => EndDate = OffboardingDate);
         return machine;
     }
 }

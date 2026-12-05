@@ -18,7 +18,7 @@ Slice doc: `docs/slices/06-lifecycle-offboarding-dashboard.md` (ACs `CONFIRMED` 
 - Completion may happen before `OffboardingDate` (no AC restricts it). `OffboardingDate` is required, no range rule.
 
 ### Schema (cycle 2a, one migration)
-`hr.employees`: `offboarding_date date NULL`, `end_date date NULL`, `offboarding_notes_ciphertext text NULL` (protected field `offboarding_notes`, `Employee.ProtectedFields` + `Ignore` in `EmployeeConfiguration`).
+`hr.employees`: `offboarding_date date NULL`, `end_date date NULL`, `offboarding_notes text NULL` holding the ciphertext (protected field `offboarding_notes`, `Employee.ProtectedFields` + `Ignore` in `EmployeeConfiguration`; columns are named after the field, `<column>_ciphertext` is only the shadow property).
 
 ### API (admin only; 401 / 403 tests, AC-06.18)
 - `POST /api/employees/{id}/activate` body `{ overrideReason?: string }` → 200 `EmployeeDetail` | 400 | 404 | 409 (`activation_blocked` + `missingItems`, or `employee_transition_refused`).
@@ -44,7 +44,16 @@ Slice doc: `docs/slices/06-lifecycle-offboarding-dashboard.md` (ACs `CONFIRMED` 
 ## Cycles
 - ~~**1a**~~ (done, merged 2026-12-06; record `docs/quality/cycles/2026-12-06-feat-lifecycle-1a-activation.md`). Activation backend, CsCheck 5.0.2 (unit test project only).
 - ~~**1b**~~ (done, merged 2026-12-06; record `docs/quality/cycles/2026-12-06-feat-lifecycle-1b-activation-ui.md`). Activation UI (`activate-employee.tsx`, `activation-override-dialog.tsx`), `Active` in the H&S assign dialog's `ELIGIBLE_STATUSES`, E2E `frontend/e2e/activation.spec.ts`.
-- **2a — CURRENT** — branch `feat/lifecycle-2a-offboarding`. Backend only (`backend-dev`), AC-06.6–06.12 and 06.18 for the two offboarding endpoints, following the "Approved design" above: `StartOffboarding(date, notes)` / `CompleteOffboarding` triggers in `Employee.Lifecycle.cs`; one migration (`offboarding_date`, `end_date`, `offboarding_notes_ciphertext` as protected field `offboarding_notes`); `POST /api/admin/employees/{id}/offboarding` and `/offboarding/complete`; completion ends active `EmployeeSite` rows (lock order employee → site → assignment, `SiteAssignmentEnded` audit per row); audits `OffboardingStarted` / `OffboardingCompleted` via a new `AddEmployeeTransition` helper; `EmployeeDetail` gains `offboardingDate`, `endDate`, `offboardingNotes`; `AssignSite` refuses `Inactive` with 409 (AC-06.10). Then the open items below marked "Slice 06" that need an ineligible status (tests only). Lock tests + mutation evidence for every new `Lock*Async`. If the production file count exceeds ~10, split at Gate 1 into 2a (endpoints + migration) and 2a' (`AssignSite` guard + open-item tests). Gates 1-3 (no user-facing flow: E2E not run).
+- ~~**2a**~~ (done, merged 2026-12-06; record `docs/quality/cycles/2026-12-06-feat-lifecycle-2a-offboarding.md`). Offboarding backend, migration `AddEmployeeOffboarding`, `AssignSite` Inactive guard, the Slice 06 open-item tests.
+- **2b — CURRENT** — branch `feat/lifecycle-2b-offboarding-ui`. Frontend only (`frontend-dev`), AC-06.6–06.11 (UI): on the employee detail page a "Start offboarding" action for `OnboardingInProgress` / `Active` (dialog: required offboarding date, optional notes ≤ 2000) and a "Complete offboarding" confirmation for `OffboardingInProgress`; show `offboardingDate`, `endDate`, `offboardingNotes` on the detail; 409s shown inline from `errors.status` (cycle 1b pattern); `Inactive` filter on the employee list (backend `lifecycleStatus=Inactive` filter already works, AC-06.9). Vitest for the dialogs, E2E spec for start → complete. Gates 1-4 (Main re-run may skip 1-2: no backend change).
+- **3a** — Dashboard backend (AC-06.13–06.16, 06.18).
+- **3b** — Dashboard UI (AC-06.13–06.17). E2E.
+
+### Cycle 2a outcome (for later cycles)
+- Endpoints: `POST /api/admin/employees/{id}/offboarding` (body `{ offboardingDate, notes? }`) and `POST /api/admin/employees/{id}/offboarding/complete`; both return 200 `EmployeeDetail`. `EmployeeDetail` has `offboardingDate`, `endDate`, `offboardingNotes` (nullable).
+- Handlers in `Features/Employees/Offboarding/`; locks `LockSitesForUseAsync` / `LockActiveAssignmentsOfEmployeeAsync` in `Sites/SiteLocks.cs`. Completion: employee FOR UPDATE → employee's sites FOR SHARE (by id) → active assignments FOR UPDATE (by id).
+- `AddEmployeeTransition` already existed from 1a. `AssignSite` refuses only `Inactive` (`EmployeeInactive` error); `OffboardingInProgress` can still get a site.
+- Test kit: `backend/tests/CoreSuite.IntegrationTests/EmployeeOffboardingKit.cs`; ineligible-status tests in `EmployeeIneligibleTests.cs`.
 
 ### Cycle 1b outcome (for later cycles)
 - The backend's 409s carry no `code` field: a `ValidationProblem` with `errors.status` plus any extensions. The frontend recognises "activation blocked" by a `missingItems` array (`ActivationBlockedError` in `frontend/src/api/employee-api-error.ts`); other 409s show `errors.status` inline. Reuse this pattern for the offboarding UI (2b).
@@ -57,17 +66,8 @@ Slice doc: `docs/slices/06-lifecycle-offboarding-dashboard.md` (ACs `CONFIRMED` 
 - Integration tests that assign H&S to all employees must call `factory.DrainOutboxAsync()` at the end: the queued link emails otherwise push `EmailOutboxWorkerTests.A_tick_that_fails_is_survived...` past its 30 s limit.
 - Test kit for lifecycle tests: `backend/tests/CoreSuite.IntegrationTests/EmployeeActivationKit.cs`.
 - `docs/rules/04-domain-rules.md` still says "`Active` joins in Slice 06": fix it at archive (§7a).
-- **2a** — Offboarding backend + migration (AC-06.6–06.12, 06.18) + `AssignSite` Inactive guard + open items marked "Slice 06" below that need an ineligible status.
-- **2b** — Offboarding UI + `Inactive` filter. E2E.
-- **3a** — Dashboard backend (AC-06.13–06.16, 06.18).
-- **3b** — Dashboard UI (AC-06.13–06.17). E2E.
 
 ## Open items
-- Slice 06 (cycle 3a audit F1 / F3): tests for an ineligible employee on `POST employees/{id}/hs-link` and `/hs-link/email` (409 `employee_not_eligible`) and in `EmailOutboxProcessor` (attempt fails with `employee_not_eligible`, no email, no link), including the sender's employee share lock held while the status flips.
-- Slice 06: add the HTTP test of 409 `employee_not_eligible` for an explicitly listed ineligible employee (decision (c) of cycle 2a), and the exclusion tests of AC-05.8.
-- Slice 06 (cycle 3e audit F1): extend `EmailOutboxCancelTests.A_refused_copy_cancels_nothing` with the 409 `employee_not_eligible` path (ineligible employee with a `Pending` job: copy -> 409, job still `Pending`, no `HsLinkEmailCancelled` row); not testable before Slice 06 adds an ineligible lifecycle status.
-- Slice 06 (cycle 3b note): `403 locked` portal test (ineligible employee) on all three public H&S endpoints.
-- Slice 06 (cycle 2a; `Stateless` and `Active` done in 1a): AC-04.3's HTTP test of the 409 `employee_not_eligible` path of `CreateContractHandler` (audit finding F5 of Slice 04 cycle 1).
 - Known flaky (unrelated, not fixed): `employee-form-sheet.test.tsx` "ignores Escape and the overlay until the request has finished" failed once and passed on re-run (Slice 04 cycle 2).
 - Auditor brief: ask `code-auditor` to check `03-verification.md` §3 lock-test coverage and mutation evidence for every new `Lock*Async` call (missed in Slice 04 cycle 3).
 

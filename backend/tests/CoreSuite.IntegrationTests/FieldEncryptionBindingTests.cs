@@ -168,7 +168,7 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
         // The complete list of employee columns stored as plain text. A new personal field must not be added
         // here: list it in Employee.ProtectedFields and ignore the property in EmployeeConfiguration instead.
         Assert.Equal(
-            ["CandidateId", "CreatedAt", "CreatedBy", "FullName", "Id", "LifecycleStatus", "PositionTitle", "StartDate", "UpdatedAt", "UpdatedBy"],
+            ["CandidateId", "CreatedAt", "CreatedBy", "EndDate", "FullName", "Id", "LifecycleStatus", "OffboardingDate", "PositionTitle", "StartDate", "UpdatedAt", "UpdatedBy"],
             properties.Where(property => !property.Shadow).Select(property => property.Name).Order(StringComparer.Ordinal));
 
         // Every other column is a text shadow property that only FieldEncryptionInterceptor writes.
@@ -176,7 +176,7 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
         Assert.Equal(
             [
                 "address", "date_of_birth", "email", "emergency_contact_name", "emergency_contact_phone",
-                "emergency_contact_relationship", "phone",
+                "emergency_contact_relationship", "offboarding_notes", "phone",
             ],
             encrypted.Select(property => property.Column).Order(StringComparer.Ordinal));
 

@@ -59,7 +59,7 @@ Speed-ups for the next cycle: None.
 | Backend tests | dev run: 435 / 590; Main re-run skipped (no backend change) |
 | Frontend lint, type-check, tests, build | 476 |
 | Browser E2E | 13 / 13 |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | success (run 47564399979: backend, frontend, e2e, sonar, deploy) |
 
 ## Human decisions at the gates
 

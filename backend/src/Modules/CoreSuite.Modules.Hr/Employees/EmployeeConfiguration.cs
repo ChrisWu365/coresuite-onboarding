@@ -22,6 +22,8 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(employee => employee.FullName).HasColumnName("full_name").HasMaxLength(Employee.NameMaxLength);
         builder.Property(employee => employee.PositionTitle).HasColumnName("position_title").HasMaxLength(Employee.PositionTitleMaxLength);
         builder.Property(employee => employee.StartDate).HasColumnName("start_date").HasColumnType("date");
+        builder.Property(employee => employee.OffboardingDate).HasColumnName("offboarding_date").HasColumnType("date");
+        builder.Property(employee => employee.EndDate).HasColumnName("end_date").HasColumnType("date");
         builder.Property(employee => employee.LifecycleStatus).HasColumnName("lifecycle_status").HasConversion<string>().HasMaxLength(30);
 
         // One employee per candidate. The unique index is what finally refuses a second conversion of the same
@@ -43,6 +45,7 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Ignore(employee => employee.EmergencyContactName);
         builder.Ignore(employee => employee.EmergencyContactPhone);
         builder.Ignore(employee => employee.EmergencyContactRelationship);
+        builder.Ignore(employee => employee.OffboardingNotes);
         foreach (var field in Employee.ProtectedFields)
         {
             // Ciphertext is longer than the plain text and its length varies, so the column is unbounded text.

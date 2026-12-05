@@ -435,6 +435,10 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("created_by");
 
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("end_date");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -446,6 +450,10 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("lifecycle_status");
+
+                    b.Property<DateOnly?>("OffboardingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("offboarding_date");
 
                     b.Property<string>("PositionTitle")
                         .IsRequired()
@@ -495,6 +503,10 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.Property<string>("emergency_contact_relationship_ciphertext")
                         .HasColumnType("text")
                         .HasColumnName("emergency_contact_relationship");
+
+                    b.Property<string>("offboarding_notes_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("offboarding_notes");
 
                     b.Property<string>("phone_ciphertext")
                         .HasColumnType("text")
