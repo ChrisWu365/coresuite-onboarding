@@ -2,6 +2,7 @@ using CoreSuite.Modules.Hr.Features.Documents;
 using CoreSuite.Modules.Hr.Features.HsDocuments.AssignHsDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments.CreateHsDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments.GetHsDocument;
+using CoreSuite.Modules.Hr.Features.HsDocuments.ListEmployeeHsAcknowledgements;
 using CoreSuite.Modules.Hr.Features.HsDocuments.ListHsDocuments;
 using CoreSuite.Modules.Hr.Features.HsDocuments.PublishHsVersion;
 using CoreSuite.Modules.Hr.Features.HsDocuments.SetHsDocumentActive;
@@ -71,4 +72,12 @@ public sealed class HsDocumentsController : AdminControllerBase
     public async Task<ActionResult<AssignHsDocumentResponse>> Assign(
         Guid id, AssignHsDocumentRequest request, [FromServices] AssignHsDocumentHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, request, ct));
+
+    /// <summary>Every H&amp;S acknowledgement row of one employee, all versions, by title then newest version first.</summary>
+    [HttpGet("~/api/admin/employees/{employeeId:guid}/hs-acknowledgements")]
+    [ProducesResponseType<IReadOnlyList<EmployeeHsAcknowledgementResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<EmployeeHsAcknowledgementResponse>>> ListForEmployee(
+        Guid employeeId, [FromServices] ListEmployeeHsAcknowledgementsHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(employeeId, ct));
 }

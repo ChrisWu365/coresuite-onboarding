@@ -173,3 +173,29 @@ describe('AC-05.2 publish from the detail page', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })
+
+describe('AC-05.18 counts and Assign on the detail page', () => {
+  it('shows the counts and enables Assign while active', async () => {
+    serve(() => ({ status: 200, body: hsDetailOf({ pendingCount: 4, acknowledgedCount: 9 }) }))
+    renderApp('/hs-documents/h-1')
+
+    expect((await screen.findByText('Pending (current version)')).nextElementSibling?.textContent).toBe('4')
+    expect(screen.getByText('Acknowledged (current version)').nextElementSibling?.textContent).toBe('9')
+    expect(screen.getByRole('button', { name: 'Assign' }).hasAttribute('disabled')).toBe(false)
+  })
+
+  it('disables Assign while the document is inactive (AC-05.19)', async () => {
+    serve(() => ({ status: 200, body: hsDetailOf({ isActive: false }) }))
+    renderApp('/hs-documents/h-1')
+
+    expect((await screen.findByRole('button', { name: 'Assign' })).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('opens the assign dialog', async () => {
+    serve(() => ({ status: 200, body: hsDetailOf() }))
+    renderApp('/hs-documents/h-1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Assign' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Assign H&S document' })).toBeTruthy()
+  })
+})

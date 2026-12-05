@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, Upload } from 'lucide-react'
+import { ArrowLeft, Upload, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { ApiFieldError, errorMessage } from '@/api/api-field-error'
 import { hsDocumentDetailKey, hsDocumentsQueryKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { LoadError } from '@/features/hr/shared/load-error'
 import { HsActiveBadge } from './hs-active-badge'
+import { AssignHsDocumentDialog } from './assign-hs-document-dialog'
 import { getHsDocument, setHsDocumentActive } from './hs-documents-api'
 import { PublishVersionDialog } from './publish-version-dialog'
 import { VersionHistory } from './version-history'
@@ -16,6 +17,7 @@ const messageClass = 'p-12 text-center text-sm text-slate-600'
 export function HsDocumentDetailPage({ hsDocumentId }: Readonly<{ hsDocumentId: string }>) {
   const queryClient = useQueryClient()
   const [publishing, setPublishing] = useState(false)
+  const [assigning, setAssigning] = useState(false)
   const detail = useQuery({ queryKey: hsDocumentDetailKey(hsDocumentId), queryFn: () => getHsDocument(hsDocumentId) })
   const toggle = useMutation({
     mutationFn: (isActive: boolean) => setHsDocumentActive(hsDocumentId, isActive),
@@ -51,6 +53,10 @@ export function HsDocumentDetailPage({ hsDocumentId }: Readonly<{ hsDocumentId: 
                 <Button variant="outline" size="sm" disabled={toggle.isPending} onClick={() => toggle.mutate(!document.isActive)}>
                   {document.isActive ? 'Deactivate' : 'Reactivate'}
                 </Button>
+                <Button variant="outline" size="sm" disabled={!document.isActive} onClick={() => setAssigning(true)}>
+                  <UserPlus className="size-4" />
+                  Assign
+                </Button>
                 {document.isActive && (
                   <Button size="sm" onClick={() => setPublishing(true)}>
                     <Upload className="size-4" />
@@ -73,9 +79,20 @@ export function HsDocumentDetailPage({ hsDocumentId }: Readonly<{ hsDocumentId: 
                 <dt className="text-xs font-medium text-slate-500">Mandatory</dt>
                 <dd className="text-sm">{document.isMandatory ? 'Yes' : 'No'}</dd>
               </div>
+              <div className="flex flex-col gap-0.5">
+                <dt className="text-xs font-medium text-slate-500">Pending (current version)</dt>
+                <dd className="text-sm">{document.pendingCount}</dd>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <dt className="text-xs font-medium text-slate-500">Acknowledged (current version)</dt>
+                <dd className="text-sm">{document.acknowledgedCount}</dd>
+              </div>
             </dl>
           </section>
           <VersionHistory versions={detail.data.versions} />
+          {assigning && (
+            <AssignHsDocumentDialog hsDocumentId={hsDocumentId} title={document.title} onClose={() => setAssigning(false)} />
+          )}
           {publishing && (
             <PublishVersionDialog
               hsDocumentId={hsDocumentId}

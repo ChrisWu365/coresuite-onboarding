@@ -88,6 +88,7 @@ SonarCloud in CI is the authoritative static-analysis gate. Local Sonar feedback
 - **NEVER** delete or weaken existing test assertions to make a test suite pass.
 - **NEVER** hand-write TypeScript interfaces for backend API payloads (always use the generated OpenAPI client).
 - **NEVER** mutate an entity's `Status` property directly via ORM/SQL; always trigger transitions through the explicit state machine.
+- **NEVER** read a generated file whole or review its diff: `backend/src/CoreSuite.Api/openapi.json`, `frontend/src/api/schema.d.ts`, `frontend/src/routeTree.gen.ts`, and EF `Migrations/*.Designer.cs` / `*ModelSnapshot.cs`. Tools write them and CI fails when a committed copy is stale, so reading them only burns tokens. To look up one endpoint or type, `grep` for its path or name with a few lines of context.
 
 ---
 

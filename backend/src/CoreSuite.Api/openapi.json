@@ -1492,6 +1492,116 @@
         }
       }
     },
+    "/api/admin/employees/{employeeId}/hs-acknowledgements": {
+      "get": {
+        "tags": [
+          "HsDocuments"
+        ],
+        "summary": "Every H&amp;S acknowledgement row of one employee, all versions, by title then newest version first.",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EmployeeHsAcknowledgementResponse"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EmployeeHsAcknowledgementResponse"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EmployeeHsAcknowledgementResponse"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/employees": {
       "get": {
         "tags": [
@@ -5722,6 +5832,66 @@
           }
         }
       },
+      "EmployeeHsAcknowledgementResponse": {
+        "required": [
+          "id",
+          "hsDocumentId",
+          "title",
+          "version",
+          "status",
+          "isSuperseded",
+          "assignedAt",
+          "acknowledgedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The acknowledgement id.",
+            "format": "uuid"
+          },
+          "hsDocumentId": {
+            "type": "string",
+            "description": "The H&amp;S document id.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "The document title."
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The document version this row is for.",
+            "format": "int32"
+          },
+          "status": {
+            "description": "`Pending` or `Acknowledged`.",
+            "$ref": "#/components/schemas/HsAcknowledgementStatus"
+          },
+          "isSuperseded": {
+            "type": "boolean",
+            "description": "True when the row is `Pending` and a newer version of the document has been published."
+          },
+          "assignedAt": {
+            "type": "string",
+            "description": "When the row was created (UTC).",
+            "format": "date-time"
+          },
+          "acknowledgedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the employee acknowledged it (UTC); empty while pending.",
+            "format": "date-time"
+          }
+        },
+        "description": "One H&amp;S document version an employee has to acknowledge, or has acknowledged."
+      },
       "EmployeeResponse": {
         "required": [
           "id",
@@ -5866,6 +6036,13 @@
             "format": "date"
           }
         }
+      },
+      "HsAcknowledgementStatus": {
+        "enum": [
+          "Pending",
+          "Acknowledged"
+        ],
+        "description": "Serialized by name in JSON and stored by name in the database."
       },
       "HsDocumentDetailResponse": {
         "required": [

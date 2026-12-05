@@ -948,6 +948,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/employees/{employeeId}/hs-acknowledgements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every H&amp;S acknowledgement row of one employee, all versions, by title then newest version first. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    employeeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EmployeeHsAcknowledgementResponse"][];
+                        "application/json": components["schemas"]["EmployeeHsAcknowledgementResponse"][];
+                        "text/json": components["schemas"]["EmployeeHsAcknowledgementResponse"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/employees": {
         parameters: {
             query?: never;
@@ -3409,6 +3482,40 @@ export interface components {
             /** Format: date-time */
             occurredAt: string;
         };
+        /** @description One H&amp;S document version an employee has to acknowledge, or has acknowledged. */
+        EmployeeHsAcknowledgementResponse: {
+            /**
+             * Format: uuid
+             * @description The acknowledgement id.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The H&amp;S document id.
+             */
+            hsDocumentId: string;
+            /** @description The document title. */
+            title: string;
+            /**
+             * Format: int32
+             * @description The document version this row is for.
+             */
+            version: number | string;
+            /** @description `Pending` or `Acknowledged`. */
+            status: components["schemas"]["HsAcknowledgementStatus"];
+            /** @description True when the row is `Pending` and a newer version of the document has been published. */
+            isSuperseded: boolean;
+            /**
+             * Format: date-time
+             * @description When the row was created (UTC).
+             */
+            assignedAt: string;
+            /**
+             * Format: date-time
+             * @description When the employee acknowledged it (UTC); empty while pending.
+             */
+            acknowledgedAt: null | string;
+        };
         EmployeeResponse: {
             /** Format: uuid */
             id: string;
@@ -3453,6 +3560,11 @@ export interface components {
             /** Format: date */
             endDate: string;
         };
+        /**
+         * @description Serialized by name in JSON and stored by name in the database.
+         * @enum {unknown}
+         */
+        HsAcknowledgementStatus: "Pending" | "Acknowledged";
         /** @description An H&amp;S document with every version, newest first. */
         HsDocumentDetailResponse: {
             /** @description The document as listed. */

@@ -19,9 +19,11 @@ type Props = Readonly<{
   assignments: (employee: EmployeeDetail) => ReactNode
   /** The contracts section: composed by the route, like the assignments. */
   contracts: (employee: EmployeeDetail) => ReactNode
+  /** The H&S documents section: composed by the route, like the contracts. */
+  hsDocuments: (employee: EmployeeDetail) => ReactNode
 }>
 
-export function EmployeeDetailPage({ employeeId, assignments, contracts }: Props) {
+export function EmployeeDetailPage({ employeeId, assignments, contracts, hsDocuments }: Props) {
   const [editing, setEditing] = useState(false)
   const employee = useQuery({
     queryKey: employeeDetailKey(employeeId),
@@ -47,6 +49,7 @@ export function EmployeeDetailPage({ employeeId, assignments, contracts }: Props
           <EmployeeDetailsCard employee={employee.data} onEdit={() => setEditing(true)} />
           {assignments(employee.data)}
           {contracts(employee.data)}
+          {hsDocuments(employee.data)}
           <EmployeeDocuments employee={employee.data} />
           <EmployeeHistory history={employee.data.history} />
           {editing && <EmployeeFormSheet employee={employee.data} open onClose={() => setEditing(false)} />}

@@ -76,7 +76,7 @@ Speed-ups for the next cycle:
 | Backend tests | 407 / 486 |
 | Frontend lint, type-check, tests, build | 396 |
 | Browser E2E | not run (no user-facing change) |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | success ([run 47495492811](https://github.com/ChrisWu365/human-resource-management/actions/runs/47495492811): backend, frontend, sonar, e2e, deploy) |
 
 ## Human decisions at the gates
 
