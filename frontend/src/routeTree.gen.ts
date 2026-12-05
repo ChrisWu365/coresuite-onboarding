@@ -19,6 +19,7 @@ import { Route as EmployeesIndexRouteImport } from './routes/employees/index'
 import { Route as EmployeesEmployeeIdRouteImport } from './routes/employees/$employeeId'
 import { Route as HsDocumentsIndexRouteImport } from './routes/hs-documents/index'
 import { Route as HsDocumentsHsDocumentIdRouteImport } from './routes/hs-documents/$hsDocumentId'
+import { Route as HsTokenRouteImport } from './routes/hs/$token'
 import { Route as SitesIndexRouteImport } from './routes/sites/index'
 import { Route as SitesSiteIdRouteImport } from './routes/sites/$siteId'
 
@@ -72,6 +73,11 @@ const HsDocumentsHsDocumentIdRoute = HsDocumentsHsDocumentIdRouteImport.update({
   path: '/hs-documents/$hsDocumentId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HsTokenRoute = HsTokenRouteImport.update({
+  id: '/hs/$token',
+  path: '/hs/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitesIndexRoute = SitesIndexRouteImport.update({
   id: '/sites/',
   path: '/sites/',
@@ -91,6 +97,7 @@ export interface FileRoutesByFullPath {
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
   '/hs-documents/$hsDocumentId': typeof HsDocumentsHsDocumentIdRoute
+  '/hs/$token': typeof HsTokenRoute
   '/sites/$siteId': typeof SitesSiteIdRoute
   '/candidates/': typeof CandidatesIndexRoute
   '/employees/': typeof EmployeesIndexRoute
@@ -105,6 +112,7 @@ export interface FileRoutesByTo {
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
   '/hs-documents/$hsDocumentId': typeof HsDocumentsHsDocumentIdRoute
+  '/hs/$token': typeof HsTokenRoute
   '/sites/$siteId': typeof SitesSiteIdRoute
   '/candidates': typeof CandidatesIndexRoute
   '/employees': typeof EmployeesIndexRoute
@@ -120,6 +128,7 @@ export interface FileRoutesById {
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
   '/hs-documents/$hsDocumentId': typeof HsDocumentsHsDocumentIdRoute
+  '/hs/$token': typeof HsTokenRoute
   '/sites/$siteId': typeof SitesSiteIdRoute
   '/candidates/': typeof CandidatesIndexRoute
   '/employees/': typeof EmployeesIndexRoute
@@ -136,6 +145,7 @@ export interface FileRouteTypes {
     | '/candidates/$candidateId'
     | '/employees/$employeeId'
     | '/hs-documents/$hsDocumentId'
+    | '/hs/$token'
     | '/sites/$siteId'
     | '/candidates/'
     | '/employees/'
@@ -150,6 +160,7 @@ export interface FileRouteTypes {
     | '/candidates/$candidateId'
     | '/employees/$employeeId'
     | '/hs-documents/$hsDocumentId'
+    | '/hs/$token'
     | '/sites/$siteId'
     | '/candidates'
     | '/employees'
@@ -164,6 +175,7 @@ export interface FileRouteTypes {
     | '/candidates/$candidateId'
     | '/employees/$employeeId'
     | '/hs-documents/$hsDocumentId'
+    | '/hs/$token'
     | '/sites/$siteId'
     | '/candidates/'
     | '/employees/'
@@ -179,6 +191,7 @@ export interface RootRouteChildren {
   CandidatesCandidateIdRoute: typeof CandidatesCandidateIdRoute
   EmployeesEmployeeIdRoute: typeof EmployeesEmployeeIdRoute
   HsDocumentsHsDocumentIdRoute: typeof HsDocumentsHsDocumentIdRoute
+  HsTokenRoute: typeof HsTokenRoute
   SitesSiteIdRoute: typeof SitesSiteIdRoute
   CandidatesIndexRoute: typeof CandidatesIndexRoute
   EmployeesIndexRoute: typeof EmployeesIndexRoute
@@ -258,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HsDocumentsHsDocumentIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/hs/$token': {
+      id: '/hs/$token'
+      path: '/hs/$token'
+      fullPath: '/hs/$token'
+      preLoaderRoute: typeof HsTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sites/': {
       id: '/sites/'
       path: '/sites'
@@ -283,6 +303,7 @@ const rootRouteChildren: RootRouteChildren = {
   CandidatesCandidateIdRoute: CandidatesCandidateIdRoute,
   EmployeesEmployeeIdRoute: EmployeesEmployeeIdRoute,
   HsDocumentsHsDocumentIdRoute: HsDocumentsHsDocumentIdRoute,
+  HsTokenRoute: HsTokenRoute,
   SitesSiteIdRoute: SitesSiteIdRoute,
   CandidatesIndexRoute: CandidatesIndexRoute,
   EmployeesIndexRoute: EmployeesIndexRoute,

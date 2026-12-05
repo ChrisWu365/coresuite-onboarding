@@ -89,7 +89,10 @@ const localWasRunning = localServices.length > 0
 let exitCode = 1
 try {
   if (localWasRunning && run('docker', ['compose', 'stop']) !== 0) throw new Error('Could not stop the local stack.')
-  if (run('docker', ['compose', '-p', E2E_PROJECT, 'up', '-d', '--build']) !== 0) throw new Error('Could not start the E2E stack.')
+  // SMTP_HOST is forced empty (a shell variable beats .env in Compose): the E2E stack never sends real mail, so the
+  // background sender cannot issue a fresh H&S link behind a test's back and the run stays deterministic.
+  const upEnv = { ...process.env, SMTP_HOST: '' }
+  if (run('docker', ['compose', '-p', E2E_PROJECT, 'up', '-d', '--build'], { env: upEnv }) !== 0) throw new Error('Could not start the E2E stack.')
   console.log(`Waiting for ${HEALTH_URL} ...`)
   if (!(await waitForHealth())) {
     throw new Error(interrupted ? 'Interrupted.' : `${HEALTH_URL} did not return 200 within ${HEALTH_TIMEOUT_SECONDS} s.`)

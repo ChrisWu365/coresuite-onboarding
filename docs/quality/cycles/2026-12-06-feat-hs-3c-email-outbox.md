@@ -64,7 +64,7 @@ Speed-ups for the next cycle: run the backend gates in the background while a fr
 | Backend tests | 420 / 557 |
 | Frontend lint, type-check, tests, build | 431 |
 | Browser E2E | passed (10 tests, incl. new `email-outbox.spec.ts`) |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | success (run 47542907143: backend, frontend, e2e, sonar, deploy) |
 
 Lock tests with mutation evidence (backend-dev): `FOR UPDATE` removed from `LockEmailOutboxItemAsync` and `LockFailedEmailsAsync` failed `Retrying_a_job_waits_for_the_row_lock_of_the_job` and `Retry_all_waits_for_the_row_lock_of_a_failed_job` (tests hold `FOR KEY SHARE`); reverted.
 

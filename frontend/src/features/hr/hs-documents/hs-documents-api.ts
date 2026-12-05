@@ -94,3 +94,23 @@ export async function assignHsDocument(id: string, target: readonly string[] | '
   if (data) return data
   throw new ApiFieldError(error, response.status)
 }
+
+export type HsLink = components['schemas']['HsLinkResponse']
+
+/** Issues a new link now and returns it once; the employee's previous link stops working. 404 = employee missing, 409 = not eligible. */
+export async function regenerateHsLink(employeeId: string): Promise<HsLink> {
+  const { data, error, response } = await api.POST('/api/admin/employees/{employeeId}/hs-link', {
+    params: { path: { employeeId } },
+  })
+  if (data) return data
+  throw new ApiFieldError(error, response.status)
+}
+
+/** Queues a link email (202). 404 = employee missing, 409 = not eligible. */
+export async function emailHsLink(employeeId: string): Promise<void> {
+  const { data, error, response } = await api.POST('/api/admin/employees/{employeeId}/hs-link/email', {
+    params: { path: { employeeId } },
+  })
+  if (data) return
+  throw new ApiFieldError(error, response.status)
+}

@@ -4,6 +4,7 @@ import { EmptyCell } from '@/features/hr/shared/empty-cell'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { LoadError } from '@/features/hr/shared/load-error'
 import { HsAcknowledgementBadge } from './hs-acknowledgement-badge'
+import { HsLinkPanel } from './hs-link-panel'
 import { employeeHsAcknowledgementsKey, listEmployeeHsAcknowledgements } from './hs-documents-api'
 
 /** Every H&S row of the employee, all versions, in the server's order (title, then newest version). */
@@ -18,6 +19,7 @@ export function EmployeeHsAcknowledgements({ employeeId }: Readonly<{ employeeId
       <h2 id="hs-heading" className="text-sm font-semibold">
         H&amp;S documents
       </h2>
+      <HsLinkPanel employeeId={employeeId} />
       {rows.isPending && <p className="text-sm text-slate-600">Loading H&amp;S documents…</p>}
       {rows.isError && !rows.data && (
         <LoadError variant="inline" message="Could not load the H&S documents." onRetry={() => void rows.refetch()} />
