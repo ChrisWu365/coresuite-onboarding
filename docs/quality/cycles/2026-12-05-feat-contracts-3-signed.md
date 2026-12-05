@@ -64,7 +64,7 @@ Speed-ups for the next cycle:
 | Backend tests | 388 / 446 |
 | Frontend lint, type-check, tests, build | 367 tests, all green |
 | Browser E2E | 9/9 (`node scripts/e2e.mjs`, frontend-dev run) |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | merge run 47479450731: success (backend, frontend, e2e, sonar, deploy) |
 
 ## Human decisions at the gates
 

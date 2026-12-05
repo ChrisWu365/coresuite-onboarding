@@ -11,17 +11,18 @@ beforeEach(() => {
 })
 
 describe('AppShell', () => {
-  it('lists every navigation item, with Candidates, Employees and Sites as the only links', async () => {
+  it('lists every navigation item, with Candidates, Employees, H&S documents and Sites as the only links', async () => {
     renderApp('/sites')
 
     const sidebar = within(await screen.findByRole('complementary'))
-    for (const label of ['Dashboard', 'Contracts', 'H&S Docs']) {
+    for (const label of ['Dashboard', 'Contracts']) {
       expect(sidebar.getByText(label).getAttribute('aria-disabled')).toBe('true')
     }
     const links = sidebar.getAllByRole('link')
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Candidates', '/candidates'],
       ['Employees', '/employees'],
+      ['H&S documents', '/hs-documents'],
       ['Sites', '/sites'],
     ])
   })

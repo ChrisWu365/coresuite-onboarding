@@ -16,6 +16,8 @@ import { Route as CandidatesIndexRouteImport } from './routes/candidates/index'
 import { Route as CandidatesCandidateIdRouteImport } from './routes/candidates/$candidateId'
 import { Route as EmployeesIndexRouteImport } from './routes/employees/index'
 import { Route as EmployeesEmployeeIdRouteImport } from './routes/employees/$employeeId'
+import { Route as HsDocumentsIndexRouteImport } from './routes/hs-documents/index'
+import { Route as HsDocumentsHsDocumentIdRouteImport } from './routes/hs-documents/$hsDocumentId'
 import { Route as SitesIndexRouteImport } from './routes/sites/index'
 import { Route as SitesSiteIdRouteImport } from './routes/sites/$siteId'
 
@@ -54,6 +56,16 @@ const EmployeesEmployeeIdRoute = EmployeesEmployeeIdRouteImport.update({
   path: '/employees/$employeeId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HsDocumentsIndexRoute = HsDocumentsIndexRouteImport.update({
+  id: '/hs-documents/',
+  path: '/hs-documents/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HsDocumentsHsDocumentIdRoute = HsDocumentsHsDocumentIdRouteImport.update({
+  id: '/hs-documents/$hsDocumentId',
+  path: '/hs-documents/$hsDocumentId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitesIndexRoute = SitesIndexRouteImport.update({
   id: '/sites/',
   path: '/sites/',
@@ -71,9 +83,11 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
+  '/hs-documents/$hsDocumentId': typeof HsDocumentsHsDocumentIdRoute
   '/sites/$siteId': typeof SitesSiteIdRoute
   '/candidates/': typeof CandidatesIndexRoute
   '/employees/': typeof EmployeesIndexRoute
+  '/hs-documents/': typeof HsDocumentsIndexRoute
   '/sites/': typeof SitesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -82,9 +96,11 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
+  '/hs-documents/$hsDocumentId': typeof HsDocumentsHsDocumentIdRoute
   '/sites/$siteId': typeof SitesSiteIdRoute
   '/candidates': typeof CandidatesIndexRoute
   '/employees': typeof EmployeesIndexRoute
+  '/hs-documents': typeof HsDocumentsIndexRoute
   '/sites': typeof SitesIndexRoute
 }
 export interface FileRoutesById {
@@ -94,9 +110,11 @@ export interface FileRoutesById {
   '/auth/callback': typeof AuthCallbackRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
+  '/hs-documents/$hsDocumentId': typeof HsDocumentsHsDocumentIdRoute
   '/sites/$siteId': typeof SitesSiteIdRoute
   '/candidates/': typeof CandidatesIndexRoute
   '/employees/': typeof EmployeesIndexRoute
+  '/hs-documents/': typeof HsDocumentsIndexRoute
   '/sites/': typeof SitesIndexRoute
 }
 export interface FileRouteTypes {
@@ -107,9 +125,11 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/candidates/$candidateId'
     | '/employees/$employeeId'
+    | '/hs-documents/$hsDocumentId'
     | '/sites/$siteId'
     | '/candidates/'
     | '/employees/'
+    | '/hs-documents/'
     | '/sites/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -118,9 +138,11 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/candidates/$candidateId'
     | '/employees/$employeeId'
+    | '/hs-documents/$hsDocumentId'
     | '/sites/$siteId'
     | '/candidates'
     | '/employees'
+    | '/hs-documents'
     | '/sites'
   id:
     | '__root__'
@@ -129,9 +151,11 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/candidates/$candidateId'
     | '/employees/$employeeId'
+    | '/hs-documents/$hsDocumentId'
     | '/sites/$siteId'
     | '/candidates/'
     | '/employees/'
+    | '/hs-documents/'
     | '/sites/'
   fileRoutesById: FileRoutesById
 }
@@ -141,9 +165,11 @@ export interface RootRouteChildren {
   AuthCallbackRoute: typeof AuthCallbackRoute
   CandidatesCandidateIdRoute: typeof CandidatesCandidateIdRoute
   EmployeesEmployeeIdRoute: typeof EmployeesEmployeeIdRoute
+  HsDocumentsHsDocumentIdRoute: typeof HsDocumentsHsDocumentIdRoute
   SitesSiteIdRoute: typeof SitesSiteIdRoute
   CandidatesIndexRoute: typeof CandidatesIndexRoute
   EmployeesIndexRoute: typeof EmployeesIndexRoute
+  HsDocumentsIndexRoute: typeof HsDocumentsIndexRoute
   SitesIndexRoute: typeof SitesIndexRoute
 }
 
@@ -198,6 +224,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmployeesEmployeeIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/hs-documents/': {
+      id: '/hs-documents/'
+      path: '/hs-documents'
+      fullPath: '/hs-documents/'
+      preLoaderRoute: typeof HsDocumentsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hs-documents/$hsDocumentId': {
+      id: '/hs-documents/$hsDocumentId'
+      path: '/hs-documents/$hsDocumentId'
+      fullPath: '/hs-documents/$hsDocumentId'
+      preLoaderRoute: typeof HsDocumentsHsDocumentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sites/': {
       id: '/sites/'
       path: '/sites'
@@ -221,9 +261,11 @@ const rootRouteChildren: RootRouteChildren = {
   AuthCallbackRoute: AuthCallbackRoute,
   CandidatesCandidateIdRoute: CandidatesCandidateIdRoute,
   EmployeesEmployeeIdRoute: EmployeesEmployeeIdRoute,
+  HsDocumentsHsDocumentIdRoute: HsDocumentsHsDocumentIdRoute,
   SitesSiteIdRoute: SitesSiteIdRoute,
   CandidatesIndexRoute: CandidatesIndexRoute,
   EmployeesIndexRoute: EmployeesIndexRoute,
+  HsDocumentsIndexRoute: HsDocumentsIndexRoute,
   SitesIndexRoute: SitesIndexRoute,
 }
 export const routeTree = rootRouteImport

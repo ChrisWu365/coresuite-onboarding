@@ -8,3 +8,7 @@ export const siteAssignmentsKey = (siteId: string) => ['sites', 'assignments', s
 
 /** One employee's detail page data (documents included: uploading a contract adds a document). */
 export const employeeDetailKey = (id: string) => [...employeesQueryKey, 'detail', id] as const
+
+/** H&S documents: the list, and one document's detail page (publishing or toggling changes both). */
+export const hsDocumentsQueryKey = ['hs-documents'] as const
+export const hsDocumentDetailKey = (id: string) => [...hsDocumentsQueryKey, 'detail', id] as const

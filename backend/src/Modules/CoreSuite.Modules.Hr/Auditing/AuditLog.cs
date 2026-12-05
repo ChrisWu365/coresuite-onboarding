@@ -16,6 +16,8 @@ public sealed class AuditLog
 
     public const string ContractEntity = "Contract";
 
+    public const string HsDocumentEntity = "HsDocument";
+
     /// <summary>Actor recorded for the anonymous public endpoints, where there is no signed-in user.</summary>
     public const string CandidateActor = "candidate";
 
@@ -106,6 +108,17 @@ public static class ContractAuditActions
     public const string Expired = "ContractExpired";
 }
 
+/// <summary>Action names written to <c>audit_logs.action</c> for H&amp;S documents.</summary>
+public static class HsDocumentAuditActions
+{
+    /// <summary>Version 1 uploaded or a new version published; the detail is the version number.</summary>
+    public const string Published = "HsDocumentPublished";
+
+    public const string Deactivated = "HsDocumentDeactivated";
+
+    public const string Reactivated = "HsDocumentReactivated";
+}
+
 internal static class AuditLogExtensions
 {
     /// <summary>
@@ -145,4 +158,9 @@ internal static class AuditLogExtensions
         this HrDbContext db, Contract contract, string action, ContractStatus? fromStatus, string actor, DateTimeOffset now) =>
         db.AuditLogs.Add(new AuditLog(
             AuditLog.ContractEntity, contract.Id, action, fromStatus?.ToString(), contract.Status.ToString(), null, actor, now));
+
+    /// <summary>Queues the audit row of an action on an H&amp;S document; <paramref name="detail"/> holds no personal data.</summary>
+    public static void AddHsDocumentAction(
+        this HrDbContext db, Guid hsDocumentId, string action, string actor, DateTimeOffset now, string? detail = null) =>
+        db.AuditLogs.Add(new AuditLog(AuditLog.HsDocumentEntity, hsDocumentId, action, null, null, detail, actor, now));
 }

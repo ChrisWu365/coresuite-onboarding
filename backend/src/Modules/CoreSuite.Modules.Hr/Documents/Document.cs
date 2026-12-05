@@ -69,6 +69,16 @@ public sealed class Document : AuditableEntity
         };
     }
 
+    /// <summary>A health and safety PDF: owned by no candidate and no employee.</summary>
+    public static Document ForHsDocument(string originalFileName, string contentType, long sizeBytes, string storageKey) => new()
+    {
+        DocumentTypeId = DocumentTypeIds.HsDocs,
+        OriginalFileName = originalFileName,
+        ContentType = contentType,
+        SizeBytes = sizeBytes,
+        StorageKey = storageKey,
+    };
+
     /// <summary>
     /// Hands the document over to the employee its candidate became. The candidate stays on the document, so
     /// where it came from is kept.
