@@ -32,7 +32,9 @@
       "Bash(git merge --no-ff:*)",
       "Bash(git push origin main)",
       "Bash(node scripts/session-usage.mjs:*)",
-      "Bash(node scripts/diff-size.mjs:*)"
+      "Bash(node scripts/diff-size.mjs:*)",
+      "Bash(node scripts/watch-run.mjs:*)",
+      "Bash(node scripts/e2e.mjs)"
     ],
     "deny": [
       "Bash(git push --force:*)",

@@ -26,7 +26,7 @@ To guarantee zero-defect business logic, all code must satisfy the layers of ver
 - Credentials come from `ADMIN_EMAIL` / `ADMIN_PASSWORD`; never hard-code them in a spec.
 - **Locator pitfalls**: `getByLabel` / `getByText` match substrings by default (`'Email'` also matches "Send the link by email", `'Supervisor'` matches "Site Supervisor"): pass `{ exact: true }` for short labels and texts. A Radix Sheet / Dialog's accessible name is its title, so a locator by dialog name breaks when the title changes; re-scope after the change.
 - Wait until the stack answers before running the specs: an API still starting fails the first spec. A new or changed spec is run against the stack before Human Gate 2 (by the dev sub-agent if it can, otherwise by the Main Session); locator bugs surface only there.
-- Run locally with `cd frontend && npm run e2e` against a running stack. CI runs the same command in the `e2e` job, and deployment waits for it.
+- Run the local gate with `node scripts/e2e.mjs` from the repo root: it runs `npm run e2e` against a fresh isolated stack and cleans up (AGENTS.md §5 gate 4). `cd frontend && npm run e2e` alone runs against whatever stack is already up. CI runs `npm run e2e` in the `e2e` job, and deployment waits for it.
 
 ## 5. Static Analysis (SonarCloud)
 - The SonarCloud quality gate in CI (`sonar` job) is the single authority. Nothing is deployed when it fails.
