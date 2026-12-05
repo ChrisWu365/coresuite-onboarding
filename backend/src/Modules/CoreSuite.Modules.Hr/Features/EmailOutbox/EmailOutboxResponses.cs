@@ -1,0 +1,71 @@
+using CoreSuite.Modules.Hr.Outbox;
+using CoreSuite.SharedKernel;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace CoreSuite.Modules.Hr.Features.EmailOutbox;
+
+/// <summary>One email job. It never carries an address: only the employee's name.</summary>
+/// <param name="Id">The job id.</param>
+/// <param name="Kind">What the email is; <c>HsLink</c> is a fresh H&amp;S link.</param>
+/// <param name="EmployeeId">The employee the email is for.</param>
+/// <param name="EmployeeName">The employee's full name.</param>
+/// <param name="Status"><c>Pending</c> (waiting or retrying), <c>Sent</c> or <c>Failed</c> (gave up after 5 attempts).</param>
+/// <param name="Attempts">Failed attempts so far.</param>
+/// <param name="LastError">The exception type name or code of the last failed attempt; empty when none.</param>
+/// <param name="CreatedAt">When the job was queued (UTC).</param>
+/// <param name="NextAttemptAt">When the sender tries next (UTC).</param>
+/// <param name="SentAt">When the email was sent (UTC); empty until then.</param>
+public sealed record EmailOutboxItemResponse(
+    Guid Id,
+    EmailOutboxKind Kind,
+    Guid EmployeeId,
+    string EmployeeName,
+    EmailOutboxStatus Status,
+    int Attempts,
+    string? LastError,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset NextAttemptAt,
+    DateTimeOffset? SentAt)
+{
+    internal static EmailOutboxItemResponse From(EmailOutboxItem job, string employeeName) => new(
+        job.Id, job.Kind, job.EmployeeId, employeeName, job.Status, job.Attempts, job.LastError, job.CreatedAt, job.NextAttemptAt, job.SentAt);
+}
+
+/// <summary>One page of email jobs, newest first.</summary>
+/// <param name="Items">The jobs of this page; empty past the last page.</param>
+/// <param name="TotalCount">Every job matching the filter.</param>
+/// <param name="Page">The requested page, starting at 1.</param>
+/// <param name="PageSize">Jobs per page (fixed).</param>
+public sealed record EmailOutboxPageResponse(IReadOnlyList<EmailOutboxItemResponse> Items, int TotalCount, int Page, int PageSize);
+
+/// <summary>The outcome of "retry all failed".</summary>
+/// <param name="RetriedCount">Failed jobs put back in the queue.</param>
+/// <param name="SkippedCount">Failed jobs left as they are: an older failure of an employee whose newest failure was retried, or an employee with a job already pending.</param>
+public sealed record RetryFailedEmailsResponse(int RetriedCount, int SkippedCount);
+
+internal static class EmailOutboxErrors
+{
+    public static readonly Error NotFound = new(ErrorKind.NotFound, "email_outbox_not_found", "Email job not found.");
+
+    public static readonly Error AlreadyPending = new(
+        ErrorKind.Conflict, "email_already_pending", "An email of this kind is already waiting to be sent to this employee.");
+
+    public static readonly Error PageInvalid = new(
+        ErrorKind.Validation, "page_invalid", "The page must be a whole number from 1 to 1000000.", "page");
+
+    /// <summary>Saves the caller's retries; a queue insert that took the pending slot after the pre-check is a 409, not a 500.</summary>
+    public static async Task<Error?> SaveRetriesAsync(this HrDbContext db, CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return null;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException postgres
+            && EmailOutboxConfiguration.IsPendingConflict(postgres))
+        {
+            return AlreadyPending;
+        }
+    }
+}

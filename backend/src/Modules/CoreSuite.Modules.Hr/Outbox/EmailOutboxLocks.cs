@@ -14,4 +14,17 @@ internal static class EmailOutboxLocks
             WHERE status = 'Pending' AND next_attempt_at <= {now}
             ORDER BY next_attempt_at, id LIMIT 1 FOR UPDATE SKIP LOCKED
             """).ToListAsync(ct)).SingleOrDefault();
+
+    /// <summary>
+    /// Loads one job for a status change and locks it (<c>FOR UPDATE</c>) until the caller's transaction ends, so a retry
+    /// and the sender (or a second retry) take turns. Null when it does not exist.
+    /// </summary>
+    public static async Task<EmailOutboxItem?> LockEmailOutboxItemAsync(this HrDbContext db, Guid id, CancellationToken ct) =>
+        (await db.EmailOutbox.FromSql($"SELECT * FROM hr.email_outbox WHERE id = {id} FOR UPDATE").ToListAsync(ct)).SingleOrDefault();
+
+    /// <summary>
+    /// Loads every <c>Failed</c> job and locks them (<c>FOR UPDATE</c>, id order so two retry-all requests never deadlock).
+    /// </summary>
+    public static async Task<List<EmailOutboxItem>> LockFailedEmailsAsync(this HrDbContext db, CancellationToken ct) =>
+        await db.EmailOutbox.FromSql($"SELECT * FROM hr.email_outbox WHERE status = 'Failed' ORDER BY id FOR UPDATE").ToListAsync(ct);
 }

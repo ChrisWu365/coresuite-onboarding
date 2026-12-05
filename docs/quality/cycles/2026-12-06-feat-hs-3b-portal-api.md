@@ -55,7 +55,7 @@ Speed-ups for the next cycle: none.
 | Backend tests | 420 / 535 |
 | Frontend lint, type-check, tests, build | 417 |
 | Browser E2E | not run (no user-facing change) |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | success (run 47537174886: backend, frontend, e2e, sonar, deploy) |
 
 Lock tests with mutation evidence (backend-dev): `FOR UPDATE` removed from `LockHsAcknowledgementAsync` failed `Acknowledging_waits_for_the_row_lock_of_the_acknowledgement` and `Two_simultaneous_acknowledgements_leave_one_timestamp_and_one_audit_row`; `FOR SHARE` removed from `LockEmployeesForUseAsync` failed `Acknowledging_waits_for_a_change_of_the_employee`; both reverted.
 
