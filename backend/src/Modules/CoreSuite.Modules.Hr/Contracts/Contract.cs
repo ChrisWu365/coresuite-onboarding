@@ -13,10 +13,10 @@ public sealed class Contract : AuditableEntity
 {
     public const int TitleMaxLength = 200;
 
-    // Contracts are offered while the employee is being onboarded. Slice 06 adds Active to this set and
-    // introduces the statuses that refuse a contract (AC-04.3); this is the only place that decides it.
+    // Contracts are offered while the employee is being onboarded or working (AC-04.1). Offboarding and inactive
+    // employees are refused (AC-04.3, AC-06.10); this is the only place that decides it.
     private static readonly HashSet<LifecycleStatus> StatusesAllowingNewContract =
-        [LifecycleStatus.OnboardingInProgress];
+        [LifecycleStatus.OnboardingInProgress, LifecycleStatus.Active];
 
     public static readonly Error EmployeeNotEligible = new(
         ErrorKind.Conflict, "employee_not_eligible", "A contract cannot be created for an employee in this status.");

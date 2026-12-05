@@ -60,8 +60,12 @@ public class ContractFinalStatusTests
     }
 
     [Fact]
-    public void A_new_contract_is_offered_only_to_an_employee_in_onboarding()
+    [Trait("AC", "AC-04.1")]
+    public void A_new_contract_is_offered_to_an_employee_in_onboarding_or_active()
     {
         Assert.True(Contract.IsAllowedFor(LifecycleStatus.OnboardingInProgress));
+        Assert.True(Contract.IsAllowedFor(LifecycleStatus.Active));
+        Assert.False(Contract.IsAllowedFor(LifecycleStatus.OffboardingInProgress));
+        Assert.False(Contract.IsAllowedFor(LifecycleStatus.Inactive));
     }
 }

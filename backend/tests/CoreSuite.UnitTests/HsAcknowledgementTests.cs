@@ -77,9 +77,13 @@ public class HsAcknowledgementTests
 
     [Fact]
     [Trait("AC", "AC-05.8")]
-    public void Only_onboarding_employees_are_eligible_until_slice_06_adds_more()
+    public void Only_onboarding_and_active_employees_are_eligible()
     {
         Assert.True(HsAcknowledgement.IsEligible(LifecycleStatus.OnboardingInProgress));
-        Assert.Equal([LifecycleStatus.OnboardingInProgress], HsAcknowledgement.AllowedStatuses());
+        Assert.True(HsAcknowledgement.IsEligible(LifecycleStatus.Active));
+        Assert.False(HsAcknowledgement.IsEligible(LifecycleStatus.OffboardingInProgress));
+        Assert.False(HsAcknowledgement.IsEligible(LifecycleStatus.Inactive));
+        Assert.Equal(
+            [LifecycleStatus.OnboardingInProgress, LifecycleStatus.Active], HsAcknowledgement.AllowedStatuses().Order());
     }
 }

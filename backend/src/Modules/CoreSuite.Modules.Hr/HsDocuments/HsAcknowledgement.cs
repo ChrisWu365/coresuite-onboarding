@@ -21,8 +21,8 @@ public enum HsAcknowledgementStatus
 /// </summary>
 public sealed class HsAcknowledgement
 {
-    // Employees who are assigned H&S documents. Slice 06 adds Active; this is the only place that decides it.
-    private static readonly HashSet<LifecycleStatus> EligibleStatuses = [LifecycleStatus.OnboardingInProgress];
+    // Employees who are assigned H&S documents: being onboarded or working (AC-05.8). This is the only place that decides it.
+    private static readonly HashSet<LifecycleStatus> EligibleStatuses = [LifecycleStatus.OnboardingInProgress, LifecycleStatus.Active];
 
     private StateMachine<HsAcknowledgementStatus, HsAcknowledgementTrigger>? _machine;
     private StateMachine<HsAcknowledgementStatus, HsAcknowledgementTrigger>.TriggerWithParameters<DateTimeOffset, Guid?>? _acknowledgeTrigger;

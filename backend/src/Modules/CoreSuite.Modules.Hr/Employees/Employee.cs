@@ -8,7 +8,7 @@ namespace CoreSuite.Modules.Hr.Employees;
 /// A person who has been hired. An employee is created only by converting an approved candidate
 /// (<see cref="Candidates.Candidate.ConvertToEmployee"/>) and there is at most one per candidate.
 /// </summary>
-public sealed class Employee : AuditableEntity
+public sealed partial class Employee : AuditableEntity
 {
     public const int NameMaxLength = 200;
     public const int PositionTitleMaxLength = 200;
@@ -57,7 +57,7 @@ public sealed class Employee : AuditableEntity
 
     public string PositionTitle { get; private set; } = string.Empty;
 
-    /// <summary>Never changes yet: the first transition brings the state machine that will govern it.</summary>
+    /// <summary>Changes only through the state machine of <c>Employee.Lifecycle.cs</c>, never by assignment.</summary>
     public LifecycleStatus LifecycleStatus { get; private set; } = LifecycleStatus.OnboardingInProgress;
 
     public DateOnly? DateOfBirth { get; private set; }

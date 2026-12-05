@@ -112,6 +112,9 @@ public static class EmployeeAuditActions
     /// <summary>A copied H&amp;S link cancelled a waiting or failed link email; the detail is the job id.</summary>
     public const string HsLinkEmailCancelled = "HsLinkEmailCancelled";
 
+    /// <summary>The employee became <c>Active</c>; with an override the detail holds the reason and the unmet items.</summary>
+    public const string Activated = "EmployeeActivated";
+
     /// <summary>The employee acknowledged an H&amp;S document version through their link; the detail is the document id and version.</summary>
     public const string HsAcknowledged = "HsAcknowledged";
 }
@@ -169,6 +172,15 @@ internal static class AuditLogExtensions
     public static void AddEmployeeAction(
         this HrDbContext db, Employee employee, string action, string actor, DateTimeOffset now, string? detail = null) =>
         db.AddEmployeeAction(employee.Id, action, actor, now, detail);
+
+    /// <summary>
+    /// Queues the audit row of an employee's lifecycle change; <paramref name="employee"/> already holds the new status.
+    /// <paramref name="reason"/> goes to the free-text <c>reason</c> column and holds no personal data.
+    /// </summary>
+    public static void AddEmployeeTransition(
+        this HrDbContext db, Employee employee, string action, LifecycleStatus fromStatus, string actor, DateTimeOffset now, string? reason = null) =>
+        db.AuditLogs.Add(new AuditLog(
+            AuditLog.EmployeeEntity, employee.Id, action, fromStatus.ToString(), employee.LifecycleStatus.ToString(), reason, actor, now));
 
     /// <summary>By id, for callers that never load the employee (for example the end of assignments by a site deactivation).</summary>
     public static void AddEmployeeAction(

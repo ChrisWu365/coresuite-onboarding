@@ -22,6 +22,7 @@ using CoreSuite.Modules.Hr.Features.Documents.DownloadDocument;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.ListEmailOutbox;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.RetryEmail;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.RetryFailedEmails;
+using CoreSuite.Modules.Hr.Features.Employees.ActivateEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.AssignSite;
 using CoreSuite.Modules.Hr.Features.Employees.EndAssignment;
 using CoreSuite.Modules.Hr.Features.Employees.GetEmployee;
@@ -124,6 +125,8 @@ public static class DependencyInjection
         services.AddSingleton<IValidator<EndAssignmentRequest>, EndAssignmentValidator>();
         services.AddScoped<AssignSiteHandler>();
         services.AddScoped<EndAssignmentHandler>();
+        services.AddSingleton<IValidator<ActivateEmployeeRequest>, ActivateEmployeeValidator>();
+        services.AddScoped<ActivateEmployeeHandler>();
 
         // Contract slices.
         services.AddSingleton<IValidator<CreateContractRequest>, CreateContractValidator>();
