@@ -7,7 +7,7 @@ export type EmployeeDetail = components['schemas']['EmployeeDetail']
 
 
 /** Every lifecycle status: drives the filter pills. */
-export const lifecycleStatuses: readonly LifecycleStatus[] = ['OnboardingInProgress']
+export const lifecycleStatuses: readonly LifecycleStatus[] = ['OnboardingInProgress', 'Active', 'OffboardingInProgress', 'Inactive']
 
 export async function getEmployee(id: string): Promise<EmployeeDetail> {
   const { data, error, response } = await api.GET('/api/admin/employees/{id}', { params: { path: { id } } })
@@ -57,5 +57,24 @@ export async function activateEmployee(id: string, overrideReason?: string): Pro
   if (response.status === 409 && Array.isArray(missing)) {
     throw new ActivationBlockedError(missing.map(String), error, response.status)
   }
+  throw new EmployeeApiError(error, response.status)
+}
+
+/** Starts offboarding of an onboarding or active employee. 400 = invalid date / notes; 409 = transition refused. */
+export async function startOffboarding(id: string, offboardingDate: string, notes: string | null): Promise<EmployeeDetail> {
+  const { data, error, response } = await api.POST('/api/admin/employees/{id}/offboarding', {
+    params: { path: { id } },
+    body: { offboardingDate, notes },
+  })
+  if (data) return data
+  throw new EmployeeApiError(error, response.status)
+}
+
+/** Completes offboarding (the employee becomes Inactive and its site assignments end). 409 = transition refused. */
+export async function completeOffboarding(id: string): Promise<EmployeeDetail> {
+  const { data, error, response } = await api.POST('/api/admin/employees/{id}/offboarding/complete', {
+    params: { path: { id } },
+  })
+  if (data) return data
   throw new EmployeeApiError(error, response.status)
 }

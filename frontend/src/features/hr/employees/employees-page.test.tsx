@@ -29,6 +29,20 @@ describe('employee list', () => {
     expect(screen.queryByRole('button', { name: /new|add/i })).toBeNull()
   })
 
+  it.each([
+    ['Active', 'Active'],
+    ['Offboarding in progress', 'OffboardingInProgress'],
+    ['Inactive', 'Inactive'],
+  ])('offers the %s filter and sends %s to the server', async (label, status) => {
+    const api = serveEmployees([noor, omar])
+    renderApp('/employees')
+    await screen.findByText('Noor Khan')
+
+    fireEvent.click(screen.getByRole('button', { name: label }))
+
+    await vi.waitFor(() => expect(api.calls.at(-1)!.query).toBe(`?lifecycleStatus=${status}`))
+  })
+
   it('sends the chosen lifecycle status to the server and marks the pill pressed', async () => {
     const api = serveEmployees([noor, omar])
     renderApp('/employees')

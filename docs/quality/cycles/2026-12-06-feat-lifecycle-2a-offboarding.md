@@ -68,7 +68,7 @@ Speed-ups for the next cycle: None.
 | Backend tests | 435 / 622 |
 | Frontend lint, type-check, tests, build | 476 |
 | Browser E2E | not run (no user-facing change) |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | success (run 47569838813: backend, frontend, e2e, sonar, deploy) |
 
 ## Human decisions at the gates
 

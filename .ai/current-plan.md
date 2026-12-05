@@ -45,9 +45,14 @@ Slice doc: `docs/slices/06-lifecycle-offboarding-dashboard.md` (ACs `CONFIRMED` 
 - ~~**1a**~~ (done, merged 2026-12-06; record `docs/quality/cycles/2026-12-06-feat-lifecycle-1a-activation.md`). Activation backend, CsCheck 5.0.2 (unit test project only).
 - ~~**1b**~~ (done, merged 2026-12-06; record `docs/quality/cycles/2026-12-06-feat-lifecycle-1b-activation-ui.md`). Activation UI (`activate-employee.tsx`, `activation-override-dialog.tsx`), `Active` in the H&S assign dialog's `ELIGIBLE_STATUSES`, E2E `frontend/e2e/activation.spec.ts`.
 - ~~**2a**~~ (done, merged 2026-12-06; record `docs/quality/cycles/2026-12-06-feat-lifecycle-2a-offboarding.md`). Offboarding backend, migration `AddEmployeeOffboarding`, `AssignSite` Inactive guard, the Slice 06 open-item tests.
-- **2b — CURRENT** — branch `feat/lifecycle-2b-offboarding-ui`. Frontend only (`frontend-dev`), AC-06.6–06.11 (UI): on the employee detail page a "Start offboarding" action for `OnboardingInProgress` / `Active` (dialog: required offboarding date, optional notes ≤ 2000) and a "Complete offboarding" confirmation for `OffboardingInProgress`; show `offboardingDate`, `endDate`, `offboardingNotes` on the detail; 409s shown inline from `errors.status` (cycle 1b pattern); `Inactive` filter on the employee list (backend `lifecycleStatus=Inactive` filter already works, AC-06.9). Vitest for the dialogs, E2E spec for start → complete. Gates 1-4 (Main re-run may skip 1-2: no backend change).
-- **3a** — Dashboard backend (AC-06.13–06.16, 06.18).
+- ~~**2b**~~ (done, merged 2026-12-06; record `docs/quality/cycles/2026-12-06-feat-lifecycle-2b-offboarding-ui.md`). Offboarding UI (`start-offboarding-dialog.tsx`, `complete-offboarding-dialog.tsx`, `offboarding-actions.tsx`), all four statuses in the list filter, E2E `frontend/e2e/offboarding.spec.ts`.
+- **3a — CURRENT** — branch `feat/lifecycle-3a-dashboard`. Backend only (`backend-dev`), AC-06.13–06.16, 06.18: four admin read endpoints under `/api/admin/dashboard/...` (`review-queue`, `onboarding`, `site-headcount`, `activity`) as in "Approved design → API" (paths carry the `AdminControllerBase` prefix, see cycle 1a outcome). `onboarding` reuses `ActivationReadiness.Evaluate` for `readyToActivate`; `activity` never returns the audit `reason` column; `site-headcount` counts active assignments of `Active` employees per active site, 0 included. 401 / 403 tests per endpoint; regenerate `openapi.json` / `schema.d.ts`. No migration expected. Gates 1-3 (no user-facing flow yet: E2E in 3b).
 - **3b** — Dashboard UI (AC-06.13–06.17). E2E.
+
+### Cycle 2b outcome (for later cycles)
+- UI convention (audit M1): a 409 on a lifecycle action means the status changed meanwhile, so close the dialog, invalidate `employeesQueryKey`, and keep the message as a `role="alert"` in a parent that stays mounted (`offboarding-actions.tsx`). 400 / 404 / other errors stay in the dialog. Promote to `02-frontend-react.md` at archive (§7a).
+- Test-only helpers for a feature live in `frontend/src/test/` (the boundaries rule rejects them inside the feature folder), e.g. `src/test/offboarding.ts`.
+- `lifecycleStatuses` in `employees-api.ts` lists all four statuses (drives the list filter pills).
 
 ### Cycle 2a outcome (for later cycles)
 - Endpoints: `POST /api/admin/employees/{id}/offboarding` (body `{ offboardingDate, notes? }`) and `POST /api/admin/employees/{id}/offboarding/complete`; both return 200 `EmployeeDetail`. `EmployeeDetail` has `offboardingDate`, `endDate`, `offboardingNotes` (nullable).
@@ -69,6 +74,7 @@ Slice doc: `docs/slices/06-lifecycle-offboarding-dashboard.md` (ACs `CONFIRMED` 
 
 ## Open items
 - Known flaky (unrelated, not fixed): `employee-form-sheet.test.tsx` "ignores Escape and the overlay until the request has finished" failed once and passed on re-run (Slice 04 cycle 2).
+- Record the cycle 2b pipeline run in `docs/quality/cycles/2026-12-06-feat-lifecycle-2b-offboarding-ui.md` and its README row (run id added at merge).
 - Auditor brief: ask `code-auditor` to check `03-verification.md` §3 lock-test coverage and mutation evidence for every new `Lock*Async` call (missed in Slice 04 cycle 3).
 
 ## Follow-up roadmap (architecture review, APPROVED by the human 2026-12-04)
