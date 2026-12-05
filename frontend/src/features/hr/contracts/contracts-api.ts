@@ -66,3 +66,24 @@ export async function sendContract(id: string, expiresOn?: string): Promise<Cont
 export function canSend(status: ContractStatus): boolean {
   return status === 'ReadyToSend'
 }
+
+/** 400 = field error (`file`), 404 = contract missing, 409 under `errors.status` (not `Sent` any more, or expired). */
+export async function uploadSignedContract(id: string, file: File): Promise<Contract> {
+  const { data, error, response } = await api.POST('/api/admin/contracts/{id}/signed', {
+    params: { path: { id } },
+    // The generated type only describes the form field; the multipart body itself is built here.
+    body: {},
+    bodySerializer: () => {
+      const form = new FormData()
+      form.append('file', file, file.name)
+      return form
+    },
+  })
+  if (data) return data
+  throw new ApiFieldError(error, response.status)
+}
+
+/** Only a sent contract can be signed (`Sent` --Sign--> `Signed`). */
+export function canSign(status: ContractStatus): boolean {
+  return status === 'Sent'
+}

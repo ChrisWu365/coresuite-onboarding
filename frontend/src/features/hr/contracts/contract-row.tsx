@@ -4,17 +4,18 @@ import { TableCell, TableRow } from '@/components/ui/table'
 import { EmptyCell } from '@/features/hr/shared/empty-cell'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { ContractStatusBadge } from './contract-status-badge'
-import { canCancel, canSend, type Contract } from './contracts-api'
+import { canCancel, canSend, canSign, type Contract } from './contracts-api'
 
 type Props = Readonly<{
   contract: Contract
   downloading: string | undefined
   onDownload: (document: Contract['unsignedDocument']) => void
   onSend: (contract: Contract) => void
+  onSign: (contract: Contract) => void
   onCancel: (contract: Contract) => void
 }>
 
-export function ContractRow({ contract, downloading, onDownload, onSend, onCancel }: Props) {
+export function ContractRow({ contract, downloading, onDownload, onSend, onSign, onCancel }: Props) {
   const { unsignedDocument, signedDocument } = contract
   return (
     <TableRow>
@@ -55,6 +56,11 @@ export function ContractRow({ contract, downloading, onDownload, onSend, onCance
           {canSend(contract.status) && (
             <Button size="sm" aria-label={`Send ${contract.title}`} onClick={() => onSend(contract)}>
               Send
+            </Button>
+          )}
+          {canSign(contract.status) && (
+            <Button size="sm" aria-label={`Upload signed ${contract.title}`} onClick={() => onSign(contract)}>
+              Upload signed
             </Button>
           )}
           {canCancel(contract.status) && (

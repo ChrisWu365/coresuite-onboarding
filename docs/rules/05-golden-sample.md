@@ -42,4 +42,5 @@ Read this before creating a new slice or feature area. Copy the pattern from the
 
 ## Secondary references (not the template)
 - **`Stateless` workflows**: Candidates review / convert (`Candidates/Candidate.cs`, `Features/Candidates/CandidateReview.cs`). Older and larger; use it for state machines, guarded transitions and the lock → transition → audit → commit runner.
+- **Transitions with a side effect**: Contracts (`Contracts/Contract.cs`, `Features/Contracts/SendContract/SendContract.cs`, `SignContract/SignContract.cs`, `ContractExpiry.cs`): lazy expiry, email under the row lock, signed file upload with no orphan file.
 - **Area-shared queries**: `Features/Candidates/CandidateDetailQuery.cs` (several slices share it, none calls another slice's handler).

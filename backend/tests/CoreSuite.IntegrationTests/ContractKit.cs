@@ -23,6 +23,15 @@ internal static class ContractKit
 
     public static string SendUrl(Guid contractId) => $"/api/admin/contracts/{contractId}/send";
 
+    public static string SignedUrl(Guid contractId) => $"/api/admin/contracts/{contractId}/signed";
+
+    public static async Task<HttpResponseMessage> SignAsync(
+        HttpClient client, Guid contractId, byte[]? content, string fileName = "signed.pdf", string contentType = "application/pdf")
+    {
+        using var form = ContractForm(content, title: null, fileName, contentType);
+        return await client.PostAsync(SignedUrl(contractId), form);
+    }
+
     public static MultipartFormDataContent ContractForm(
         byte[]? content, string? title, string fileName = "agreement.pdf", string contentType = "application/pdf")
     {

@@ -152,6 +152,30 @@ public class ContractTests
         Assert.Equal(status, contract.Status);
     }
 
+    [Fact]
+    public void EnsureCanSign_accepts_a_sent_contract()
+    {
+        var contract = SentContract();
+
+        contract.EnsureCanSign();
+
+        Assert.Equal(ContractStatus.Sent, contract.Status);
+    }
+
+    [Theory]
+    [InlineData(ContractStatus.ReadyToSend)]
+    [InlineData(ContractStatus.Signed)]
+    [InlineData(ContractStatus.Cancelled)]
+    [InlineData(ContractStatus.Expired)]
+    [Trait("AC", "AC-04.11")]
+    public void EnsureCanSign_refuses_every_status_but_sent_and_changes_nothing(ContractStatus status)
+    {
+        var contract = status == ContractStatus.ReadyToSend ? NewContract() : Moved(status);
+
+        Refused(contract.EnsureCanSign);
+        Assert.Equal(status, contract.Status);
+    }
+
     [Theory]
     [InlineData(ContractStatus.ReadyToSend)]
     [InlineData(ContractStatus.Sent)]

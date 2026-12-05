@@ -9,12 +9,14 @@ import { CancelContractDialog } from './cancel-contract-dialog'
 import { ContractRow } from './contract-row'
 import { contractsKey, listContracts, type Contract } from './contracts-api'
 import { SendContractDialog } from './send-contract-dialog'
+import { SignContractDialog } from './sign-contract-dialog'
 import { UploadContractDialog } from './upload-contract-dialog'
 
 /** The employee's contracts, newest first as the API returns them. */
 export function EmployeeContracts({ employeeId }: Readonly<{ employeeId: string }>) {
   const [uploading, setUploading] = useState(false)
   const [sending, setSending] = useState<Contract>()
+  const [signing, setSigning] = useState<Contract>()
   const [cancelling, setCancelling] = useState<Contract>()
   const contracts = useQuery({ queryKey: contractsKey(employeeId), queryFn: () => listContracts(employeeId) })
   const { downloading, error, download } = useDocumentDownload()
@@ -51,7 +53,7 @@ export function EmployeeContracts({ employeeId }: Readonly<{ employeeId: string 
           </TableHeader>
           <TableBody>
             {contracts.data.map((contract) => (
-              <ContractRow key={contract.id} contract={contract} downloading={downloading} onDownload={(d) => void download(d)} onSend={setSending} onCancel={setCancelling} />
+              <ContractRow key={contract.id} contract={contract} downloading={downloading} onDownload={(d) => void download(d)} onSend={setSending} onSign={setSigning} onCancel={setCancelling} />
             ))}
           </TableBody>
         </Table>
@@ -63,6 +65,7 @@ export function EmployeeContracts({ employeeId }: Readonly<{ employeeId: string 
       )}
       {uploading && <UploadContractDialog employeeId={employeeId} onClose={() => setUploading(false)} />}
       {sending && <SendContractDialog contract={sending} onClose={() => setSending(undefined)} />}
+      {signing && <SignContractDialog contract={signing} onClose={() => setSigning(undefined)} />}
       {cancelling && <CancelContractDialog contract={cancelling} onClose={() => setCancelling(undefined)} />}
     </section>
   )

@@ -60,7 +60,7 @@ None.
 | Backend tests | skipped (no `backend/` change) |
 | Frontend lint, type-check, tests, build | skipped (no `frontend/` change) |
 | Browser E2E | 8/8 via `node scripts/e2e.mjs`, twice (before and after the audit fixes); stack removed, local stack restarted, password absent from the output |
-| Pipeline on `main` | failed: run 47468883883, `sonar` (backend, frontend, e2e green; deploy skipped). Quality gate `new_security_rating` C from `jssecurity:S8705` at `scripts/watch-run.mjs:24` (the raw run-id argument reached `execFileSync`; the regex check is not a recognised sanitiser). Fixed on `feat/process-2-sonarfix`: only a decimal string rebuilt from the parsed number reaches `gh`. Missed by the audit and by local gates, since Sonar runs only in CI. |
+| Pipeline on `main` | failed: run 47468883883, `sonar` (backend, frontend, e2e green; deploy skipped). Quality gate `new_security_rating` C from `jssecurity:S8705` at `scripts/watch-run.mjs:24` (the raw run-id argument reached `execFileSync`; the regex check is not a recognised sanitiser). Fixed on `feat/process-2-sonarfix`: only a decimal string rebuilt from the parsed number reaches `gh`. Missed by the audit and by local gates, since Sonar runs only in CI. Fix merge run 47475813560: S8705 cleared, gate still failed (`new_security_rating` B) on three S4036 PATH-lookup findings (`scripts/e2e.mjs:50`, `:84`, `scripts/watch-run.mjs:28`) that the Gate 2 summary should have named (`03-verification.md` §5); handed to the human to review as Safe. The human accepted them in SonarCloud; re-run of the failed jobs **succeeded** (sonar, deploy green). |
 
 ## Human decisions at the gates
 

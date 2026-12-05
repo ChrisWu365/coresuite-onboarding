@@ -52,14 +52,46 @@ public class ContractConcurrencyTests(ApiFactory factory)
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
         await using var transaction = await db.Database.BeginTransactionAsync();
-        // NO KEY UPDATE conflicts with the handler's FOR UPDATE, so only the handler's own lock can make the request wait.
-        await db.Database.ExecuteSqlAsync($"SELECT id FROM hr.contracts WHERE id = {contract.Id} FOR NO KEY UPDATE");
+        // KEY SHARE conflicts only with FOR UPDATE: the cancelling UPDATE (no key change) would pass it, so only the
+        // handler's own lock can make the request wait.
+        await db.Database.ExecuteSqlAsync($"SELECT id FROM hr.contracts WHERE id = {contract.Id} FOR KEY SHARE");
 
         var request = CancelAsync(admin, contract.Id);
         try
         {
             await BlockedRequest.WaitAsync(request, TimeSpan.FromSeconds(2));
             Assert.False(request.IsCompleted, "The cancel finished while another transaction held the contract's row lock.");
+        }
+        finally
+        {
+            await transaction.CommitAsync();
+        }
+
+        using var response = await request.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-04.10")]
+    public async Task Uploading_the_signed_pdf_waits_for_the_row_lock_of_the_contract()
+    {
+        using var admin = await AdminAsync();
+        var employee = await factory.NewEmployeeAsync(admin);
+        var contract = await CreateContractOkAsync(admin, employee.Id);
+        await factory.MoveToAsync(ContractStatus.Sent, contract.Id);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        // KEY SHARE conflicts only with FOR UPDATE: the signing UPDATE (no key change) would pass it, so only the
+        // handler's own lock can make the request wait. That lock is held across the file write, so a concurrent cancel
+        // can never leave a signed PDF on a cancelled contract.
+        await db.Database.ExecuteSqlAsync($"SELECT id FROM hr.contracts WHERE id = {contract.Id} FOR KEY SHARE");
+
+        var request = SignAsync(admin, contract.Id, Pdf());
+        try
+        {
+            await BlockedRequest.WaitAsync(request, TimeSpan.FromSeconds(2));
+            Assert.False(request.IsCompleted, "The signed upload finished while another transaction held the contract's row lock.");
         }
         finally
         {

@@ -113,6 +113,18 @@ public sealed class Contract : AuditableEntity
     /// <summary>True when the contract is <c>Sent</c> and its sign-by date has passed at <paramref name="today"/> but nothing has recorded it yet.</summary>
     public bool NeedsExpiry(DateOnly today) => IsLapsed(today);
 
+    /// <summary>
+    /// Throws what <see cref="Sign"/> would throw for a non-<c>Sent</c> contract, without changing anything. The sign
+    /// handler calls it before the signed PDF is stored, so a refused upload leaves no file behind.
+    /// </summary>
+    public void EnsureCanSign()
+    {
+        if (Status != ContractStatus.Sent)
+        {
+            throw InvalidTransition(Status, ContractTrigger.Sign);
+        }
+    }
+
     public void Sign(Guid signedDocumentId, DateTimeOffset now) => Machine.Fire(_signTrigger!, signedDocumentId, now);
 
     public void Cancel() => Machine.Fire(ContractTrigger.Cancel);

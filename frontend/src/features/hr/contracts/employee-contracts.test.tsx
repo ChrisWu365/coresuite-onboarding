@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId, employeeDetailOf } from '@/test/employees'
-import { mockApi, renderApp } from '@/test/render-app'
+import { mockApi } from '@/test/render-app'
 import * as saveBlob from '@/features/hr/shared/save-blob'
 import { contractOf, signedDocument } from './contract-fixtures'
 import type { Contract } from './contracts-api'
@@ -14,25 +14,7 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
-const contractsPath = `/api/admin/employees/${detailId}/contracts`
-
-/** Serves the employee page and its contracts list (`list` is read on every GET, so tests can change it). */
-function serve(list: () => { status: number; body?: unknown }, post?: (path: string) => { status: number; body?: unknown }) {
-  const calls: { method: string; path: string; body: unknown }[] = []
-  mockApi((method, url, body) => {
-    calls.push({ method, path: url.pathname, body })
-    if (url.pathname === contractsPath && method === 'GET') return list()
-    if (method === 'POST') return post?.(url.pathname) ?? { status: 200, body: {} }
-    if (url.pathname.endsWith('/content')) return { status: 200, body: {} }
-    return { status: 200, body: employeeDetailOf() }
-  })
-  return calls
-}
-
-async function open() {
-  renderApp(`/employees/${detailId}`)
-  return within(await screen.findByRole('region', { name: 'Contracts' }))
-}
+import { contractsPath, openContracts as open, serveContractsPage as serve } from '@/test/contracts'
 
 describe('AC-04.16 contracts section on the employee page', () => {
   it('shows a loading state while the contracts load', async () => {
