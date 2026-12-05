@@ -6610,7 +6610,7 @@
             "description": "The employee's full name."
           },
           "status": {
-            "description": "`Pending` (waiting or retrying), `Sent` or `Failed` (gave up after 5 attempts).",
+            "description": "`Pending` (waiting or retrying), `Sent`, `Failed` (gave up after 5 attempts) or `Cancelled` (a copied link made the email unnecessary).",
             "$ref": "#/components/schemas/EmailOutboxStatus"
           },
           "attempts": {
@@ -6706,7 +6706,8 @@
         "enum": [
           "Pending",
           "Sent",
-          "Failed"
+          "Failed",
+          "Cancelled"
         ],
         "description": "Serialized by name in JSON and stored by name in the database."
       },

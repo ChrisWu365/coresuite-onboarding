@@ -153,3 +153,54 @@ describe('AC-05.21 email outbox list', () => {
     expect(await screen.findByText('Ben Hall')).toBeTruthy()
   })
 })
+
+describe('AC-05.21 / AC-05.23 cancelled emails', () => {
+  const cancelled = outboxItemOf({
+    id: 'o-4',
+    employeeId: 'e-4',
+    employeeName: 'Dan Wu',
+    status: 'Cancelled',
+    attempts: 2,
+    sentAt: null,
+  })
+
+  it('filters by Cancelled and sends status=Cancelled', async () => {
+    const urls: string[] = []
+    mockApi((_m, url) => {
+      urls.push(url.search)
+      return { status: 200, body: outboxPageOf([pending]) }
+    })
+    const router = renderApp('/email-outbox')
+
+    await screen.findByText('Cara Lee')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelled' }))
+
+    await waitFor(() => expect(urls.at(-1)).toContain('status=Cancelled'))
+    expect(router.state.location.search).toEqual({ status: 'Cancelled' })
+    expect(screen.getByRole('button', { name: 'Cancelled' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('accepts status=Cancelled from the URL', async () => {
+    const urls: string[] = []
+    mockApi((_m, url) => {
+      urls.push(url.search)
+      return { status: 200, body: outboxPageOf([cancelled]) }
+    })
+    renderApp('/email-outbox?status=Cancelled')
+
+    await screen.findByText('Dan Wu')
+    expect(urls[0]).toContain('status=Cancelled')
+    expect(screen.getByRole('button', { name: 'Cancelled' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('shows a grey badge, no next attempt and no retry button for a cancelled row', async () => {
+    mockApi(() => ({ status: 200, body: outboxPageOf([cancelled]) }))
+    renderApp('/email-outbox')
+
+    const row = within(await screen.findByRole('row', { name: /Dan Wu/ }))
+    expect(row.getByText('Cancelled').className).toContain('bg-slate-50')
+    expect(row.queryByRole('button', { name: /Retry/ })).toBeNull()
+    expect(row.queryByText(/6 Dec 2026, 12:30 pm/)).toBeTruthy() // created only
+    expect(row.getAllByText(/6 Dec 2026/)).toHaveLength(1)
+  })
+})

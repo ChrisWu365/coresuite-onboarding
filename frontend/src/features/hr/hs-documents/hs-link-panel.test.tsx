@@ -40,7 +40,7 @@ describe('AC-05.11 copy a new link', () => {
 
     fireEvent.click(section.getByRole('button', { name: 'Copy new link' }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Copy a new link' }))
-    expect(dialog.getByText(/The previous link, including any emailed one, stops working. A link email that is still waiting to be sent will replace this link when it is sent./)).toBeTruthy()
+    expect(dialog.getByText(/The previous link, including any emailed one, stops working. Any link email still waiting to be sent is cancelled./)).toBeTruthy()
     fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -138,6 +138,6 @@ describe('AC-05.11 panel state', () => {
 
     const second = within(await screen.findByRole('dialog'))
     expect(second.queryByRole('alert')).toBeNull()
-    expect(second.getByText(/still waiting to be sent will replace this link/)).toBeTruthy()
+    expect(second.getByText(/Any link email still waiting to be sent is cancelled/)).toBeTruthy()
   })
 })

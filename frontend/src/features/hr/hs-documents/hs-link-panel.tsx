@@ -107,7 +107,7 @@ export function HsLinkPanel({ employeeId }: Readonly<{ employeeId: string }>) {
             <DialogHeader>
               <DialogTitle>Copy a new link</DialogTitle>
               <DialogDescription>
-                The previous link, including any emailed one, stops working. A link email that is still waiting to be sent will replace this link when it is sent.
+                The previous link, including any emailed one, stops working. Any link email still waiting to be sent is cancelled.
               </DialogDescription>
             </DialogHeader>
             {error && (

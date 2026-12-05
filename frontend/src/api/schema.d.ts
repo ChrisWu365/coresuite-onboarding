@@ -4092,7 +4092,7 @@ export interface components {
             employeeId: string;
             /** @description The employee's full name. */
             employeeName: string;
-            /** @description `Pending` (waiting or retrying), `Sent` or `Failed` (gave up after 5 attempts). */
+            /** @description `Pending` (waiting or retrying), `Sent`, `Failed` (gave up after 5 attempts) or `Cancelled` (a copied link made the email unnecessary). */
             status: components["schemas"]["EmailOutboxStatus"];
             /**
              * Format: int32
@@ -4146,7 +4146,7 @@ export interface components {
          * @description Serialized by name in JSON and stored by name in the database.
          * @enum {unknown}
          */
-        EmailOutboxStatus: "Pending" | "Sent" | "Failed";
+        EmailOutboxStatus: "Pending" | "Sent" | "Failed" | "Cancelled";
         EmployeeDetail: {
             /** Format: uuid */
             id: string;

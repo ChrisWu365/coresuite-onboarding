@@ -10,7 +10,7 @@ namespace CoreSuite.Modules.Hr.Features.EmailOutbox;
 /// <param name="Kind">What the email is; <c>HsLink</c> is a fresh H&amp;S link.</param>
 /// <param name="EmployeeId">The employee the email is for.</param>
 /// <param name="EmployeeName">The employee's full name.</param>
-/// <param name="Status"><c>Pending</c> (waiting or retrying), <c>Sent</c> or <c>Failed</c> (gave up after 5 attempts).</param>
+/// <param name="Status"><c>Pending</c> (waiting or retrying), <c>Sent</c>, <c>Failed</c> (gave up after 5 attempts) or <c>Cancelled</c> (a copied link made the email unnecessary).</param>
 /// <param name="Attempts">Failed attempts so far.</param>
 /// <param name="LastError">The exception type name or code of the last failed attempt; empty when none.</param>
 /// <param name="CreatedAt">When the job was queued (UTC).</param>

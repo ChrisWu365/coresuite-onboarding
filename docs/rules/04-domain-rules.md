@@ -8,6 +8,10 @@
    - Never expose raw file paths or public static URLs for employee/candidate documents; serve files only through authenticated/authorized API endpoints.
 3. **Candidate Token Access**:
    - Candidate submission links must use cryptographically random tokens with an expiration timestamp (`ExpiresAt` in UTC) and status guards (read-only once `Submitted` unless Admin sets `ChangesRequested`).
-4. **Timezone & Audit**:
+4. **H&S Acknowledgements**:
+   - One acknowledgement row per `(employee, document, version)`; publishing a version never acknowledges anything, and acknowledging version n never satisfies n + 1.
+   - A `Pending` row of an older version is superseded: computed on read (never stored), hidden from the employee link, refused with `409 superseded`, shown as "Superseded" to the admin.
+   - Employee eligibility for assignments, link emails and the link is the one set `HsAcknowledgement.AllowedStatuses()` (`OnboardingInProgress`; `Active` joins in Slice 06).
+5. **Timezone & Audit**:
    - Store all timestamps in UTC (`timestamptz`). Display in `Pacific/Auckland` on the frontend.
    - Every state transition on Candidate, Employee, Contract, and HSAcknowledgement must write an entry to `AuditLog`.

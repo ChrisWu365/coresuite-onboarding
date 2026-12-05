@@ -2,6 +2,7 @@ using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Features.Employees;
 using CoreSuite.Modules.Hr.HsDocuments;
+using CoreSuite.Modules.Hr.Outbox;
 using CoreSuite.SharedKernel;
 
 namespace CoreSuite.Modules.Hr.Features.HsDocuments.RegenerateHsLink;
@@ -13,7 +14,10 @@ public sealed record HsLinkResponse(string Url, DateTimeOffset ExpiresAt);
 
 public sealed class RegenerateHsLinkHandler(HrDbContext db, ICurrentUser currentUser, HsLinkService links)
 {
-    /// <summary>Issues a new link now; the employee's previous link, emailed or copied, stops working.</summary>
+    /// <summary>
+    /// Issues a new link now; the employee's previous link, emailed or copied, stops working. Their <c>Pending</c> and
+    /// <c>Failed</c> link emails are cancelled in the same transaction, so a later send cannot replace the copied link.
+    /// </summary>
     public async Task<Result<HsLinkResponse>> HandleAsync(Guid employeeId, CancellationToken ct)
     {
         var actor = currentUser.RequireUserId();
@@ -31,6 +35,13 @@ public sealed class RegenerateHsLinkHandler(HrDbContext db, ICurrentUser current
         }
 
         var now = DateTimeOffset.UtcNow;
+        // Waits for a job the sender is emailing: if it is sent, the link issued below replaces the emailed one.
+        foreach (var job in await db.LockHsLinkJobsToCancelAsync(employeeId, ct))
+        {
+            job.Cancel(now);
+            db.AddEmployeeAction(employeeId, EmployeeAuditActions.HsLinkEmailCancelled, actor, now, job.Id.ToString());
+        }
+
         var link = await links.IssueAsync(employeeId, now, ct);
         db.AddEmployeeAction(employeeId, EmployeeAuditActions.HsLinkRegenerated, actor, now);
         await db.SaveChangesAsync(ct);

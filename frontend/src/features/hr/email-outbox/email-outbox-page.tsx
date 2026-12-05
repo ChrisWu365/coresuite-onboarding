@@ -15,6 +15,7 @@ const tabs: { label: string; status: EmailOutboxStatus | undefined }[] = [
   { label: 'Pending', status: 'Pending' },
   { label: 'Sent', status: 'Sent' },
   { label: 'Failed', status: 'Failed' },
+  { label: 'Cancelled', status: 'Cancelled' },
 ]
 
 type Props = Readonly<{
