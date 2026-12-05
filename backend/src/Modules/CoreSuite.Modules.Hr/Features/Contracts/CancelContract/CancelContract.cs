@@ -18,6 +18,13 @@ public sealed class CancelContractHandler(HrDbContext db, ICurrentUser currentUs
             return Result.Failure<ContractResponse>(ContractErrors.NotFound);
         }
 
+        var now = DateTimeOffset.UtcNow;
+        // A lapsed Sent contract is Expired, not cancellable: record the expiry, then refuse.
+        if (await db.ExpireIfLapsedAsync(contract, transaction, actor, now, ct))
+        {
+            return Result.Failure<ContractResponse>(ContractErrors.Expired);
+        }
+
         var from = contract.Status;
         try
         {
@@ -28,7 +35,6 @@ public sealed class CancelContractHandler(HrDbContext db, ICurrentUser currentUs
             return Result.Failure<ContractResponse>(exception.Error);
         }
 
-        var now = DateTimeOffset.UtcNow;
         db.AddContractTransition(contract, ContractAuditActions.Cancelled, from, actor, now);
         await db.SaveChangesAsync(ct);
         // Not cancellable: once COMMIT is on its way, abandoning it would leave the outcome unknown.

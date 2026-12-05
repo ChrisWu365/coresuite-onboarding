@@ -92,13 +92,26 @@ public sealed class Contract : AuditableEntity
     /// <summary>Marks the contract as emailed. <paramref name="expiresOn"/> must lie after today when given.</summary>
     public void Send(DateTimeOffset now, DateOnly? expiresOn)
     {
-        if (expiresOn is { } date && date <= WorkCalendar.Today(now))
-        {
-            throw new DomainException(ExpiryNotInFuture);
-        }
-
+        EnsureExpiryAfterToday(now, expiresOn);
         Machine.Fire(_sendTrigger!, now, expiresOn);
     }
+
+    /// <summary>
+    /// Throws what <see cref="Send"/> would throw, without changing anything. The send handler calls it before the
+    /// email goes out, so a contract that cannot be sent never gets an email.
+    /// </summary>
+    public void EnsureCanSend(DateTimeOffset now, DateOnly? expiresOn)
+    {
+        if (!Machine.CanFire(_sendTrigger!, now, expiresOn))
+        {
+            throw InvalidTransition(Status, ContractTrigger.Send);
+        }
+
+        EnsureExpiryAfterToday(now, expiresOn);
+    }
+
+    /// <summary>True when the contract is <c>Sent</c> and its sign-by date has passed at <paramref name="today"/> but nothing has recorded it yet.</summary>
+    public bool NeedsExpiry(DateOnly today) => IsLapsed(today);
 
     public void Sign(Guid signedDocumentId, DateTimeOffset now) => Machine.Fire(_signTrigger!, signedDocumentId, now);
 
@@ -106,6 +119,14 @@ public sealed class Contract : AuditableEntity
 
     /// <summary>Persists the lapse of a <c>Sent</c> contract whose sign-by date has passed at <paramref name="today"/>.</summary>
     public void Expire(DateOnly today) => Machine.Fire(_expireTrigger!, today);
+
+    private static void EnsureExpiryAfterToday(DateTimeOffset now, DateOnly? expiresOn)
+    {
+        if (expiresOn is { } date && date <= WorkCalendar.Today(now))
+        {
+            throw new DomainException(ExpiryNotInFuture);
+        }
+    }
 
     private bool IsLapsed(DateOnly today) => Status == ContractStatus.Sent && ExpiresOn is { } expiresOn && today > expiresOn;
 

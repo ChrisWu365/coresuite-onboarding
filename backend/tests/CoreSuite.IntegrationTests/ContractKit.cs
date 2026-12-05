@@ -21,6 +21,8 @@ internal static class ContractKit
 
     public static string CancelUrl(Guid contractId) => $"/api/admin/contracts/{contractId}/cancel";
 
+    public static string SendUrl(Guid contractId) => $"/api/admin/contracts/{contractId}/send";
+
     public static MultipartFormDataContent ContractForm(
         byte[]? content, string? title, string fileName = "agreement.pdf", string contentType = "application/pdf")
     {
@@ -56,6 +58,9 @@ internal static class ContractKit
 
     public static async Task<HttpResponseMessage> CancelAsync(HttpClient client, Guid contractId) =>
         await client.PostAsync(CancelUrl(contractId), content: null);
+
+    public static async Task<HttpResponseMessage> SendAsync(HttpClient client, Guid contractId, DateOnly? expiresOn = null) =>
+        await client.PostAsJsonAsync(SendUrl(contractId), new { expiresOn });
 
     public static Task<List<Contract>> ContractsOfAsync(this ApiFactory factory, Guid employeeId) =>
         factory.QueryAsync(db => db.Contracts.AsNoTracking().Where(row => row.EmployeeId == employeeId)
@@ -106,6 +111,17 @@ internal static class ContractKit
         });
     }
 
+    /// <summary>Makes a contract <c>Sent</c> with a sign-by date that has passed, but not yet recorded as <c>Expired</c> (lazy expiry).</summary>
+    public static async Task MoveToLapsedSentAsync(this ApiFactory factory, Guid contractId)
+    {
+        var now = DateTimeOffset.UtcNow;
+        await factory.QueryAsync(async db =>
+        {
+            var tracked = await db.Contracts.SingleAsync(row => row.Id == contractId);
+            tracked.Send(now.AddDays(-3), EmployeeSiteKit.NzToday().AddDays(-1));
+            return await db.SaveChangesAsync();
+        });
+    }
 
     /// <summary>Stores a signed-contract PDF for the employee the way an upload would (encrypted file plus document row).</summary>
     public static async Task<Guid> AddSignedDocumentAsync(this ApiFactory factory, Guid employeeId, byte[] pdf, string fileName)

@@ -14,6 +14,9 @@ public enum ErrorKind
 
     /// <summary>The caller may not use the resource now: 403 with the machine-readable <c>reason</c> = <see cref="Error.Code"/>.</summary>
     Forbidden,
+
+    /// <summary>A system the request depends on (the mail server) failed and nothing changed: 502 with a readable message.</summary>
+    BadGateway,
 }
 
 /// <summary>

@@ -68,7 +68,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     }
 }
 
-public sealed record SentEmail(string To, string Subject, string Body);
+public sealed record SentEmail(string To, string Subject, string Body, EmailAttachment? Attachment = null);
 
 public sealed class RecordingEmailSender : IEmailSender
 {
@@ -84,16 +84,24 @@ public sealed class RecordingEmailSender : IEmailSender
 
     private int _attempts;
 
-    public Task SendAsync(string to, string subject, string body, CancellationToken ct)
+    /// <summary>Runs after the call is counted and before it succeeds; a test makes it wait on a gate or throw. Reset it when done.
+    /// Shared by every test of the collection, so it is safe only because the shared collection runs its tests serially.</summary>
+    public Func<Task>? BeforeSend { get; set; }
+
+    public async Task SendAsync(string to, string subject, string body, CancellationToken ct, EmailAttachment? attachment = null)
     {
         Interlocked.Increment(ref _attempts);
+        if (BeforeSend is { } hook)
+        {
+            await hook();
+        }
+
         if (to.Contains(FailingRecipientMarker, StringComparison.Ordinal))
         {
             throw new InvalidOperationException("The mail server refused the message.");
         }
 
-        _sent.Enqueue(new SentEmail(to, subject, body));
-        return Task.CompletedTask;
+        _sent.Enqueue(new SentEmail(to, subject, body, attachment));
     }
 }
 

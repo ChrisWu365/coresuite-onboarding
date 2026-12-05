@@ -64,6 +64,15 @@ public class ErrorMappingTests
     }
 
     [Fact]
+    public void BadGateway_is_502_with_the_message_as_detail()
+    {
+        var result = Failed(new Error(ErrorKind.BadGateway, "mail_down", "The email could not be sent."));
+
+        Assert.Equal(StatusCodes.Status502BadGateway, result.StatusCode);
+        Assert.Equal("The email could not be sent.", Assert.IsType<ProblemDetails>(result.Value).Detail);
+    }
+
+    [Fact]
     public void Conflict_with_a_field_is_409_under_that_field()
     {
         var result = Failed(new Error(ErrorKind.Conflict, "dup", "Name taken.", "name"));

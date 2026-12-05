@@ -195,3 +195,43 @@ describe('AC-04.14 cancel', () => {
     expect(calls.some((c) => c.method === 'POST')).toBe(false)
   })
 })
+
+describe('AC-04.6 send', () => {
+  it('offers Send only for ReadyToSend contracts', async () => {
+    serve(() => ({
+      status: 200,
+      body: [
+        contractOf({ id: 'a', title: 'A', status: 'ReadyToSend' }),
+        contractOf({ id: 'b', title: 'B', status: 'Sent' }),
+        contractOf({ id: 'c', title: 'C', status: 'Cancelled' }),
+        contractOf({ id: 'd', title: 'D', status: 'Expired' }),
+        contractOf({ id: 'e', title: 'E', status: 'Signed', signedDocument }),
+      ],
+    }))
+    const section = await open()
+    await section.findByRole('row', { name: /^A/ })
+    expect(section.getAllByRole('button', { name: /^Send / }).map((b) => b.getAttribute('aria-label'))).toEqual(['Send A'])
+  })
+
+  it('sends from the row, closes the dialog and shows the contract as sent', async () => {
+    let contract = contractOf({ employeeId: detailId })
+    const calls = serve(
+      () => ({ status: 200, body: [contract] }),
+      () => {
+        contract = { ...contract, status: 'Sent', sentAt: '2026-12-05T00:00:00Z' }
+        return { status: 200, body: contract }
+      },
+    )
+    const section = await open()
+
+    fireEvent.click(await section.findByRole('button', { name: 'Send Employment agreement' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Send contract' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Send' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    // "Sent" is also the column header, so the badge makes it two.
+    await waitFor(() => expect(section.getAllByText('Sent')).toHaveLength(2))
+    expect(calls.find((c) => c.method === 'POST')?.path).toBe('/api/admin/contracts/c-1/send')
+    expect(section.queryByRole('button', { name: /^Send / })).toBeNull()
+  })
+})
