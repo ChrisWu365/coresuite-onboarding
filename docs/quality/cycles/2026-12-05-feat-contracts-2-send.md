@@ -63,7 +63,7 @@ Speed-ups for the next cycle:
 | Backend tests | 383 / 434 |
 | Frontend lint, type-check, tests, build | 361 tests (`employee-form-sheet.test.tsx` "ignores Escape and the overlay..." failed once in the frontend-dev run, passed on re-run and in the Main Session run: timing-flaky, unrelated) |
 | Browser E2E | 8/8 (existing journeys; no send journey yet: the full upload, send, sign, download journey is cycle 3 scope). First run was stopped by the harness for low memory and re-run in the foreground. |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | run 47457925784: success (backend, frontend, e2e, sonar, deploy all green, 7 min 48 s) |
 
 ## Human decisions at the gates
 

@@ -59,7 +59,7 @@ Never add an exemption to these rules without human approval at a gate.
 
 ## 5. Persistence & Concurrency
 - **Mappings**: explicit snake_case `IEntityTypeConfiguration` next to the entity (`Employees/EmployeeSiteConfiguration.cs`), schema per module (`hr`).
-- **Migrations**: scaffold with `dotnet-ef` 10.0.x installed to a temp tool path (not global, not in the repo); after `dotnet restore backend/CoreSuite.slnx`, from `backend/`: `dotnet-ef migrations add <Name> -p src/Modules/CoreSuite.Modules.Hr -s src/CoreSuite.Api --context HrDbContext -o Migrations --no-build`.
+- **Migrations**: scaffold with the repo's local tool `dotnet-ef` (pinned in `dotnet-tools.json` at the repo root; run `dotnet tool restore` once per machine, never install it globally); after `dotnet restore backend/CoreSuite.slnx`, from `backend/`: `dotnet ef migrations add <Name> -p src/Modules/CoreSuite.Modules.Hr -s src/CoreSuite.Api --context HrDbContext -o Migrations --no-build`.
   - Expression or partial indexes EF cannot model are hand-written SQL in the migration (`AddSites`, `ix_sites_name_lower`).
   - A destructive migration (data deleted or rewritten) is shown to the human at Human Gate 2. A hand-written migration needs its snapshot checked in the audit.
   - Startup migrations, seeding and key checks sit behind `AuthSetup.IsOpenApiBuild`: the build-time OpenAPI export boots the app without a database.
