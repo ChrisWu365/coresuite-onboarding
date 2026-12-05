@@ -77,6 +77,23 @@ public class PublicRateLimitTests(ApiFactory factory)
     }
 
     [Fact]
+    [Trait("AC", "AC-05.15")]
+    public async Task H_and_s_link_lookups_over_the_limit_get_429()
+    {
+        await using var host = SmallLimits();
+        using var client = ClientFrom(host, "198.51.100.30");
+        for (var i = 0; i < Lookups; i++)
+        {
+            using var allowed = await client.GetAsync($"/api/public/hs/unknown-token-{i}");
+            Assert.Equal(HttpStatusCode.NotFound, allowed.StatusCode);
+        }
+
+        using var limited = await client.GetAsync("/api/public/hs/unknown-token-x");
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+    }
+
+    [Fact]
     [Trait("AC", "AC-02.38")]
     public async Task The_limit_is_per_client_ip()
     {

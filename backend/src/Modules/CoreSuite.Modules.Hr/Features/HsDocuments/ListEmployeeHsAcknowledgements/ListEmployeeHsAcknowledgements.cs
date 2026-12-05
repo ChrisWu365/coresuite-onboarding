@@ -35,20 +35,16 @@ public sealed class ListEmployeeHsAcknowledgementsHandler(HrDbContext db)
         }
 
         // Superseded is computed from the document's current version, so publishing never rewrites the old rows.
-        var rows = await db.HsAcknowledgements.AsNoTracking()
-            .Where(ack => ack.EmployeeId == employeeId)
-            .Join(db.HsDocuments, ack => ack.HsDocumentId, document => document.Id, (ack, document) => new { ack, document })
-            // Titles are not unique: the document id keeps two same-titled documents from interleaving their versions.
-            .OrderBy(pair => pair.document.Title).ThenBy(pair => pair.document.Id).ThenByDescending(pair => pair.ack.DocumentVersion).ThenBy(pair => pair.ack.Id)
-            .Select(pair => new EmployeeHsAcknowledgementResponse(
-                pair.ack.Id,
-                pair.document.Id,
-                pair.document.Title,
-                pair.ack.DocumentVersion,
-                pair.ack.Status,
-                pair.ack.Status == HsAcknowledgementStatus.Pending && pair.ack.DocumentVersion < pair.document.CurrentVersion,
-                pair.ack.AssignedAt,
-                pair.ack.AcknowledgedAt))
+        var rows = await db.RowsOfEmployee(employeeId)
+            .Select(row => new EmployeeHsAcknowledgementResponse(
+                row.Ack.Id,
+                row.Document.Id,
+                row.Document.Title,
+                row.Ack.DocumentVersion,
+                row.Ack.Status,
+                row.IsSuperseded,
+                row.Ack.AssignedAt,
+                row.Ack.AcknowledgedAt))
             .ToListAsync(ct);
         return Result.Success<IReadOnlyList<EmployeeHsAcknowledgementResponse>>(rows);
     }

@@ -22,6 +22,9 @@ public sealed class AuditLog
     /// <summary>Actor recorded for the anonymous public endpoints, where there is no signed-in user.</summary>
     public const string CandidateActor = "candidate";
 
+    /// <summary>Actor recorded when an employee acts through their emailed H&amp;S link.</summary>
+    public const string EmployeeLinkActor = "employee-link";
+
     public AuditLog(
         string entityType, Guid entityId, string action, string? fromStatus, string? toStatus, string? reason, string actor, DateTimeOffset occurredAt)
     {
@@ -102,6 +105,9 @@ public static class EmployeeAuditActions
 
     /// <summary>The admin queued an H&amp;S link email; the detail is the job id.</summary>
     public const string HsLinkEmailQueued = "HsLinkEmailQueued";
+
+    /// <summary>The employee acknowledged an H&amp;S document version through their link; the detail is the document id and version.</summary>
+    public const string HsAcknowledged = "HsAcknowledged";
 }
 
 /// <summary>Action names written to <c>audit_logs.action</c> for contracts; each records the status change.</summary>

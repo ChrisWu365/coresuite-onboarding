@@ -63,7 +63,7 @@ Speed-ups for the next cycle: none.
 | Backend tests | 420 / 518 |
 | Frontend lint, type-check, tests, build | 417 |
 | Browser E2E | not run (no user-facing change) |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | success (run 47509250247: backend, frontend, e2e, sonar, deploy) |
 
 Lock tests with mutation evidence (backend-dev): claim without `SKIP LOCKED`, the three employee share locks (sender, regenerate, queue-email) replaced by a fake list, upsert `DO UPDATE` -> `DO NOTHING`, non-locking pre-select in `QueueHsLinkAsync`: each failed its test.
 

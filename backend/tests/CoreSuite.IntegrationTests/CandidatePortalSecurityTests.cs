@@ -178,7 +178,7 @@ public class CandidatePortalSecurityTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task There_is_no_public_download_route()
+    public async Task The_public_surface_is_exactly_the_approved_routes_and_candidates_cannot_download()
     {
         using var admin = await AdminAsync();
         var created = await CreateAsync(admin);
@@ -186,7 +186,7 @@ public class CandidatePortalSecurityTests(ApiFactory factory)
         var token = TokenOf(created);
         var document = await UploadAsync(client, token, Pdf(), DocumentTypeIds.IdDocs);
 
-        // The public surface is exactly these three routes; a new one has to be added here on purpose.
+        // The public surface is exactly these routes (the candidate form and the H&S link); a new one has to be added here on purpose.
         var publicRoutes = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.RoutePattern.RawText!.StartsWith("api/public", StringComparison.OrdinalIgnoreCase))
@@ -197,8 +197,11 @@ public class CandidatePortalSecurityTests(ApiFactory factory)
         Assert.Equal(
             [
                 "GET api/public/candidates/{token}",
+                "GET api/public/hs/{token}",
+                "GET api/public/hs/{token}/acknowledgements/{acknowledgementId:guid}/content",
                 "POST api/public/candidates/{token}/documents",
                 "POST api/public/candidates/{token}/submit",
+                "POST api/public/hs/{token}/acknowledgements/{acknowledgementId:guid}",
             ],
             publicRoutes);
 

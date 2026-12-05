@@ -34,6 +34,9 @@ using CoreSuite.Modules.Hr.Features.HsDocuments.ListHsDocuments;
 using CoreSuite.Modules.Hr.Features.HsDocuments.PublishHsVersion;
 using CoreSuite.Modules.Hr.Features.HsDocuments.RegenerateHsLink;
 using CoreSuite.Modules.Hr.Features.HsDocuments.SetHsDocumentActive;
+using CoreSuite.Modules.Hr.Features.HsPortal.AcknowledgeHsPortalItem;
+using CoreSuite.Modules.Hr.Features.HsPortal.DownloadHsPortalContent;
+using CoreSuite.Modules.Hr.Features.HsPortal.GetHsPortal;
 using CoreSuite.Modules.Hr.Features.Sites.CreateSite;
 using CoreSuite.Modules.Hr.Features.Sites.GetSite;
 using CoreSuite.Modules.Hr.Features.Sites.ListSiteAssignments;
@@ -142,6 +145,11 @@ public static class DependencyInjection
         services.AddScoped<HsLinkService>();
         services.AddScoped<RegenerateHsLinkHandler>();
         services.AddScoped<EmailHsLinkHandler>();
+
+        // Public H&S link slices.
+        services.AddScoped<GetHsPortalHandler>();
+        services.AddScoped<DownloadHsPortalContentHandler>();
+        services.AddScoped<AcknowledgeHsPortalItemHandler>();
 
         // Email outbox: the background sender and the processor it calls every few seconds.
         services.AddScoped<EmailOutboxProcessor>();
