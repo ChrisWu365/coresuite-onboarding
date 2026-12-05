@@ -16,9 +16,10 @@ beforeEach(() => {
 })
 
 type Reply = { status: number; body?: unknown }
-const active = { ...omar, id: '77777777-7777-4777-8777-777777777777', fullName: 'Active Person', lifecycleStatus: 'Active' as const }
+const inactive = { ...omar, id: '77777777-7777-4777-8777-777777777777', fullName: 'Inactive Person', lifecycleStatus: 'Inactive' as const }
+const active = { ...omar, id: '88888888-8888-4888-8888-888888888888', fullName: 'Active Person', lifecycleStatus: 'Active' as const }
 
-function setup(reply: Reply = { status: 200, body: { version: 2, assignedCount: 2, alreadyAssignedCount: 1 } }, employees = [noor, omar, active]) {
+function setup(reply: Reply = { status: 200, body: { version: 2, assignedCount: 2, alreadyAssignedCount: 1 } }, employees = [noor, omar, inactive]) {
   const posts: { path: string; body: unknown }[] = []
   mockApi((method, url, body) => {
     if (method === 'POST') {
@@ -46,7 +47,7 @@ describe('AC-05.6 assign to selected employees', () => {
     const { posts, invalidate } = setup()
     fireEvent.click(await dialog().findByLabelText(/Noor Khan/))
     fireEvent.click(dialog().getByLabelText(/Omar Said/))
-    expect(dialog().queryByLabelText(/Active Person/)).toBeNull()
+    expect(dialog().queryByLabelText(/Inactive Person/)).toBeNull()
     assign()
 
     expect(await dialog().findByText('Assigned 2 · 1 already assigned')).toBeTruthy()
@@ -57,6 +58,13 @@ describe('AC-05.6 assign to selected employees', () => {
     expect(keys).toContainEqual(['employees', 'hs-acknowledgements'])
   })
 
+  it('lists an Active employee as eligible (AC-05.6, Slice 06)', async () => {
+    setup(undefined, [active, inactive])
+
+    expect(await dialog().findByLabelText(/Active Person/)).toBeTruthy()
+    expect(dialog().queryByLabelText(/Inactive Person/)).toBeNull()
+  })
+
   it('keeps Assign disabled until someone is ticked', async () => {
     setup()
     await dialog().findByLabelText(/Noor Khan/)
@@ -64,7 +72,7 @@ describe('AC-05.6 assign to selected employees', () => {
   })
 
   it('shows an empty state when nobody is eligible', async () => {
-    setup(undefined, [active])
+    setup(undefined, [inactive])
     expect(await dialog().findByText('No eligible employees.')).toBeTruthy()
   })
 

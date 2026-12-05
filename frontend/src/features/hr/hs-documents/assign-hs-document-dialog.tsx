@@ -9,10 +9,9 @@ import { LoadError } from '@/features/hr/shared/load-error'
 import { assignHsDocument, employeeHsAcknowledgementsPrefix, type AssignmentResult } from './hs-documents-api'
 
 /**
- * Employees an H&S document can be assigned to. Mirrors the backend's `HsAcknowledgement.AllowedStatuses()`:
- * Slice 06 adds `Active` to both places.
+ * Employees an H&S document can be assigned to. Mirrors the backend's `HsAcknowledgement.AllowedStatuses()`.
  */
-const ELIGIBLE_STATUSES: readonly LifecycleStatus[] = ['OnboardingInProgress']
+const ELIGIBLE_STATUSES: readonly LifecycleStatus[] = ['OnboardingInProgress', 'Active']
 
 /** Mirrors `AssignHsDocumentValidator.MaxEmployees`; more than this needs "All eligible employees". */
 const MAX_SELECTED = 500
