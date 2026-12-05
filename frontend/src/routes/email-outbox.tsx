@@ -6,14 +6,14 @@ type OutboxSearch = { status?: EmailOutboxStatus; page?: number }
 
 // The server's largest accepted page.
 const MAX_PAGE = 1_000_000
-const statuses: readonly unknown[] = ['Pending', 'Sent', 'Failed']
+const statuses: readonly EmailOutboxStatus[] = ['Pending', 'Sent', 'Failed', 'Cancelled']
 
 export const Route = createFileRoute('/email-outbox')({
   // Anything unrecognised falls back to "All, page 1" instead of an error page.
   validateSearch: (search: Record<string, unknown>): OutboxSearch => {
     const page = Number(search.page)
     return {
-      status: statuses.includes(search.status) ? (search.status as EmailOutboxStatus) : undefined,
+      status: statuses.includes(search.status as EmailOutboxStatus) ? (search.status as EmailOutboxStatus) : undefined,
       page: Number.isInteger(page) && page > 1 && page <= MAX_PAGE ? page : undefined,
     }
   },

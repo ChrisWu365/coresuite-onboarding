@@ -19,12 +19,16 @@ public enum EmailOutboxStatus
     Pending,
     Sent,
     Failed,
+
+    /// <summary>The admin copied a new link, so the email is no longer wanted. Final.</summary>
+    Cancelled,
 }
 
 /// <summary>
 /// One email waiting to be sent by the background sender. <see cref="Status"/> changes only through the state
 /// machine: <c>Pending --Sent--&gt; Sent</c> (final); <c>Pending --AttemptFailed--&gt; Pending</c> with a back-off, or
-/// <c>Failed</c> at the <see cref="MaxAttempts"/>th failed attempt; <c>Failed --Retry--&gt; Pending</c>. No address is stored:
+/// <c>Failed</c> at the <see cref="MaxAttempts"/>th failed attempt; <c>Failed --Retry--&gt; Pending</c>;
+/// <c>Pending</c> or <c>Failed</c> <c>--Cancel--&gt; Cancelled</c> (final, like <c>Sent</c>). No address is stored:
 /// the recipient is read from the employee when the job is sent.
 /// </summary>
 public sealed class EmailOutboxItem
@@ -40,6 +44,7 @@ public sealed class EmailOutboxItem
     private StateMachine<EmailOutboxStatus, EmailOutboxTrigger>.TriggerWithParameters<DateTimeOffset>? _sentTrigger;
     private StateMachine<EmailOutboxStatus, EmailOutboxTrigger>.TriggerWithParameters<string, DateTimeOffset>? _failedTrigger;
     private StateMachine<EmailOutboxStatus, EmailOutboxTrigger>.TriggerWithParameters<DateTimeOffset>? _retryTrigger;
+    private StateMachine<EmailOutboxStatus, EmailOutboxTrigger>.TriggerWithParameters<DateTimeOffset>? _cancelTrigger;
 
     // Used by EF Core when it materializes a row.
     private EmailOutboxItem()
@@ -95,6 +100,9 @@ public sealed class EmailOutboxItem
     /// <summary>Puts a <c>Failed</c> job back to <c>Pending</c> with no attempts, due now.</summary>
     public void Retry(DateTimeOffset now) => Machine.Fire(_retryTrigger!, now);
 
+    /// <summary>Withdraws a <c>Pending</c> or <c>Failed</c> job for good; it is never sent or retried.</summary>
+    public void Cancel(DateTimeOffset now) => Machine.Fire(_cancelTrigger!, now);
+
     private StateMachine<EmailOutboxStatus, EmailOutboxTrigger> BuildMachine()
     {
         var machine = new StateMachine<EmailOutboxStatus, EmailOutboxTrigger>(() => Status, status => Status = status);
@@ -103,10 +111,12 @@ public sealed class EmailOutboxItem
         _sentTrigger = machine.SetTriggerParameters<DateTimeOffset>(EmailOutboxTrigger.Sent);
         _failedTrigger = machine.SetTriggerParameters<string, DateTimeOffset>(EmailOutboxTrigger.AttemptFailed);
         _retryTrigger = machine.SetTriggerParameters<DateTimeOffset>(EmailOutboxTrigger.Retry);
+        _cancelTrigger = machine.SetTriggerParameters<DateTimeOffset>(EmailOutboxTrigger.Cancel);
 
         // The destination is chosen from the attempt count the failure is about to make, so the 5th failure ends in Failed.
         machine.Configure(EmailOutboxStatus.Pending)
             .Permit(EmailOutboxTrigger.Sent, EmailOutboxStatus.Sent)
+            .Permit(EmailOutboxTrigger.Cancel, EmailOutboxStatus.Cancelled)
             .PermitDynamic(_failedTrigger, (_, _) => Attempts + 1 >= MaxAttempts ? EmailOutboxStatus.Failed : EmailOutboxStatus.Pending)
             .OnEntryFrom(_failedTrigger, RecordFailure)
             .OnEntryFrom(_retryTrigger, now =>
@@ -116,8 +126,9 @@ public sealed class EmailOutboxItem
             });
         machine.Configure(EmailOutboxStatus.Failed)
             .Permit(EmailOutboxTrigger.Retry, EmailOutboxStatus.Pending)
+            .Permit(EmailOutboxTrigger.Cancel, EmailOutboxStatus.Cancelled)
             .OnEntryFrom(_failedTrigger, RecordFailure);
-        // Sent is final: no trigger leaves it.
+        // Sent and Cancelled are final: no trigger leaves them.
         machine.Configure(EmailOutboxStatus.Sent)
             .OnEntryFrom(_sentTrigger, now =>
             {
@@ -143,4 +154,5 @@ internal enum EmailOutboxTrigger
     Sent,
     AttemptFailed,
     Retry,
+    Cancel,
 }

@@ -109,6 +109,9 @@ public static class EmployeeAuditActions
     /// <summary>The admin put a failed H&amp;S link email back in the queue; the detail is the job id.</summary>
     public const string HsLinkEmailRetried = "HsLinkEmailRetried";
 
+    /// <summary>A copied H&amp;S link cancelled a waiting or failed link email; the detail is the job id.</summary>
+    public const string HsLinkEmailCancelled = "HsLinkEmailCancelled";
+
     /// <summary>The employee acknowledged an H&amp;S document version through their link; the detail is the document id and version.</summary>
     public const string HsAcknowledged = "HsAcknowledged";
 }

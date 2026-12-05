@@ -60,7 +60,7 @@ None (candidate portal tests unchanged; the moved states keep their behaviour).
 | Backend tests | 420 / 557 (dev run); Main re-run skipped (no backend change) |
 | Frontend lint, type-check, tests, build | 458 |
 | Browser E2E | passed (12 tests, incl. new `hs-portal.spec.ts`) |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | success, run 47549091773 (backend, frontend, e2e, sonar, deploy) |
 
 ## Human decisions at the gates
 

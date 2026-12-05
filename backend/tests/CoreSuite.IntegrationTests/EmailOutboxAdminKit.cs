@@ -18,7 +18,7 @@ internal static class EmailOutboxAdminKit
     public static Task ClearOutboxAsync(this ApiFactory factory) =>
         factory.QueryAsync(db => db.EmailOutbox.ExecuteDeleteAsync());
 
-    /// <summary>A job in the given status, reached through the entity's state machine (five failed attempts for <c>Failed</c>).</summary>
+    /// <summary>A job in the given status, reached through the entity's state machine (five failed attempts for <c>Failed</c>; <c>Cancelled</c> is a failed job then cancelled).</summary>
     public static Task<Guid> AddJobAsync(this ApiFactory factory, Guid employeeId, EmailOutboxStatus status, DateTimeOffset createdAt) =>
         factory.QueryAsync(async db =>
         {
@@ -28,9 +28,14 @@ internal static class EmailOutboxAdminKit
                 job.MarkSent(createdAt);
             }
 
-            for (var attempt = 0; status == EmailOutboxStatus.Failed && attempt < EmailOutboxItem.MaxAttempts; attempt++)
+            for (var attempt = 0; status is EmailOutboxStatus.Failed or EmailOutboxStatus.Cancelled && attempt < EmailOutboxItem.MaxAttempts; attempt++)
             {
                 job.AttemptFailed("SmtpException", createdAt);
+            }
+
+            if (status == EmailOutboxStatus.Cancelled)
+            {
+                job.Cancel(createdAt);
             }
 
             db.EmailOutbox.Add(job);
@@ -41,6 +46,11 @@ internal static class EmailOutboxAdminKit
     public static Task<List<AuditLog>> RetryAuditAsync(this ApiFactory factory, Guid employeeId) =>
         factory.QueryAsync(db => db.AuditLogs.AsNoTracking()
             .Where(log => log.EntityId == employeeId && log.Action == EmployeeAuditActions.HsLinkEmailRetried)
+            .OrderBy(log => log.OccurredAt).ThenBy(log => log.Id).ToListAsync());
+
+    public static Task<List<AuditLog>> CancelAuditAsync(this ApiFactory factory, Guid employeeId) =>
+        factory.QueryAsync(db => db.AuditLogs.AsNoTracking()
+            .Where(log => log.EntityId == employeeId && log.Action == EmployeeAuditActions.HsLinkEmailCancelled)
             .OrderBy(log => log.OccurredAt).ThenBy(log => log.Id).ToListAsync());
 
     public static async Task<EmailOutboxPageResponse> ListOkAsync(HttpClient admin, string query = "")

@@ -134,4 +134,55 @@ public class EmailOutboxAdminConcurrencyTests(ApiFactory factory)
         Assert.Empty(await factory.RetryAuditAsync(raced.Id));
         Assert.Empty(await factory.RetryAuditAsync(other.Id));
     }
+
+    [Fact]
+    [Trait("AC", "AC-05.23")]
+    public async Task Copying_a_link_waits_for_the_row_lock_of_a_job_it_cancels()
+    {
+        using var admin = await AdminAsync();
+        var employee = await factory.NewEmployeeAsync(admin);
+        var id = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Pending, DateTimeOffset.UtcNow);
+
+        // KEY SHARE conflicts only with the handler's FOR UPDATE, not with its own UPDATE of the status column.
+        using var response = await AssertWaitsAsync(
+            $"SELECT id FROM hr.email_outbox WHERE id = '{id}' FOR KEY SHARE",
+            () => admin.PostAsync(OutboxKit.LinkUrl(employee.Id), null),
+            "The copy finished while another transaction held the job's lock.");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(EmailOutboxStatus.Cancelled, (await factory.JobAsync(id)).Status);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-05.23")]
+    public async Task A_job_the_sender_marks_sent_while_the_copy_waits_is_not_cancelled()
+    {
+        using var admin = await AdminAsync();
+        var employee = await factory.NewEmployeeAsync(admin);
+        var id = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Pending, DateTimeOffset.UtcNow);
+
+        // The sender's side: it holds the job's row (its UPDATE) until it commits Sent.
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var job = await db.EmailOutbox.SingleAsync(item => item.Id == id);
+        job.MarkSent(DateTimeOffset.UtcNow);
+        await db.SaveChangesAsync();
+
+        var request = admin.PostAsync(OutboxKit.LinkUrl(employee.Id), null);
+        try
+        {
+            await BlockedRequest.WaitAsync(request, TimeSpan.FromSeconds(2));
+            Assert.False(request.IsCompleted, "The copy did not wait for the job the sender was sending.");
+        }
+        finally
+        {
+            await transaction.CommitAsync();
+        }
+
+        using var response = await request.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(EmailOutboxStatus.Sent, (await factory.JobAsync(id)).Status);
+        Assert.Empty(await factory.CancelAuditAsync(employee.Id));
+    }
 }

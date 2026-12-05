@@ -154,4 +154,55 @@ public class EmailOutboxItemTests
         Assert.Throws<DomainException>(() => job.AttemptFailed("TimeoutException", Now));
         Assert.Equal((EmailOutboxStatus.Failed, 5), (job.Status, job.Attempts));
     }
+
+    [Fact]
+    [Trait("AC", "AC-05.23")]
+    public void Cancel_withdraws_a_pending_job_and_keeps_its_attempts()
+    {
+        var job = NewJob();
+        job.AttemptFailed("TimeoutException", Now);
+
+        job.Cancel(Now);
+
+        Assert.Equal((EmailOutboxStatus.Cancelled, 1, "TimeoutException"), (job.Status, job.Attempts, job.LastError));
+        Assert.Null(job.SentAt);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-05.23")]
+    public void Cancel_withdraws_a_failed_job()
+    {
+        var job = FailedJob();
+
+        job.Cancel(Now);
+
+        Assert.Equal(EmailOutboxStatus.Cancelled, job.Status);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-05.23")]
+    public void Cancel_is_refused_for_a_sent_job()
+    {
+        var job = NewJob();
+        job.MarkSent(Now);
+
+        var error = Assert.Throws<DomainException>(() => job.Cancel(Now)).Error;
+
+        Assert.Equal(("email_outbox_transition_refused", ErrorKind.Conflict), (error.Code, error.Kind));
+        Assert.Equal(EmailOutboxStatus.Sent, job.Status);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-05.23")]
+    public void Cancelled_is_final()
+    {
+        var job = NewJob();
+        job.Cancel(Now);
+
+        Assert.Equal("email_outbox_transition_refused", Assert.Throws<DomainException>(() => job.Cancel(Now)).Error.Code);
+        Assert.Throws<DomainException>(() => job.Retry(Now));
+        Assert.Throws<DomainException>(() => job.MarkSent(Now));
+        Assert.Throws<DomainException>(() => job.AttemptFailed("TimeoutException", Now));
+        Assert.Equal(EmailOutboxStatus.Cancelled, job.Status);
+    }
 }

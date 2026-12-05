@@ -27,4 +27,18 @@ internal static class EmailOutboxLocks
     /// </summary>
     public static async Task<List<EmailOutboxItem>> LockFailedEmailsAsync(this HrDbContext db, CancellationToken ct) =>
         await db.EmailOutbox.FromSql($"SELECT * FROM hr.email_outbox WHERE status = 'Failed' ORDER BY id FOR UPDATE").ToListAsync(ct);
+
+    /// <summary>
+    /// Loads and locks (<c>FOR UPDATE</c>, id order) the employee's <c>Pending</c> and <c>Failed</c> H&amp;S link jobs so the
+    /// caller can cancel them. It waits, never skips: a job the sender is emailing is waited for, and under READ COMMITTED
+    /// the filter is re-checked after the wait, so a job just marked <c>Sent</c> drops out and the new link replaces it.
+    /// Lock order: employee <c>FOR SHARE</c> first, then the jobs. The sender locks the job first and then takes the
+    /// employee <c>FOR SHARE</c>; two share locks never conflict, so the two paths cannot deadlock.
+    /// </summary>
+    public static async Task<List<EmailOutboxItem>> LockHsLinkJobsToCancelAsync(this HrDbContext db, Guid employeeId, CancellationToken ct) =>
+        await db.EmailOutbox.FromSql($"""
+            SELECT * FROM hr.email_outbox
+            WHERE kind = 'HsLink' AND employee_id = {employeeId} AND status IN ('Pending', 'Failed')
+            ORDER BY id FOR UPDATE
+            """).ToListAsync(ct);
 }

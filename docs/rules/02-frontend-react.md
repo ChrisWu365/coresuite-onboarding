@@ -44,6 +44,10 @@ These rules exist because the same nits recurred across review cycles (cross-fea
   - Move shared code on its **second** user, not in anticipation of one (YAGNI).
 - **Dates**: date-only input (`YYYY-MM-DD`) is validated with the shared ISO date rule in `features/hr/shared/iso-date.ts` (exact format and a real calendar date) and formatted with the shared formatter. Never use `Date.parse` or `new Date(string)` to validate a date-only value: it accepts `2026-02-30` and `2026-2-3`.
 - **Server data states**: every component that renders API data handles loading, error (with a Retry action where the user can recover) and empty states explicitly, and each state has a test. A select fed by a query never fails silently.
+- **Public pages**: token pages (`/apply/`, `/hs/`) are listed in `isPublicPath` (`routes/__root.tsx`) and share `PortalCard` / `PortalLoading` / `PortalFailed` (`features/hr/shared/portal-states.tsx`) and `tooManyAttemptsMessage`.
+- **Generated numbers**: `schema.d.ts` types integer fields as `number | string`; convert with `Number()` before arithmetic or comparison.
+- **Status filters**: a list filtered by status uses a `<nav aria-label="Status filter">` of `aria-pressed` buttons, with the status in the URL search (`validateSearch` typed from the generated enum, defaults dropped from the URL; `routes/email-outbox.tsx`).
+- **jsdom limits**: do not drive hundreds of DOM interactions in a unit test to reach a limit (500 selected employees); test a pure helper (`exceedsLimit`) and use one bulk control.
 - **Duplication**: the second copy of the same UI markup (badges, empty cells, table fragments) is extracted into a shared component.
 
 ## 5. API Errors & Retries
