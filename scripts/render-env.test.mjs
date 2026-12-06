@@ -1,13 +1,13 @@
 // Slice 09: validation and quoting of the production .env (scripts/render-env.mjs).
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { quoteEnvValue, renderPayload, validateSecrets } from './render-env.mjs';
+import { main, quoteEnvValue, renderPayload, validateSecrets } from './render-env.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./render-env.mjs', import.meta.url));
 
@@ -114,45 +114,30 @@ describe('renderPayload', () => {
 });
 
 describe('render-env.mjs command', () => {
-  const run = (env, args) => {
-    try {
-      const stdout = execFileSync(process.execPath, [SCRIPT, ...args], { env, encoding: 'utf8', stdio: 'pipe' });
-      return { code: 0, stdout, stderr: '' };
-    } catch (e) {
-      return { code: e.status, stdout: e.stdout, stderr: e.stderr };
-    }
+  const run = (env) => {
+    const r = spawnSync(process.execPath, [SCRIPT], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' });
+    return { code: r.status, stdout: r.stdout, stderr: r.stderr };
   };
 
-  it('AC-09.1 AC-09.2 writes the payload with mode 600 and prints no value', { skip: process.platform === 'win32' && 'POSIX file modes' }, () => {
-    const dir = mkdtempSync(join(tmpdir(), 'render-env-'));
-    try {
-      const file = join(dir, 'payload');
-      const env = { PATH: process.env.PATH, ...valid() };
-      const r = run(env, [file]);
-      assert.equal(r.code, 0);
-      assert.equal(readFileSync(file, 'utf8'), renderPayload(env));
-      assert.equal(statSync(file).mode & 0o777, 0o600);
-      for (const v of Object.values(valid())) assert.ok(!r.stdout.includes(v));
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+  it('AC-09.1 AC-09.2 prints the payload to stdout only, and no value on stderr', () => {
+    const r = run(valid());
+    assert.equal(r.code, 0, r.stderr);
+    assert.equal(r.stdout, renderPayload(valid()));
+    for (const v of Object.values(valid())) assert.ok(!r.stderr.includes(v));
   });
 
-  it('AC-09.3 exits 1 with GitHub error annotations and writes nothing', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'render-env-'));
-    try {
-      const file = join(dir, 'payload');
-      const { DATA_ENCRYPTION_KEY: _omitted, ...rest } = valid();
-      const r = run({ PATH: process.env.PATH, ...rest }, [file]);
-      assert.equal(r.code, 1);
-      assert.match(r.stderr, /^::error::DATA_ENCRYPTION_KEY is missing or empty/m);
-      assert.throws(() => statSync(file));
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+  it('AC-09.3 exits 1 with GitHub error annotations and prints no payload', () => {
+    const { DATA_ENCRYPTION_KEY: _omitted, ...rest } = valid();
+    const r = run(rest);
+    assert.equal(r.code, 1);
+    assert.match(r.stderr, /^::error::DATA_ENCRYPTION_KEY is missing or empty/m);
+    assert.equal(r.stdout, '');
   });
 
-  it('exits 2 without a payload path', () => {
-    assert.equal(run({ PATH: process.env.PATH, ...valid() }, []).code, 2);
+  it('AC-09.2 refuses to print the secrets to a terminal', () => {
+    let written = '';
+    const code = main({ isTTY: true, write: (chunk) => { written += chunk; } });
+    assert.equal(code, 2);
+    assert.equal(written, '');
   });
 });

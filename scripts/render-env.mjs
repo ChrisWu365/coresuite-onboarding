@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 // Renders the production .env from the GitHub 'production' environment secrets (Slice 09, PRD §6).
 //
-//   node scripts/render-env.mjs <payload-file>
+//   (umask 077; node scripts/render-env.mjs > "$RUNNER_TEMP/env-payload")
+//
+// The payload goes to stdout and the caller redirects it, so the script opens no path taken from its input (SonarCloud
+// S8707); it refuses to print to a terminal, where the secrets would be shown.
 //
 // Runs in the deploy job before any image is built, so a missing or invalid secret fails the deploy before the VPS
 // is touched. The payload is read by deploy/apply-env.sh on the VPS over SSH stdin:
 //   line 1: sha256 of DATA_ENCRYPTION_KEY, line 2: sha256 of POSTGRES_PASSWORD (for the "must never change" guards),
 //   then the .env body. Messages name a secret, never its value.
 import { createHash } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export const REQUIRED = ['DOMAIN', 'POSTGRES_PASSWORD', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'DATA_ENCRYPTION_KEY'];
@@ -53,9 +55,10 @@ export function renderPayload(env) {
   return `${sha256(env.DATA_ENCRYPTION_KEY)}\n${sha256(env.POSTGRES_PASSWORD)}\n${body}\n`;
 }
 
-function main(outFile) {
-  if (!outFile) {
-    console.error('usage: node scripts/render-env.mjs <payload-file>');
+/** Writes the payload to `stdout`; returns the exit code. */
+export function main(stdout) {
+  if (stdout.isTTY) {
+    console.error('render-env: redirect stdout to a file (umask 077); it carries the secrets.');
     return 2;
   }
   const errors = validateSecrets(process.env);
@@ -63,11 +66,11 @@ function main(outFile) {
     for (const e of errors) console.error(`::error::${e}`);
     return 1;
   }
-  writeFileSync(outFile, renderPayload(process.env), { mode: 0o600 });
-  console.log('Rendered the production .env payload.');
+  stdout.write(renderPayload(process.env));
+  console.error('Rendered the production .env payload.');
   return 0;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  process.exitCode = main(process.argv[2]);
+  process.exitCode = main(process.stdout);
 }
