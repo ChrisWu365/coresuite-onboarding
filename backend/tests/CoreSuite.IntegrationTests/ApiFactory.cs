@@ -105,6 +105,44 @@ public sealed class RecordingEmailSender : IEmailSender
 
         _sent.Enqueue(new SentEmail(to, subject, body, attachment));
     }
+
+    /// <summary>Number of batch requests, including the ones that fail.</summary>
+    public int BatchRequests => _batchRequests;
+
+    private int _batchRequests;
+
+    /// <summary>Runs before a batch succeeds (after it is counted); a test makes it throw to fail the whole request. Reset it when done.</summary>
+    public Func<Task>? BeforeSendBatch { get; set; }
+
+    /// <summary>Replaces the results of a batch (a test returns the wrong number of them). Reset it when done.</summary>
+    public Func<IReadOnlyList<BatchEmailResult>, IReadOnlyList<BatchEmailResult>>? ShapeBatchResults { get; set; }
+
+    /// <summary>Like <see cref="SendAsync"/> per message, but a failing recipient fails only its own result.</summary>
+    public async Task<IReadOnlyList<BatchEmailResult>> SendBatchAsync(IReadOnlyList<BatchEmail> messages, CancellationToken ct)
+    {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(messages.Count, IEmailSender.MaxBatchSize);
+        Interlocked.Increment(ref _batchRequests);
+        Interlocked.Add(ref _attempts, messages.Count);
+        if (BeforeSendBatch is { } hook)
+        {
+            await hook();
+        }
+
+        var results = new List<BatchEmailResult>();
+        foreach (var message in messages)
+        {
+            if (message.To.Contains(FailingRecipientMarker, StringComparison.Ordinal))
+            {
+                results.Add(new BatchEmailResult(nameof(InvalidOperationException)));
+                continue;
+            }
+
+            _sent.Enqueue(new SentEmail(message.To, message.Subject, message.Body));
+            results.Add(BatchEmailResult.Ok);
+        }
+
+        return ShapeBatchResults is { } shape ? shape(results) : results;
+    }
 }
 
 [CollectionDefinition(Name)]

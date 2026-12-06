@@ -58,12 +58,7 @@ public sealed class ResendEmailSender(IResend resend, ResendSettings settings) :
 {
     public async Task SendAsync(string to, string subject, string body, CancellationToken ct, EmailAttachment? attachment = null)
     {
-        if (settings.ApiKey.Length == 0)
-        {
-            // Thrown before any HTTP call; callers report the message as not sent.
-            throw new InvalidOperationException("Email is not configured: Resend:ApiKey is empty.");
-        }
-
+        EnsureConfigured();
         var message = new EmailMessage { From = settings.From, Subject = subject, TextBody = body };
         message.To.Add(to);
         if (attachment is not null)
@@ -77,5 +72,39 @@ public sealed class ResendEmailSender(IResend resend, ResendSettings settings) :
         }
 
         await resend.EmailSendAsync(message, ct);
+    }
+
+    public async Task<IReadOnlyList<BatchEmailResult>> SendBatchAsync(IReadOnlyList<BatchEmail> messages, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(messages);
+        EnsureConfigured();
+        if (messages.Count is 0 or > IEmailSender.MaxBatchSize)
+        {
+            throw new ArgumentException($"A batch holds 1 to {IEmailSender.MaxBatchSize} emails.", nameof(messages));
+        }
+
+        var emails = messages.Select(item =>
+        {
+            var message = new EmailMessage { From = settings.From, Subject = item.Subject, TextBody = item.Body };
+            message.To.Add(item.To);
+            return message;
+        }).ToList();
+
+        // Permissive: Resend sends the valid emails and lists the rejected ones in "errors" by index (the "data" ids
+        // cover only the accepted ones). Strict would drop the whole batch for one bad address.
+        var response = await resend.EmailBatchAsync(emails, EmailBatchValidationMode.Permissive, ct);
+
+        // Only a fixed code is kept: the provider's message can echo the recipient address.
+        var rejected = (response.Content.Errors ?? []).Select(error => error.Index).ToHashSet();
+        return emails.Select((_, index) => rejected.Contains(index) ? new BatchEmailResult("EmailRejected") : BatchEmailResult.Ok).ToList();
+    }
+
+    private void EnsureConfigured()
+    {
+        if (settings.ApiKey.Length == 0)
+        {
+            // Thrown before any HTTP call; callers report the message as not sent.
+            throw new InvalidOperationException("Email is not configured: Resend:ApiKey is empty.");
+        }
     }
 }

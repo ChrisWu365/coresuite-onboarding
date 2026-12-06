@@ -7,7 +7,8 @@ namespace CoreSuite.Modules.Hr.Outbox;
 
 /// <summary>
 /// Sends queued emails in the background: every <see cref="Interval"/> it asks a fresh <see cref="EmailOutboxProcessor"/>
-/// for the due jobs. A failing tick is logged by exception type and the loop carries on. Inert when
+/// for the due jobs; a tick drains the whole due backlog in sequential batches of 100 and honours cancellation. A
+/// failing tick is logged by exception type and the loop carries on. Inert when
 /// <c>EmailOutbox:WorkerEnabled</c> is <c>false</c> (the integration tests call the processor themselves).
 /// </summary>
 public sealed partial class EmailOutboxWorker(IServiceScopeFactory scopes, IConfiguration configuration, ILogger<EmailOutboxWorker> logger)
