@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Diff size of a review cycle, for the "Diff size" table of a quality record (AGENTS.md §7 step 6a).
-// Files are classified the way the cycle-size rule counts them (AGENTS.md §4 Phase 3): only hand-written
-// production files (code and config) count toward the limit of about 10; tests, generated files and docs do not.
+// Diff size of a slice, for the "Diff Footprint" section of its Slice Retrospective (AGENTS.md §7 step 5).
+// Files are classified as hand-written production files (code and config), tests, generated files and docs,
+// so the footprint of the production code stands apart from the rest.
 //
 // Usage: node scripts/diff-size.mjs [<git range>]
 //   before the cycle's commit:  node scripts/diff-size.mjs                  (working tree + untracked vs main)
@@ -10,8 +10,6 @@
 
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-
-const PRODUCTION_FILE_LIMIT = 10
 
 // Order matters: the first matching category wins.
 const categories = [
@@ -89,9 +87,7 @@ function main() {
     console.log(`| ${c.name} | ${t.files} | +${t.added} / −${t.removed} |`)
   }
   const prod = totals.production
-  const verdict = prod.files <= PRODUCTION_FILE_LIMIT ? 'within' : 'over'
-  console.log(`\nHand-written production files: ${prod.files} (${verdict} the limit of about ${PRODUCTION_FILE_LIMIT}).`)
-  console.log(`Index cell: ${prod.files} (+${prod.added} / −${prod.removed})`)
+  console.log(`\nHand-written production files: ${prod.files} (+${prod.added} / −${prod.removed})`)
 }
 
 main()

@@ -17,11 +17,11 @@
 //   runs are not counted here (they have their own rows). Time on a permission prompt counts.
 // - Output / Fresh input (input + cache writes) / Cache read: summed over requests. Cache reads
 //   dominate because every request re-reads the conversation from cache.
-// - Time breakdown (for the "Time" section of a quality record): wall time split into Main Session
+// - Time breakdown (for the "Time & Token Usage" section of a Slice Retrospective): wall time split into Main Session
 //   active, waiting on the human (gaps ending in a human prompt) and waiting on background work
 //   (other idle gaps: sub-agent runs, background commands); time per tool; the five longest tool calls.
 //   An AskUserQuestion call counts as waiting on the human. Labels are the tool call's description
-//   (or file / pattern), never the command text, because the output is committed into quality records.
+//   (or file / pattern), never the command text, because the output is committed into Slice Retrospectives.
 //   A background command returns at once, so its run time shows up as background waiting, not here.
 
 import { readFileSync, readdirSync } from 'node:fs'
