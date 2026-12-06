@@ -85,9 +85,9 @@ public class EmailOutboxItemTests
         }
 
         var dueBefore = job.NextAttemptAt;
-        job.AttemptFailed("SmtpException", Now);
+        job.AttemptFailed("ResendException", Now);
 
-        Assert.Equal((EmailOutboxStatus.Failed, 5, "SmtpException"), (job.Status, job.Attempts, job.LastError));
+        Assert.Equal((EmailOutboxStatus.Failed, 5, "ResendException"), (job.Status, job.Attempts, job.LastError));
         Assert.Equal(dueBefore, job.NextAttemptAt);
     }
 

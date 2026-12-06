@@ -62,7 +62,7 @@ Speed-ups for the next cycle: when a cycle changes a landing route, tell the dev
 | Backend tests | dev run: 435 / 645; Main re-run skipped (no backend change) |
 | Frontend lint, type-check, tests, build | 513 |
 | Browser E2E | 15 / 15 |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | success (run 47586352410: backend, frontend, e2e, sonar, deploy all success) |
 
 ## Human decisions at the gates
 

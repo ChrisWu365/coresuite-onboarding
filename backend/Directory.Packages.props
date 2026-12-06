@@ -5,13 +5,13 @@
   <ItemGroup>
     <PackageVersion Include="CsCheck" Version="5.0.2" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
-    <PackageVersion Include="MailKit" Version="5.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="OpenIddict.AspNetCore" Version="7.10.0" />
     <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.0" />
+    <PackageVersion Include="Resend" Version="0.29.0" />
     <PackageVersion Include="Stateless" Version="5.21.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="TngTech.ArchUnitNET.xUnit" Version="0.13.5" />

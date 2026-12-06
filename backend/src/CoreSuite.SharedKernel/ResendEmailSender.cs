@@ -1,0 +1,81 @@
+using System.Net.Mail;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Resend;
+
+namespace CoreSuite.SharedKernel;
+
+/// <summary>Resend account used for outgoing mail. An empty <see cref="ApiKey"/> means email is switched off.</summary>
+public sealed record ResendSettings(string ApiKey, string From)
+{
+    // The generated record ToString would print the API key if the settings were ever logged.
+    public override string ToString() => $"ResendSettings {{ From = {From}, ApiKeySet = {ApiKey.Length > 0} }}";
+
+    public static ResendSettings FromConfiguration(IConfiguration configuration) => new(
+        configuration["Resend:ApiKey"]?.Trim() ?? string.Empty,
+        configuration["Resend:From"]?.Trim() ?? string.Empty);
+
+    /// <summary>
+    /// Fails fast when email is on but the sender address is unusable, so a typo stops startup instead of
+    /// failing every send. The message names the setting and never contains the key.
+    /// </summary>
+    public void Validate()
+    {
+        if (ApiKey.Length > 0 && !(MailAddress.TryCreate(From, out var address) && address.Address == From))
+        {
+            throw new InvalidOperationException("Resend:From must be set to a valid email address when Resend:ApiKey is set.");
+        }
+    }
+}
+
+public static class ResendEmailRegistration
+{
+    // The request waits for the send, so a dead API must not hold it for HttpClient's default 100 seconds.
+    public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>Registers <see cref="IEmailSender"/> on the Resend SDK's HttpClient; returns the builder so tests can swap the handler.</summary>
+    public static IHttpClientBuilder AddResendEmail(this IServiceCollection services, ResendSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        settings.Validate();
+        services.AddSingleton(settings);
+        services.AddSingleton<IEmailSender, ResendEmailSender>();
+        var builder = services.AddResend(options =>
+        {
+            options.ApiToken = settings.ApiKey;
+            // Without this the SDK returns a failed response object instead of throwing, and a failed send would pass as sent.
+            options.ThrowExceptions = true;
+        });
+        builder.ConfigureHttpClient(client => client.Timeout = Timeout);
+        // The singleton sender keeps one HttpClient for the process lifetime, so the factory never rotates handlers; a
+        // pooled-connection lifetime makes the pool re-resolve DNS and drop dead connections instead.
+        return builder.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2) });
+    }
+}
+
+/// <summary>Sends plain-text mail through the Resend HTTPS API. No retries here: the outbox retries with back-off.</summary>
+public sealed class ResendEmailSender(IResend resend, ResendSettings settings) : IEmailSender
+{
+    public async Task SendAsync(string to, string subject, string body, CancellationToken ct, EmailAttachment? attachment = null)
+    {
+        if (settings.ApiKey.Length == 0)
+        {
+            // Thrown before any HTTP call; callers report the message as not sent.
+            throw new InvalidOperationException("Email is not configured: Resend:ApiKey is empty.");
+        }
+
+        var message = new EmailMessage { From = settings.From, Subject = subject, TextBody = body };
+        message.To.Add(to);
+        if (attachment is not null)
+        {
+            message.Attachments = [new Resend.EmailAttachment
+            {
+                Filename = attachment.FileName,
+                Content = attachment.Content.ToArray(),
+                ContentType = attachment.ContentType,
+            }];
+        }
+
+        await resend.EmailSendAsync(message, ct);
+    }
+}

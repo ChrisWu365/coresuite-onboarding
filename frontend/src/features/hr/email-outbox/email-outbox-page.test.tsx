@@ -16,7 +16,7 @@ const failed = outboxItemOf({
   employeeName: 'Ben Hall',
   status: 'Failed',
   attempts: 5,
-  lastError: 'SmtpException',
+  lastError: 'ResendException',
   sentAt: null,
 })
 const pending = outboxItemOf({
@@ -46,7 +46,7 @@ describe('AC-05.21 email outbox list', () => {
 
     const fail = within(screen.getByRole('row', { name: /Ben Hall/ }))
     expect(fail.getByText('Failed').className).toContain('bg-rose-50')
-    expect(fail.getByText('SmtpException')).toBeTruthy()
+    expect(fail.getByText('ResendException')).toBeTruthy()
     expect(fail.getByText('5')).toBeTruthy()
     expect(fail.getByRole('button', { name: 'Retry email for Ben Hall' })).toBeTruthy()
 

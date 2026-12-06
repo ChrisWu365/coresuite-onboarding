@@ -282,7 +282,7 @@ jobs:
           printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
       # The VPS keeps its own ~/coresuite/.env (DOMAIN, POSTGRES_PASSWORD, ADMIN_EMAIL, ADMIN_PASSWORD,
-      # DATA_ENCRYPTION_KEY, optional SMTP_*). Compose refuses to start the api without DATA_ENCRYPTION_KEY.
+      # DATA_ENCRYPTION_KEY, optional RESEND_API_KEY and EMAIL_FROM). Compose refuses to start the api without DATA_ENCRYPTION_KEY.
       - name: Deploy to VPS
         env:
           VPS: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}

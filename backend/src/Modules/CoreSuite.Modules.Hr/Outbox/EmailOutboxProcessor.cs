@@ -82,7 +82,7 @@ public sealed partial class EmailOutboxProcessor(
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)
         {
-            // Only the exception type is kept and logged: SMTP error replies often echo the recipient address.
+            // Only the exception type is kept and logged: Resend error responses can echo the recipient address.
             var failure = exception.GetType().Name;
             await transaction.RollbackToSavepointAsync("hs_link", CancellationToken.None);
             job.AttemptFailed(failure, now);

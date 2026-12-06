@@ -31,7 +31,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public ClientAddressFilter ClientAddress { get; } = new();
 
-    /// <summary>Stands in for SMTP: records every message instead of sending it.</summary>
+    /// <summary>Stands in for Resend: records every message instead of sending it.</summary>
     public RecordingEmailSender EmailSender { get; } = new();
 
     public Task InitializeAsync() => _postgres.StartAsync();

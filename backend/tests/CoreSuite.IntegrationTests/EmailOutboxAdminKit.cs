@@ -30,7 +30,7 @@ internal static class EmailOutboxAdminKit
 
             for (var attempt = 0; status is EmailOutboxStatus.Failed or EmailOutboxStatus.Cancelled && attempt < EmailOutboxItem.MaxAttempts; attempt++)
             {
-                job.AttemptFailed("SmtpException", createdAt);
+                job.AttemptFailed("ResendException", createdAt);
             }
 
             if (status == EmailOutboxStatus.Cancelled)

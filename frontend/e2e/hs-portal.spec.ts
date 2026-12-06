@@ -38,7 +38,7 @@ test('an unknown H&S link shows that it is not valid, without any sign-in', asyn
   }
 })
 
-// Relies on scripts/e2e.mjs starting the stack with SMTP_HOST empty: assigning queues a link email, and a real send
+// Relies on scripts/e2e.mjs starting the stack with RESEND_API_KEY empty: assigning queues a link email, and a real send
 // would issue a fresh link and invalidate the one copied below.
 test('the employee acknowledges an H&S document through the link and the admin sees it', async ({ page, browser, baseURL, request }) => {
   // The database is shared and never reset: every run needs its own names.
