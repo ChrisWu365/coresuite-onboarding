@@ -2,7 +2,7 @@
 
 Previous archives (newest first): `docs/plans/2026-12-04-gates.md` (read its "Cycle 2 outcome" and "Cycle 3 outcome" before touching `backend/.editorconfig`, `Directory.Build.props`, logging, case-insensitive queries, XML-doc comments or the OpenAPI setup), `docs/plans/2026-12-04-robustness.md` (read its "Cycle 4 outcome" before touching auth, storage, rate limiting or forwarded headers), `docs/plans/2026-12-04-slice-03-employees.md`, `docs/plans/2026-12-03-slice-02-candidate-flow.md`, `docs/plans/2026-12-03-slice-01-auth-sites-storage.md`.
 
-Design source: `docs/reviews/2026-12-04-architecture-assessment.md` §2 and §4 ("ratchet, don't sweep"). ArchUnitNET is an approved package for this cycle only (`TngTech.ArchUnitNET.xUnit` 0.13.5, published 2026-10-26, xunit v2; brings `Mono.Cecil` transitively), test project `CoreSuite.UnitTests` only.
+Design source: `docs/retrospectives/00-architecture-assessment.md` §2 and §4 ("ratchet, don't sweep"). ArchUnitNET is an approved package for this cycle only (`TngTech.ArchUnitNET.xUnit` 0.13.5, published 2026-10-26, xunit v2; brings `Mono.Cecil` transitively), test project `CoreSuite.UnitTests` only.
 
 ## Acceptance criteria (tooling cycle, no slice doc; CONFIRMED by the human 2026-12-04)
 - **AC-A.1** Given a controller (type deriving `ControllerBase`) depends on a `DbContext` subclass, `dotnet test` fails and names the type.
@@ -45,7 +45,7 @@ Quality record: `docs/quality/cycles/2026-12-04-feat-architecture-1-archunit.md`
 
 ## Follow-up roadmap (architecture review, APPROVED by the human 2026-12-04)
 
-Source: `docs/reviews/2026-12-04-architecture-assessment.md` (read-only record; read it before planning any of these). Order: ~~Slice 03 cycle 5~~ (done) → ~~robustness cycle~~ (done, `docs/plans/2026-12-04-robustness.md`) → ~~gates cycle~~ (done, `docs/plans/2026-12-04-gates.md`) → ~~architecture cycle~~ (done, `docs/plans/2026-12-04-architecture.md`) → **docs cycle (next)** (promote conventions to `docs/rules/`, fix drifted rule text, `05-golden-sample.md`, AGENTS.md step 7a). Optimistic concurrency (`xmin`) applies from Slice 04 on for long-lived edit forms. Each item gets its own Phase 1 plan and Human Gate 1 when it starts. When a plan is archived, carry this section into the next `.ai/current-plan.md`.
+Source: `docs/retrospectives/00-architecture-assessment.md` (read-only record; read it before planning any of these). Order: ~~Slice 03 cycle 5~~ (done) → ~~robustness cycle~~ (done, `docs/plans/2026-12-04-robustness.md`) → ~~gates cycle~~ (done, `docs/plans/2026-12-04-gates.md`) → ~~architecture cycle~~ (done, `docs/plans/2026-12-04-architecture.md`) → **docs cycle (next)** (promote conventions to `docs/rules/`, fix drifted rule text, `05-golden-sample.md`, AGENTS.md step 7a). Optimistic concurrency (`xmin`) applies from Slice 04 on for long-lived edit forms. Each item gets its own Phase 1 plan and Human Gate 1 when it starts. When a plan is archived, carry this section into the next `.ai/current-plan.md`.
 
 ## Environment facts
 

@@ -41,7 +41,7 @@ ACs: `docs/slices/07-email-resend.md` AC-07.1-07.9, CONFIRMED 2026-12-06. Every 
 
 ## Follow-up roadmap (architecture review, APPROVED by the human 2026-12-04)
 
-Source: `docs/reviews/2026-12-04-architecture-assessment.md` (read-only record). Order: ~~Slice 03 cycle 5~~ (done) → ~~robustness cycle~~ (done, `docs/plans/2026-12-04-robustness.md`) → ~~gates cycle~~ (done, `docs/plans/2026-12-04-gates.md`) → ~~architecture cycle~~ (done, `docs/plans/2026-12-04-architecture.md`) → ~~docs cycle~~ (done, `docs/plans/2026-12-05-docs.md`) → ~~Slice 04~~ (done, `docs/plans/2026-12-05-slice-04-contracts.md`) → ~~Slice 05~~ (done, `docs/plans/2026-12-06-slice-05-hs-acknowledgements.md`) → ~~Slice 06~~ (done, `docs/plans/2026-12-06-slice-06-lifecycle-offboarding-dashboard.md`). All items are done.
+Source: `docs/retrospectives/00-architecture-assessment.md` (read-only record). Order: ~~Slice 03 cycle 5~~ (done) → ~~robustness cycle~~ (done, `docs/plans/2026-12-04-robustness.md`) → ~~gates cycle~~ (done, `docs/plans/2026-12-04-gates.md`) → ~~architecture cycle~~ (done, `docs/plans/2026-12-04-architecture.md`) → ~~docs cycle~~ (done, `docs/plans/2026-12-05-docs.md`) → ~~Slice 04~~ (done, `docs/plans/2026-12-05-slice-04-contracts.md`) → ~~Slice 05~~ (done, `docs/plans/2026-12-06-slice-05-hs-acknowledgements.md`) → ~~Slice 06~~ (done, `docs/plans/2026-12-06-slice-06-lifecycle-offboarding-dashboard.md`). All items are done.
 
 ## Roadmap (human request 2026-12-06)
 1. Slice 07: email delivery through Resend (`docs/slices/07-email-resend.md`, PRD §4) — done (`docs/plans/2026-12-06-slice-07-email-resend.md`).

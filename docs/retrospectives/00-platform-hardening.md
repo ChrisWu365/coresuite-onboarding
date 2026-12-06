@@ -4,7 +4,7 @@
 - **Branch(es)**: `feat/robustness-1`, `feat/robustness-2`, `feat/robustness-3`, `feat/robustness-3b`, `feat/robustness-4-security`, `feat/ui-favicon`, `feat/gates-1-eol`, `feat/gates-2-analyzers`, `fix/gates-2-docker-editorconfig`, `feat/gates-3-style`, `feat/architecture-1-archunit`, `feat/docs-1-rules`, `feat/quality-1-metrics`, `feat/process-1-factory`, `feat/process-2-scripts`, `feat/process-2-sonarfix`
 - **Delivered**: 2026-12-04 (robustness, gates, architecture) to 2026-12-05 (docs, quality, process)
 
-Historical retrospective, written 2026-12-06. Driver: `docs/reviews/2026-12-04-architecture-assessment.md` (human: "APPROVED all your recommendations"), roadmap robustness → gates → architecture → docs, all before Slice 04.
+Historical retrospective, written 2026-12-06. Driver: `docs/retrospectives/00-architecture-assessment.md` (human: "APPROVED all your recommendations"), roadmap robustness → gates → architecture → docs, all before Slice 04.
 
 ## 1. Human Steering & Architectural Decisions
 
