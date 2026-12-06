@@ -1,0 +1,23 @@
+using System.Text.Json.Serialization;
+
+namespace CoreSuite.Modules.Hr.EmailTemplates;
+
+/// <summary>
+/// The predefined templates; only these exist because only these emails are sent. Stored as the name
+/// (<c>email_templates.key</c>).
+/// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter<EmailTemplateKey>))]
+public enum EmailTemplateKey
+{
+    /// <summary>The candidate's personal submission link.</summary>
+    Invitation,
+
+    /// <summary>The unsigned contract PDF emailed to the employee.</summary>
+    ContractNotification,
+
+    /// <summary>The employee's personal H&amp;S acknowledgement link.</summary>
+    HsNotification,
+
+    /// <summary>The layout around every email: the greeting and signature lines, with the email's own text as <c>{{Content}}</c>. Has no subject.</summary>
+    Default,
+}

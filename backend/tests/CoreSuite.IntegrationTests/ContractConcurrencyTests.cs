@@ -153,5 +153,7 @@ public class ContractConcurrencyTests(ApiFactory factory)
     private sealed class FakeUser(string userId) : ICurrentUser
     {
         public string? UserId => userId;
+
+        public string? Email => null;
     }
 }

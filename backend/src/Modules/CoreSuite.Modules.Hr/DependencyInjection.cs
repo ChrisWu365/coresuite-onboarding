@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.Modules.Hr.Encryption;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateForm;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.SubmitCandidate;
@@ -26,6 +27,13 @@ using CoreSuite.Modules.Hr.Features.Documents.DownloadDocument;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.ListEmailOutbox;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.RetryEmail;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.RetryFailedEmails;
+using CoreSuite.Modules.Hr.Features.EmailTemplates;
+using CoreSuite.Modules.Hr.Features.EmailTemplates.GetEmailTemplate;
+using CoreSuite.Modules.Hr.Features.EmailTemplates.ListEmailTemplates;
+using CoreSuite.Modules.Hr.Features.EmailTemplates.PreviewEmailTemplate;
+using CoreSuite.Modules.Hr.Features.EmailTemplates.ResetEmailTemplate;
+using CoreSuite.Modules.Hr.Features.EmailTemplates.SendTestEmail;
+using CoreSuite.Modules.Hr.Features.EmailTemplates.UpdateEmailTemplate;
 using CoreSuite.Modules.Hr.Features.Employees.ActivateEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.Offboarding;
 using CoreSuite.Modules.Hr.Features.Employees.AssignSite;
@@ -175,6 +183,16 @@ public static class DependencyInjection
         services.AddScoped<RetryEmailHandler>();
         services.AddScoped<RetryFailedEmailsHandler>();
 
+        // Email template slices.
+        services.AddSingleton<IValidator<UpdateEmailTemplateRequest>, UpdateEmailTemplateValidator>();
+        services.AddSingleton<IValidator<EmailTemplateDraftRequest>, EmailTemplateDraftValidator>();
+        services.AddScoped<ListEmailTemplatesHandler>();
+        services.AddScoped<GetEmailTemplateHandler>();
+        services.AddScoped<UpdateEmailTemplateHandler>();
+        services.AddScoped<PreviewEmailTemplateHandler>();
+        services.AddScoped<SendTestEmailHandler>();
+        services.AddScoped<ResetEmailTemplateHandler>();
+
         // Email outbox: the background sender and the processor it calls every few seconds.
         services.AddScoped<EmailOutboxProcessor>();
         services.AddHostedService<EmailOutboxWorker>();
@@ -192,6 +210,7 @@ public static class DependencyInjection
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
         await db.Database.MigrateAsync();
+        await EmailTemplateSeeder.SeedAsync(db, CancellationToken.None);
         await EmailFingerprintBackfill.RunAsync(db, scope.ServiceProvider.GetRequiredService<IFieldProtector>(), CancellationToken.None);
     }
 }

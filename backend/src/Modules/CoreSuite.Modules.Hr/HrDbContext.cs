@@ -2,6 +2,7 @@ using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Documents;
+using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.HsDocuments;
 using CoreSuite.Modules.Hr.Outbox;
@@ -26,6 +27,8 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
     public DbSet<DocumentType> DocumentTypes => Set<DocumentType>();
 
     public DbSet<EmailOutboxItem> EmailOutbox => Set<EmailOutboxItem>();
+
+    public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
 
     public DbSet<Employee> Employees => Set<Employee>();
 
@@ -52,6 +55,7 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
         modelBuilder.ApplyConfiguration(new DocumentTypeConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentConfiguration());
         modelBuilder.ApplyConfiguration(new EmailOutboxConfiguration());
+        modelBuilder.ApplyConfiguration(new EmailTemplateConfiguration());
         modelBuilder.ApplyConfiguration(new EmployeeConfiguration());
         modelBuilder.ApplyConfiguration(new EmployeeSiteConfiguration());
         modelBuilder.ApplyConfiguration(new HsAcknowledgementConfiguration());

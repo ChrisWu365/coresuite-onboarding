@@ -11,7 +11,7 @@ beforeEach(() => {
 })
 
 describe('AppShell', () => {
-  it('lists every navigation item, with Dashboard, Candidates, Employees, H&S documents, Email outbox and Sites as the only links', async () => {
+  it('lists every navigation item, with Dashboard, Candidates, Employees, H&S documents, Email outbox, Email templates and Sites as the only links', async () => {
     renderApp('/sites')
 
     const sidebar = within(await screen.findByRole('complementary'))
@@ -23,6 +23,7 @@ describe('AppShell', () => {
       ['Employees', '/employees'],
       ['H&S documents', '/hs-documents'],
       ['Email outbox', '/email-outbox'],
+      ['Email templates', '/email-templates'],
       ['Sites', '/sites'],
     ])
   })
