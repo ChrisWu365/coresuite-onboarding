@@ -341,6 +341,16 @@ jobs:
             docker image prune -f
           "
 
+      # A green deploy must mean a reachable site: curl verifies the certificate against the public CAs, so a Caddy that
+      # serves only its internal-CA site (wrong DOMAIN, failed Let's Encrypt order) fails the job instead of passing
+      # silently (outage of 2026-12-07). Up to 3 minutes (--retry-max-time) for the api to start and Caddy to obtain a certificate.
+      - name: Check the public site
+        env:
+          DOMAIN: ${{ secrets.DOMAIN }}
+        run: |
+          curl --fail --silent --show-error --output /dev/null --max-time 10 \
+            --retry 17 --retry-delay 10 --retry-max-time 180 --retry-all-errors "https://$DOMAIN/api/health"
+
       - name: Remove the rendered .env payload
         if: always()
         run: rm -f "$RUNNER_TEMP/env-payload"

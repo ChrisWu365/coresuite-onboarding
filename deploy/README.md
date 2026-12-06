@@ -8,7 +8,7 @@ All production settings are secrets of the GitHub environment **`production`** (
 
 | Secret | Required | Notes |
 |---|---|---|
-| `DOMAIN` | yes | Public host name served by Caddy. |
+| `DOMAIN` | yes | Public host name served by Caddy, for example `hr.example.com`: no `https://`, port or path, never `localhost` (Caddy would then have no certificate for the real name and browsers show `ERR_SSL_PROTOCOL_ERROR`). After the stack restarts, the deploy job fails unless `https://<DOMAIN>/api/health` answers with a publicly trusted certificate. |
 | `POSTGRES_PASSWORD` | yes | No `;`; avoid leading or trailing spaces and a leading quote (the api's connection string would read it differently). **Cannot be changed by a redeploy**: Postgres applies it only when the database is first created; the deploy stops if it differs from the running database's. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | yes | Only create the first admin account on first start. Changing them later changes no existing account; admins change their password in the app. |
 | `DATA_ENCRYPTION_KEY` | yes | `openssl rand -base64 32`. **Never change it once data exists**: the deploy stops if it differs from the running api's key. Keep an offline backup: GitHub secrets cannot be read back. |
