@@ -29,3 +29,13 @@
 3. **Version-Strict H&S**: Updating an `HSDocument` increments its version and requires a new `HSAcknowledgement` record; prior acknowledgements remain tied to the older version.
 4. **Many-to-Many Sites**: Never put a single `SiteId` on `Employee`. Always use `EmployeeSite` and retain historical rows.
 5. **No Hard Deletes on Offboarding**: Offboarding transitions Employee to `Inactive`, sets `EndDate`, deactivates active `EmployeeSite` rows, and preserves all historical records.
+
+---
+
+## 4. Email Delivery (added 2026-12-06)
+Outgoing email (candidate submission links, contract PDFs, H&S acknowledgement links) is sent through the Resend email API instead of SMTP, for production reliability, speed, and per-message delivery tracking (in the Resend dashboard). Email stays optional: without a Resend API key the application runs with email switched off, as today without an SMTP host.
+
+---
+
+## 5. Email Template Management (added 2026-12-06)
+Admins edit the wording of the emails the application sends without a code change. Predefined templates ship with the product (employee onboarding invitation, employee notification, and a default template); each one is edited in the admin UI, can be previewed, and can be reset to its predefined wording.

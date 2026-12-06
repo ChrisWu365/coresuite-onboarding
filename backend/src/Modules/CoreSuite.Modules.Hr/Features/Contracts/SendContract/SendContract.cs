@@ -20,7 +20,7 @@ public sealed partial class SendContractHandler(
 
         // The row lock is held across the email on purpose: a concurrent cancel (or send) waits, then meets the
         // status this request left, so the employee is emailed at most once and never for a contract cancelled first.
-        // The cost is a request that waits up to the SMTP timeout (10 s), and an admin action is rare enough for that.
+        // The cost is a request that waits up to the Resend timeout (10 s), and an admin action is rare enough for that.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         if (await db.LockContractByIdAsync(id, ct) is not { } contract)
         {
@@ -58,7 +58,7 @@ public sealed partial class SendContractHandler(
         catch (Exception exception) when (!ct.IsCancellationRequested)
         {
             // Leaving without a commit rolls back: the contract stays ReadyToSend and can be sent again.
-            // Only the exception type is logged: SMTP error replies often echo the recipient address.
+            // Only the exception type is logged: Resend error responses can echo the recipient address.
             LogNotSent(contract.Id, exception.GetType().Name);
             return Result.Failure<ContractResponse>(ContractErrors.EmailFailed);
         }

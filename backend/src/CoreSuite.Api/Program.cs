@@ -35,7 +35,7 @@ builder.Services.AddSingleton(protector);
 var storagePath = Path.GetFullPath(builder.Configuration["App:StoragePath"] ?? "storage", builder.Environment.ContentRootPath);
 builder.Services.AddSingleton<IFileStorageService>(new LocalFileStorageService(storagePath, protector));
 
-builder.Services.AddSingleton<IEmailSender>(new SmtpEmailSender(SmtpSettings.FromConfiguration(builder.Configuration)));
+builder.Services.AddResendEmail(ResendSettings.FromConfiguration(builder.Configuration));
 
 var app = builder.Build();
 

@@ -43,7 +43,7 @@ public sealed partial class CandidateLinkService(IConfiguration configuration, I
         {
             // Email is a convenience: the candidate is already saved and the admin can copy the link from the
             // response, so a mail failure (or email not being configured) must not fail the request.
-            // Only the exception type is logged: SMTP error replies often echo the recipient address, which
+            // Only the exception type is logged: Resend error responses can echo the recipient address, which
             // would put an email that is encrypted at rest into the log in plain text.
             LogNotEmailed(candidate.Id, exception.GetType().Name);
             return false;

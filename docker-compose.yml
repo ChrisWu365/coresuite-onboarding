@@ -38,12 +38,10 @@ services:
       # Trust X-Forwarded-* only from this container's own network (where Caddy runs); computed at startup,
       # so a second Compose project with another subnet needs no change.
       ForwardedHeaders__TrustContainerNetwork: "true"
-      # Optional: without SMTP_HOST the submission link can only be copied, not emailed.
-      Smtp__Host: ${SMTP_HOST:-}
-      Smtp__Port: ${SMTP_PORT:-587}
-      Smtp__User: ${SMTP_USER:-}
-      Smtp__Password: ${SMTP_PASSWORD:-}
-      Smtp__From: ${SMTP_FROM:-}
+      # Optional: without RESEND_API_KEY the submission link can only be copied, not emailed.
+      # With a key set, EMAIL_FROM must be a valid address or the api refuses to start.
+      Resend__ApiKey: ${RESEND_API_KEY:-}
+      Resend__From: ${EMAIL_FROM:-}
     volumes:
       - storage:/app/storage
       - keys:/app/keys
