@@ -2,7 +2,7 @@
 
 - **Slice doc**: `docs/slices/05-hs-acknowledgements.md` (ACs AC-05.1–05.23, incl. 05.11a; 05.19–05.23 added at gates)
 - **Branch(es)**: `feat/hs-1-documents`, `feat/hs-2a-assign-api`, `feat/hs-2b-assign-ui`, `feat/hs-3a-email-outbox`, `feat/hs-3b-portal-api`, `feat/hs-3c-email-outbox`, `feat/hs-3d-link-ui`, `feat/hs-3e-link-cancel`
-- **Delivered**: 2026-12-06 (Human Gate 2 of cycle 3e approved; plan archived as `docs/plans/2026-12-06-slice-05-hs-acknowledgements.md`)
+- **Delivered**: 2026-12-06 (Human Gate 2 of cycle 3e approved; plan archived as `docs/plans/2026-12-06-slice-05-hs-acknowledgements.md` (removed in Process 6; in git history at `76cb8d1`))
 
 Historical retrospective, written after the fact from the archived plan, the eight quality records `docs/quality/cycles/*-feat-hs-*.md`, entries 27–47 of `docs/interaction-log/2026-12-05.md` and 1–11 of `docs/interaction-log/2026-12-06.md`.
 

@@ -2,7 +2,7 @@
 
 - **Slice doc**: `docs/slices/07-email-resend.md` (ACs AC-07.1–07.9, CONFIRMED 2026-12-06)
 - **Branch(es)**: `feat/resend-1-email`, `feat/resend-2-batch`
-- **Delivered**: 2026-12-06 (Human Gate 2 of cycle 2 approved; plan archived as `docs/plans/2026-12-06-slice-07-email-resend.md`)
+- **Delivered**: 2026-12-06 (Human Gate 2 of cycle 2 approved; plan archived as `docs/plans/2026-12-06-slice-07-email-resend.md` (removed in Process 6; in git history at `76cb8d1`))
 
 Historical retrospective, synthesized from the archived plan, `docs/quality/cycles/2026-12-06-feat-resend-1-email.md`, `docs/quality/cycles/2026-12-06-feat-resend-2-batch.md` and entries 26-32 of `docs/interaction-log/2026-12-06.md`.
 

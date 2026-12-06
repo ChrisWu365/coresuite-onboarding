@@ -2,7 +2,7 @@
 
 - **Slice doc**: `docs/slices/03-employee-profile-and-sites.md` (ACs AC-03.1–03.29 reverse-engineered `AS IMPLEMENTED` and confirmed after delivery; AC-03.30–03.33 delivered later by the robustness cycle, see `00-platform-hardening.md`)
 - **Branch(es)**: `feat/slice-03-cycle-1`, `feat/slice-03-cycle-2`, `feat/slice-03-cycle-3`, `feat/slice-03-cycle-4`, `feat/slice-03-cycle-5`; side branches in the same window: `feat/ci-speedup-1` (between cycles 2 and 3), `feat/acceptance-criteria-1` (after cycle 5)
-- **Delivered**: 2026-12-04 (cycle 5 Human Gate 2 approved; plan archived as `docs/plans/2026-12-04-slice-03-employees.md`)
+- **Delivered**: 2026-12-04 (cycle 5 Human Gate 2 approved; plan archived as `docs/plans/2026-12-04-slice-03-employees.md` (removed in Process 6; in git history at `76cb8d1`))
 
 Historical retrospective, written 2026-12-06 from the archived plan and the interaction logs of 2026-12-03 / 2026-12-04. Slice 03 predates per-cycle quality records, so audit findings are as itemised in the plan's "Notes from cycle N".
 
@@ -54,7 +54,7 @@ Historical retrospective, written 2026-12-06 from the archived plan and the inte
 
 ## 4. Time & Token Usage
 
-Historical: aggregated from the "Agent usage log" of `docs/plans/2026-12-04-slice-03-employees.md` (Main Session rows backfilled with `scripts/session-usage.mjs`). Not in `docs/quality/README.md` (records start with the robustness plan).
+Historical: aggregated from the "Agent usage log" of `docs/plans/2026-12-04-slice-03-employees.md` (removed in Process 6; in git history at `76cb8d1`) (Main Session rows backfilled with `scripts/session-usage.mjs`). Not in `docs/quality/README.md` (records start with the robustness plan).
 
 | Cycle | Branch | Sub-agent tokens (runs) | Main active / wall | Prod files (lines + / −) |
 |---|---|---|---|---|

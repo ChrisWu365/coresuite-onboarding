@@ -2,7 +2,7 @@
 
 - **Slice doc**: `docs/slices/06-lifecycle-offboarding-dashboard.md` (ACs AC-06.1–06.18, CONFIRMED 2026-12-04)
 - **Branch(es)**: `feat/lifecycle-1a-activation`, `feat/lifecycle-1b-activation-ui`, `feat/lifecycle-2a-offboarding`, `feat/lifecycle-2b-offboarding-ui`, `feat/lifecycle-3a-dashboard`, `feat/lifecycle-3b-dashboard-ui`
-- **Delivered**: 2026-12-06 (Human Gate 2 of cycle 3b approved; plan archived as `docs/plans/2026-12-06-slice-06-lifecycle-offboarding-dashboard.md`)
+- **Delivered**: 2026-12-06 (Human Gate 2 of cycle 3b approved; plan archived as `docs/plans/2026-12-06-slice-06-lifecycle-offboarding-dashboard.md` (removed in Process 6; in git history at `76cb8d1`))
 
 Historical retrospective, synthesized from the archived plan, the six quality records in `docs/quality/cycles/2026-12-06-feat-lifecycle-*.md` and entries 12-25 of `docs/interaction-log/2026-12-06.md`.
 
