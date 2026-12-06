@@ -64,7 +64,7 @@ Speed-ups for the next cycle: the Main Session re-ran gates 1-2 before the audit
 | Backend tests | 441 / 645 |
 | Frontend lint, type-check, tests, build | 513 |
 | Browser E2E | passed |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | success, run 47609239219 (backend, frontend, e2e, sonar, deploy all green) |
 
 ## Human decisions at the gates
 

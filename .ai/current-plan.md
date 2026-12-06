@@ -1,50 +1,21 @@
-# Plan: Slice 07 — email delivery through Resend (APPROVED by the human 2026-12-06)
+# Plan: next slice (no cycle in progress)
 
-Durable conventions: `docs/rules/01`-`05`. Previous plan: `docs/plans/2026-12-06-slice-06-lifecycle-offboarding-dashboard.md` (record only).
+Durable conventions: `docs/rules/01`-`05`. Previous plan: `docs/plans/2026-12-06-slice-07-email-resend.md` (record only).
 
-ACs: `docs/slices/07-email-resend.md` AC-07.1-07.9, CONFIRMED 2026-12-06. Every AC maps to a test named with its ID (`docs/rules/03-verification.md` §6).
-
-## Human decisions (Human Gate 1, 2026-12-06)
-- NuGet `Resend` 0.29.0 approved (official SDK `resend/resend-dotnet`, MIT; depends only on Microsoft.Extensions.Http / Options / AspNetCore.WebUtilities). MailKit is removed. No SMTP fallback.
-- Delivery tracking stays in the Resend dashboard (webhooks would be a later slice). Bodies stay plain text. No idempotency keys (a send that times out after Resend accepted it may be retried by the outbox, as with SMTP).
-- Batch sending only for outbox H&S link emails (Resend batch: max 100 emails, no attachments). Candidate links and contract emails stay single sends.
-- Human must, before cycle 1 merges: verify the sending domain in Resend, create a sending-only API key, set `RESEND_API_KEY` and `EMAIL_FROM` in the VPS `~/coresuite/.env`. Without them email is off after deploy (outbox jobs fail and can be retried later).
-
-## Review cycles
-
-### Cycle 1 — DONE (merged 2026-12-06, record `docs/quality/cycles/2026-12-06-feat-resend-1-email.md`): Resend sender swap (branch `feat/resend-1-email`), AC-07.1-07.6, backend + config only
-- `SharedKernel/ResendEmailSender.cs` replaces `SmtpEmailSender.cs` behind the unchanged `IEmailSender`. Settings record `ResendSettings(ApiKey, From)` from `Resend:ApiKey` / `Resend:From` (trimmed); `ToString()` never prints the key (AC-07.5). Empty `ApiKey` → `InvalidOperationException("Email is not configured ...")` before any HTTP call (AC-07.2). Key set but `From` empty or not a valid address → startup fails naming `Resend:From` (AC-07.3; options validation with `ValidateOnStart` or an equivalent check in `Program.cs`).
-- Maps `to`, `subject`, plain-text body (`TextBody`) and the optional `EmailAttachment` (file name, bytes, content type) to the SDK's `EmailMessage` (AC-07.1). Our `EmailAttachment` collides by name with the SDK's: use an alias.
-- Registration in `Program.cs` through the SDK's HttpClient (typed client / `AddResend` or equivalent) with a 10 s `HttpClient.Timeout` (AC-07.4); no retry handler in the sender (the outbox retries with back-off). Any non-success answer must throw (verify SDK behaviour, e.g. `ThrowExceptions = true`). Callers already catch every exception and log only its type: keep that, and update their comments that mention SMTP.
-- Remove `MailKit` from `Directory.Packages.props` and `CoreSuite.SharedKernel.csproj`; add `Resend` 0.29.0. Delete `SmtpEmailSenderTests.cs` and `SmtpMessageTests.cs`; new unit tests: settings parsing / trimming, key redaction, not-configured throws with no HTTP call, startup validation, request shape through a fake `HttpMessageHandler` (POST `/emails`, `Authorization: Bearer`, from/to/subject/text, attachment base64 + filename + content type), `4xx`/`5xx` throw, timeout throws.
-- Config: `.env.example` (`RESEND_API_KEY`, `EMAIL_FROM` replace `SMTP_*`), `docker-compose.yml` (`Resend__ApiKey`, `Resend__From`), `scripts/e2e.mjs` forces `RESEND_API_KEY=''` (AC-07.6), `.github/workflows/ci-cd.yml` comment. Docs: SMTP references in `docs/rules/01-backend-dotnet.md` and `03-verification.md`.
-- Integration tests keep `RecordingEmailSender`; all must stay green unchanged. No OpenAPI or frontend change expected.
-
-#### Cycle 1 outcome (read before cycle 2)
-- `SharedKernel/ResendEmailSender.cs` holds `ResendSettings` (`FromConfiguration`, `Validate`, redacted `ToString`), `ResendEmailRegistration.AddResendEmail(services, settings)` (validates, registers the SDK with `ApiToken` + `ThrowExceptions = true`, 10 s timeout, `SocketsHttpHandler` with 2-min `PooledConnectionLifetime`, returns the `IHttpClientBuilder`) and `ResendEmailSender(IResend, ResendSettings)`. The SDK's typed client is named `IResend` (`AddHttpClient<IResend, ResendClient>`).
-- Tests: `ResendEmailSenderTests.cs` wires the real `AddResendEmail` and swaps the primary handler for a `FakeHandler`; reuse it for batch tests. The SDK's per-item `Permissive` batch errors are not yet verified: prove them with a fake-handler test before relying on them. The batch method needs the same empty-key guard before any HTTP call.
-- `EmailMessage.To` is a collection; SDK attachment `Content` is `byte[]`.
-
-### Cycle 2 — CURRENT: batched outbox (branch `feat/resend-2-batch`), AC-07.7-07.9, backend only
-- Extend `IEmailSender` (the only email port) with a batch method taking up to 100 messages without attachments and returning one result per message (accepted / failed with exception-type-like reason); `ResendEmailSender` uses `EmailBatchAsync(..., EmailBatchValidationMode.Permissive, ct)`; `RecordingEmailSender` fails `undeliverable` recipients per item.
-- `HsLinkService`: split token generation (in memory) from storing the hash, so links are stored only for accepted emails. `EmailOutboxProcessor`: claim up to 100 due jobs (`FOR UPDATE SKIP LOCKED`), share-lock their employees, skip ineligible / cancelled ones as today, generate links, one batch request, then per job store link + `MarkSent` or `AttemptFailed`; whole-request failure → every job `AttemptFailed`, no link stored. Status only through `EmailOutboxItem`'s state machine. Keep existing lock tests green (copy-new-link waits for an in-flight send).
+No `CURRENT` cycle: the next session starts Phase 1 for the first roadmap item not marked done (Slice 08; its ACs are already CONFIRMED, so Human Gate 1a is skipped and the session goes straight to the design draft and Human Gate 1b).
 
 ## Open items
-- Record run <pending> (Slice 07 cycle 1 pipeline) in `docs/quality/cycles/2026-12-06-feat-resend-1-email.md` and its README row.
+- Record run <pending> (Slice 07 cycle 2 pipeline) in `docs/quality/cycles/2026-12-06-feat-resend-2-batch.md` and its README row.
 - VPS: the human must set `RESEND_API_KEY` and `EMAIL_FROM` in `~/coresuite/.env` (domain verified in Resend); until then email is off in production.
 - Known flaky (unrelated, not fixed): `employee-form-sheet.test.tsx` "ignores Escape and the overlay until the request has finished" failed once and passed on re-run (Slice 04 cycle 2).
 - Auditor brief: ask `code-auditor` to check `03-verification.md` §3 lock-test coverage and mutation evidence for every new `Lock*Async` call (missed in Slice 04 cycle 3).
 - Planning brief: when a cycle changes a landing route, grep for hard-coded redirects to the old route (`routes/auth/callback.tsx`) and E2E URL assertions up front (Slice 06 cycle 3b).
 
-## Follow-up roadmap (architecture review, APPROVED by the human 2026-12-04)
-
-Source: `docs/reviews/2026-12-04-architecture-assessment.md` (read-only record). Order: ~~Slice 03 cycle 5~~ (done) → ~~robustness cycle~~ (done, `docs/plans/2026-12-04-robustness.md`) → ~~gates cycle~~ (done, `docs/plans/2026-12-04-gates.md`) → ~~architecture cycle~~ (done, `docs/plans/2026-12-04-architecture.md`) → ~~docs cycle~~ (done, `docs/plans/2026-12-05-docs.md`) → ~~Slice 04~~ (done, `docs/plans/2026-12-05-slice-04-contracts.md`) → ~~Slice 05~~ (done, `docs/plans/2026-12-06-slice-05-hs-acknowledgements.md`) → ~~Slice 06~~ (done, `docs/plans/2026-12-06-slice-06-lifecycle-offboarding-dashboard.md`). All items are done.
-
 ## Roadmap (human request 2026-12-06)
-1. Slice 07: email delivery through Resend (`docs/slices/07-email-resend.md`, PRD §4) — in progress (this plan).
-2. Slice 08: email template management (`docs/slices/08-email-templates.md`, PRD §5) — ACs CONFIRMED 2026-12-06; Phase 1 design after Slice 07 ships.
+1. ~~Slice 07: email delivery through Resend~~ — done (`docs/plans/2026-12-06-slice-07-email-resend.md`).
+2. Slice 08: email template management (`docs/slices/08-email-templates.md`, PRD §5) — ACs CONFIRMED 2026-12-06; next: Phase 1 design.
 
-When a plan is archived, carry this section into the next `.ai/current-plan.md`.
+The architecture follow-up roadmap of 2026-12-04 is complete (see `docs/plans/2026-12-06-slice-06-lifecycle-offboarding-dashboard.md`). When a plan is archived, carry this section into the next `.ai/current-plan.md`.
 
 ## Environment facts
 
