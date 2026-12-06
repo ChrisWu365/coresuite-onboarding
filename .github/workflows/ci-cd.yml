@@ -71,6 +71,10 @@ jobs:
       - name: Unit tests (fork pull requests only)
         if: env.FORK_PR == 'true'
         run: npm run test
+      - name: Deploy script tests (fork pull requests only)
+        if: env.FORK_PR == 'true'
+        working-directory: .
+        run: node --test 'scripts/*.test.mjs' 'deploy/*.test.mjs'
       # Regenerates schema.d.ts from the committed openapi.json (checked in the backend job), so together the two
       # jobs prove the whole contract chain is fresh. The build regenerates routeTree.gen.ts.
       - run: npm run generate-api
@@ -187,12 +191,19 @@ jobs:
             /d:sonar.token="$SONAR_TOKEN" \
             /d:sonar.qualitygate.wait=true \
             /d:sonar.exclusions="**/Migrations/**,frontend/src/api/schema.d.ts,frontend/src/routeTree.gen.ts" \
-            /d:sonar.coverage.exclusions="frontend/e2e/**,frontend/*.config.ts,frontend/src/main.tsx,frontend/src/**/*.test.ts,frontend/src/**/*.test.tsx,frontend/src/test/**,frontend/src/**/__mocks__/**" \
-            /d:sonar.javascript.lcov.reportPaths="frontend/coverage/lcov.info" \
+            /d:sonar.coverage.exclusions="scripts/**/*.test.mjs,deploy/**/*.test.mjs,frontend/e2e/**,frontend/*.config.ts,frontend/src/main.tsx,frontend/src/**/*.test.ts,frontend/src/**/*.test.tsx,frontend/src/test/**,frontend/src/**/__mocks__/**" \
+            /d:sonar.javascript.lcov.reportPaths="frontend/coverage/lcov.info,scripts-lcov.info" \
             /d:sonar.cs.vscoveragexml.reportsPaths="**/TestResults/**/*.xml"
           dotnet build backend/CoreSuite.slnx
           # Coverage feeds the quality gate's new-code coverage condition (collector ships with Microsoft.NET.Test.Sdk).
           dotnet test backend/CoreSuite.slnx --no-build --collect "Code Coverage;Format=Xml"
+      # Tests of the deploy scripts (render-env.mjs, apply-env.sh; Slice 09). Coverage of render-env.mjs feeds the gate.
+      - name: Deploy script tests with coverage
+        run: >-
+          node --test --experimental-test-coverage --test-coverage-exclude='**/*.test.mjs'
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=lcov --test-reporter-destination=scripts-lcov.info
+          'scripts/*.test.mjs' 'deploy/*.test.mjs'
       - name: Wait for frontend unit tests
         working-directory: frontend
         timeout-minutes: 10
@@ -230,14 +241,33 @@ jobs:
     runs-on: ubuntu-latest
     needs: [backend, frontend, e2e, sonar]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Runtime secrets and the VPS credentials live in the 'production' environment, which only main may deploy to.
+    environment: production
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
 
       - name: Compute image repository (GHCR requires lowercase)
         run: echo "IMAGE_REPO=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      # First, before any image is built: a missing or invalid secret fails the deploy before the VPS is touched.
+      # The payload (mode 600, runner temp) is deleted at the end of the job; values never reach a command line.
+      - name: Render the production .env
+        env:
+          DOMAIN: ${{ secrets.DOMAIN }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          DATA_ENCRYPTION_KEY: ${{ secrets.DATA_ENCRYPTION_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: node scripts/render-env.mjs "$RUNNER_TEMP/env-payload"
 
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
@@ -281,8 +311,7 @@ jobs:
           chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
-      # The VPS keeps its own ~/coresuite/.env (DOMAIN, POSTGRES_PASSWORD, ADMIN_EMAIL, ADMIN_PASSWORD,
-      # DATA_ENCRYPTION_KEY, optional RESEND_API_KEY and EMAIL_FROM). Compose refuses to start the api without DATA_ENCRYPTION_KEY.
+      # ~/coresuite/.env is rewritten from the payload on every deploy (deploy/apply-env.sh; see deploy/README.md).
       - name: Deploy to VPS
         env:
           VPS: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
@@ -290,10 +319,14 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # The server is provisioned once with deploy/bootstrap-vps.sh; deploys never install software.
-          if ! ssh -i ~/.ssh/id_deploy "$VPS" 'docker compose version >/dev/null 2>&1 && test -f ~/coresuite/.env'; then
-            echo "::error::VPS is not provisioned: 'docker compose' must work for the deploy user and ~/coresuite/.env must exist. Run deploy/bootstrap-vps.sh on the server (see the header of that file)."
+          if ! ssh -i ~/.ssh/id_deploy "$VPS" 'docker compose version >/dev/null 2>&1 && test -d ~/coresuite'; then
+            echo "::error::VPS is not provisioned: 'docker compose' must work for the deploy user and ~/coresuite must exist. Run deploy/bootstrap-vps.sh on the server (see the header of that file)."
             exit 1
           fi
+          scp -i ~/.ssh/id_deploy deploy/apply-env.sh "$VPS:~/coresuite/"
+          # Secrets go over stdin; the script refuses a changed encryption key or database password before writing.
+          ssh -i ~/.ssh/id_deploy "$VPS" 'bash ~/coresuite/apply-env.sh' < "$RUNNER_TEMP/env-payload"
+          # Only after the guard passed, so a refused deploy leaves the server's compose file unchanged too.
           scp -i ~/.ssh/id_deploy docker-compose.yml "$VPS:~/coresuite/docker-compose.yml"
           # Token goes over stdin so it never appears in a process argument list.
           printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/id_deploy "$VPS" "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
@@ -301,11 +334,11 @@ jobs:
             set -e
             trap 'docker logout ghcr.io' EXIT
             cd ~/coresuite
-            # Persist the image coordinates in .env so manual 'docker compose' runs resolve the same images.
-            touch .env
-            sed -i '/^IMAGE_REPO=/d;/^IMAGE_TAG=/d' .env
-            printf 'IMAGE_REPO=%s\nIMAGE_TAG=%s\n' '$IMAGE_REPO' '$GITHUB_SHA' >> .env
             docker compose pull
             docker compose up -d --no-build --remove-orphans
             docker image prune -f
           "
+
+      - name: Remove the rendered .env payload
+        if: always()
+        run: rm -f "$RUNNER_TEMP/env-payload"

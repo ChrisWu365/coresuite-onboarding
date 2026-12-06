@@ -15,6 +15,7 @@ Status: `TODO` / `IN_PROGRESS` / `DONE`. The next session continues the `IN_PROG
 - [x] 06 Lifecycle, offboarding and dashboard — `DONE` ([retro](../docs/retrospectives/06-lifecycle-offboarding-dashboard.md))
 - [x] 07 Email delivery through Resend — `DONE` ([retro](../docs/retrospectives/07-email-resend.md))
 - [x] 08 Email template management — `DONE` ([retro](../docs/retrospectives/08-email-templates.md))
+- [x] 09 Managed deployment secrets — `DONE` ([retro](../docs/retrospectives/09-deploy-secrets.md))
 
 No `TODO` slice is left: the next session asks the human which slice comes next (or takes new requirements).
 
@@ -23,9 +24,9 @@ No `TODO` slice is left: the next session asks the human which slice comes next 
 None (no slice `IN_PROGRESS`). Phase 1 writes the approved design of the current slice here; it is cleared when the slice is `DONE`.
 
 ## Open items
-- Check run 47630615283 (Slice 08 merge to `main`); the next session's pipeline check closes this item.
 - Frontend: `features/hr/email-templates/confirm-dialog.tsx` is the third confirm-dialog copy; the next slice that needs one promotes it to `features/hr/shared/` (Slice 08 retro §3).
-- VPS: the human must set `RESEND_API_KEY` and `EMAIL_FROM` in `~/coresuite/.env` (domain verified in Resend); until then email is off in production.
+- Production email: the human sets `RESEND_API_KEY` and `EMAIL_FROM` as `production` environment secrets (domain verified in Resend); until then email is off in production.
+- Slice 09 follow-ups after the first green deploy of the merge: verify AC-09.8 (the deploy wrote `~/coresuite/.env` from `production`; a later secret change takes effect on redeploy); then the human deletes the repository-level copies of the runtime and `VPS_*` secrets (keep `SONAR_TOKEN`), see `deploy/README.md` step 6; the human reviews the S4036 hotspots in `scripts/render-env.test.mjs` / `deploy/apply-env.test.mjs` if SonarCloud raises them.
 - Known flaky (unrelated, not fixed): `employee-form-sheet.test.tsx` "ignores Escape and the overlay until the request has finished" failed once and passed on re-run (Slice 04).
 - Auditor brief: ask `code-auditor` to check `03-verification.md` §3 lock-test coverage and mutation evidence for every new `Lock*Async` call (missed in Slice 04).
 - Planning brief: when a slice changes a landing route, grep for hard-coded redirects to the old route (`routes/auth/callback.tsx`) and E2E URL assertions up front (Slice 06).
@@ -44,6 +45,7 @@ None (no slice `IN_PROGRESS`). Phase 1 writes the approved design of the current
 - `dotnet ef` failing with a `ResolvePackageAssets` NullReferenceException: run `dotnet restore backend/CoreSuite.slnx --force` (Slice 05 cycle 1); if that is not enough, delete `backend/src/Modules/CoreSuite.Modules.Hr/obj/project.assets.json` and `project.nuget.cache` and run a plain `dotnet restore backend/CoreSuite.slnx` (cycle 2a). If it still fails (cycle 3a): delete `obj/project.assets.json`, `obj/project.nuget.cache` and `obj/*.nuget.dgspec.json` in both `CoreSuite.Modules.Hr` and `CoreSuite.Api`, then `dotnet restore` each project separately (a solution-wide restore recreates the broken assets, so the per-project restore comes last). `dotnet ef migrations remove` needs a database; without one, delete the migration files by hand and rebuild.
 - Models: Sonnet for sub-agents; pass `model: "sonnet"` when spawning `code-auditor`.
 - Analyzer measurement recipe: `dotnet build backend/CoreSuite.slnx --no-incremental -p:AnalysisLevel=latest-recommended -p:EnforceCodeStyleInBuild=true -p:TreatWarningsAsErrors=false`, then deduplicate `file(line,col): warning ID` (the console summary repeats every warning). Building with `GenerateDocumentationFile=true` rewrites `openapi.json`: restore it after a measurement.
+- **Production secrets** (Slice 09): GitHub environment `production` (deployment branch `main`) holds every runtime secret and the `VPS_*` SSH secrets; the deploy job renders `~/coresuite/.env` with `scripts/render-env.mjs` and writes it with `deploy/apply-env.sh`, which refuses a changed `DATA_ENCRYPTION_KEY` / `POSTGRES_PASSWORD`. Never hand-edit the VPS `.env`. A new runtime setting needs: `.env.example`, `docker-compose.yml`, the `REQUIRED` / `OPTIONAL` lists in `render-env.mjs`, the `env:` of the render step, and `deploy/README.md`. Script tests: `node --test 'scripts/*.test.mjs' 'deploy/*.test.mjs'` (run from Git Bash on Windows so `bash` is Git's).
 - `scripts/e2e.mjs` starts `coresuite-e2e` with `RESEND_API_KEY=''`: the E2E stack never sends mail, queued link emails fail.
 - Email wording lives in `hr.email_templates` (Slice 08): a new email kind needs a new `EmailTemplateKey`, a catalogue entry (`EmailTemplates/EmailTemplateCatalog.cs`) and rendering through `RenderEmailAsync`; startup seeding inserts missing keys. A missing row throws (no fallback).
 - Main Session usage for the Slice Retrospective: `node scripts/session-usage.mjs <session id prefix>` (no `/cost` needed); run it for every Main Session of the slice.

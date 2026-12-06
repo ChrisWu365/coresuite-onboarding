@@ -30,21 +30,10 @@ systemctl enable --now docker
 # 2. Let the deploy user run docker without sudo (takes effect on its next login).
 usermod -aG docker "$DEPLOY_USER"
 
-# 3. App directory and an .env template that only the deploy user can read.
+# 3. App directory that only the deploy user can read. The deploy job writes its .env from the GitHub
+#    'production' environment on every deploy (deploy/apply-env.sh, deploy/README.md); never edit it by hand.
 APP_DIR="$(getent passwd "$DEPLOY_USER" | cut -d: -f6)/coresuite"
 install -d -o "$DEPLOY_USER" -g "$DEPLOY_USER" -m 700 "$APP_DIR"
-if [[ ! -f "$APP_DIR/.env" ]]; then
-  cat > "$APP_DIR/.env" <<'ENV'
-DOMAIN=example.com
-POSTGRES_PASSWORD=change-me
-ADMIN_EMAIL=admin@example.com
-ADMIN_PASSWORD=change-me
-ENV
-  chown "$DEPLOY_USER:$DEPLOY_USER" "$APP_DIR/.env"
-  chmod 600 "$APP_DIR/.env"
-  echo "Created $APP_DIR/.env - edit it now: set DOMAIN and replace every 'change-me'."
-  echo "ADMIN_PASSWORD needs 6+ characters with an uppercase letter, a lowercase letter, a digit and a symbol; the API refuses to start otherwise."
-fi
 
 # 4. Caddy needs 80 and 443 (443/udp for HTTP/3). Only touch ufw if it is already in use.
 if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
@@ -55,4 +44,4 @@ fi
 
 docker --version
 docker compose version
-echo "Done. Next: edit $APP_DIR/.env, point DNS for DOMAIN at this server, then re-run the deploy job."
+echo "Done. Next: set the secrets of the GitHub 'production' environment (deploy/README.md), point DNS for DOMAIN at this server, then re-run the deploy job."

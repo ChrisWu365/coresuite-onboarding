@@ -1,0 +1,32 @@
+# Production deployment
+
+The VPS runs the Compose stack in `~/coresuite`. It is provisioned once with `deploy/bootstrap-vps.sh` (header of that file); every push to `main` then deploys through the `deploy` job in `.github/workflows/ci-cd.yml`.
+
+## Secrets (GitHub environment `production`)
+
+All production settings are secrets of the GitHub environment **`production`** (Settings → Environments). Its deployment branches are limited to `main`, so only the `deploy` job of a `main` push can read them. On every deploy, `scripts/render-env.mjs` validates them on the runner, before any image is built, and `deploy/apply-env.sh` writes them to `~/coresuite/.env` (mode `600`, replaced in one step, values sent over SSH stdin). **Never edit `~/coresuite/.env` by hand**: the next deploy overwrites it. To change a value, change the secret and re-run the deploy.
+
+| Secret | Required | Notes |
+|---|---|---|
+| `DOMAIN` | yes | Public host name served by Caddy. |
+| `POSTGRES_PASSWORD` | yes | No `;`; avoid leading or trailing spaces and a leading quote (the api's connection string would read it differently). **Cannot be changed by a redeploy**: Postgres applies it only when the database is first created; the deploy stops if it differs from the running database's. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | yes | Only create the first admin account on first start. Changing them later changes no existing account; admins change their password in the app. |
+| `DATA_ENCRYPTION_KEY` | yes | `openssl rand -base64 32`. **Never change it once data exists**: the deploy stops if it differs from the running api's key. Keep an offline backup: GitHub secrets cannot be read back. |
+| `RESEND_API_KEY` | no | Sending-only key; without it email is off. |
+| `EMAIL_FROM` | with `RESEND_API_KEY` | An address on a domain verified in Resend. |
+| `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` | yes | SSH access of the deploy job. |
+
+No value may contain a line break. A missing or invalid secret fails the deploy before the VPS is touched; the messages name the secret, never its value.
+
+**Guard limits**: the encryption key and database password checks compare with the containers that exist on the server. After `docker compose down` (containers removed, volumes kept) there is nothing to compare, and the deploy accepts any value, as on a new server. Do not run `down` on production; use `docker compose stop` / `restart`.
+
+## One-time migration from a hand-edited `.env` (Slice 09)
+
+Do this before merging Slice 09 to `main`:
+
+1. GitHub → Settings → Environments → **New environment** `production`. Under *Deployment branches and tags* choose *Selected branches and tags* and add `main`. No required reviewers.
+2. On the VPS, open `~/coresuite/.env` and copy each value above into a `production` environment secret, exactly as written there (without surrounding quotes, if any). Use the GitHub UI or `gh secret set <NAME> --env production`, which prompts for the value; never pass a value as a command argument.
+3. Add the four `VPS_*` secrets to `production` with the same values as the repository secrets.
+4. Check the names (values are never shown): `gh secret list --env production`.
+5. Merge. If a value was mistyped, the deploy fails safely: a missing secret before the VPS is contacted, a different encryption key or database password before `.env` is written. Fix the secret and re-run the job.
+6. After a green deploy, delete every repository-level copy of these secrets (Settings → Secrets and variables → Actions; keep `SONAR_TOKEN`, which the `sonar` job needs) so only `production` holds them; repository secrets are readable by any workflow run on any branch. Keep the offline backup of `DATA_ENCRYPTION_KEY`.
