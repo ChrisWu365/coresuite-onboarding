@@ -1,21 +1,31 @@
-# Plan: next slice (no cycle in progress)
+# Current plan
 
-Durable conventions: `docs/rules/01`-`05`. Previous plan: `docs/plans/2026-12-06-slice-07-email-resend.md` (record only).
+Delivery unit: one complete vertical slice per review cycle (AGENTS.md §4). Durable conventions: `docs/rules/01`-`05`. Finished slices: `docs/retrospectives/`.
 
-No `CURRENT` cycle: the next session starts Phase 1 for the first roadmap item not marked done (Slice 08; its ACs are already CONFIRMED, so Human Gate 1a is skipped and the session goes straight to the design draft and Human Gate 1b).
+## Slices
+
+Status: `TODO` / `IN_PROGRESS` / `DONE`. The next session continues the `IN_PROGRESS` slice, otherwise starts Phase 1 of the first `TODO` slice.
+
+- [x] 00 Platform hardening, gates and process — `DONE` ([retro](../docs/retrospectives/00-platform-hardening.md))
+- [x] 01 Auth, sites and storage — `DONE` ([retro](../docs/retrospectives/01-auth-sites-and-storage.md))
+- [x] 02 Candidate flow — `DONE` ([retro](../docs/retrospectives/02-candidate-flow.md))
+- [x] 03 Employee profile and sites — `DONE` ([retro](../docs/retrospectives/03-employee-profile-and-sites.md))
+- [x] 04 Employment contracts — `DONE` ([retro](../docs/retrospectives/04-employment-contracts.md))
+- [x] 05 H&S acknowledgements — `DONE` ([retro](../docs/retrospectives/05-hs-acknowledgements.md))
+- [x] 06 Lifecycle, offboarding and dashboard — `DONE` ([retro](../docs/retrospectives/06-lifecycle-offboarding-dashboard.md))
+- [x] 07 Email delivery through Resend — `DONE` ([retro](../docs/retrospectives/07-email-resend.md))
+- [ ] 08 Email template management (`docs/slices/08-email-templates.md`, PRD §5) — `TODO`. ACs CONFIRMED 2026-12-06, so Human Gate 1a is skipped; next: Phase 1 design and Human Gate 1b.
+
+## Active design notes
+
+None (no slice `IN_PROGRESS`). Phase 1 writes the approved design of the current slice here; it is cleared when the slice is `DONE`.
 
 ## Open items
-- Record run <pending> (Slice 07 cycle 2 pipeline) in `docs/quality/cycles/2026-12-06-feat-resend-2-batch.md` and its README row.
 - VPS: the human must set `RESEND_API_KEY` and `EMAIL_FROM` in `~/coresuite/.env` (domain verified in Resend); until then email is off in production.
-- Known flaky (unrelated, not fixed): `employee-form-sheet.test.tsx` "ignores Escape and the overlay until the request has finished" failed once and passed on re-run (Slice 04 cycle 2).
-- Auditor brief: ask `code-auditor` to check `03-verification.md` §3 lock-test coverage and mutation evidence for every new `Lock*Async` call (missed in Slice 04 cycle 3).
-- Planning brief: when a cycle changes a landing route, grep for hard-coded redirects to the old route (`routes/auth/callback.tsx`) and E2E URL assertions up front (Slice 06 cycle 3b).
-
-## Roadmap (human request 2026-12-06)
-1. ~~Slice 07: email delivery through Resend~~ — done (`docs/plans/2026-12-06-slice-07-email-resend.md`).
-2. Slice 08: email template management (`docs/slices/08-email-templates.md`, PRD §5) — ACs CONFIRMED 2026-12-06; next: Phase 1 design.
-
-The architecture follow-up roadmap of 2026-12-04 is complete (see `docs/plans/2026-12-06-slice-06-lifecycle-offboarding-dashboard.md`). When a plan is archived, carry this section into the next `.ai/current-plan.md`.
+- Known flaky (unrelated, not fixed): `employee-form-sheet.test.tsx` "ignores Escape and the overlay until the request has finished" failed once and passed on re-run (Slice 04).
+- Auditor brief: ask `code-auditor` to check `03-verification.md` §3 lock-test coverage and mutation evidence for every new `Lock*Async` call (missed in Slice 04).
+- Planning brief: when a slice changes a landing route, grep for hard-coded redirects to the old route (`routes/auth/callback.tsx`) and E2E URL assertions up front (Slice 06).
+- Rules to update by the human (AGENTS.md now delivers whole slices): `docs/rules/01-backend-dotnet.md` "Sizing a cycle at Human Gate 1" still counts files against the old limit of about 10.
 
 ## Environment facts
 
@@ -25,7 +35,6 @@ The architecture follow-up roadmap of 2026-12-04 is complete (see `docs/plans/20
 - Console language is machine-specific: on the original dev machine `dotnet test` prints its summary in Chinese (`已通过!`, `失败`, `通过`); elsewhere it may be English (`Passed!`, `Failed!`). Check the first run's output and grep for what this machine prints.
 - SonarCloud PR analysis still needs the project rebound to this repository (push-to-main analysis works).
 - If the `sonar` job fails with HTTP 500s / `ce/submit` or CE-task `FAILED` errors (or `api/ce/task` says "Project doesn't exist"), suspect lost SonarCloud user permissions on the project first (happened 2026-12-04; the human re-granted them in the SonarCloud UI), not an outage.
-- Main Session usage: before handing over at the end of a cycle, run `node scripts/session-usage.mjs <current session id prefix>` for the quality record's `Main | orchestrator` row (no `/cost` needed). When one session spans several cycles, subtract the previous cycle's figures.
 - Data key rotation (none exists yet) must also recompute every `*_fingerprint` column: the backfill only fills NULLs (audit finding F4 of cycle 3b).
 - E2E verifies the forwarded-headers trust behind Caddy (sign-in / sign-out need the forwarded scheme); run it whenever `ForwardedHeadersSetup`, `AuthSetup` or the Caddyfile changes.
 - **IPv6 guard**: the site is IPv4 only (no AAAA record, Docker defaults, no `/etc/docker/daemon.json` on the VM). The compose network has no IPv6, so if an AAAA record is ever added, Docker's userland proxy would present every IPv6 visitor as the gateway address and they would share one rate-limit budget. Before adding an AAAA record, enable IPv6 on the compose network and repeat the PC + phone rate-limit test.
@@ -33,3 +42,4 @@ The architecture follow-up roadmap of 2026-12-04 is complete (see `docs/plans/20
 - Models: Sonnet for sub-agents; pass `model: "sonnet"` when spawning `code-auditor`.
 - Analyzer measurement recipe: `dotnet build backend/CoreSuite.slnx --no-incremental -p:AnalysisLevel=latest-recommended -p:EnforceCodeStyleInBuild=true -p:TreatWarningsAsErrors=false`, then deduplicate `file(line,col): warning ID` (the console summary repeats every warning). Building with `GenerateDocumentationFile=true` rewrites `openapi.json`: restore it after a measurement.
 - `scripts/e2e.mjs` starts `coresuite-e2e` with `RESEND_API_KEY=''`: the E2E stack never sends mail, queued link emails fail.
+- Main Session usage for the Slice Retrospective: `node scripts/session-usage.mjs <session id prefix>` (no `/cost` needed); run it for every Main Session of the slice.
