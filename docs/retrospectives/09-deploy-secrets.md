@@ -24,6 +24,7 @@
 | should-fix | `.ai/current-plan.md` | Design notes named a `deploy-scripts` job that does not exist | fixed |
 | nit | `docker-compose.yml:33` | A `POSTGRES_PASSWORD` with leading quotes or spaces is parsed differently by the Npgsql connection string | fixed: documented in `deploy/README.md`; no new validation rule without an AC |
 | nit | `deploy/apply-env.sh` project label | The guard follows the Compose project name (folder name); a future `name:` would silently disable it | fixed: comment at the `project=` line |
+| must-fix (CI, after the merge) | `scripts/render-env.mjs:66` | SonarCloud S8707 (path traversal): `writeFileSync` on a path from `argv`; the new-code security rating failed the gate, so the deploy was skipped (run 47638481342). Neither the auditor nor the local gates catch Sonar's taint rules | fixed on `fix/09-render-env-s8707`: the payload goes to stdout (redirected under `umask 077` by the workflow), the script refuses a terminal, and no path is opened |
 | nit | `render-env.test.mjs` | The round trip uses the runner's Compose version, not the VPS's | not a defect: the `.env` double-quote escapes are stable across Compose v2 |
 
 ## 3. Drift & Tech Debt Watch

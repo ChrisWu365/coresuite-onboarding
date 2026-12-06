@@ -26,6 +26,7 @@ None (no slice `IN_PROGRESS`). Phase 1 writes the approved design of the current
 ## Open items
 - Frontend: `features/hr/email-templates/confirm-dialog.tsx` is the third confirm-dialog copy; the next slice that needs one promotes it to `features/hr/shared/` (Slice 08 retro §3).
 - Production email: the human sets `RESEND_API_KEY` and `EMAIL_FROM` as `production` environment secrets (domain verified in Resend); until then email is off in production.
+- Run 47638481342 (Slice 09 merge) failed at the Sonar gate (S8707 in `scripts/render-env.mjs`, deploy skipped); fixed on `fix/09-render-env-s8707`. Check run RUN_ID_PENDING (first deploy from the `production` environment); the next session's pipeline check closes this item.
 - Slice 09 follow-ups after the first green deploy of the merge: verify AC-09.8 (the deploy wrote `~/coresuite/.env` from `production`; a later secret change takes effect on redeploy); then the human deletes the repository-level copies of the runtime and `VPS_*` secrets (keep `SONAR_TOKEN`), see `deploy/README.md` step 6; the human reviews the S4036 hotspots in `scripts/render-env.test.mjs` / `deploy/apply-env.test.mjs` if SonarCloud raises them.
 - Known flaky (unrelated, not fixed): `employee-form-sheet.test.tsx` "ignores Escape and the overlay until the request has finished" failed once and passed on re-run (Slice 04).
 - Auditor brief: ask `code-auditor` to check `03-verification.md` §3 lock-test coverage and mutation evidence for every new `Lock*Async` call (missed in Slice 04).
