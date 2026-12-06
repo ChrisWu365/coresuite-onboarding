@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Contracts;
+using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -42,8 +43,9 @@ public sealed partial class SendContractHandler(
             return Result.Failure<ContractResponse>(exception.Error);
         }
 
-        var email = await db.Employees.AsNoTracking()
-            .Where(employee => employee.Id == contract.EmployeeId).Select(employee => employee.Email).SingleAsync(ct);
+        var recipient = await db.Employees.AsNoTracking()
+            .Where(employee => employee.Id == contract.EmployeeId).Select(employee => new { employee.Email, employee.FullName }).SingleAsync(ct);
+        var email = await db.RenderEmailAsync(EmailTemplateKey.ContractNotification, Values(contract, recipient.FullName, request.ExpiresOn), ct);
         var document = await db.Documents.AsNoTracking().SingleAsync(row => row.Id == contract.UnsignedDocumentId, ct);
         await using var content = await storage.GetStreamAsync(document.StorageKey, ct);
         using var buffer = new MemoryStream();
@@ -52,7 +54,7 @@ public sealed partial class SendContractHandler(
         try
         {
             await emailSender.SendAsync(
-                email, $"Your employment contract: {contract.Title}", Body(contract, request.ExpiresOn), ct,
+                recipient.Email, email.Subject!, email.Body, ct,
                 new EmailAttachment(document.OriginalFileName, buffer.ToArray()));
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)
@@ -72,11 +74,13 @@ public sealed partial class SendContractHandler(
         return Result.Success(await db.ToResponseAsync(contract, now, ct));
     }
 
-    private static string Body(Contract contract, DateOnly? expiresOn)
+    private static Dictionary<string, string> Values(Contract contract, string fullName, DateOnly? expiresOn) => new()
     {
-        var deadline = expiresOn is { } date ? $"\nPlease return it signed by {date:d MMMM yyyy}.\n" : string.Empty;
-        return $"Please find your employment contract \"{contract.Title}\" attached.\n{deadline}";
-    }
+        ["Name"] = fullName,
+        ["ContractTitle"] = contract.Title,
+        // An empty value leaves the template's own blank line; the finished email drops trailing blank lines.
+        ["Deadline"] = expiresOn is { } date ? $"Please return it signed by {date:d MMMM yyyy}." : string.Empty,
+    };
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Contract {ContractId} was not emailed ({Failure}).")]
     private partial void LogNotSent(Guid contractId, string failure);

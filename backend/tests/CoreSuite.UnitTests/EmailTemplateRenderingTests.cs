@@ -1,0 +1,117 @@
+using CoreSuite.Modules.Hr.EmailTemplates;
+
+namespace CoreSuite.UnitTests;
+
+/// <summary>Placeholder filling and the predefined wording each sender renders (slice 08).</summary>
+public class EmailTemplateRenderingTests
+{
+    private static readonly EmailTemplateSet Seeded = new(
+        Enum.GetValues<EmailTemplateKey>().ToDictionary(key => key, key => new EmailTemplate(key)));
+
+    private static Dictionary<string, string> Values(params (string Name, string Value)[] pairs) =>
+        pairs.ToDictionary(pair => pair.Name, pair => pair.Value);
+
+    [Fact]
+    [Trait("AC", "AC-08.5")]
+    public void A_value_that_contains_a_placeholder_is_inserted_as_plain_text_and_not_expanded()
+    {
+        var values = Values(("Name", "{{Link}}"), ("Link", "https://example.com/secret"));
+
+        var email = EmailTemplateRenderer.Compose("Hi {{Name}}", "{{Name}} {{Link}}", "Hello {{Name}},\n\n{{Content}}", values);
+
+        Assert.Equal("Hi {{Link}}", email.Subject);
+        Assert.Equal("Hello {{Link}},\n\n{{Link}} https://example.com/secret", email.Body);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-08.5")]
+    public void Content_that_looks_like_a_placeholder_is_not_expanded_by_the_layout()
+    {
+        var email = EmailTemplateRenderer.Compose(null, "{{Name}}", "{{Content}} / {{Name}}", Values(("Name", "{{Content}}")));
+
+        Assert.Equal("{{Content}} / {{Content}}", email.Body);
+    }
+
+    [Fact]
+    public void A_name_without_a_value_stays_as_written_and_trailing_blank_lines_are_dropped()
+    {
+        var email = EmailTemplateRenderer.Compose("S", "Text {{Unknown}}\n\n{{Deadline}}", "{{Content}}", Values(("Deadline", string.Empty)));
+
+        Assert.Equal("Text {{Unknown}}", email.Body);
+    }
+
+    [Theory]
+    [InlineData("a {{Link}} b {{ Link }} {{link}} {{}}", new[] { "Link", " Link ", "link", "" })]
+    [InlineData("no placeholders {single} {{ open", new string[0])]
+    public void Placeholders_are_found_exactly_as_written(string text, string[] expected) =>
+        Assert.Equal(expected, EmailTemplateRenderer.PlaceholdersIn(text));
+
+    [Fact]
+    [Trait("AC", "AC-08.1")]
+    public void The_predefined_invitation_renders_exactly_the_text_sent_before_templates_existed()
+    {
+        var email = Seeded.Render(EmailTemplateKey.Invitation, Values(
+            ("Name", "Jane Doe"), ("Position", "Site Manager"), ("Link", "https://x.test/apply/T"), ("ExpiresAt", "9 December 2026 10:00 UTC")));
+
+        Assert.Equal("Please complete your candidate details", email.Subject);
+        Assert.Equal(
+            "Hello Jane Doe,\n\nPlease complete your details for the position \"Site Manager\" using this personal link:\n\n"
+            + "https://x.test/apply/T\n\nThe link expires on 9 December 2026 10:00 UTC. Do not share it with anyone.",
+            email.Body);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-08.1")]
+    public void The_predefined_hs_notification_renders_exactly_the_text_sent_before_templates_existed()
+    {
+        var email = Seeded.Render(EmailTemplateKey.HsNotification, Values(
+            ("Name", "Jane Doe"), ("Link", "https://x.test/hs/T"), ("ExpiresAt", "9 December 2026 10:00 UTC")));
+
+        Assert.Equal("Your health and safety documents", email.Subject);
+        Assert.Equal(
+            "Hello Jane Doe,\n\nPlease read and acknowledge your health and safety documents using this personal link:\n\n"
+            + "https://x.test/hs/T\n\nThe link expires on 9 December 2026 10:00 UTC. Do not share it with anyone.",
+            email.Body);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-08.1")]
+    public void The_predefined_contract_notification_only_gains_the_greeting()
+    {
+        var withDeadline = Seeded.Render(EmailTemplateKey.ContractNotification, Values(
+            ("Name", "Jane Doe"), ("ContractTitle", "Agreement"), ("Deadline", "Please return it signed by 9 December 2026.")));
+        var withoutDeadline = Seeded.Render(EmailTemplateKey.ContractNotification, Values(
+            ("Name", "Jane Doe"), ("ContractTitle", "Agreement"), ("Deadline", string.Empty)));
+
+        Assert.Equal("Your employment contract: Agreement", withDeadline.Subject);
+        Assert.Equal(
+            "Hello Jane Doe,\n\nPlease find your employment contract \"Agreement\" attached.\n\nPlease return it signed by 9 December 2026.",
+            withDeadline.Body);
+        Assert.Equal("Hello Jane Doe,\n\nPlease find your employment contract \"Agreement\" attached.", withoutDeadline.Body);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-08.1")]
+    public void The_default_layout_has_no_subject()
+    {
+        var definition = EmailTemplateCatalog.Of(EmailTemplateKey.Default);
+
+        Assert.Null(definition.Subject);
+        Assert.Null(new EmailTemplate(EmailTemplateKey.Default).Subject);
+        Assert.Equal("Hello {{Name}},\n\n{{Content}}", definition.Body);
+        Assert.Equal(4, EmailTemplateCatalog.All.Count());
+    }
+
+    [Fact]
+    [Trait("AC", "AC-08.6")]
+    public void A_draft_of_the_default_layout_wraps_sample_text_and_a_draft_of_another_template_uses_the_stored_layout()
+    {
+        var layoutDraft = Seeded.RenderDraft(EmailTemplateKey.Default, null, "Dear {{Name}}\n{{Content}}\nRegards");
+        var invitationDraft = Seeded.RenderDraft(EmailTemplateKey.Invitation, "Hi {{Name}}", "Use {{Link}}");
+
+        Assert.Null(layoutDraft.Subject);
+        Assert.Equal("Dear Alex Taylor\nThis is where the text of each email appears.\nRegards", layoutDraft.Body);
+        Assert.Equal("Hi Alex Taylor", invitationDraft.Subject);
+        Assert.Equal("Hello Alex Taylor,\n\nUse https://example.com/apply/sample-link", invitationDraft.Body);
+    }
+}

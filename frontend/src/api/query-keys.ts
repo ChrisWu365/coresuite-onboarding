@@ -12,3 +12,7 @@ export const employeeDetailKey = (id: string) => [...employeesQueryKey, 'detail'
 /** H&S documents: the list, and one document's detail page (publishing or toggling changes both). */
 export const hsDocumentsQueryKey = ['hs-documents'] as const
 export const hsDocumentDetailKey = (id: string) => [...hsDocumentsQueryKey, 'detail', id] as const
+
+/** Email templates: the list, and one template's edit page (saving or resetting changes both). */
+export const emailTemplatesQueryKey = ['email-templates'] as const
+export const emailTemplateDetailKey = (key: string) => [...emailTemplatesQueryKey, 'detail', key] as const

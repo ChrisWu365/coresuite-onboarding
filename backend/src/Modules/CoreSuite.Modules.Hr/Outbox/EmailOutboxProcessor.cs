@@ -1,4 +1,5 @@
 using System.Globalization;
+using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.HsDocuments;
 using CoreSuite.SharedKernel;
@@ -81,11 +82,12 @@ public sealed partial class EmailOutboxProcessor(
 
         // Tokens are made in memory and stored only for accepted emails: a rejected or failed email must not replace
         // the working link the employee already has.
+        var templates = await db.LoadEmailTemplatesAsync(ct);
         var prepared = jobs.Select(job => links.Prepare(job.EmployeeId, now)).ToList();
         var messages = jobs.Select((job, index) =>
         {
             var employee = employees[job.EmployeeId];
-            return ComposeEmail(employee.FullName, employee.Email, prepared[index].Issued);
+            return ComposeEmail(templates, employee.FullName, employee.Email, prepared[index].Issued);
         }).ToList();
 
         IReadOnlyList<BatchEmailResult> results;
@@ -123,19 +125,17 @@ public sealed partial class EmailOutboxProcessor(
         }
     }
 
-    private static BatchEmail ComposeEmail(string fullName, string email, IssuedHsLink link)
+    private static BatchEmail ComposeEmail(EmailTemplateSet templates, string fullName, string email, IssuedHsLink link)
     {
-        var expires = link.ExpiresAt.ToString("d MMMM yyyy HH:mm 'UTC'", CultureInfo.InvariantCulture);
-        var body = $"""
-            Hello {fullName},
-
-            Please read and acknowledge your health and safety documents using this personal link:
-
-            {link.Url}
-
-            The link expires on {expires}. Do not share it with anyone.
-            """;
-        return new BatchEmail(email, "Your health and safety documents", body);
+        var rendered = templates.Render(
+            EmailTemplateKey.HsNotification,
+            new Dictionary<string, string>
+            {
+                ["Name"] = fullName,
+                ["Link"] = link.Url,
+                ["ExpiresAt"] = link.ExpiresAt.ToString(EmailTemplateCatalog.ExpiresAtFormat, CultureInfo.InvariantCulture),
+            });
+        return new BatchEmail(email, rendered.Subject!, rendered.Body);
     }
 
     // Only the exception type is kept and logged: Resend error responses can echo the recipient address.

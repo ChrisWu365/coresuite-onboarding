@@ -1,5 +1,6 @@
 using System.Globalization;
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.SharedKernel;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -7,7 +8,8 @@ using Microsoft.Extensions.Logging;
 namespace CoreSuite.Modules.Hr.Features.Candidates;
 
 /// <summary>Turns a freshly issued token into the submission link and, when asked, emails it to the candidate.</summary>
-public sealed partial class CandidateLinkService(IConfiguration configuration, IEmailSender emailSender, ILogger<CandidateLinkService> logger)
+public sealed partial class CandidateLinkService(
+    HrDbContext db, IConfiguration configuration, IEmailSender emailSender, ILogger<CandidateLinkService> logger)
 {
     // Production always sets App:PublicUrl (checked at startup); the fallback is the Vite dev server.
     internal const string DevelopmentPublicUrl = "http://localhost:5173";
@@ -23,20 +25,21 @@ public sealed partial class CandidateLinkService(IConfiguration configuration, I
 
     private async Task<bool> TrySendAsync(Candidate candidate, string submissionUrl, CancellationToken ct)
     {
-        var expires = candidate.TokenExpiresAt.ToString("d MMMM yyyy HH:mm 'UTC'", CultureInfo.InvariantCulture);
-        var body = $"""
-            Hello {candidate.FullName},
-
-            Please complete your details for the position "{candidate.PositionTitle}" using this personal link:
-
-            {submissionUrl}
-
-            The link expires on {expires}. Do not share it with anyone.
-            """;
+        var expires = candidate.TokenExpiresAt.ToString(EmailTemplateCatalog.ExpiresAtFormat, CultureInfo.InvariantCulture);
 
         try
         {
-            await emailSender.SendAsync(candidate.Email, "Please complete your candidate details", body, ct);
+            var email = await db.RenderEmailAsync(
+                EmailTemplateKey.Invitation,
+                new Dictionary<string, string>
+                {
+                    ["Name"] = candidate.FullName,
+                    ["Position"] = candidate.PositionTitle,
+                    ["Link"] = submissionUrl,
+                    ["ExpiresAt"] = expires,
+                },
+                ct);
+            await emailSender.SendAsync(candidate.Email, email.Subject!, email.Body, ct);
             return true;
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)

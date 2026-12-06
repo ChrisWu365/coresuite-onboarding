@@ -2,6 +2,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 import {
   Building2,
   FileSignature,
+  FileText,
   LayoutDashboard,
   Mail,
   ShieldCheck,
@@ -14,7 +15,7 @@ import { createPortal } from 'react-dom'
 import { UserPanel } from './user-panel'
 
 // `to` is set only for pages that exist; the other items are shown disabled until their slice ships.
-type NavItem = { label: string; icon: LucideIcon; to?: '/' | '/sites' | '/candidates' | '/employees' | '/hs-documents' | '/email-outbox' }
+type NavItem = { label: string; icon: LucideIcon; to?: '/' | '/sites' | '/candidates' | '/employees' | '/hs-documents' | '/email-outbox' | '/email-templates' }
 
 const navGroups: { title: string; items: NavItem[] }[] = [
   { title: 'Overview', items: [{ label: 'Dashboard', icon: LayoutDashboard, to: '/' }] },
@@ -31,6 +32,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
       { label: 'Contracts', icon: FileSignature },
       { label: 'H&S documents', icon: ShieldCheck, to: '/hs-documents' },
       { label: 'Email outbox', icon: Mail, to: '/email-outbox' },
+      { label: 'Email templates', icon: FileText, to: '/email-templates' },
     ],
   },
   { title: 'Organisation', items: [{ label: 'Sites', icon: Building2, to: '/sites' }] },

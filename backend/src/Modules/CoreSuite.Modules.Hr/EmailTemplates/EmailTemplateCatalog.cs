@@ -1,0 +1,104 @@
+using System.Collections.Frozen;
+
+namespace CoreSuite.Modules.Hr.EmailTemplates;
+
+/// <summary>What the application knows about each predefined template; the one place its wording lives (seed and reset).</summary>
+/// <param name="Key">Which email.</param>
+/// <param name="Name">The name an admin sees.</param>
+/// <param name="Subject">The predefined subject, <c>null</c> for the default layout.</param>
+/// <param name="Body">The predefined body, without the greeting (the default layout adds it).</param>
+/// <param name="Allowed">The placeholders the sender provides values for.</param>
+/// <param name="Required">Placeholders the body must contain.</param>
+/// <param name="Sample">Values for the preview and the test email.</param>
+internal sealed record EmailTemplateDefinition(
+    EmailTemplateKey Key,
+    string Name,
+    string? Subject,
+    string Body,
+    IReadOnlyList<string> Allowed,
+    IReadOnlyList<string> Required,
+    IReadOnlyDictionary<string, string> Sample);
+
+internal static class EmailTemplateCatalog
+{
+    // Same format everywhere a link's expiry is shown in an email.
+    public const string ExpiresAtFormat = "d MMMM yyyy HH:mm 'UTC'";
+
+    private const string LinkLines = "{{Link}}\n\nThe link expires on {{ExpiresAt}}. Do not share it with anyone.";
+
+    private static readonly FrozenDictionary<EmailTemplateKey, EmailTemplateDefinition> Definitions = new[]
+    {
+        new EmailTemplateDefinition(
+            EmailTemplateKey.Invitation,
+            "Employee onboarding invitation",
+            "Please complete your candidate details",
+            "Please complete your details for the position \"{{Position}}\" using this personal link:\n\n" + LinkLines,
+            ["Name", "Position", "Link", "ExpiresAt"],
+            ["Link"],
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Alex Taylor",
+                ["Position"] = "Warehouse Operator",
+                ["Link"] = "https://example.com/apply/sample-link",
+                ["ExpiresAt"] = "31 December 2026 12:00 UTC",
+            }),
+        new EmailTemplateDefinition(
+            EmailTemplateKey.ContractNotification,
+            "Contract notification",
+            "Your employment contract: {{ContractTitle}}",
+            "Please find your employment contract \"{{ContractTitle}}\" attached.\n\n{{Deadline}}",
+            ["Name", "ContractTitle", "Deadline"],
+            [],
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Alex Taylor",
+                ["ContractTitle"] = "Employment agreement",
+                ["Deadline"] = "Please return it signed by 31 December 2026.",
+            }),
+        new EmailTemplateDefinition(
+            EmailTemplateKey.HsNotification,
+            "H&S notification",
+            "Your health and safety documents",
+            "Please read and acknowledge your health and safety documents using this personal link:\n\n" + LinkLines,
+            ["Name", "Link", "ExpiresAt"],
+            ["Link"],
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Alex Taylor",
+                ["Link"] = "https://example.com/hs/sample-link",
+                ["ExpiresAt"] = "31 December 2026 12:00 UTC",
+            }),
+        new EmailTemplateDefinition(
+            EmailTemplateKey.Default,
+            "Default",
+            null,
+            "Hello {{Name}},\n\n{{Content}}",
+            ["Content", "Name"],
+            ["Content"],
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Alex Taylor",
+                ["Content"] = "This is where the text of each email appears.",
+            }),
+    }.ToFrozenDictionary(definition => definition.Key);
+
+    public static IEnumerable<EmailTemplateDefinition> All => Definitions.Values;
+
+    public static EmailTemplateDefinition Of(EmailTemplateKey key) => Definitions[key];
+
+    /// <summary>The key named by the route segment (case-insensitive, names only: a number never selects a key).</summary>
+    public static bool TryParse(string? name, out EmailTemplateKey key)
+    {
+        foreach (var definition in Definitions.Values)
+        {
+            if (string.Equals(definition.Key.ToString(), name, StringComparison.OrdinalIgnoreCase))
+            {
+                key = definition.Key;
+                return true;
+            }
+        }
+
+        key = default;
+        return false;
+    }
+}

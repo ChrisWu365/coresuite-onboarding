@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Contracts;
+using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.Modules.Hr.Employees;
 
 namespace CoreSuite.Modules.Hr.Auditing;
@@ -18,6 +19,8 @@ public sealed class AuditLog
     public const string ContractEntity = "Contract";
 
     public const string HsDocumentEntity = "HsDocument";
+
+    public const string EmailTemplateEntity = "EmailTemplate";
 
     /// <summary>Actor recorded for the anonymous public endpoints, where there is no signed-in user.</summary>
     public const string CandidateActor = "candidate";
@@ -150,6 +153,14 @@ public static class HsDocumentAuditActions
     public const string Reactivated = "HsDocumentReactivated";
 }
 
+/// <summary>Action names written to <c>audit_logs.action</c> for email templates; the wording itself is not recorded.</summary>
+public static class EmailTemplateAuditActions
+{
+    public const string Updated = "EmailTemplateUpdated";
+
+    public const string Reset = "EmailTemplateReset";
+}
+
 internal static class AuditLogExtensions
 {
     /// <summary>
@@ -203,4 +214,9 @@ internal static class AuditLogExtensions
     public static void AddHsDocumentAction(
         this HrDbContext db, Guid hsDocumentId, string action, string actor, DateTimeOffset now, string? detail = null) =>
         db.AuditLogs.Add(new AuditLog(AuditLog.HsDocumentEntity, hsDocumentId, action, null, null, detail, actor, now));
+
+    /// <summary>Queues the audit row of an edit or reset of an email template; the detail is the template key.</summary>
+    public static void AddEmailTemplateAction(
+        this HrDbContext db, EmailTemplate template, string action, string actor, DateTimeOffset now) =>
+        db.AuditLogs.Add(new AuditLog(AuditLog.EmailTemplateEntity, template.Id, action, null, null, template.Key.ToString(), actor, now));
 }
