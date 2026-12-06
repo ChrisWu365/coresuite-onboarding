@@ -51,7 +51,7 @@ test('the candidate submits through the portal, the admin reviews and converts',
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password').fill(password!)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).toHaveURL(/\/sites$/)
+  await expect(page).toHaveURL(/\/$/)
   await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click()
   await page.getByRole('banner').getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })

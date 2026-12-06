@@ -48,6 +48,8 @@ These rules exist because the same nits recurred across review cycles (cross-fea
 - **Generated numbers**: `schema.d.ts` types integer fields as `number | string`; convert with `Number()` before arithmetic or comparison.
 - **Status filters**: a list filtered by status uses a `<nav aria-label="Status filter">` of `aria-pressed` buttons, with the status in the URL search (`validateSearch` typed from the generated enum, defaults dropped from the URL; `routes/email-outbox.tsx`).
 - **jsdom limits**: do not drive hundreds of DOM interactions in a unit test to reach a limit (500 selected employees); test a pure helper (`exceedsLimit`) and use one bulk control.
+- **Test-only helpers** for a feature live in `src/test/` (e.g. `src/test/offboarding.ts`); the boundaries rule rejects them inside the feature folder.
+- **Independent panels**: a page made of independent panels (the dashboard, `features/hr/dashboard/`) gives each panel its own query and its own loading / error + Retry / empty state (`DashboardPanel`), so one failing request never blanks the others; Retry refetches only that panel. List keys built from row values include the position when rows can repeat (audit rows written in the same instant).
 - **Duplication**: the second copy of the same UI markup (badges, empty cells, table fragments) is extracted into a shared component.
 
 ## 5. API Errors & Retries
@@ -56,4 +58,6 @@ These rules exist because the same nits recurred across review cycles (cross-fea
 - Query retries come from `shouldRetryQuery` (`src/api/query-retry.ts`, via `createQueryClient()` in `main.tsx`): only a 5xx or a network `TypeError`, at most twice. Never add a per-page or per-query `retry` override. Tests render with `retry: false` (`src/test/render-app.tsx`); to test the policy itself, build a client with `createQueryClient()`.
 - Unexpected errors and unknown routes are handled by the router defaults in `src/components/layout/router-defaults.ts` (`RouteError` with Retry + Go home, `PageNotFound`), spread into the router in both `main.tsx` and `render-app.tsx`.
 - Query keys used by more than one feature live in `src/api/query-keys.ts` (constants and factories such as `siteAssignmentsKey`), so an invalidation always hits the key the reader uses. An action that adds a document to an employee (contract upload, signed upload) also invalidates `employeeDetailKey`.
+- The backend's 409 bodies carry no `code` field (a `ValidationProblem` with `errors.status` plus extensions). Recognise a specific 409 by its extension (`missingItems` → `ActivationBlockedError`, `src/api/employee-api-error.ts`); show other 409s from `errors.status`.
+- A 409 on a lifecycle action means the status changed meanwhile: close the dialog, invalidate the employee queries (`employeesQueryKey`), and keep the message as a `role="alert"` in a parent that stays mounted (`offboarding-actions.tsx`). 400 / 404 / other errors stay in the dialog.
 - A non-field server error the form should show (for example a 502 `detail`) is mapped into an `ApiFieldError` under `status`, so the shared form error renders it (`sendContract`).

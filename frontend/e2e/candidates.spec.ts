@@ -28,7 +28,7 @@ test('the admin takes a candidate from creation to an employee', async ({ page, 
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password').fill(password!)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).toHaveURL(/\/sites$/)
+  await expect(page).toHaveURL(/\/$/)
 
   // Create: the link is shown once, with its expiry.
   await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click()

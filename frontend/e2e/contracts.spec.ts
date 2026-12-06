@@ -31,7 +31,7 @@ test('the admin uploads a contract, the send fails without a mail server and the
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password').fill(password!)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).toHaveURL(/\/sites$/)
+  await expect(page).toHaveURL(/\/$/)
 
   // An employee is created by converting an approved candidate.
   await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click()
