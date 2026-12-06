@@ -14,10 +14,10 @@ import { createPortal } from 'react-dom'
 import { UserPanel } from './user-panel'
 
 // `to` is set only for pages that exist; the other items are shown disabled until their slice ships.
-type NavItem = { label: string; icon: LucideIcon; to?: '/sites' | '/candidates' | '/employees' | '/hs-documents' | '/email-outbox' }
+type NavItem = { label: string; icon: LucideIcon; to?: '/' | '/sites' | '/candidates' | '/employees' | '/hs-documents' | '/email-outbox' }
 
 const navGroups: { title: string; items: NavItem[] }[] = [
-  { title: 'Overview', items: [{ label: 'Dashboard', icon: LayoutDashboard }] },
+  { title: 'Overview', items: [{ label: 'Dashboard', icon: LayoutDashboard, to: '/' }] },
   {
     title: 'People',
     items: [
@@ -103,6 +103,7 @@ function NavEntry({ item }: Readonly<{ item: NavItem }>) {
   return (
     <Link
       to={item.to}
+      activeOptions={{ exact: item.to === '/' }}
       className={`${navItemClass} text-slate-700 hover:bg-slate-100`}
       activeProps={{ className: 'bg-indigo-50 text-indigo-600 hover:bg-indigo-50' }}
     >

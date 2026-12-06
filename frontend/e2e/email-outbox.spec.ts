@@ -13,7 +13,7 @@ test('the admin opens the email outbox from the navigation', async ({ page }) =>
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password').fill(password!)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: 'Sites' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
 
   await page.getByRole('complementary').getByRole('link', { name: 'Email outbox' }).click()
 

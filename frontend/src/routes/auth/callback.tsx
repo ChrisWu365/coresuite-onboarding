@@ -7,7 +7,7 @@ export const Route = createFileRoute('/auth/callback')({
   // and StrictMode runs effects twice in development.
   beforeLoad: async () => {
     await userManager.signinCallback()
-    throw redirect({ to: '/sites', replace: true })
+    throw redirect({ to: '/', replace: true })
   },
   errorComponent: CallbackError,
 })

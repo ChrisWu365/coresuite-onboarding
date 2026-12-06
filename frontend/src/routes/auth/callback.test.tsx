@@ -11,15 +11,15 @@ beforeEach(() => {
 })
 
 describe('/auth/callback', () => {
-  it('completes the sign-in and lands on /sites', async () => {
+  it('completes the sign-in and lands on the dashboard', async () => {
     vi.mocked(signinCallback).mockResolvedValue(undefined)
     vi.mocked(getAccessToken).mockResolvedValue('token-123')
 
     const router = renderApp('/auth/callback?code=abc&state=xyz')
 
-    expect(await screen.findByRole('heading', { name: 'Sites' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeTruthy()
     expect(signinCallback).toHaveBeenCalledOnce()
-    expect(router.state.location.pathname).toBe('/sites')
+    expect(router.state.location.pathname).toBe('/')
   })
 
   it('shows an error card outside the shell when the code exchange fails', async () => {

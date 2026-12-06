@@ -11,7 +11,7 @@
 4. **H&S Acknowledgements**:
    - One acknowledgement row per `(employee, document, version)`; publishing a version never acknowledges anything, and acknowledging version n never satisfies n + 1.
    - A `Pending` row of an older version is superseded: computed on read (never stored), hidden from the employee link, refused with `409 superseded`, shown as "Superseded" to the admin.
-   - Employee eligibility for assignments, link emails and the link is the one set `HsAcknowledgement.AllowedStatuses()` (`OnboardingInProgress`; `Active` joins in Slice 06).
+   - Employee eligibility for assignments, link emails and the link is the one set `HsAcknowledgement.AllowedStatuses()` (`OnboardingInProgress`, `Active`).
 5. **Timezone & Audit**:
    - Store all timestamps in UTC (`timestamptz`). Display in `Pacific/Auckland` on the frontend.
    - Every state transition on Candidate, Employee, Contract, and HSAcknowledgement must write an entry to `AuditLog`.

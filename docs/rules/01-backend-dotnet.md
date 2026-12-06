@@ -91,4 +91,5 @@ Never add an exemption to these rules without human approval at a gate.
 - Logging uses `[LoggerMessage]` partial methods (CA1848).
 - XML-doc `<summary>` text on API records and endpoints flows into `openapi.json` and `schema.d.ts`: write it for API consumers, and use `<c>Name</c>` instead of `<see cref>` in contract types.
 - Do not run `dotnet format style --diagnostics IDE0005`: it rewrites far more than the unused usings. Remove flagged usings by the build output's line numbers.
+- A nullable enum property would make the shared enum schema itself nullable (every use of the enum would accept `null`); `OpenApiEnumNullStripper` (`CoreSuite.Api`) removes `null` from enum schemas while the property stays nullable. Keep it registered when adding nullable enum properties.
 - After any contract change, commit the regenerated `openapi.json` (and `schema.d.ts`): CI fails on a stale generated file.

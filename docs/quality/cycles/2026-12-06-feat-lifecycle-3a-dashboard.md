@@ -66,7 +66,7 @@ None.
 | Backend tests | 435 / 645 |
 | Frontend lint, type-check, tests, build | 501 |
 | Browser E2E | not run (no user-facing change) |
-| Pipeline on `main` | pending |
+| Pipeline on `main` | success (run 47581871113: backend, frontend, e2e, sonar, deploy all success) |
 
 ## Human decisions at the gates
 

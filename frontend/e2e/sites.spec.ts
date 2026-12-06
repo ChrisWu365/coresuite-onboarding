@@ -23,7 +23,8 @@ test('the admin creates, edits and deactivates a site, then finds it under "Show
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password').fill(password!)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).toHaveURL(/\/sites$/)
+  await expect(page).toHaveURL(/\/$/)
+  await page.getByRole('navigation').getByRole('link', { name: 'Sites' }).click()
   await expect(page.getByRole('heading', { name: 'Sites' })).toBeVisible()
 
   // Create, from the primary action in the header.
