@@ -4,7 +4,7 @@
 - **Branch(es)**: `feat/slice-01-cycle-1` (scaffolding, Compose, Caddy, CI), `feat/slice-01-cycle-2` (auth, Playwright, Sonar IDE binding), `fix/slice-01-cycle-2-sonar` (Vitest + Sonar fixes), `feat/slice-01-cycle-3` (storage, `Document`, `DocumentType`), `feat/slice-01-cycle-4` (Site CRUD + Sites UI)
 - **Delivered**: 2026-12-03 (cycle 4 approved and merged; cycles 1-3 approved 2026-12-02)
 
-Historical retrospective, written 2026-12-06 from `docs/plans/2026-12-03-slice-01-auth-sites-storage.md` and `docs/interaction-log/2026-12-02.md` / `2026-12-03.md` (entries 1-10). The ACs did not exist during delivery: they were reverse-engineered from code and tests and confirmed by the human on 2026-12-04.
+Historical retrospective, written 2026-12-06 from `docs/plans/2026-12-03-slice-01-auth-sites-storage.md` (removed in Process 6; in git history at `76cb8d1`) and `docs/interaction-log/2026-12-02.md` / `2026-12-03.md` (entries 1-10). The ACs did not exist during delivery: they were reverse-engineered from code and tests and confirmed by the human on 2026-12-04.
 
 ## 1. Human Steering & Architectural Decisions
 
@@ -49,7 +49,7 @@ No severity-tagged table was kept for Slice 01; only the items below were record
 
 ## 4. Time & Token Usage
 
-Historical: aggregated from `docs/plans/2026-12-03-slice-01-auth-sites-storage.md` and `docs/plans/2026-12-03-slice-02-candidate-flow.md` ("Cycle 1 and Slice 01 were not recorded (figures no longer available)"). Usage tracking started in Slice 02 cycle 2.
+Historical: aggregated from `docs/plans/2026-12-03-slice-01-auth-sites-storage.md` (removed in Process 6; in git history at `76cb8d1`) and `docs/plans/2026-12-03-slice-02-candidate-flow.md` (removed in Process 6; in git history at `76cb8d1`) ("Cycle 1 and Slice 01 were not recorded (figures no longer available)"). Usage tracking started in Slice 02 cycle 2.
 
 | Cycle / branch | Main tokens | Sub-agent tokens | Elapsed / wall | Prod files / lines |
 |---|---|---|---|---|

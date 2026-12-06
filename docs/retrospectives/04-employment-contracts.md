@@ -2,7 +2,7 @@
 
 - **Slice doc**: `docs/slices/04-employment-contracts.md` (ACs AC-04.1–04.19)
 - **Branch(es)**: `feat/contracts-1-create`, `feat/contracts-2-send`, `feat/contracts-3-signed`
-- **Delivered**: 2026-12-05 (Human Gate 2 of cycle 3 approved; plan archived as `docs/plans/2026-12-05-slice-04-contracts.md`)
+- **Delivered**: 2026-12-05 (Human Gate 2 of cycle 3 approved; plan archived as `docs/plans/2026-12-05-slice-04-contracts.md` (removed in Process 6; in git history at `76cb8d1`))
 
 Historical retrospective, written after the fact from the archived plan, the three quality records in `docs/quality/cycles/2026-12-05-feat-contracts-*.md` and entries 9–26 of `docs/interaction-log/2026-12-05.md`.
 

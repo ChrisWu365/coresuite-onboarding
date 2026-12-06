@@ -4,7 +4,7 @@
 - **Branch(es)**: `feat/slice-02-cycle-1` (field encryption, `Candidate` + state machine, `AuditLog`, email sender, admin create/list/get/regenerate), `feat/slice-02-cycle-2` (cycle 1 hardening, public token portal API, document owners, file encryption, download), `feat/slice-02-cycle-3` (review transitions, admin upload, `Employee`, conversion), `feat/slice-02-cycle-4` (admin Candidates UI + E2E), `feat/slice-02-cycle-5` (public portal `/apply/$token` + full-journey E2E)
 - **Delivered**: 2026-12-03 (all five cycles approved and merged the same day)
 
-Historical retrospective, written 2026-12-06 from `docs/plans/2026-12-03-slice-02-candidate-flow.md` and `docs/interaction-log/2026-12-03.md` (entries 11-25). The ACs were reverse-engineered from code and tests and confirmed by the human on 2026-12-04, after delivery.
+Historical retrospective, written 2026-12-06 from `docs/plans/2026-12-03-slice-02-candidate-flow.md` (removed in Process 6; in git history at `76cb8d1`) and `docs/interaction-log/2026-12-03.md` (entries 11-25). The ACs were reverse-engineered from code and tests and confirmed by the human on 2026-12-04, after delivery.
 
 ## 1. Human Steering & Architectural Decisions
 
@@ -51,7 +51,7 @@ Cycle 1 audit: PASS WITH NITS, no must-fix. Cycle 3: PASS WITH NITS, no must-fix
 
 ## 4. Time & Token Usage
 
-Historical: aggregated from the "Agent usage log" of `docs/plans/2026-12-03-slice-02-candidate-flow.md` (Main Session rows backfilled 2026-12-04 with `scripts/session-usage.mjs`). Cycle 1 was not recorded. Models: cycles 2-3 all `claude-fable-5-2`; cycles 4-5 Main / auditor Opus, dev agents Sonnet.
+Historical: aggregated from the "Agent usage log" of `docs/plans/2026-12-03-slice-02-candidate-flow.md` (removed in Process 6; in git history at `76cb8d1`) (Main Session rows backfilled 2026-12-04 with `scripts/session-usage.mjs`). Cycle 1 was not recorded. Models: cycles 2-3 all `claude-fable-5-2`; cycles 4-5 Main / auditor Opus, dev agents Sonnet.
 
 | Branch | Main tokens (output / fresh input / cache read) | Sub-agent tokens (runs) | Main active / wall | Sub-agent elapsed | Prod files / lines |
 |---|---|---|---|---|---|

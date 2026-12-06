@@ -1,6 +1,6 @@
 # Slice 00 retrospective: platform hardening, quality gates and process
 
-- **Slice doc**: none (cross-cutting work). ACs: robustness AC-01.27–01.39, AC-02.35–02.39, AC-03.30–03.33 (in the slice docs); tooling AC-G.1–G.6 (`docs/plans/2026-12-04-gates.md`), AC-A.1–A.9 (`docs/plans/2026-12-04-architecture.md`), AC-D.1–D.9 (`docs/plans/2026-12-05-docs.md`); process cycles have none
+- **Slice doc**: none (cross-cutting work). ACs: robustness AC-01.27–01.39, AC-02.35–02.39, AC-03.30–03.33 (in the slice docs); tooling AC-G.1–G.6 (`docs/plans/2026-12-04-gates.md` (removed in Process 6; in git history at `76cb8d1`)), AC-A.1–A.9 (`docs/plans/2026-12-04-architecture.md` (removed in Process 6; in git history at `76cb8d1`)), AC-D.1–D.9 (`docs/plans/2026-12-05-docs.md` (removed in Process 6; in git history at `76cb8d1`)); process cycles have none
 - **Branch(es)**: `feat/robustness-1`, `feat/robustness-2`, `feat/robustness-3`, `feat/robustness-3b`, `feat/robustness-4-security`, `feat/ui-favicon`, `feat/gates-1-eol`, `feat/gates-2-analyzers`, `fix/gates-2-docker-editorconfig`, `feat/gates-3-style`, `feat/architecture-1-archunit`, `feat/docs-1-rules`, `feat/quality-1-metrics`, `feat/process-1-factory`, `feat/process-2-scripts`, `feat/process-2-sonarfix`
 - **Delivered**: 2026-12-04 (robustness, gates, architecture) to 2026-12-05 (docs, quality, process)
 
@@ -8,7 +8,7 @@ Historical retrospective, written 2026-12-06. Driver: `docs/retrospectives/00-ar
 
 ## 1. Human Steering & Architectural Decisions
 
-**Robustness** (`docs/plans/2026-12-04-robustness.md`)
+**Robustness** (`docs/plans/2026-12-04-robustness.md` (removed in Process 6; in git history at `76cb8d1`))
 - **Typed errors over string matching**: `Error(Kind, Code, Message, Field?)` + one `ResultControllerBase` mapping replaced four `ToActionResult` copies; `DomainExceptionHandler` maps stray `DomainException` to 409. No controller-level mapping allowed since.
 - **Site deactivation with active assignments**: the human chose "ask for confirmation ... all assignments will be ended along with this action" → 409 + `activeAssignmentCount` unless `endActiveAssignments: true`; server decides, not a client pre-count (race-safe).
 - **Blind index over decrypt-and-compare** (human correction at cycle 3 Gate 2): "decrypt every employee and every open candidate on each create or convert, that is a typical fast-but-bad solution". The human then asked whether blind indexing was rejected as "too complex"; it had been overlooked, not rejected. Chosen: HMAC-SHA256 fingerprint under an HKDF subkey, unique partial index on employees, fail-loud startup backfill naming employee ids (never emails), column nullable. Also new AC-03.33: employee email edits stay unique.
