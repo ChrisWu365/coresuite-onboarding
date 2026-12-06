@@ -20,6 +20,14 @@ const IMAGE = ['IMAGE_REPO', 'IMAGE_TAG'];
 
 const present = (env, name) => (env[name] ?? '') !== '';
 
+// Caddy reads DOMAIN as its site address and the api builds its public URL from it. A bare public host name is the only
+// value that gets a Let's Encrypt certificate: "localhost" (or any name without a dot) makes Caddy serve only its
+// internal-CA site, and the real name then fails the TLS handshake (production outage of 2026-12-07). A scheme, port or
+// path would end up inside https://${DOMAIN}. IP addresses fail too: the last label must be letters (or a punycode
+// TLD). Reserved suffixes (RFC 2606 / 6761 / 6762, ICANN's .internal) never get a public certificate either.
+const PUBLIC_HOST = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/i;
+const RESERVED_TLD = /\.(?:localhost|local|internal|test|invalid|example)$/i;
+
 /** Returns one message per problem; an empty array means the secrets can be rendered. */
 export function validateSecrets(env) {
   const errors = [];
@@ -32,6 +40,9 @@ export function validateSecrets(env) {
   for (const name of [...REQUIRED, ...OPTIONAL, ...IMAGE]) {
     // A line break would end the .env entry early and smuggle in a second one.
     if (/[\r\n]/.test(env[name] ?? '')) errors.push(`${name} must not contain a line break.`);
+  }
+  if (present(env, 'DOMAIN') && (!PUBLIC_HOST.test(env.DOMAIN) || RESERVED_TLD.test(env.DOMAIN))) {
+    errors.push('DOMAIN must be the public host name only, for example hr.example.com: no scheme, port, path or spaces, not localhost or a reserved name such as .local.');
   }
   // The password is embedded in the API connection string, where ';' separates the keys.
   if ((env.POSTGRES_PASSWORD ?? '').includes(';')) errors.push("POSTGRES_PASSWORD must not contain ';'.");

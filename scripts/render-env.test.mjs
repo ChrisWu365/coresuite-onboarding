@@ -57,6 +57,27 @@ describe('validateSecrets', () => {
     }
   });
 
+  const DOMAIN_ERROR =
+    'DOMAIN must be the public host name only, for example hr.example.com: no scheme, port, path or spaces, not localhost or a reserved name such as .local.';
+
+  it('AC-09.11 accepts a public host name as DOMAIN', () => {
+    for (const domain of ['coresuite-hr.eastus.cloudapp.azure.com', 'HR.Example.COM', 'a.io', 'xn--bcher-kva.com', 'shop.xn--p1ai', 'hr.example.com', 'test.example.org']) {
+      assert.deepEqual(validateSecrets({ ...valid(), DOMAIN: domain }), [], domain);
+    }
+  });
+
+  it('AC-09.11 rejects localhost, a reserved suffix, a URL, a port, a path, spaces or an IP address as DOMAIN, never echoing it', () => {
+    const bad = [
+      'localhost', 'LOCALHOST', 'intranet', 'https://hr.example.com', 'hr.example.com/', 'hr.example.com:443',
+      'hr.example.com/app', ' hr.example.com', 'hr.example.com ', 'hr example.com', '52.186.181.225', 'hr..example.com',
+      '-hr.example.com', 'hr-.example.com', '.hr.example.com', 'hr.example.com.', `${'a'.repeat(64)}.example.com`,
+      'app.localhost', 'hr.local', 'hr.internal', 'hr.test', 'hr.invalid', 'hr.example', 'HR.LOCAL',
+    ];
+    for (const domain of bad) {
+      assert.deepEqual(validateSecrets({ ...valid(), DOMAIN: domain }), [DOMAIN_ERROR], JSON.stringify(domain));
+    }
+  });
+
   it("AC-09.5 rejects ';' in POSTGRES_PASSWORD", () => {
     assert.deepEqual(validateSecrets({ ...valid(), POSTGRES_PASSWORD: 'a;b' }), ["POSTGRES_PASSWORD must not contain ';'."]);
   });
