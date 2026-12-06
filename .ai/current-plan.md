@@ -25,7 +25,6 @@ None (no slice `IN_PROGRESS`). Phase 1 writes the approved design of the current
 - Known flaky (unrelated, not fixed): `employee-form-sheet.test.tsx` "ignores Escape and the overlay until the request has finished" failed once and passed on re-run (Slice 04).
 - Auditor brief: ask `code-auditor` to check `03-verification.md` §3 lock-test coverage and mutation evidence for every new `Lock*Async` call (missed in Slice 04).
 - Planning brief: when a slice changes a landing route, grep for hard-coded redirects to the old route (`routes/auth/callback.tsx`) and E2E URL assertions up front (Slice 06).
-- Rules to update by the human (AGENTS.md now delivers whole slices): `docs/rules/01-backend-dotnet.md` "Sizing a cycle at Human Gate 1" still counts files against the old limit of about 10.
 
 ## Environment facts
 
