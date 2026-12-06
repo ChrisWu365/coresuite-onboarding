@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+// Renders the production .env from the GitHub 'production' environment secrets (Slice 09, PRD §6).
+//
+//   node scripts/render-env.mjs <payload-file>
+//
+// Runs in the deploy job before any image is built, so a missing or invalid secret fails the deploy before the VPS
+// is touched. The payload is read by deploy/apply-env.sh on the VPS over SSH stdin:
+//   line 1: sha256 of DATA_ENCRYPTION_KEY, line 2: sha256 of POSTGRES_PASSWORD (for the "must never change" guards),
+//   then the .env body. Messages name a secret, never its value.
+import { createHash } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+export const REQUIRED = ['DOMAIN', 'POSTGRES_PASSWORD', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'DATA_ENCRYPTION_KEY'];
+export const OPTIONAL = ['RESEND_API_KEY', 'EMAIL_FROM'];
+// Set by the deploy job itself, not secrets.
+const IMAGE = ['IMAGE_REPO', 'IMAGE_TAG'];
+
+const present = (env, name) => (env[name] ?? '') !== '';
+
+/** Returns one message per problem; an empty array means the secrets can be rendered. */
+export function validateSecrets(env) {
+  const errors = [];
+  for (const name of [...REQUIRED, ...IMAGE]) {
+    if (!present(env, name)) errors.push(`${name} is missing or empty in the GitHub 'production' environment.`);
+  }
+  if (present(env, 'RESEND_API_KEY') && !present(env, 'EMAIL_FROM')) {
+    errors.push('EMAIL_FROM is required when RESEND_API_KEY is set (an address on a domain verified in Resend).');
+  }
+  for (const name of [...REQUIRED, ...OPTIONAL, ...IMAGE]) {
+    // A line break would end the .env entry early and smuggle in a second one.
+    if (/[\r\n]/.test(env[name] ?? '')) errors.push(`${name} must not contain a line break.`);
+  }
+  // The password is embedded in the API connection string, where ';' separates the keys.
+  if ((env.POSTGRES_PASSWORD ?? '').includes(';')) errors.push("POSTGRES_PASSWORD must not contain ';'.");
+  return errors;
+}
+
+/**
+ * Quotes a value for a Docker Compose .env file so it is read back unchanged: inside double quotes Compose
+ * unescapes \\ and \" and interpolates $, so those three are escaped (proven by a `docker compose config` round trip).
+ */
+export function quoteEnvValue(value) {
+  return `"${value.replace(/[\\"$]/g, (c) => `\\${c}`)}"`;
+}
+
+const sha256 = (value) => createHash('sha256').update(value, 'utf8').digest('hex');
+
+/** The payload for deploy/apply-env.sh; call only after validateSecrets returned no errors. */
+export function renderPayload(env) {
+  const names = [...REQUIRED, ...OPTIONAL.filter((n) => present(env, n)), ...IMAGE];
+  const body = names.map((n) => `${n}=${quoteEnvValue(env[n])}`).join('\n');
+  return `${sha256(env.DATA_ENCRYPTION_KEY)}\n${sha256(env.POSTGRES_PASSWORD)}\n${body}\n`;
+}
+
+function main(outFile) {
+  if (!outFile) {
+    console.error('usage: node scripts/render-env.mjs <payload-file>');
+    return 2;
+  }
+  const errors = validateSecrets(process.env);
+  if (errors.length > 0) {
+    for (const e of errors) console.error(`::error::${e}`);
+    return 1;
+  }
+  writeFileSync(outFile, renderPayload(process.env), { mode: 0o600 });
+  console.log('Rendered the production .env payload.');
+  return 0;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.exitCode = main(process.argv[2]);
+}

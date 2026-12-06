@@ -39,3 +39,8 @@ Outgoing email (candidate submission links, contract PDFs, H&S acknowledgement l
 
 ## 5. Email Template Management (added 2026-12-06)
 Admins edit the wording of the emails the application sends without a code change. Predefined templates ship with the product (employee onboarding invitation, employee notification, and a default template); each one is edited in the admin UI, can be previewed, and can be reset to its predefined wording.
+
+---
+
+## 6. Managed Deployment Secrets (added 2026-12-06)
+Production runtime settings and secrets (domain, database password, initial admin account, data encryption key, Resend email settings) are managed in one place, GitHub Environment secrets, and written to the server by the deploy pipeline, instead of being edited by hand on the VPS. The server can then be rebuilt from the repository and GitHub alone, secret changes are audited, and rotating a value is a redeploy. Secret values never appear in logs, command lines or the repository.
