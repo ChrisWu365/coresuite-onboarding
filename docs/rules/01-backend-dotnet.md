@@ -31,7 +31,7 @@ backend/
     └── CoreSuite.IntegrationTests/
 ```
 - **A slice** is a folder under `Features/<Area>/` holding the request record, its `AbstractValidator<TRequest>` and its `*Handler` (one file or several). The area's controller derives `AdminControllerBase` (admin API) or `PublicControllerBase` (anonymous `api/public/...`) and calls the handler. Validators run before the action through `[ValidateRequest]`; value-type request members are `[property: JsonRequired]` so a missing member is rejected instead of read as a default.
-- **Sizing a cycle at Human Gate 1**: count every hand-written production file the plan touches, including SharedKernel changes, DI registration and controller wiring (Slice 04 cycle 2 planned about 10 and landed at 15).
+- **Sizing a slice at Human Gate 1**: a review cycle delivers one whole slice (AGENTS.md §4). List every hand-written production file the design touches, including SharedKernel changes, DI registration and controller wiring, which plans tend to miss (Slice 04 cycle 2 planned about 10 and landed at 15). When the list is too large to review in one sitting, propose at Gate 1 to split the slice into two slice docs along AC groups; the human decides.
 - **Strict Module Boundaries**: Module A must NEVER access Module B's `DbContext` or tables directly. Cross-module communication is allowed ONLY via public query interfaces (`IModuleBQueries`); none exists yet.
 - **Audit Trail**: Core business entities must inherit from `AuditableEntity` (`CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy` in UTC). Business actions also write an `AuditLog` row in the same `SaveChanges` (`db.AddEmployeeAction(...)`, `Auditing/AuditLog.cs`).
 
