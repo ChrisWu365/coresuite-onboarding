@@ -29,4 +29,4 @@ Do this before merging Slice 09 to `main`:
 3. Add the four `VPS_*` secrets to `production` with the same values as the repository secrets.
 4. Check the names (values are never shown): `gh secret list --env production`.
 5. Merge. If a value was mistyped, the deploy fails safely: a missing secret before the VPS is contacted, a different encryption key or database password before `.env` is written. Fix the secret and re-run the job.
-6. After a green deploy, delete the repository-level `VPS_*` secrets (Settings → Secrets and variables → Actions) so only `production` holds them, and keep the offline backup of `DATA_ENCRYPTION_KEY`.
+6. After a green deploy, delete every repository-level copy of these secrets (Settings → Secrets and variables → Actions; keep `SONAR_TOKEN`, which the `sonar` job needs) so only `production` holds them; repository secrets are readable by any workflow run on any branch. Keep the offline backup of `DATA_ENCRYPTION_KEY`.

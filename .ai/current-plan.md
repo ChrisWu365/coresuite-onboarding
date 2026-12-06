@@ -15,21 +15,18 @@ Status: `TODO` / `IN_PROGRESS` / `DONE`. The next session continues the `IN_PROG
 - [x] 06 Lifecycle, offboarding and dashboard — `DONE` ([retro](../docs/retrospectives/06-lifecycle-offboarding-dashboard.md))
 - [x] 07 Email delivery through Resend — `DONE` ([retro](../docs/retrospectives/07-email-resend.md))
 - [x] 08 Email template management — `DONE` ([retro](../docs/retrospectives/08-email-templates.md))
-- [ ] 09 Managed deployment secrets — `IN_PROGRESS` ([slice](../docs/slices/09-deploy-secrets.md)): design approved 2026-12-06 (Gate 1b), Phase 2/3 next
+- [x] 09 Managed deployment secrets — `DONE` ([retro](../docs/retrospectives/09-deploy-secrets.md))
+
+No `TODO` slice is left: the next session asks the human which slice comes next (or takes new requirements).
 
 ## Active design notes
 
-Slice 09 (approved 2026-12-06, Human Gate 1b; ACs in `docs/slices/09-deploy-secrets.md`). CI and deploy only, no backend / frontend / DB change.
-- `scripts/render-env.mjs` (Node built-ins only), first step of the `deploy` job, before image builds: reads the seven secrets from env, validates (required five; `EMAIL_FROM` when `RESEND_API_KEY`; no CR/LF; no `;` in `POSTGRES_PASSWORD`; errors name the secret, never the value), writes a mode-600 payload in `$RUNNER_TEMP` (line 1 sha256 of `DATA_ENCRYPTION_KEY`, line 2 sha256 of `POSTGRES_PASSWORD`, then the `.env` body incl. `IMAGE_REPO` / `IMAGE_TAG`), removed at job end. Quoting proven by a `docker compose config` round-trip test.
-- `deploy/apply-env.sh` (bash on the VPS), scp'd next to `docker-compose.yml`, payload over SSH stdin. Guard: hash `App__DataEncryptionKey` (container `api`) and `POSTGRES_PASSWORD` (container `postgres`) from `docker inspect`; mismatch → exit 1 naming the setting, nothing written; no containers → allowed (human decision, gap documented in the runbook). Write `.env.tmp` with umask 077, `mv -f` to `.env`. No `.env.bak` (human decision).
-- `ci-cd.yml`: `deploy` gets `environment: production` (deployment branches: `main`; the four `VPS_*` secrets move there too, human decision); drops the `test -f .env` preflight and the `sed` image-tag edit. The script tests run with lcov coverage in the `sonar` job (fed to Sonar; `deploy` needs `sonar`) and, for fork PRs, in the `frontend` job (audit finding 4: no separate job).
-- Tests: `scripts/render-env.test.mjs`, `deploy/apply-env.test.mjs` (fake `docker` on PATH). S4036 hotspots expected: name them at Gate 2.
-- Docs: `bootstrap-vps.sh` creates the folder only; `.env.example` marked local/E2E only; `deploy/README.md` lists secrets and the one-time migration; env facts updated. AC-09.8 is verified on the first real deploy.
+None (no slice `IN_PROGRESS`). Phase 1 writes the approved design of the current slice here; it is cleared when the slice is `DONE`.
 
 ## Open items
 - Frontend: `features/hr/email-templates/confirm-dialog.tsx` is the third confirm-dialog copy; the next slice that needs one promotes it to `features/hr/shared/` (Slice 08 retro §3).
 - Production email: the human sets `RESEND_API_KEY` and `EMAIL_FROM` as `production` environment secrets (domain verified in Resend); until then email is off in production.
-- Slice 09: verify AC-09.8 (a changed `production` secret takes effect) on the first real deploy after the merge.
+- Slice 09 follow-ups after the first green deploy of the merge: verify AC-09.8 (the deploy wrote `~/coresuite/.env` from `production`; a later secret change takes effect on redeploy); then the human deletes the repository-level copies of the runtime and `VPS_*` secrets (keep `SONAR_TOKEN`), see `deploy/README.md` step 6; the human reviews the S4036 hotspots in `scripts/render-env.test.mjs` / `deploy/apply-env.test.mjs` if SonarCloud raises them.
 - Known flaky (unrelated, not fixed): `employee-form-sheet.test.tsx` "ignores Escape and the overlay until the request has finished" failed once and passed on re-run (Slice 04).
 - Auditor brief: ask `code-auditor` to check `03-verification.md` §3 lock-test coverage and mutation evidence for every new `Lock*Async` call (missed in Slice 04).
 - Planning brief: when a slice changes a landing route, grep for hard-coded redirects to the old route (`routes/auth/callback.tsx`) and E2E URL assertions up front (Slice 06).

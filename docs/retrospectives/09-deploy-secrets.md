@@ -2,7 +2,7 @@
 
 - **Slice doc**: `docs/slices/09-deploy-secrets.md` (ACs AC-09.1–09.10)
 - **Branch(es)**: `feat/09-deploy-secrets`
-- **Delivered**: 2026-12-06 (Human Gate 2 pending)
+- **Delivered**: 2026-12-06 (Human Gate 2 approved)
 
 ## 1. Human Steering & Architectural Decisions
 
@@ -11,6 +11,7 @@
 - **Guards** (Gate 1a): `DATA_ENCRYPTION_KEY` and `POSTGRES_PASSWORD` must never change through a redeploy. The deploy compares their hashes against the running containers (`docker inspect`) and stops before writing. A file of stored hashes on the VPS was rejected as extra state. The accepted gap: after `docker compose down`, nothing can be compared (documented in `deploy/README.md`).
 - **`ADMIN_EMAIL` / `ADMIN_PASSWORD`** only seed the first admin; the human chose documentation over a guard.
 - **Gate 1b**: the `VPS_*` SSH secrets move into `production` too, and no `.env.bak` (a second plaintext copy) is kept.
+- **Gate 2 catch**: the pre-merge check (`gh api .../environments/production/secrets`) found the secrets created at repository level, not in `production`. The deploy would have worked, but without the branch isolation the environment exists for. The human moved them before the merge. Lesson: verify the *scope* of secrets, not only their names.
 - **Design change during implementation**: the script tests run in the `sonar` job (with lcov coverage) plus a fork-PR fallback in `frontend`, not in a separate `deploy-scripts` job. This matches the existing "tests run once, in the sonar job" rule (`03-verification.md` §5).
 
 ## 2. Code Auditor Findings
