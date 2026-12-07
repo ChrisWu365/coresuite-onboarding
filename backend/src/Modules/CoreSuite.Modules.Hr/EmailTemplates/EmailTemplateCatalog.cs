@@ -95,6 +95,17 @@ internal static class EmailTemplateCatalog
                 ["ExpiresAt"] = "31 December 2026 12:00 UTC",
             }),
         new EmailTemplateDefinition(
+            EmailTemplateKey.AgreementSigned,
+            "Agreement signed",
+            "Your signed employment agreement",
+            "Thank you for signing your employment agreement. A copy of the signed agreement, including its Certificate of Completion, is attached for your records.",
+            ["Name"],
+            [],
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Alex Taylor",
+            }),
+        new EmailTemplateDefinition(
             EmailTemplateKey.Default,
             "Default",
             null,

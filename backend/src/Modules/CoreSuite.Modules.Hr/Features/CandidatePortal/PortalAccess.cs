@@ -92,4 +92,21 @@ internal static class PortalAccess
 
         return candidate!.Status == CandidateStatus.ContractReady && !candidate.IsTokenExpired(now) ? null : PortalErrors.NoAgreement;
     }
+
+    /// <summary>
+    /// The reason the candidate may not download the signed agreement, or null: the candidate has signed
+    /// (<c>ContractSigned</c> or later) and has not been rejected. A finished candidate's link expiry changes nothing for
+    /// reads, as for the summary; any earlier status has no signed agreement (<c>403 no_agreement</c>).
+    /// </summary>
+    public static Error? SignedAgreementDenial(Candidate? candidate, DateTimeOffset now)
+    {
+        if (Denial(candidate, now) is { } denial && denial != PortalErrors.Locked)
+        {
+            return denial;
+        }
+
+        return candidate!.Status is CandidateStatus.ContractSigned or CandidateStatus.ReadyForActivation or CandidateStatus.Active
+            ? null
+            : PortalErrors.NoAgreement;
+    }
 }

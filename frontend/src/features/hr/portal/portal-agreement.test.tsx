@@ -87,7 +87,36 @@ describe('step 2, the agreement', () => {
     expect(downloadButton()).toBeTruthy()
   })
 
-  it('AC-13.18 swaps in the expired page when the link expired before the download', async () => {
+  it('AC-13.18 swaps in the expired page when the link expired before the download click', async () => {
+    // The viewer's fetch on mount fails (500), so the click fetches again and meets the expired link.
+    let pdfCalls = 0
+    servePortal({
+      get: lockedGet,
+      summary: readySummary,
+      agreement: agreementOk,
+      pdf: () => (++pdfCalls === 1 ? { status: 500 } : { status: 403, body: { title: 'x', reason: 'expired' } }),
+    })
+    renderApp(`/apply/${token}`)
+    await screen.findByRole('heading', { name: 'Your employment agreement' })
+
+    fireEvent.click(downloadButton())
+
+    expect(await screen.findByRole('heading', { name: 'Link expired for your security' })).toBeTruthy()
+  })
+
+  it('AC-13.17 saves the draft the viewer already fetched without a second request', async () => {
+    const saved = stubSave()
+    const calls = servePortal({ get: lockedGet, summary: readySummary, agreement: agreementOk, pdf: () => ({ status: 200, body: 'pdf' }) })
+    renderApp(`/apply/${token}`)
+    await screen.findByLabelText('Agreement page 1 of 1')
+
+    fireEvent.click(downloadButton())
+
+    await waitFor(() => expect(saved).toEqual(['Employment agreement (unsigned draft).pdf']))
+    expect(calls.filter((call) => call.path.endsWith('/agreement/pdf'))).toHaveLength(1)
+  })
+
+  it('AC-13.18 swaps in the expired page when the link expired before the agreement was shown', async () => {
     servePortal({
       get: lockedGet,
       summary: readySummary,
@@ -95,10 +124,8 @@ describe('step 2, the agreement', () => {
       pdf: () => ({ status: 403, body: { title: 'x', reason: 'expired' } }),
     })
     renderApp(`/apply/${token}`)
-    await screen.findByRole('heading', { name: 'Your employment agreement' })
 
-    fireEvent.click(downloadButton())
-
+    // The viewer fetches the PDF on mount, so the expiry shows before any click.
     expect(await screen.findByRole('heading', { name: 'Link expired for your security' })).toBeTruthy()
   })
 

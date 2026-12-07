@@ -42,11 +42,15 @@ public sealed partial class Candidate
         // one that is ready for activation, and the candidate is done.
         machine.Configure(CandidateStatus.ContractReady)
             .Permit(CandidateTrigger.Convert, CandidateStatus.Active)
+            .Permit(CandidateTrigger.SignAgreement, CandidateStatus.ContractSigned)
             .InternalTransition(CandidateTrigger.RegenerateLink, () => { })
             .InternalTransition(CandidateTrigger.ResendLink, () => { });
+        // Slice 14: a signed candidate can still be converted until the activation (slice 17) replaces it.
+        machine.Configure(CandidateStatus.ContractSigned)
+            .Permit(CandidateTrigger.Convert, CandidateStatus.Active);
         machine.Configure(CandidateStatus.ReadyForActivation)
             .Permit(CandidateTrigger.Convert, CandidateStatus.Active);
-        // ContractSigned and ReadyForActivation have no other way in yet (slices 14 and 16); Active and Rejected are final.
+        // ReadyForActivation has no way in yet (slice 16); Active and Rejected are final.
 
         return machine;
     }

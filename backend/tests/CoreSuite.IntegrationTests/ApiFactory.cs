@@ -153,9 +153,13 @@ public sealed class RecordingEmailSender : IEmailSender
 
 public sealed class FakePdfConverter : IPdfConverter
 {
-    public const string Output = "%PDF-1.7 fake preview";
+    /// <summary>A real one-page PDF (offsets exact), so the sealer can read what the converter "produced".</summary>
+    public const string Output = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n4 0 obj\n<< /Length 45 >>\nstream\nBT /F1 12 Tf 72 700 Td (Fake agreement) Tj ET\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000241 00000 n \n0000000336 00000 n \ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n406\n%%EOF\n";
 
     private readonly ConcurrentQueue<byte[]> _received = new();
+
+    /// <summary>When set, the next conversions return these bytes instead of <see cref="Output"/> (a PDF that cannot be read). Reset it when done.</summary>
+    public byte[]? OutputOverride { get; set; }
 
     /// <summary>The Word files converted so far, in order.</summary>
     public IReadOnlyCollection<byte[]> Received => _received;
@@ -172,7 +176,7 @@ public sealed class FakePdfConverter : IPdfConverter
             await hook();
         }
 
-        return System.Text.Encoding.ASCII.GetBytes(Output);
+        return OutputOverride ?? System.Text.Encoding.ASCII.GetBytes(Output);
     }
 }
 

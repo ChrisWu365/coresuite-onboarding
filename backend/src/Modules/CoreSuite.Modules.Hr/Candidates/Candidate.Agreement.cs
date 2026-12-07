@@ -25,6 +25,13 @@ public sealed partial class Candidate
     /// </summary>
     public bool NeedsReview => RequireReviewBeforeContract || StartDate is null || PayRate is null;
 
+    /// <summary>Records that the candidate signed the agreement: <see cref="CandidateStatus.ContractReady"/> to <see cref="CandidateStatus.ContractSigned"/>.</summary>
+    public void SignAgreement() => Machine.Fire(CandidateTrigger.SignAgreement);
+
+    /// <summary>The first, middle and last legal names joined by single spaces: what the agreement is merged with and what a typed signature must match.</summary>
+    public string LegalFullName =>
+        string.Join(' ', new[] { LegalFirstName, LegalMiddleName, LegalLastName }.Where(name => !string.IsNullOrWhiteSpace(name)));
+
     /// <summary>Throws unless the reviewer may approve now: only a <see cref="CandidateStatus.PendingReview"/> candidate.</summary>
     public void EnsureCanApprove()
     {
@@ -86,7 +93,7 @@ public sealed partial class Candidate
         var startDate = StartDate ?? throw new DomainException(StartDateRequired);
         return new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            [MergeTags.LegalFullName] = string.Join(' ', new[] { LegalFirstName, LegalMiddleName, LegalLastName }.Where(name => !string.IsNullOrWhiteSpace(name))),
+            [MergeTags.LegalFullName] = LegalFullName,
             [MergeTags.PreferredName] = FullName,
             [MergeTags.ResidentialAddress] = Address ?? string.Empty,
             [MergeTags.JobRole] = PositionTitle,

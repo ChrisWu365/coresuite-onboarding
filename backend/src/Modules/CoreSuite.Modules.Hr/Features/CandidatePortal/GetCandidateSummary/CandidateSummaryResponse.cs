@@ -15,6 +15,7 @@ public sealed record SummaryDocument(string DocumentTypeCode, string OriginalFil
 /// The read-only view of a finished candidate. It is built field by field, never from the form response, so a full
 /// IRD number, bank account or health detail cannot reach the wire: only <see cref="IrdNumberLast3"/> and
 /// <see cref="BankAccountLast4"/> exist. A <c>null</c> member means the candidate never provided it.
+/// <c>HasSignedAgreement</c> tells the page to offer the signed agreement download (<c>agreement/signed</c>).
 /// </summary>
 public sealed record CandidateSummaryResponse(
     string FullName,
@@ -38,9 +39,11 @@ public sealed record CandidateSummaryResponse(
     decimal? KiwiSaverRate,
     string? BankAccountLast4,
     HealthSummary? Health,
-    IReadOnlyList<SummaryDocument> Documents)
+    IReadOnlyList<SummaryDocument> Documents,
+    bool HasSignedAgreement)
 {
-    internal static CandidateSummaryResponse From(Candidate candidate, IReadOnlyList<DocumentResponse> documents) => new(
+    internal static CandidateSummaryResponse From(
+        Candidate candidate, IReadOnlyList<DocumentResponse> documents, bool hasSignedAgreement = false) => new(
         candidate.FullName,
         candidate.PositionTitle,
         candidate.Status,
@@ -66,7 +69,8 @@ public sealed record CandidateSummaryResponse(
         // Only what the candidate uploaded themselves; documents HR added (contracts) are not theirs to list.
         [.. documents
             .Where(document => DocumentTypeIds.AllowedForCandidates.Contains(document.DocumentTypeId))
-            .Select(document => new SummaryDocument(document.DocumentTypeCode, document.OriginalFileName, document.CreatedAt))]);
+            .Select(document => new SummaryDocument(document.DocumentTypeCode, document.OriginalFileName, document.CreatedAt))],
+        hasSignedAgreement);
 
     /// <summary>The last <paramref name="count"/> digits of a stored number (separators ignored), or null when none is stored.</summary>
     internal static string? LastDigits(string? value, int count)

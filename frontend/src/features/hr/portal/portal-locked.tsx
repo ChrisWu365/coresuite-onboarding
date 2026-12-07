@@ -25,7 +25,7 @@ export function PortalLocked({ token }: Readonly<{ token: string }>) {
   if (moved) return <PortalBlocked token={token} block={moved} onBlock={setMoved} />
   // AC-13.17: a candidate whose agreement is ready continues at step 2.
   if (query.data?.status === 'ContractReady') return <PortalAgreementView token={token} />
-  if (query.data) return <PortalSummaryView summary={query.data} />
+  if (query.data) return <PortalSummaryView token={token} summary={query.data} />
   if (error?.block) return <PortalBlocked token={token} block={error.block} onBlock={setMoved} />
   if (query.isError) {
     return (

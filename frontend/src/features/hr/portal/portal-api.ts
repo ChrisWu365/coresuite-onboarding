@@ -26,6 +26,8 @@ type Problem = components['schemas']['ProblemDetails'] | components['schemas']['
 /** A failed portal call. `block` is set when the link itself is unusable (404, or 403 expired / locked / closed). */
 export class PortalApiError extends CandidateApiError {
   readonly block: PortalBlock | undefined
+  /** The server's 403 `reason` (`no_agreement` has no block of its own). */
+  readonly reason: string | undefined
 
   constructor(problem: Problem | undefined, httpStatus: number) {
     // AC-02.38: on 429 the server's detail text is not shown; the fixed message goes through the usual `status` field.
@@ -35,6 +37,7 @@ export class PortalApiError extends CandidateApiError {
     const reason = (problem as { reason?: unknown } | undefined)?.reason
     if (httpStatus === 404) this.block = 'invalid'
     else if (httpStatus === 403 && (reason === 'expired' || reason === 'locked' || reason === 'closed')) this.block = reason
+    this.reason = typeof reason === 'string' ? reason : undefined
   }
 }
 
@@ -143,6 +146,29 @@ export async function getPortalAgreement(token: string): Promise<PortalAgreement
 /** The unsigned draft of the agreement as a PDF. */
 export async function downloadPortalAgreement(token: string): Promise<Blob> {
   const { data, error, response } = await publicApi.GET('/api/public/candidates/{token}/agreement/pdf', {
+    params: { path: { token } },
+    parseAs: 'blob',
+  })
+  if (data) return data
+  throw new PortalApiError(error, response.status)
+}
+
+export type SignBody = components['schemas']['SignAgreementRequest']
+export type SignResult = components['schemas']['SignAgreementResponse']
+
+/** AC-14.2: signs the agreement. 400 carries field errors (AC-14.5), 403 `no_agreement` / `expired` / `closed` the block. */
+export async function signPortalAgreement(token: string, body: SignBody): Promise<SignResult> {
+  const { data, error, response } = await publicApi.POST('/api/public/candidates/{token}/agreement/sign', {
+    params: { path: { token } },
+    body,
+  })
+  if (data) return data
+  throw new PortalApiError(error, response.status)
+}
+
+/** AC-14.9: the sealed signed agreement as a PDF. */
+export async function downloadSignedPortalAgreement(token: string): Promise<Blob> {
+  const { data, error, response } = await publicApi.GET('/api/public/candidates/{token}/agreement/signed', {
     params: { path: { token } },
     parseAs: 'blob',
   })

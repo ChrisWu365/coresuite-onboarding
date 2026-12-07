@@ -97,6 +97,7 @@ export function detailOf(over: Partial<CandidateDetail> = {}): CandidateDetail {
     contractTemplate: issuedLink.contractTemplate,
     hsDocuments: [],
     agreement: null,
+    signature: null,
     ...over,
   }
 }

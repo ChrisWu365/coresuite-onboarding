@@ -32,6 +32,9 @@ public static class CandidateAuditActions
     public const string DocumentReplaced = "DocumentReplaced";
 
     public const string ConvertedToEmployee = "ConvertedToEmployee";
+
+    /// <summary>The candidate signed the agreement electronically (<c>ContractReady</c> to <c>ContractSigned</c>).</summary>
+    public const string AgreementSigned = "AgreementSigned";
 }
 
 /// <summary>Action names written to <c>audit_logs.action</c> for employees.</summary>

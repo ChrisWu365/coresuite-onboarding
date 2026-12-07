@@ -16,30 +16,30 @@ public class EmailTemplateReadTests(ApiFactory factory)
     [Fact]
     [Trait("AC", "AC-08.1")]
     [Trait("AC", "AC-08.2")]
-    public async Task A_migrated_database_lists_the_six_predefined_templates_with_no_edit_information()
+    public async Task A_migrated_database_lists_the_seven_predefined_templates_with_no_edit_information()
     {
         using var admin = await AdminAsync();
 
         var templates = (await admin.GetFromJsonAsync<List<EmailTemplateResponse>>(TemplatesUrl))!;
 
         Assert.Equal(
-            [EmailTemplateKey.Invitation, EmailTemplateKey.ContractNotification, EmailTemplateKey.HsNotification, EmailTemplateKey.LinkResent, EmailTemplateKey.AgreementReady, EmailTemplateKey.Default],
+            [EmailTemplateKey.Invitation, EmailTemplateKey.ContractNotification, EmailTemplateKey.HsNotification, EmailTemplateKey.LinkResent, EmailTemplateKey.AgreementReady, EmailTemplateKey.AgreementSigned, EmailTemplateKey.Default],
             templates.Select(template => template.Key));
         Assert.Equal(
-            ["Employee onboarding invitation", "Contract notification", "H&S notification", "Link resent", "Agreement ready", "Default"], templates.Select(template => template.Name));
+            ["Employee onboarding invitation", "Contract notification", "H&S notification", "Link resent", "Agreement ready", "Agreement signed", "Default"], templates.Select(template => template.Name));
         Assert.All(templates, template =>
         {
             Assert.Null(template.EditedAt);
             Assert.Null(template.EditedByEmail);
         });
         Assert.Equal(
-            ["Please complete your candidate details", "Your employment contract: {{ContractTitle}}", "Your health and safety documents", "Your new personal link", "Your employment agreement is ready", null],
+            ["Please complete your candidate details", "Your employment contract: {{ContractTitle}}", "Your health and safety documents", "Your new personal link", "Your employment agreement is ready", "Your signed employment agreement", null],
             templates.Select(template => template.Subject));
-        Assert.Equal("Hello {{Name}},\n\n{{Content}}", templates[5].Body);
+        Assert.Equal("Hello {{Name}},\n\n{{Content}}", templates[6].Body);
         Assert.Equal(["Link"], templates[0].RequiredPlaceholders);
         Assert.Equal(["Name", "Position", "Link", "ExpiresAt"], templates[0].AllowedPlaceholders);
         Assert.Empty(templates[1].RequiredPlaceholders);
-        Assert.Equal(["Content"], templates[5].RequiredPlaceholders);
+        Assert.Equal(["Content"], templates[6].RequiredPlaceholders);
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public class EmailTemplateReadTests(ApiFactory factory)
             await factory.Services.InitializeHrModuleAsync();
 
             var templates = (await admin.GetFromJsonAsync<List<EmailTemplateResponse>>(TemplatesUrl))!;
-            Assert.Equal(6, templates.Count);
+            Assert.Equal(7, templates.Count);
             Assert.Equal("Kept subject", templates[0].Subject);
         }
         finally
