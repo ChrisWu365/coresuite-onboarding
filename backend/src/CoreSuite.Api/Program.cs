@@ -36,6 +36,7 @@ var storagePath = Path.GetFullPath(builder.Configuration["App:StoragePath"] ?? "
 builder.Services.AddSingleton<IFileStorageService>(new LocalFileStorageService(storagePath, protector));
 
 builder.Services.AddResendEmail(ResendSettings.FromConfiguration(builder.Configuration));
+builder.Services.AddGotenbergPdfConverter(builder.Configuration);
 
 var app = builder.Build();
 

@@ -15,7 +15,7 @@ import { createPortal } from 'react-dom'
 import { UserPanel } from './user-panel'
 
 // `to` is set only for pages that exist; the other items are shown disabled until their slice ships.
-type NavItem = { label: string; icon: LucideIcon; to?: '/' | '/sites' | '/candidates' | '/employees' | '/hs-documents' | '/email-outbox' | '/email-templates' }
+type NavItem = { label: string; icon: LucideIcon; to?: '/' | '/sites' | '/candidates' | '/employees' | '/hs-documents' | '/contracts' | '/email-outbox' | '/email-templates' }
 
 const navGroups: { title: string; items: NavItem[] }[] = [
   { title: 'Overview', items: [{ label: 'Dashboard', icon: LayoutDashboard, to: '/' }] },
@@ -29,7 +29,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
   {
     title: 'Compliance',
     items: [
-      { label: 'Contracts', icon: FileSignature },
+      { label: 'Contracts', icon: FileSignature, to: '/contracts' },
       { label: 'H&S documents', icon: ShieldCheck, to: '/hs-documents' },
       { label: 'Email outbox', icon: Mail, to: '/email-outbox' },
       { label: 'Email templates', icon: FileText, to: '/email-templates' },

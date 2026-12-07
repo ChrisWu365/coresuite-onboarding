@@ -79,6 +79,16 @@ public sealed class Document : AuditableEntity
         StorageKey = storageKey,
     };
 
+    /// <summary>A contract template <c>.docx</c>: owned by no candidate and no employee.</summary>
+    public static Document ForContractTemplate(string originalFileName, string contentType, long sizeBytes, string storageKey) => new()
+    {
+        DocumentTypeId = DocumentTypeIds.ContractTemplates,
+        OriginalFileName = originalFileName,
+        ContentType = contentType,
+        SizeBytes = sizeBytes,
+        StorageKey = storageKey,
+    };
+
     /// <summary>
     /// Hands the document over to the employee its candidate became. The candidate stays on the document, so
     /// where it came from is kept.

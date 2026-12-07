@@ -19,6 +19,24 @@ services:
       retries: 5
     mem_limit: 1g
 
+  # Word-to-PDF converter for the contract template preview (LibreOffice behind an HTTP API). No published ports:
+  # only the api reaches it, over the internal `converter` network. Webhooks (outbound calls to a caller-given URL) and the
+  # Chromium (URL / HTML to PDF) routes are switched off; the api's HTTP client gives up after 30 s, so Gotenberg
+  # answers first.
+  gotenberg:
+    image: gotenberg/gotenberg:8.30.0
+    restart: unless-stopped
+    command:
+      - gotenberg
+      - --api-timeout=25s
+      - --webhook-disable
+      - --chromium-disable-routes
+    mem_limit: 512m
+    # Internal network only: no route out (LibreOffice could otherwise fetch links from a document), and
+    # postgres and web are on another network.
+    networks:
+      - converter
+
   api:
     image: ${IMAGE_REPO:-coresuite}/api:${IMAGE_TAG:-latest}
     build:
@@ -28,6 +46,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      gotenberg:
+        condition: service_started
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__Default: Host=postgres;Port=5432;Database=coresuite;Username=coresuite;Password=${POSTGRES_PASSWORD}
@@ -42,6 +62,11 @@ services:
       # With a key set, EMAIL_FROM must be a valid address or the api refuses to start.
       Resend__ApiKey: ${RESEND_API_KEY:-}
       Resend__From: ${EMAIL_FROM:-}
+      # Not a secret: the converter is only reachable inside the Compose network.
+      Gotenberg__Url: http://gotenberg:3000
+    networks:
+      - default
+      - converter
     volumes:
       - storage:/app/storage
       - keys:/app/keys
@@ -65,6 +90,10 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     mem_limit: 256m
+
+networks:
+  converter:
+    internal: true
 
 volumes:
   pgdata:

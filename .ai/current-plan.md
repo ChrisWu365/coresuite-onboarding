@@ -19,7 +19,7 @@ Status: `TODO` / `IN_PROGRESS` / `DONE`. The next session continues the `IN_PROG
 
 - [x] 10 NZ onboarding details — `DONE` ([retro](../docs/retrospectives/10-nz-onboarding-details.md))
 - [x] 11 Magic link lifecycle — `DONE` ([retro](../docs/retrospectives/11-magic-link-lifecycle.md))
-- [ ] 12 Contract template center — `TODO`
+- [x] 12 Contract template center — `DONE` ([retro](../docs/retrospectives/12-contract-template-center.md))
 - [ ] 13 Onboarding state machine and contract generation — `TODO`
 - [ ] 14 CCLA e-signature — `TODO`
 - [ ] 15 H&S templates and quiz — `TODO`
@@ -33,6 +33,8 @@ Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seve
 None (no slice `IN_PROGRESS`). Phase 1 writes the approved design of the current slice here; it is cleared when the slice is `DONE`.
 
 ## Open items
+- Slice 13: merge through `ContractTemplates/DocxTemplate.cs` + `MergeTags` (whitelist incl. `start_date`, so the invite asks the recruiter for a start date; `agreement_date` = NZ date of generation); invite picks an active template (default: most recently changed) and locks its version; convert via `IPdfConverter` (failure = 502, nothing changed). Footnotes / endnotes / comments are not scanned or merged.
+- Local stack: after `scripts/e2e.mjs` restarts it, the `gotenberg` container does not exist until `docker compose up -d --build`; previews 502 until then.
 - Slice 13: the portal's "finished" set (summary allowed, edits `locked`) is today `Submitted` / `PendingReview` / `Approved`; remap it to `DetailsSubmitted` onward in `PortalAccess`, `GetCandidateSummary` and `portal-summary.tsx` (status wording). `Rejected` → `403 closed` everywhere. The `ResendLink` trigger is an internal transition in the editable statuses only.
 - Slices 14 / 16: add signed-document downloads to the portal summary (`CandidateSummaryResponse`, `portal-summary.tsx`); AC-11.15 deliberately has none. A finished candidate whose link expired has no self-service resend (human, Slice 11 Gate 1a).
 - Slice 13 design: check how many real candidates production holds (and in which statuses) before writing the status data migration.
@@ -64,4 +66,5 @@ None (no slice `IN_PROGRESS`). Phase 1 writes the approved design of the current
 - `scripts/e2e.mjs` starts `coresuite-e2e` with `RESEND_API_KEY=''`: the E2E stack never sends mail, queued link emails fail.
 - **Portal link lifecycle** (Slice 11): `POST /api/public/candidates/{token}/resend-link` rotates an expired token and sends the `LinkResent` email inside the row lock (send failure → 503, rollback, old token kept); `GET …/summary` is the masked read-only view (own response type; never add full IRD / bank / health free text to it). 429 responses carry `no-store` / `nosniff` (set in `PublicRateLimiting`, the limiter runs before MVC). `ErrorKind.ServiceUnavailable` maps to 503.
 - Email wording lives in `hr.email_templates` (Slice 08): a new email kind needs a new `EmailTemplateKey`, a catalogue entry (`EmailTemplates/EmailTemplateCatalog.cs`) and rendering through `RenderEmailAsync`; startup seeding inserts missing keys. A missing row throws (no fallback).
+- **Contract templates** (Slice 12): `api/admin/contract-templates`; versions are immutable whole numbers, latest = `(template, current_version)` row (no `is_latest` column); `.docx` rules in `Features/ContractTemplates/DocxUploadRules.cs` (10 MB, 1,000 entries, 50 MB unpacked measured, no `.docm`, no external non-hyperlink relationships). Converter: Gotenberg 8.30.0 sidecar, `mem_limit` 512m, only on the `internal: true` `converter` network (api joins `default` + `converter`), checked by `scripts/compose.test.mjs`; tests use `FakePdfConverter` (`ApiFactory`, `BeforeConvert` hook).
 - Main Session usage for the Slice Retrospective: `node scripts/session-usage.mjs <session id prefix>` (no `/cost` needed); run it for every Main Session of the slice.

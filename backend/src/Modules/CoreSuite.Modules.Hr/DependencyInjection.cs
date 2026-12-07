@@ -21,6 +21,12 @@ using CoreSuite.Modules.Hr.Features.Candidates.Reject;
 using CoreSuite.Modules.Hr.Features.Candidates.RequestChanges;
 using CoreSuite.Modules.Hr.Features.Candidates.StartReview;
 using CoreSuite.Modules.Hr.Features.Candidates.UploadDocument;
+using CoreSuite.Modules.Hr.Features.ContractTemplates.CreateContractTemplate;
+using CoreSuite.Modules.Hr.Features.ContractTemplates.GetContractTemplate;
+using CoreSuite.Modules.Hr.Features.ContractTemplates.ListContractTemplates;
+using CoreSuite.Modules.Hr.Features.ContractTemplates.PreviewContractTemplate;
+using CoreSuite.Modules.Hr.Features.ContractTemplates.PublishContractTemplateVersion;
+using CoreSuite.Modules.Hr.Features.ContractTemplates.SetContractTemplateActive;
 using CoreSuite.Modules.Hr.Features.Contracts.CancelContract;
 using CoreSuite.Modules.Hr.Features.Contracts.CreateContract;
 using CoreSuite.Modules.Hr.Features.Contracts.ListContracts;
@@ -175,6 +181,17 @@ public static class DependencyInjection
         services.AddScoped<CancelContractHandler>();
         services.AddScoped<SendContractHandler>();
         services.AddScoped<SignContractHandler>();
+
+        // Contract template slices.
+        services.AddSingleton<IValidator<CreateContractTemplateRequest>, CreateContractTemplateValidator>();
+        services.AddSingleton<IValidator<PublishContractTemplateVersionRequest>, PublishContractTemplateVersionValidator>();
+        services.AddSingleton<IValidator<PreviewContractTemplateRequest>, PreviewContractTemplateValidator>();
+        services.AddScoped<ListContractTemplatesHandler>();
+        services.AddScoped<GetContractTemplateHandler>();
+        services.AddScoped<CreateContractTemplateHandler>();
+        services.AddScoped<PublishContractTemplateVersionHandler>();
+        services.AddScoped<SetContractTemplateActiveHandler>();
+        services.AddScoped<PreviewContractTemplateHandler>();
 
         // H&S document slices.
         services.AddSingleton<IValidator<CreateHsDocumentRequest>, CreateHsDocumentValidator>();

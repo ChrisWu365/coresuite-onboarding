@@ -3,6 +3,8 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Reads and merges the {{tags}} of contract templates (.docx), Slice 12. -->
+    <PackageReference Include="DocumentFormat.OpenXml" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <!-- Explicit state machines for entity lifecycles (Candidate.Status). -->
     <PackageReference Include="Stateless" />

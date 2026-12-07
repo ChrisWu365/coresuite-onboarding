@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.ContractTemplates;
 using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.EmailTemplates;
@@ -21,6 +22,10 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
     public DbSet<Candidate> Candidates => Set<Candidate>();
 
     public DbSet<Contract> Contracts => Set<Contract>();
+
+    public DbSet<ContractTemplate> ContractTemplates => Set<ContractTemplate>();
+
+    public DbSet<ContractTemplateVersion> ContractTemplateVersions => Set<ContractTemplateVersion>();
 
     public DbSet<Document> Documents => Set<Document>();
 
@@ -52,6 +57,8 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
         modelBuilder.ApplyConfiguration(new AuditLogConfiguration());
         modelBuilder.ApplyConfiguration(new CandidateConfiguration());
         modelBuilder.ApplyConfiguration(new ContractConfiguration());
+        modelBuilder.ApplyConfiguration(new ContractTemplateConfiguration());
+        modelBuilder.ApplyConfiguration(new ContractTemplateVersionConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentTypeConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentConfiguration());
         modelBuilder.ApplyConfiguration(new EmailOutboxConfiguration());

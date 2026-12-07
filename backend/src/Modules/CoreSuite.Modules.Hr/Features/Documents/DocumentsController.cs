@@ -14,7 +14,7 @@ public sealed class DocumentsController : AdminControllerBase
     // the attributes describe the two possible outcomes for the OpenAPI document. The 200 is declared
     // as a Stream because that is the type the generator writes as a binary string.
     [HttpGet("{id:guid}/content")]
-    [ProducesResponseType<Stream>(StatusCodes.Status200OK, PdfUploadRules.ContentType, ProofUploadRules.JpegContentType, ProofUploadRules.PngContentType)]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, PdfUploadRules.ContentType, ProofUploadRules.JpegContentType, ProofUploadRules.PngContentType, ContractTemplates.DocxUploadRules.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult> Download(
         Guid id, [FromServices] DownloadDocumentHandler handler, CancellationToken ct)
