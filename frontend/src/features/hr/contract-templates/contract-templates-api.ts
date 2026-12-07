@@ -1,16 +1,10 @@
 import { ApiFieldError } from '@/api/api-field-error'
 import { api } from '@/api/client'
+import type { ContractTemplate } from '@/api/contract-templates-list-api'
 import type { components } from '@/api/schema'
 
-export type ContractTemplate = components['schemas']['ContractTemplateResponse']
+export type { ContractTemplate }
 export type ContractTemplateDetail = components['schemas']['ContractTemplateDetailResponse']
-
-/** Newest change first: the server's order. */
-export async function listContractTemplates(): Promise<ContractTemplate[]> {
-  const { data, error, response } = await api.GET('/api/admin/contract-templates')
-  if (data) return data
-  throw new ApiFieldError(error, response.status)
-}
 
 /** 404 = template missing. */
 export async function getContractTemplate(id: string): Promise<ContractTemplateDetail> {

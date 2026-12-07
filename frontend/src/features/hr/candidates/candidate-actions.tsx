@@ -3,20 +3,23 @@ import { useState } from 'react'
 import { employeesQueryKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { useCandidateAction } from '@/features/hr/shared/use-candidate-action'
-import { canConvert, canDecide, canRegenerate, canStartReview } from './candidate-rules'
-import { ConvertDialog } from './convert-dialog'
+import { ConfirmDialog } from '@/features/hr/shared/confirm-dialog'
+import { ApproveDialog } from './approve-dialog'
+import { canConvert, canDecide, canRegenerate } from './candidate-rules'
 import {
+  approveCandidate,
   convertCandidate,
   decideCandidate,
   regenerateLink,
-  reviewCandidate,
+  type ApproveBody,
+  type ApproveResult,
   type CandidateDetail,
   type CandidateLink,
 } from './candidates-api'
 import { ReasonDialog } from './reason-dialog'
 import { RegenerateLinkDialog } from './regenerate-link-dialog'
 
-type DialogName = 'request-changes' | 'reject' | 'regenerate' | 'convert'
+type DialogName = 'approve' | 'request-changes' | 'reject' | 'regenerate' | 'convert'
 
 const reasonDialogs = {
   'request-changes': {
@@ -36,11 +39,11 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
   const { run, pending, error, clearError } = useCandidateAction()
   const [dialog, setDialog] = useState<DialogName>()
   const [link, setLink] = useState<CandidateLink>()
+  const [approved, setApproved] = useState<ApproveResult>()
   const id = candidate.id
 
   const actions = [
-    canStartReview(candidate) && { label: 'Start review', onClick: () => void run(() => reviewCandidate(id, 'start-review')) },
-    canDecide(candidate) && { label: 'Approve', onClick: () => void run(() => reviewCandidate(id, 'approve')) },
+    canDecide(candidate) && { label: 'Approve & Generate Contract', onClick: () => open('approve') },
     canDecide(candidate) && { label: 'Request changes', onClick: () => open('request-changes') },
     canDecide(candidate) && { label: 'Reject', onClick: () => open('reject') },
     canRegenerate(candidate) && { label: 'Regenerate link', onClick: () => open('regenerate') },
@@ -56,10 +59,16 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
     clearError()
     setDialog(undefined)
     setLink(undefined)
+    setApproved(undefined)
   }
 
   async function finish<T>(action: () => Promise<T>, alsoRefresh?: readonly QueryKey[]) {
     if ((await run(action, alsoRefresh)) !== undefined) close()
+  }
+
+  async function approve(body: ApproveBody) {
+    const result = await run(() => approveCandidate(id, body))
+    if (result) setApproved(result)
   }
 
   async function regenerate(sendEmail: boolean) {
@@ -73,7 +82,7 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
         {actions.map((action) => (
           <Button
             key={action.label}
-            variant={action.label === 'Approve' || action.label === 'Start review' ? 'default' : 'outline'}
+            variant={action.label === 'Approve & Generate Contract' ? 'default' : 'outline'}
             disabled={pending}
             onClick={action.onClick}
           >
@@ -91,6 +100,16 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
           {error}
         </p>
       )}
+      {dialog === 'approve' && (
+        <ApproveDialog
+          candidate={candidate}
+          result={approved}
+          pending={pending}
+          error={error}
+          onClose={close}
+          onConfirm={(body) => void approve(body)}
+        />
+      )}
       {(dialog === 'request-changes' || dialog === 'reject') && (
         <ReasonDialog
           {...reasonDialogs[dialog]}
@@ -104,8 +123,10 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
         <RegenerateLinkDialog link={link} pending={pending} error={error} onClose={close} onConfirm={(send) => void regenerate(send)} />
       )}
       {dialog === 'convert' && (
-        <ConvertDialog
-          candidateName={candidate.fullName}
+        <ConfirmDialog
+          title="Convert to employee"
+          description={`This creates an employee record for ${candidate.fullName}. It cannot be undone, and the candidate's documents can no longer be changed.`}
+          confirmLabel="Convert to employee"
           pending={pending}
           error={error}
           onClose={close}

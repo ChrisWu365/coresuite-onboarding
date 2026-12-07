@@ -4,6 +4,7 @@ import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { PortalFailed, PortalLoading } from '@/features/hr/shared/portal-states'
 import { tooManyAttemptsMessage } from '@/features/hr/shared/too-many-attempts'
 import { PortalApiError, getPortalForm, portalQueryKey, type PortalBlock, type PortalSubmitted } from './portal-api'
+import { PortalAgreementView } from './portal-agreement'
 import { PortalLocked } from './portal-locked'
 import { PortalWizard } from './portal-wizard'
 import { PortalBlocked, PortalConfirmation } from './portal-states'
@@ -23,7 +24,13 @@ export function PortalPage({ token }: Readonly<{ token: string }>) {
   const block = query.error instanceof PortalApiError ? query.error.block : undefined
   let content
   if (submitted) {
-    content = <PortalConfirmation submittedAt={submitted.submittedAt} />
+    // AC-13.8: with review off the agreement is ready at once, so the candidate goes straight to step 2.
+    content =
+      submitted.status === 'ContractReady' ? (
+        <PortalAgreementView token={token} />
+      ) : (
+        <PortalConfirmation submittedAt={submitted.submittedAt} />
+      )
   } else if (blocked) {
     content = <PortalBlocked token={token} block={blocked} onBlock={setBlocked} />
   } else if (block === 'locked') {

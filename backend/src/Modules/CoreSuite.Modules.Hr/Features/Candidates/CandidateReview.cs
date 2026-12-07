@@ -6,7 +6,7 @@ using FluentValidation;
 namespace CoreSuite.Modules.Hr.Features.Candidates;
 
 /// <summary>
-/// The steps every review decision shares (start review, request changes, approve, reject): lock the candidate,
+/// The steps the review decisions that only move the status share (request changes, reject): lock the candidate,
 /// fire the transition, write its audit row in the same save, commit. Each slice says only which transition.
 /// </summary>
 public sealed class CandidateReviewRunner(HrDbContext db, ICurrentUser currentUser)

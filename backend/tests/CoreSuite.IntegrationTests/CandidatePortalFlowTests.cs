@@ -22,7 +22,7 @@ public class CandidatePortalFlowTests(ApiFactory factory)
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
 
     [Fact]
-    public async Task Create_open_upload_and_submit_ends_in_Submitted_with_an_audit_trail()
+    public async Task Create_open_upload_and_submit_ends_in_ContractReady_with_an_audit_trail()
     {
         using var admin = await AdminAsync();
         var created = await CreateAsync(admin, fullName: "Jane Doe");
@@ -37,7 +37,7 @@ public class CandidatePortalFlowTests(ApiFactory factory)
         var form = JsonSerializer.Deserialize<CandidateFormResponse>(json, JsonSerializerOptions.Web)!;
         Assert.Equal("Jane Doe", form.FullName);
         Assert.Equal("Site Manager", form.PositionTitle);
-        Assert.Equal(CandidateStatus.Draft, form.Status);
+        Assert.Equal(CandidateStatus.Invited, form.Status);
         Assert.InRange(form.TokenExpiresAt, created.ExpiresAt - TimeSpan.FromMilliseconds(1), created.ExpiresAt + TimeSpan.FromMilliseconds(1));
         Assert.Null(form.DateOfBirth);
         Assert.Null(form.Phone);
@@ -64,11 +64,11 @@ public class CandidatePortalFlowTests(ApiFactory factory)
         using var submitted = await PostSubmitAsync(client, token);
         Assert.Equal(HttpStatusCode.OK, submitted.StatusCode);
         var result = (await submitted.Content.ReadFromJsonAsync<CandidateSubmittedResponse>())!;
-        Assert.Equal(CandidateStatus.Submitted, result.Status);
+        Assert.Equal(CandidateStatus.ContractReady, result.Status);
         Assert.InRange(result.SubmittedAt, before - ClockTolerance, DateTimeOffset.UtcNow + ClockTolerance);
 
         var row = await factory.CandidateAsync(id);
-        Assert.Equal(CandidateStatus.Submitted, row.Status);
+        Assert.Equal(CandidateStatus.ContractReady, row.Status);
         Assert.NotNull(row.SubmittedAt);
         Assert.InRange(row.SubmittedAt.Value, result.SubmittedAt - TimeSpan.FromMilliseconds(1), result.SubmittedAt + TimeSpan.FromMilliseconds(1));
         Assert.Equal(new DateOnly(1990, 5, 17), row.DateOfBirth);
@@ -89,6 +89,7 @@ public class CandidatePortalFlowTests(ApiFactory factory)
             [
                 CandidateAuditActions.Created, CandidateAuditActions.DocumentUploaded, CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved,
                 CandidateAuditActions.DocumentUploaded, CandidateAuditActions.Submitted,
+                CandidateAuditActions.AgreementGenerated,
             ],
             logs.Select(log => log.Action));
         Assert.All(logs.Skip(1), log => Assert.Equal(AuditLog.CandidateActor, log.Actor));
@@ -96,27 +97,27 @@ public class CandidatePortalFlowTests(ApiFactory factory)
         Assert.Equal("IdDocs", logs[1].Reason);
         Assert.Equal(["Identity", "RightToWork", "TaxAndBank", "Health"], logs.Skip(2).Take(4).Select(log => log.Reason));
         Assert.Equal("RightToWork", logs[6].Reason);
-        Assert.Equal("Draft", logs[7].FromStatus);
-        Assert.Equal("Submitted", logs[7].ToStatus);
+        Assert.Equal(("Invited", "DetailsSubmitted"), (logs[7].FromStatus, logs[7].ToStatus));
+        Assert.Equal(("DetailsSubmitted", "ContractReady"), (logs[8].FromStatus, logs[8].ToStatus));
 
         // 5. The administrator sees the details, the history and the document.
         var detail = (await admin.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{id}"))!;
-        Assert.Equal(CandidateStatus.Submitted, detail.Status);
+        Assert.Equal(CandidateStatus.ContractReady, detail.Status);
         Assert.Equal("021 555 0100", detail.Phone);
-        Assert.Equal(2, detail.Documents.Count);
+        Assert.Equal(3, detail.Documents.Count);
         var shown = detail.Documents.Single(candidateDocument => candidateDocument.Id == document.Id);
         Assert.Equal(DocumentTypeIds.IdDocs, shown.DocumentTypeId);
         Assert.Equal("IdDocs", shown.DocumentTypeCode);
         Assert.Equal("passport.pdf", shown.OriginalFileName);
         Assert.Equal(document.SizeBytes, shown.SizeBytes);
-        Assert.Equal(8, detail.History.Count);
+        Assert.Equal(9, detail.History.Count);
     }
 
     [Fact]
     public async Task After_changes_are_requested_the_form_is_prefilled_and_can_be_corrected_and_resubmitted()
     {
         using var admin = await AdminAsync();
-        var created = await CreateAsync(admin);
+        var created = await CreateAsync(admin, requireReview: true);
         var id = created.Candidate.Id;
         var token = TokenOf(created);
         using var client = factory.CreateClient();
@@ -127,13 +128,12 @@ public class CandidatePortalFlowTests(ApiFactory factory)
         var firstSubmittedAt = (await factory.CandidateAsync(id)).SubmittedAt;
         await ChangeAsync(factory, id, candidate =>
         {
-            candidate.StartReview();
             candidate.RequestChanges("Phone number is wrong.", DateTimeOffset.UtcNow);
         });
 
         // The same link works again and shows what was entered, the reviewer's note and the document.
         var form = (await client.GetFromJsonAsync<CandidateFormResponse>($"{PortalUrl}/{token}"))!;
-        Assert.Equal(CandidateStatus.ChangesRequested, form.Status);
+        Assert.Equal(CandidateStatus.Invited, form.Status);
         Assert.Equal("Phone number is wrong.", form.ReviewNote);
         Assert.Equal(new DateOnly(1990, 5, 17), form.DateOfBirth);
         Assert.Equal("021 555 0100", form.Phone);
@@ -165,15 +165,15 @@ public class CandidatePortalFlowTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, second.StatusCode);
         Assert.Equal(document.Id, replacement.Id);
         var row = await factory.CandidateAsync(id);
-        Assert.Equal(CandidateStatus.Submitted, row.Status);
+        Assert.Equal(CandidateStatus.PendingReview, row.Status);
         Assert.Equal("021 555 0111", row.Phone);
         Assert.Null(row.ReviewNote);
         Assert.True(row.SubmittedAt > firstSubmittedAt);
         var logs = await factory.QueryAsync(db => db.AuditLogs.AsNoTracking()
             .Where(log => log.EntityId == id && log.Action == CandidateAuditActions.Submitted)
             .OrderBy(log => log.OccurredAt).ThenBy(log => log.Id).ToListAsync());
-        Assert.Equal(["Draft", "ChangesRequested"], logs.Select(log => log.FromStatus));
-        Assert.All(logs, log => Assert.Equal("Submitted", log.ToStatus));
+        Assert.Equal(["Invited", "Invited"], logs.Select(log => log.FromStatus));
+        Assert.All(logs, log => Assert.Equal("DetailsSubmitted", log.ToStatus));
         var replaced = Assert.Single(await factory.QueryAsync(db => db.AuditLogs.AsNoTracking()
             .Where(log => log.EntityId == id && log.Action == CandidateAuditActions.DocumentReplaced).ToListAsync()));
         Assert.Equal("CandidateDocs", replaced.Reason);

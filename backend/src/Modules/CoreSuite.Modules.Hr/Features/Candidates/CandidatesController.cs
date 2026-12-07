@@ -7,7 +7,6 @@ using CoreSuite.Modules.Hr.Features.Candidates.Approve;
 using CoreSuite.Modules.Hr.Features.Candidates.RegenerateLink;
 using CoreSuite.Modules.Hr.Features.Candidates.Reject;
 using CoreSuite.Modules.Hr.Features.Candidates.RequestChanges;
-using CoreSuite.Modules.Hr.Features.Candidates.StartReview;
 using CoreSuite.Modules.Hr.Features.Candidates.UploadDocument;
 using CoreSuite.Modules.Hr.Features.Documents;
 using CoreSuite.Modules.Hr.Features.Employees;
@@ -59,13 +58,6 @@ public sealed class CandidatesController : AdminControllerBase
         Guid id, RegenerateLinkRequest request, [FromServices] RegenerateLinkHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, request, ct));
 
-    [HttpPost("{id:guid}/start-review")]
-    [ProducesResponseType<CandidateDetail>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<CandidateDetail>> StartReview(Guid id, [FromServices] StartReviewHandler handler, CancellationToken ct) =>
-        ToActionResult(await handler.HandleAsync(id, ct));
-
     [HttpPost("{id:guid}/request-changes")]
     [ProducesResponseType<CandidateDetail>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -75,12 +67,19 @@ public sealed class CandidatesController : AdminControllerBase
         Guid id, RequestChangesRequest request, [FromServices] RequestChangesHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, request, ct));
 
+    /// <summary>
+    /// Approve and generate the contract: <c>PendingReview</c> to <c>ContractReady</c>. The body is optional; a new pay rate
+    /// replaces the invite's rate. <c>502</c> when the PDF converter fails (nothing changed); <c>409</c> in any other status.
+    /// </summary>
     [HttpPost("{id:guid}/approve")]
-    [ProducesResponseType<CandidateDetail>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApproveResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<CandidateDetail>> Approve(Guid id, [FromServices] ApproveHandler handler, CancellationToken ct) =>
-        ToActionResult(await handler.HandleAsync(id, ct));
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway)]
+    public async Task<ActionResult<ApproveResponse>> Approve(
+        Guid id, [FromServices] ApproveHandler handler, CancellationToken ct, [FromBody] ApproveRequest? request = null) =>
+        ToActionResult(await handler.HandleAsync(id, request, ct));
 
     [HttpPost("{id:guid}/reject")]
     [ProducesResponseType<CandidateDetail>(StatusCodes.Status200OK)]

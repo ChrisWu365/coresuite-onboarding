@@ -21,6 +21,8 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
 
     public DbSet<Candidate> Candidates => Set<Candidate>();
 
+    public DbSet<CandidateHsVersion> CandidateHsVersions => Set<CandidateHsVersion>();
+
     public DbSet<Contract> Contracts => Set<Contract>();
 
     public DbSet<ContractTemplate> ContractTemplates => Set<ContractTemplate>();
@@ -56,6 +58,7 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
         // A new entity must be added here.
         modelBuilder.ApplyConfiguration(new AuditLogConfiguration());
         modelBuilder.ApplyConfiguration(new CandidateConfiguration());
+        modelBuilder.ApplyConfiguration(new CandidateHsVersionConfiguration());
         modelBuilder.ApplyConfiguration(new ContractConfiguration());
         modelBuilder.ApplyConfiguration(new ContractTemplateConfiguration());
         modelBuilder.ApplyConfiguration(new ContractTemplateVersionConfiguration());

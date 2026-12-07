@@ -5,7 +5,6 @@ using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateForm;
 using CoreSuite.Modules.Hr.Features.Candidates;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.PortalTestKit;
-using static CoreSuite.IntegrationTests.ReviewTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -28,6 +27,7 @@ public class CandidateInviteTests(ApiFactory factory)
             email,
             positionTitle = "Packer",
             payRate = 24.95m,
+            startDate = CandidatesApiTests.FutureStartDate,
             mobilePhone = " +64 21 555 0100 ",
             sendEmail = true,
         });
@@ -36,7 +36,7 @@ public class CandidateInviteTests(ApiFactory factory)
         var link = (await response.Content.ReadFromJsonAsync<CandidateLinkResponse>())!;
         Assert.Equal("Janey", link.Candidate.FullName);
         Assert.Equal("Packer", link.Candidate.PositionTitle);
-        Assert.Equal(CandidateStatus.Draft, link.Candidate.Status);
+        Assert.Equal(CandidateStatus.Invited, link.Candidate.Status);
         var row = await factory.CandidateAsync(link.Candidate.Id);
         Assert.Equal(24.95m, row.PayRate);
         Assert.Equal("+64 21 555 0100", row.Phone);
@@ -61,9 +61,9 @@ public class CandidateInviteTests(ApiFactory factory)
         using var admin = await AdminAsync();
 
         using var lowest = await admin.PostAsJsonAsync(
-            CandidatesUrl, new { fullName = "Low", email = UniqueEmail(), positionTitle = "Cook", payRate = 0.01m });
+            CandidatesUrl, new { fullName = "Low", email = UniqueEmail(), positionTitle = "Cook", payRate = 0.01m, startDate = CandidatesApiTests.FutureStartDate });
         using var highest = await admin.PostAsJsonAsync(
-            CandidatesUrl, new { fullName = new string('n', 100), email = UniqueEmail(), positionTitle = "Cook", payRate = 1000, mobilePhone = new string('1', 50) });
+            CandidatesUrl, new { fullName = new string('n', 100), email = UniqueEmail(), positionTitle = "Cook", payRate = 1000, startDate = CandidatesApiTests.FutureStartDate, mobilePhone = new string('1', 50) });
 
         Assert.Equal(HttpStatusCode.Created, lowest.StatusCode);
         Assert.Equal(HttpStatusCode.Created, highest.StatusCode);
@@ -85,7 +85,7 @@ public class CandidateInviteTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var email = UniqueEmail();
-        var body = System.Text.Json.Nodes.JsonNode.Parse($$"""{ "fullName": "Jane", "email": "{{email}}", "positionTitle": "Cook", "sendEmail": true }""")!.AsObject();
+        var body = System.Text.Json.Nodes.JsonNode.Parse($$"""{ "fullName": "Jane", "email": "{{email}}", "positionTitle": "Cook", "startDate": "2099-01-01", "sendEmail": true }""")!.AsObject();
         foreach (var (name, value) in System.Text.Json.Nodes.JsonNode.Parse(overrides.Replace("@51@", new string('1', 51)).Replace("@101@", new string('n', 101)))!.AsObject().ToList())
         {
             body[name] = value?.DeepClone();
@@ -119,7 +119,7 @@ public class CandidateInviteTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-10.3")]
-    public async Task A_candidate_created_before_the_wizard_still_lists_opens_reviews_and_converts()
+    public async Task A_candidate_created_before_the_wizard_still_lists_opens_and_is_approved_with_the_terms_it_lacks()
     {
         using var admin = await AdminAsync();
         // Created the old way: no pay rate, no mobile phone, none of the wizard fields; submitted with the six old details (filled through the entity, then the wizard columns are emptied).
@@ -135,20 +135,22 @@ public class CandidateInviteTests(ApiFactory factory)
 
         var list = (await admin.GetFromJsonAsync<List<CandidateSummary>>(CandidatesUrl))!;
         var detail = (await admin.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{id}"))!;
-        using var start = await PostReviewAsync(admin, id, StartReview, null);
-        using var approve = await PostReviewAsync(admin, id, Approve, null);
-        var employee = await ConvertAsync(admin, id);
+        await ContractTemplateKit.EnsureActiveTemplateAsync(admin);
+        // Invited before the agreement flow: no pay rate, no start date and no locked template, so the review supplies them.
+        using var approve = await admin.PostAsJsonAsync($"{CandidatesUrl}/{id}/approve", new { payRate = 24m, startDate = FutureStartDate });
 
-        Assert.Contains(list, row => row.Id == id && row.Status == CandidateStatus.Submitted);
+        Assert.Contains(list, row => row.Id == id && row.Status == CandidateStatus.PendingReview);
         Assert.Null(detail.PayRate);
         Assert.Equal("021 555 0100", detail.Phone);
         Assert.Null(detail.Onboarding.LegalFirstName);
         Assert.Null(detail.Onboarding.IrdNumber);
         Assert.Null(detail.Onboarding.Health);
         Assert.False(detail.Onboarding.VisaExpired);
-        Assert.Equal(HttpStatusCode.OK, start.StatusCode);
         Assert.Equal(HttpStatusCode.OK, approve.StatusCode);
-        Assert.Equal("Old Timer", employee.FullName);
+        var approved = (await approve.Content.ReadFromJsonAsync<ApproveResponse>())!;
+        Assert.Equal(CandidateStatus.ContractReady, approved.Candidate.Status);
+        Assert.Equal(24m, approved.Candidate.PayRate);
+        Assert.NotNull(approved.Candidate.ContractTemplate);
         Assert.NotNull(token);
     }
 

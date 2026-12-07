@@ -17,7 +17,9 @@ public class CandidateOnboardingTests
 
     private static Candidate Complete()
     {
-        var candidate = NewCandidate();
+        var candidate = Candidate.Create(
+            "Jane", "jane@example.com", "Cook", Now, payRate: 25.5m, startDate: new DateOnly(2026, 12, 20),
+            contractTemplateVersionId: Guid.NewGuid()).Candidate;
         candidate.SaveIdentity(Identity, Now);
         candidate.SaveRightToWork(WorkRightsStatus.WorkVisa, new DateOnly(2027, 1, 31), Now);
         candidate.SaveTaxAndBank("136-410-132", "m sl", KiwiSaverStatus.Enrolled, 3.5m, "12 3456 7890123 00", Now);
@@ -38,7 +40,7 @@ public class CandidateOnboardingTests
         Assert.Equal("Doe", candidate.LegalLastName);
         Assert.Equal(new DateOnly(1990, 5, 17), candidate.DateOfBirth);
         Assert.Equal("Partner", candidate.EmergencyContactRelationship);
-        Assert.Equal(CandidateStatus.Draft, candidate.Status);
+        Assert.Equal(CandidateStatus.Invited, candidate.Status);
     }
 
     [Fact]
@@ -199,7 +201,7 @@ public class CandidateOnboardingTests
         var exception = Assert.Throws<DomainException>(() => candidate.Submit(Now, hasRightToWorkDocument: false));
         Assert.Equal(ErrorKind.Validation, exception.Error.Kind);
         Assert.Equal("rightToWorkDocument", exception.Error.Field);
-        Assert.Equal(CandidateStatus.Draft, candidate.Status);
+        Assert.Equal(CandidateStatus.Invited, candidate.Status);
     }
 
     [Fact]
@@ -219,7 +221,7 @@ public class CandidateOnboardingTests
         Assert.DoesNotContain(OnboardingStep.RightToWork, candidate.CompletedSteps(true, lapsed));
         var exception = Assert.Throws<DomainException>(() => candidate.Submit(lapsed, hasRightToWorkDocument: true));
         Assert.Equal("visaExpiryDate", exception.Error.Field);
-        Assert.Equal(CandidateStatus.Draft, candidate.Status);
+        Assert.Equal(CandidateStatus.Invited, candidate.Status);
     }
 
     [Fact]
@@ -230,7 +232,7 @@ public class CandidateOnboardingTests
 
         candidate.Submit(Now, hasRightToWorkDocument: true);
 
-        Assert.Equal(CandidateStatus.Submitted, candidate.Status);
+        Assert.Equal(CandidateStatus.DetailsSubmitted, candidate.Status);
         Assert.Equal(Now, candidate.SubmittedAt);
         Assert.Throws<DomainException>(() => candidate.SaveIdentity(Identity, Now));
         Assert.Throws<DomainException>(() => candidate.SaveRightToWork(WorkRightsStatus.NzCitizen, null, Now));
@@ -249,7 +251,7 @@ public class CandidateOnboardingTests
         Assert.Throws<DomainException>(() => candidate.SaveIdentity(Identity, later));
         Assert.Throws<DomainException>(() => candidate.SaveHealth(Health, later));
         Assert.Throws<DomainException>(() => candidate.Submit(later, hasRightToWorkDocument: true));
-        Assert.Equal(CandidateStatus.Draft, candidate.Status);
+        Assert.Equal(CandidateStatus.Invited, candidate.Status);
     }
 
     [Theory]

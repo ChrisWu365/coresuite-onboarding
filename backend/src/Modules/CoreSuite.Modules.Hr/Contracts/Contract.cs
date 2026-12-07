@@ -41,7 +41,11 @@ public sealed class Contract : AuditableEntity
 
     public Guid Id { get; private set; }
 
-    public Guid EmployeeId { get; private set; }
+    /// <summary>The employee the contract is for. Empty while the contract belongs to a candidate who is not yet an employee.</summary>
+    public Guid? EmployeeId { get; private set; }
+
+    /// <summary>The candidate whose onboarding agreement this is; kept when the candidate becomes an employee.</summary>
+    public Guid? CandidateId { get; private set; }
 
     public string Title { get; private set; } = string.Empty;
 
@@ -81,11 +85,49 @@ public sealed class Contract : AuditableEntity
         return contract;
     }
 
+    /// <summary>Creates the agreement of a candidate from its stored PDF; it starts in <c>ReadyToSend</c>.</summary>
+    public static Contract CreateForCandidate(Guid candidateId, string title, Guid unsignedDocumentId)
+    {
+        if (candidateId == Guid.Empty || unsignedDocumentId == Guid.Empty)
+        {
+            throw new ArgumentException("A candidate and an unsigned document are required.");
+        }
+
+        var contract = new Contract
+        {
+            Id = Guid.CreateVersion7(),
+            CandidateId = candidateId,
+            Title = NormalizeTitle(title),
+            UnsignedDocumentId = unsignedDocumentId,
+        };
+        contract.Machine.Fire(ContractTrigger.Ready);
+        return contract;
+    }
+
     /// <summary>
     /// The status to show and to decide on at <paramref name="today"/>: a <c>Sent</c> contract past its sign-by date is
     /// <c>Expired</c> even though nothing has written that down yet (there is no background job).
     /// </summary>
     public ContractStatus EffectiveStatus(DateOnly today) => IsLapsed(today) ? ContractStatus.Expired : Status;
+
+    /// <summary>
+    /// Hands a candidate's agreement to the employee the candidate became, so HR records the signed copy like any
+    /// employee contract. The status and <see cref="CandidateId"/> are kept.
+    /// </summary>
+    public void AssignToEmployee(Guid employeeId)
+    {
+        if (employeeId == Guid.Empty)
+        {
+            throw new ArgumentException("An employee is required.", nameof(employeeId));
+        }
+
+        if (EmployeeId is not null)
+        {
+            throw new DomainException(new Error(ErrorKind.Conflict, "contract_already_assigned", "The contract already belongs to an employee."));
+        }
+
+        EmployeeId = employeeId;
+    }
 
     public void MarkReady() => Machine.Fire(ContractTrigger.Ready);
 

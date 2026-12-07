@@ -26,27 +26,27 @@ public sealed partial class Candidate
     }
 
     /// <summary>
-    /// Creates the employee of this candidate and remembers it. Not a status change: the candidate stays
-    /// <see cref="CandidateStatus.Approved"/>. The caller saves the returned employee together with this candidate.
+    /// Creates the employee of this candidate, remembers it and makes the candidate <see cref="CandidateStatus.Active"/>
+    /// (slice 17 replaces this with the activation). Allowed from <see cref="CandidateStatus.ContractReady"/> and
+    /// <see cref="CandidateStatus.ReadyForActivation"/>. The caller saves the returned employee together with this candidate.
     /// </summary>
     public Employee ConvertToEmployee()
     {
-        if (Status != CandidateStatus.Approved)
-        {
-            throw new DomainException($"Only an approved candidate can be converted to an employee; the candidate is {Status}.");
-        }
-
-        // One employee per candidate: a second one would duplicate the person and split their documents.
+        // One employee per candidate: a second one would duplicate the person and split their documents. Checked
+        // first because a converted candidate is Active, which would otherwise be reported as the wrong status.
         if (ConvertedEmployeeId is not null)
         {
             throw new DomainException(AlreadyConverted);
         }
+
+        EnsureCanFire(CandidateTrigger.Convert);
 
         // The employee gets its own copy of the six fields; the candidate keeps the originals. No start date yet.
         var profile = new EmployeeProfile(
             DateOfBirth, Phone, Address, EmergencyContactName, EmergencyContactPhone, EmergencyContactRelationship, StartDate: null);
         var employee = Employee.Create(Id, FullName, Email, PositionTitle, profile);
         ConvertedEmployeeId = employee.Id;
+        Machine.Fire(CandidateTrigger.Convert);
         return employee;
     }
 }

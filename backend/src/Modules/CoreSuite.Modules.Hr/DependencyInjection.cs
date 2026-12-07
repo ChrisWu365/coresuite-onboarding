@@ -1,26 +1,5 @@
 using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.Modules.Hr.Encryption;
-using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateForm;
-using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateSummary;
-using CoreSuite.Modules.Hr.Features.CandidatePortal.ResendLink;
-using CoreSuite.Modules.Hr.Features.CandidatePortal;
-using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveHealth;
-using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveIdentity;
-using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveRightToWork;
-using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveTaxAndBank;
-using CoreSuite.Modules.Hr.Features.CandidatePortal.SubmitCandidate;
-using CoreSuite.Modules.Hr.Features.CandidatePortal.UploadCandidateDocument;
-using CoreSuite.Modules.Hr.Features.Candidates;
-using CoreSuite.Modules.Hr.Features.Candidates.ConvertToEmployee;
-using CoreSuite.Modules.Hr.Features.Candidates.CreateCandidate;
-using CoreSuite.Modules.Hr.Features.Candidates.GetCandidate;
-using CoreSuite.Modules.Hr.Features.Candidates.ListCandidates;
-using CoreSuite.Modules.Hr.Features.Candidates.Approve;
-using CoreSuite.Modules.Hr.Features.Candidates.RegenerateLink;
-using CoreSuite.Modules.Hr.Features.Candidates.Reject;
-using CoreSuite.Modules.Hr.Features.Candidates.RequestChanges;
-using CoreSuite.Modules.Hr.Features.Candidates.StartReview;
-using CoreSuite.Modules.Hr.Features.Candidates.UploadDocument;
 using CoreSuite.Modules.Hr.Features.ContractTemplates.CreateContractTemplate;
 using CoreSuite.Modules.Hr.Features.ContractTemplates.GetContractTemplate;
 using CoreSuite.Modules.Hr.Features.ContractTemplates.ListContractTemplates;
@@ -36,7 +15,6 @@ using CoreSuite.Modules.Hr.Features.Dashboard.Activity;
 using CoreSuite.Modules.Hr.Features.Dashboard.Onboarding;
 using CoreSuite.Modules.Hr.Features.Dashboard.ReviewQueue;
 using CoreSuite.Modules.Hr.Features.Dashboard.SiteHeadcount;
-using CoreSuite.Modules.Hr.Features.Documents.DownloadDocument;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.ListEmailOutbox;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.RetryEmail;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.RetryFailedEmails;
@@ -83,7 +61,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CoreSuite.Modules.Hr;
 
-public static class DependencyInjection
+public static partial class DependencyInjection
 {
     public static IServiceCollection AddHrModule(this IServiceCollection services)
     {
@@ -111,44 +89,7 @@ public static class DependencyInjection
         services.AddScoped<UpdateSiteHandler>();
         services.AddScoped<SetSiteActiveHandler>();
 
-        // Candidate slices.
-        services.AddSingleton<IValidator<CreateCandidateRequest>, CreateCandidateValidator>();
-        services.AddSingleton<IValidator<RegenerateLinkRequest>, RegenerateLinkValidator>();
-        services.AddScoped<CandidateLinkService>();
-        services.AddScoped<ListCandidatesHandler>();
-        services.AddScoped<GetCandidateHandler>();
-        services.AddScoped<CreateCandidateHandler>();
-        services.AddScoped<RegenerateLinkHandler>();
-
-        // Candidate review slices, the admin upload for a candidate and the conversion to an employee.
-        services.AddSingleton<IValidator<RequestChangesRequest>, RequestChangesValidator>();
-        services.AddSingleton<IValidator<RejectRequest>, RejectValidator>();
-        services.AddSingleton<IValidator<AdminUploadDocumentRequest>, AdminUploadDocumentValidator>();
-        services.AddScoped<CandidateReviewRunner>();
-        services.AddScoped<StartReviewHandler>();
-        services.AddScoped<RequestChangesHandler>();
-        services.AddScoped<ApproveHandler>();
-        services.AddScoped<RejectHandler>();
-        services.AddScoped<AdminUploadDocumentHandler>();
-        services.AddScoped<ConvertCandidateHandler>();
-
-        // Public candidate portal (secret link) and document slices.
-        services.AddSingleton<IValidator<UploadCandidateDocumentRequest>, UploadCandidateDocumentValidator>();
-        services.AddSingleton<IValidator<SaveIdentityRequest>, SaveIdentityValidator>();
-        services.AddSingleton<IValidator<SaveRightToWorkRequest>, SaveRightToWorkValidator>();
-        services.AddSingleton<IValidator<SaveTaxAndBankRequest>, SaveTaxAndBankValidator>();
-        services.AddSingleton<IValidator<SaveHealthRequest>, SaveHealthValidator>();
-        services.AddScoped<PortalStepSaver>();
-        services.AddScoped<SaveIdentityHandler>();
-        services.AddScoped<SaveRightToWorkHandler>();
-        services.AddScoped<SaveTaxAndBankHandler>();
-        services.AddScoped<SaveHealthHandler>();
-        services.AddScoped<GetCandidateFormHandler>();
-        services.AddScoped<GetCandidateSummaryHandler>();
-        services.AddScoped<ResendLinkHandler>();
-        services.AddScoped<UploadCandidateDocumentHandler>();
-        services.AddScoped<SubmitCandidateHandler>();
-        services.AddScoped<DownloadDocumentHandler>();
+        AddCandidateSlices(services);
 
         // Employee slices.
         services.AddSingleton<IValidator<UpdateEmployeeRequest>, UpdateEmployeeValidator>();

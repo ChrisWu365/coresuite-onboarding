@@ -5,6 +5,7 @@ using CoreSuite.SharedKernel;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace CoreSuite.Modules.Hr.Features.Candidates.UploadDocument;
@@ -54,6 +55,12 @@ public sealed class AdminUploadDocumentHandler(
         }
 
         candidate.EnsureAcceptsAdminDocuments();
+
+        // The generated agreement is the contract's document: replacing its content would change a Sent contract.
+        if (documentTypeId == DocumentTypeIds.EmploymentContracts && await db.Contracts.AnyAsync(contract => contract.CandidateId == id, ct))
+        {
+            return Result.Failure<DocumentResponse>(CandidateErrors.AgreementDocumentLocked);
+        }
 
         return Result.Success(await _store.StoreAsync(
             transaction, candidate, request.File, documentTypeId, currentUser.RequireUserId(), DateTimeOffset.UtcNow, ct));

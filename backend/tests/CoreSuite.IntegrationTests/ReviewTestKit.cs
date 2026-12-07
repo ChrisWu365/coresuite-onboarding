@@ -11,18 +11,16 @@ using static CoreSuite.IntegrationTests.CandidatesApiTests;
 
 namespace CoreSuite.IntegrationTests;
 
-/// <summary>Shared steps of the admin review tests: the four transitions, the admin upload for a candidate and the conversion.</summary>
+/// <summary>Shared steps of the admin review tests: the three review decisions, the admin upload for a candidate and the conversion.</summary>
 internal static class ReviewTestKit
 {
-    public const string StartReview = "start-review";
-
     public const string RequestChanges = "request-changes";
 
     public const string Approve = "approve";
 
     public const string Reject = "reject";
 
-    public static readonly string[] Transitions = [StartReview, RequestChanges, Approve, Reject];
+    public static readonly string[] Transitions = [RequestChanges, Approve, Reject];
 
     /// <summary>How long a request is watched while the row is locked: far longer than an unblocked request takes.</summary>
     private static readonly TimeSpan LockHold = TimeSpan.FromSeconds(2);
@@ -49,9 +47,9 @@ internal static class ReviewTestKit
 
     /// <summary>A candidate created by <paramref name="admin"/> and moved to the given status (without audit rows).</summary>
     public static async Task<(Guid Id, string Token)> NewCandidateInAsync(
-        this ApiFactory factory, HttpClient admin, CandidateStatus status, bool wizardComplete = false)
+        this ApiFactory factory, HttpClient admin, CandidateStatus status, bool wizardComplete = false, bool requireReview = false)
     {
-        var created = await CreateAsync(admin);
+        var created = await CreateAsync(admin, requireReview: requireReview || status is CandidateStatus.PendingReview or CandidateStatus.Rejected);
         // Candidates that must be able to submit (again) through the endpoint carry every wizard step first.
         if (wizardComplete)
         {

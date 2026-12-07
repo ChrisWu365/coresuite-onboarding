@@ -49,7 +49,7 @@ describe('formatSize', () => {
 
 describe('document list', () => {
   it('shows type, file name, size and upload time', async () => {
-    await open('Submitted', { documents: [passport] })
+    await open('PendingReview', { documents: [passport] })
 
     const row = within(screen.getByRole('row', { name: /passport\.pdf/ }))
     expect(row.getByText('ID documents')).toBeTruthy()
@@ -65,7 +65,7 @@ describe('document list', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       saved = this.download
     })
-    const api = await open('Submitted', { documents: [passport] })
+    const api = await open('PendingReview', { documents: [passport] })
 
     fireEvent.click(screen.getByRole('button', { name: 'Download passport.pdf' }))
 
@@ -78,7 +78,7 @@ describe('document list', () => {
   })
 
   it('reports a failed download', async () => {
-    const api = await open('Submitted', { documents: [passport] })
+    const api = await open('PendingReview', { documents: [passport] })
     const fetchMock = vi.mocked(fetch)
     const original = fetchMock.getMockImplementation()!
     fetchMock.mockImplementation(async (input, init) =>
@@ -96,16 +96,16 @@ describe('document list', () => {
 
 describe('upload', () => {
   it.each<[CandidateStatus, boolean]>([
-    ['Draft', false],
-    ['Submitted', true],
-    ['ChangesRequested', false],
+    ['Invited', false],
+    ['PendingReview', true],
+    ['ContractReady', true],
   ])('is offered for %s: %s', async (status, offered) => {
     await open(status)
     expect(!!screen.queryByRole('button', { name: 'Upload' })).toBe(offered)
   })
 
   it('says that uploading an existing type replaces it and lists the eight types', async () => {
-    await open('Submitted')
+    await open('PendingReview')
 
     expect(screen.getByText(/replaces it/)).toBeTruthy()
     const options = within(screen.getByLabelText('Document type')).getAllByRole('option')
@@ -122,7 +122,7 @@ describe('upload', () => {
   })
 
   it('rejects a missing file, a non-PDF and a file over 10 MB without calling the API', async () => {
-    const api = await open('Submitted')
+    const api = await open('PendingReview')
 
     upload()
     expect((await screen.findByRole('alert')).textContent).toBe('Choose a PDF file.')
@@ -139,8 +139,8 @@ describe('upload', () => {
 
   it('uploads a PDF of exactly 10 MB with the chosen type and shows the new document', async () => {
     const append = vi.spyOn(FormData.prototype, 'append')
-    const api = await open('Approved', {}, () => {
-      api.set(detailOf({ status: 'Approved', documents: [{ ...passport, id: 'doc-2', documentTypeId: 6, originalFileName: 'cv.pdf' }] }))
+    const api = await open('ReadyForActivation', {}, () => {
+      api.set(detailOf({ status: 'ReadyForActivation', documents: [{ ...passport, id: 'doc-2', documentTypeId: 6, originalFileName: 'cv.pdf' }] }))
       return { status: 201, body: passport }
     })
 
@@ -159,7 +159,7 @@ describe('upload', () => {
   })
 
   it('accepts a JPEG or PNG only for the right to work proof and says so', async () => {
-    const api = await open('Submitted', {}, () => ({ status: 201, body: passport }))
+    const api = await open('PendingReview', {}, () => ({ status: 201, body: passport }))
     const photo = () => new File(['x'], 'visa.jpg', { type: 'image/jpeg' })
 
     expect(screen.getByLabelText<HTMLInputElement>('PDF file').accept).toBe('application/pdf,.pdf')
@@ -187,7 +187,7 @@ describe('upload', () => {
   })
 
   it('shows the server message when the upload is refused', async () => {
-    await open('Submitted', {}, () => ({
+    await open('PendingReview', {}, () => ({
       status: 409,
       body: { title: 'Conflict', errors: { status: ['The candidate has already been converted to an employee.'] } },
     }))

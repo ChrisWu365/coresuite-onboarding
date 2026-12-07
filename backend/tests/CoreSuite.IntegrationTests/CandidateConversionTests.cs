@@ -33,7 +33,7 @@ public class CandidateConversionTests(ApiFactory factory)
         var created = await CreateAsync(admin, fullName: "Mere Tane");
         var id = created.Candidate.Id;
         await UploadAsync(anonymous, TokenOf(created), Pdf(), DocumentTypeIds.IdDocs);
-        await factory.MoveToAsync(id, CandidateStatus.Approved);
+        await factory.MoveToAsync(id, CandidateStatus.ReadyForActivation);
         using var contract = await PostAdminUploadAsync(admin, id, Pdf(), DocumentTypeIds.SignedContracts);
         Assert.Equal(HttpStatusCode.Created, contract.StatusCode);
 
@@ -61,8 +61,8 @@ public class CandidateConversionTests(ApiFactory factory)
         Assert.Equal(LifecycleStatus.OnboardingInProgress, employee.LifecycleStatus);
         Assert.Equal(candidate.CreatedBy, employee.CreatedBy);
 
-        // Conversion is not a status change: the candidate stays Approved and now points at its employee.
-        Assert.Equal(CandidateStatus.Approved, candidate.Status);
+        // The candidate is done (Active) and points at its employee.
+        Assert.Equal(CandidateStatus.Active, candidate.Status);
         Assert.Equal(employee.Id, candidate.ConvertedEmployeeId);
 
         // Both documents, whoever uploaded them, now belong to the employee and still to the candidate.
@@ -83,8 +83,8 @@ public class CandidateConversionTests(ApiFactory factory)
         Assert.True(Guid.TryParse(conversion.Actor, out _));
         Assert.Equal(logs[0].Actor, conversion.Actor);
         Assert.Equal(AuditLog.CandidateEntity, conversion.EntityType);
-        Assert.Null(conversion.FromStatus);
-        Assert.Null(conversion.ToStatus);
+        Assert.Equal("ReadyForActivation", conversion.FromStatus);
+        Assert.Equal("Active", conversion.ToStatus);
         // The row names the employee the conversion created.
         Assert.Equal(employee.Id.ToString(), conversion.Reason);
     }
@@ -93,7 +93,7 @@ public class CandidateConversionTests(ApiFactory factory)
     public async Task The_candidate_detail_shows_the_employee_after_conversion()
     {
         using var admin = await AdminAsync();
-        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Approved);
+        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
         var before = (await admin.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{id}"))!;
 
         var employee = await ConvertAsync(admin, id);
@@ -101,7 +101,7 @@ public class CandidateConversionTests(ApiFactory factory)
         var after = (await admin.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{id}"))!;
         Assert.Null(before.ConvertedEmployeeId);
         Assert.Equal(employee.Id, after.ConvertedEmployeeId);
-        Assert.Equal(CandidateStatus.Approved, after.Status);
+        Assert.Equal(CandidateStatus.Active, after.Status);
         Assert.Equal(CandidateAuditActions.ConvertedToEmployee, after.History[^1].Action);
     }
 
@@ -109,7 +109,7 @@ public class CandidateConversionTests(ApiFactory factory)
     public async Task A_candidate_without_documents_can_be_converted()
     {
         using var admin = await AdminAsync();
-        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Approved);
+        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
 
         var body = await ConvertAsync(admin, id);
 
@@ -121,12 +121,14 @@ public class CandidateConversionTests(ApiFactory factory)
     }
 
     [Theory]
-    [InlineData(CandidateStatus.Draft)]
-    [InlineData(CandidateStatus.Submitted)]
+    [InlineData(CandidateStatus.Invited)]
+    [InlineData(CandidateStatus.DetailsSubmitted)]
     [InlineData(CandidateStatus.PendingReview)]
-    [InlineData(CandidateStatus.ChangesRequested)]
+    [InlineData(CandidateStatus.Active)]
     [InlineData(CandidateStatus.Rejected)]
-    public async Task Converting_a_candidate_that_is_not_approved_returns_409_and_changes_nothing(CandidateStatus status)
+    [Trait("AC", "AC-13.23")]
+    [Trait("AC", "AC-13.7")]
+    public async Task Converting_a_candidate_with_no_agreement_out_and_not_ready_for_activation_returns_409_and_changes_nothing(CandidateStatus status)
     {
         using var admin = await AdminAsync();
         var (id, _) = await factory.NewCandidateInAsync(admin, status);
@@ -134,7 +136,7 @@ public class CandidateConversionTests(ApiFactory factory)
         using var response = await PostConvertAsync(admin, id);
 
         await AssertFieldErrorAsync(
-            response, HttpStatusCode.Conflict, "status", $"Only an approved candidate can be converted to an employee; the candidate is {status}.");
+            response, HttpStatusCode.Conflict, "status", $"'Convert' is not allowed while the candidate is {status}.");
         Assert.Empty(await factory.EmployeesOfAsync(id));
         var candidate = await factory.CandidateAsync(id);
         Assert.Equal(status, candidate.Status);
@@ -143,10 +145,11 @@ public class CandidateConversionTests(ApiFactory factory)
     }
 
     [Fact]
+    [Trait("AC", "AC-13.7")]
     public async Task A_second_conversion_returns_409_and_leaves_the_first_employee_alone()
     {
         using var admin = await AdminAsync();
-        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Approved);
+        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
         using var upload = await PostAdminUploadAsync(admin, id, Pdf(), DocumentTypeIds.HsDocs);
         var first = await ConvertAsync(admin, id);
 
@@ -167,7 +170,7 @@ public class CandidateConversionTests(ApiFactory factory)
         // The row lock and the entity guard stop every ordinary double conversion. This is the last line behind
         // them: an employee that exists although the candidate does not point at it (written past the entity).
         using var admin = await AdminAsync();
-        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Approved);
+        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
         using var upload = await PostAdminUploadAsync(admin, id, Pdf(), DocumentTypeIds.HsDocs);
         var strayId = Guid.NewGuid();
         // A real ciphertext (for another address): the duplicate-email check reads every employee's email.

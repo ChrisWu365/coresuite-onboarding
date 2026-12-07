@@ -9,7 +9,7 @@ using static CoreSuite.IntegrationTests.ReviewTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
-/// <summary>The four review endpoints: start review, request changes, approve, reject.</summary>
+/// <summary>The review endpoints: request changes, approve (its success path is in <c>CandidateApproveTests</c>) and reject.</summary>
 [Collection(SharedApiDefinition.Name)]
 public class CandidateReviewTransitionTests(ApiFactory factory)
 {
@@ -18,9 +18,8 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
     /// <summary>For each endpoint: the only status it works from, where it leads, its trigger and its audit action.</summary>
     private static readonly Dictionary<string, (CandidateStatus From, CandidateStatus To, string Trigger, string AuditAction)> Rules = new()
     {
-        [StartReview] = (CandidateStatus.Submitted, CandidateStatus.PendingReview, "StartReview", CandidateAuditActions.ReviewStarted),
-        [RequestChanges] = (CandidateStatus.PendingReview, CandidateStatus.ChangesRequested, "RequestChanges", CandidateAuditActions.ChangesRequested),
-        [Approve] = (CandidateStatus.PendingReview, CandidateStatus.Approved, "Approve", CandidateAuditActions.Approved),
+        [RequestChanges] = (CandidateStatus.PendingReview, CandidateStatus.Invited, "RequestChanges", CandidateAuditActions.ChangesRequested),
+        [Approve] = (CandidateStatus.PendingReview, CandidateStatus.ContractReady, "GenerateAgreement", CandidateAuditActions.Approved),
         [Reject] = (CandidateStatus.PendingReview, CandidateStatus.Rejected, "Reject", CandidateAuditActions.Rejected),
     };
 
@@ -29,7 +28,8 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
         var data = new TheoryData<string, CandidateStatus>();
         foreach (var (transition, rule) in Rules)
         {
-            foreach (var status in Enum.GetValues<CandidateStatus>().Where(status => status != rule.From))
+            // Draft is only the entity's starting point and is never stored, so no candidate can be put there.
+            foreach (var status in Enum.GetValues<CandidateStatus>().Where(status => status != rule.From && status != CandidateStatus.Draft))
             {
                 data.Add(transition, status);
             }
@@ -41,8 +41,6 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
 
     [Theory]
-    [InlineData(StartReview, null)]
-    [InlineData(Approve, null)]
     [InlineData(RequestChanges, "Phone number is missing a digit.")]
     [InlineData(Reject, "The position has been filled.")]
     public async Task A_legal_transition_returns_200_with_the_detail_and_writes_the_audit_row(string transition, string? reason)
@@ -149,7 +147,6 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
     }
 
     [Theory]
-    [InlineData(StartReview)]
     [InlineData(RequestChanges)]
     [InlineData(Approve)]
     [InlineData(Reject)]
@@ -164,29 +161,26 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Requesting_changes_reopens_the_link_and_resubmitting_clears_the_note()
+    [Trait("AC", "AC-13.14")]
+    public async Task Requesting_changes_reopens_the_link_and_resubmitting_goes_back_to_review()
     {
         using var admin = await AdminAsync();
-        var (id, token) = await factory.NewCandidateInAsync(admin, CandidateStatus.Submitted, wizardComplete: true);
+        var (id, token) = await factory.NewCandidateInAsync(admin, CandidateStatus.PendingReview, wizardComplete: true);
         using var anonymous = factory.CreateClient();
+        await factory.ExpireLinkAsync(id);
 
-        using var review = await PostReviewAsync(admin, id, StartReview, null);
         using var changes = await PostReviewAsync(admin, id, RequestChanges, new { reason = "Address is incomplete." });
+        var form = await anonymous.GetAsync($"{PortalUrl}/{token}");
         using var resubmit = await PostSubmitAsync(anonymous, token);
-        using var secondReview = await PostReviewAsync(admin, id, StartReview, null);
-        using var approve = await PostReviewAsync(admin, id, Approve, null);
 
-        Assert.All(new[] { review, changes, resubmit, secondReview, approve }, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
-        var detail = (await approve.Content.ReadFromJsonAsync<CandidateDetail>())!;
-        Assert.Equal(CandidateStatus.Approved, detail.Status);
-        Assert.Null(detail.ReviewNote);
-        Assert.Equal(
-            [
-                CandidateAuditActions.Created, CandidateAuditActions.ReviewStarted, CandidateAuditActions.ChangesRequested,
-                CandidateAuditActions.Submitted, CandidateAuditActions.ReviewStarted, CandidateAuditActions.Approved,
-            ],
-            detail.History.Select(entry => entry.Action));
-        Assert.Equal("Address is incomplete.", detail.History[2].Reason);
-        Assert.Equal(AuditLog.CandidateActor, detail.History[3].Actor);
+        Assert.Equal(HttpStatusCode.OK, changes.StatusCode);
+        var detail = (await changes.Content.ReadFromJsonAsync<CandidateDetail>())!;
+        Assert.Equal(CandidateStatus.Invited, detail.Status);
+        Assert.True(detail.TokenExpiresAt > DateTimeOffset.UtcNow.AddDays(6));
+        Assert.Equal(HttpStatusCode.OK, form.StatusCode);
+        Assert.Contains("Address is incomplete.", await form.Content.ReadAsStringAsync());
+        // The wizard was filled by the helper; the proof of the right to work is a row without a file: submitting works.
+        Assert.Equal(HttpStatusCode.OK, resubmit.StatusCode);
+        Assert.Equal(CandidateStatus.PendingReview, (await factory.CandidateAsync(id)).Status);
     }
 }

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { PortalFailed, PortalLoading } from '@/features/hr/shared/portal-states'
 import { tooManyAttemptsMessage } from '@/features/hr/shared/too-many-attempts'
 import { getPortalSummary, PortalApiError, portalQueryKey, type PortalBlock } from './portal-api'
+import { PortalAgreementView } from './portal-agreement'
 import { PortalSummaryView } from './portal-summary'
 import { PortalBlocked } from './portal-states'
 
@@ -22,6 +23,8 @@ export function PortalLocked({ token }: Readonly<{ token: string }>) {
   const error = query.error instanceof PortalApiError ? query.error : undefined
 
   if (moved) return <PortalBlocked token={token} block={moved} onBlock={setMoved} />
+  // AC-13.17: a candidate whose agreement is ready continues at step 2.
+  if (query.data?.status === 'ContractReady') return <PortalAgreementView token={token} />
   if (query.data) return <PortalSummaryView summary={query.data} />
   if (error?.block) return <PortalBlocked token={token} block={error.block} onBlock={setMoved} />
   if (query.isError) {

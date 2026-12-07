@@ -1,4 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react'
+import type { ContractTemplate } from '@/api/contract-templates-list-api'
 import type { Candidate, CandidateDetail, CandidateLink } from '@/features/hr/candidates/candidates-api'
 import { emptyOnboarding } from './onboarding'
 import { mockApi } from './render-app'
@@ -8,7 +9,7 @@ export const ada: Candidate = {
   fullName: 'Ada Lovelace',
   email: 'ada@example.com',
   positionTitle: 'Engineer',
-  status: 'Submitted',
+  status: 'PendingReview',
   tokenExpiresAt: '2026-12-10T00:00:00Z',
   submittedAt: '2026-12-02T23:30:00Z',
   createdAt: '2026-12-01T00:00:00Z',
@@ -18,7 +19,7 @@ export const grace: Candidate = {
   fullName: 'Grace Hopper',
   email: 'grace@example.com',
   positionTitle: 'Admiral',
-  status: 'Draft',
+  status: 'Invited',
   tokenExpiresAt: '2026-12-09T00:00:00Z',
   submittedAt: null,
   createdAt: '2026-11-30T00:00:00Z',
@@ -29,7 +30,19 @@ export const issuedLink: CandidateLink = {
   submissionUrl: 'https://example.test/apply/abc123',
   expiresAt: '2026-12-10T00:00:00Z',
   emailSent: true,
+  contractTemplate: { contractTemplateId: '55555555-5555-4555-8555-555555555555', title: 'Standard agreement', version: 2 },
 }
+
+export const standardTemplate: ContractTemplate = {
+  id: '55555555-5555-4555-8555-555555555555',
+  title: 'Standard agreement',
+  isActive: true,
+  latestVersion: 2,
+  latestPublishedAt: '2026-12-03T01:00:00Z',
+  updatedAt: '2026-12-03T01:00:00Z',
+}
+export const casualTemplate: ContractTemplate = { ...standardTemplate, id: '66666666-6666-4666-8666-666666666666', title: 'Casual agreement', latestVersion: 1, updatedAt: '2026-12-01T01:00:00Z' }
+export const retiredTemplate: ContractTemplate = { ...standardTemplate, id: '77777777-7777-4777-8777-777777777777', title: 'Retired agreement', isActive: false }
 
 type Call = { method: string; path: string; query: string; body: unknown }
 type Reply = { status: number; body?: unknown }
@@ -39,12 +52,14 @@ export function serve(
   candidates: Candidate[],
   write: (call: Call) => Reply = () => ({ status: 201, body: issuedLink }),
   detailFor?: (id: string) => CandidateDetail,
+  templates: ContractTemplate[] = [standardTemplate, casualTemplate, retiredTemplate],
 ) {
   const calls: Call[] = []
   mockApi((method, url, body) => {
     const call = { method, path: url.pathname, query: url.search, body }
     calls.push(call)
     if (method !== 'GET') return write(call)
+    if (url.pathname === '/api/admin/contract-templates') return { status: 200, body: templates }
     const requestedId = /^\/api\/admin\/candidates\/([^/]+)$/.exec(url.pathname)?.[1]
     if (requestedId && detailFor) return { status: 200, body: detailFor(requestedId) }
     const status = url.searchParams.get('status')
@@ -77,6 +92,11 @@ export function detailOf(over: Partial<CandidateDetail> = {}): CandidateDetail {
     documents: [],
     payRate: 22.5,
     onboarding: emptyOnboarding,
+    startDate: '2026-12-14',
+    requireReviewBeforeContract: true,
+    contractTemplate: issuedLink.contractTemplate,
+    hsDocuments: [],
+    agreement: null,
     ...over,
   }
 }

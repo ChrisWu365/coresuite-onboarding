@@ -19,8 +19,8 @@ public sealed class OnboardingHandler(HrDbContext db)
         var ids = employees.ConvertAll(employee => employee.Id);
 
         var contracts = (await db.Contracts.AsNoTracking()
-            .Where(contract => ids.Contains(contract.EmployeeId))
-            .Select(contract => new { contract.EmployeeId, contract.Status, contract.CreatedAt, contract.Id })
+            .Where(contract => ids.Contains(contract.EmployeeId!.Value))
+            .Select(contract => new { EmployeeId = contract.EmployeeId!.Value, contract.Status, contract.CreatedAt, contract.Id })
             .ToListAsync(ct)).ToLookup(contract => contract.EmployeeId);
 
         // The same rows the activation handler evaluates: current version of an active mandatory document (AC-06.5).

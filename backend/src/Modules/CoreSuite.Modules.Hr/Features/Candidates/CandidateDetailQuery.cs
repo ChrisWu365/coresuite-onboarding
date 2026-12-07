@@ -25,6 +25,7 @@ internal static class CandidateDetailQuery
             .ThenBy(log => log.Id)
             .ToListAsync(ct);
 
-        return Result.Success(CandidateDetail.From(candidate, history, await db.ListCandidateDocumentsAsync(id, ct)));
+        return Result.Success(CandidateDetail.From(
+            candidate, history, await db.ListCandidateDocumentsAsync(id, ct), await db.LoadAgreementInfoAsync(candidate, ct)));
     }
 }

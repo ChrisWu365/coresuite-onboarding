@@ -36,6 +36,12 @@ public static partial class OAuthFlow
 
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+        // Every invite needs an active contract template (slice 13); the shared database may hold none yet.
+        if (string.Equals(email, ApiFactory.AdminEmail, StringComparison.OrdinalIgnoreCase))
+        {
+            await ContractTemplateKit.EnsureActiveTemplateAsync(client);
+        }
+
         return client;
     }
 

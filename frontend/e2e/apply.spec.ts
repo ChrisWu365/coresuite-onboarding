@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { approveAndGenerate, publishContractTemplate } from './support/candidate'
 
 const email = process.env.ADMIN_EMAIL
 const password = process.env.ADMIN_PASSWORD
@@ -52,7 +53,7 @@ test('an unknown link shows that it is not valid, without any sign-in', async ({
   }
 })
 
-test('the candidate completes the wizard on a phone, the admin reviews and converts', async ({ page, browser, baseURL }) => {
+test('the candidate completes the wizard on a phone, the admin reviews and generates the agreement', async ({ page, browser, baseURL }) => {
   // The database is shared and never reset: every run needs its own candidate.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const name = `E2E Portal ${suffix}`
@@ -63,6 +64,7 @@ test('the candidate completes the wizard on a phone, the admin reviews and conve
   await page.getByLabel('Password').fill(password!)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/$/)
+  await publishContractTemplate(page)
   await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click()
   await page.getByRole('banner').getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })
@@ -71,6 +73,9 @@ test('the candidate completes the wizard on a phone, the admin reviews and conve
   await createSheet.getByLabel('Mobile phone (optional)').fill('021 555 0123')
   await createSheet.getByLabel('Job role').fill('Site Supervisor')
   await createSheet.getByLabel('Pay rate (NZD per hour)').fill('31.25')
+  await createSheet.getByLabel('Start date').fill(new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10))
+  await expect(createSheet.getByLabel('Contract template')).toBeVisible()
+  await createSheet.getByLabel('Review the details before the agreement is generated').check()
   await createSheet.getByRole('button', { name: 'Create candidate' }).click()
   // The sheet title changes on success, so the dialog's accessible name changes with it.
   const createdSheet = page.getByRole('dialog', { name: 'Candidate created' })
@@ -163,7 +168,6 @@ test('the candidate completes the wizard on a phone, the admin reviews and conve
     await expect(health.getByText('Peanuts')).toBeVisible()
     const proofRow = page.getByRole('row', { name: /visa\.png/ })
     await expect(proofRow.getByText('Right to work proof')).toBeVisible()
-    await page.getByRole('button', { name: 'Start review' }).click()
     await page.getByRole('button', { name: 'Request changes' }).click()
     const reasonDialog = page.getByRole('dialog', { name: 'Request changes' })
     await reasonDialog.getByLabel('Reason').fill('Please double-check the address')
@@ -190,18 +194,15 @@ test('the candidate completes the wizard on a phone, the admin reviews and conve
     await candidate.context().close()
   }
 
-  // Admin: review again, approve, convert.
+  // Admin: review again, approve and generate the agreement.
   await page.reload()
   await expect(page.getByText('2 Queen Street, Auckland')).toBeVisible()
-  await page.getByRole('button', { name: 'Start review' }).click()
-  await page.getByRole('button', { name: 'Approve' }).click()
-  await page.getByRole('button', { name: 'Convert to employee' }).click()
-  await page.getByRole('dialog', { name: 'Convert to employee' }).getByRole('button', { name: 'Convert to employee' }).click()
-  await expect(page.getByText('This candidate is now an employee')).toBeVisible()
+  await approveAndGenerate(page)
+  await expect(page.locator('h1 + span')).toHaveText('Contract ready')
 
   // The history lists every step, oldest first.
   const steps = page.getByRole('list', { name: 'History' }).getByRole('listitem')
-  await expect(steps).toHaveCount(17)
+  await expect(steps).toHaveCount(16)
   // Every step save writes a history row (step name only); the re-edit after "changes requested" saves all four again.
   const expectedSteps = [
     'Candidate created',
@@ -211,16 +212,15 @@ test('the candidate completes the wizard on a phone, the admin reviews and conve
     'Onboarding step saved by the candidate',
     'Onboarding step saved by the candidate',
     'Submitted by the candidate',
-    'Review started',
+    'Sent to HR for review',
     'Changes requested',
     'Onboarding step saved by the candidate',
     'Onboarding step saved by the candidate',
     'Onboarding step saved by the candidate',
     'Onboarding step saved by the candidate',
     'Submitted by the candidate',
-    'Review started',
+    'Sent to HR for review',
     'Approved',
-    'Converted to employee',
   ]
   for (const [index, title] of expectedSteps.entries()) {
     await expect(steps.nth(index)).toContainText(title)

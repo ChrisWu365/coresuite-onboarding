@@ -12,7 +12,7 @@ namespace CoreSuite.Modules.Hr.Features.Dashboard;
 [ProducesResponseType(StatusCodes.Status403Forbidden)]
 public sealed class DashboardController : AdminControllerBase
 {
-    /// <summary>Candidates in <c>Submitted</c> or <c>PendingReview</c>, oldest submission first.</summary>
+    /// <summary>Candidates in <c>PendingReview</c>, oldest submission first.</summary>
     [HttpGet("review-queue")]
     [ProducesResponseType<ReviewQueueResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ReviewQueueResponse>> ReviewQueue([FromServices] ReviewQueueHandler handler, CancellationToken ct) =>

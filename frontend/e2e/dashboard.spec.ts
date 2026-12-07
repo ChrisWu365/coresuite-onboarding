@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { completeAndSubmit, fillNewCandidate } from './support/candidate'
+import { completeAndSubmit, fillNewCandidate, approveAndGenerate, publishContractTemplate } from './support/candidate'
 
 const email = process.env.ADMIN_EMAIL
 const password = process.env.ADMIN_PASSWORD
@@ -38,10 +38,11 @@ test('the dashboard shows the review queue, onboarding, site headcount and recen
   await expect(siteSheet).toBeHidden()
 
   // A candidate who submitted their details waits in the review queue.
+  await publishContractTemplate(page)
   await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click()
   await page.getByRole('banner').getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })
-  await fillNewCandidate(createSheet, { name: candidateName, email: `e2e-dashboard-${suffix}@example.com`, role: 'Cleaner' })
+  await fillNewCandidate(createSheet, { name: candidateName, email: `e2e-dashboard-${suffix}@example.com`, role: 'Cleaner', review: true })
   await createSheet.getByRole('button', { name: 'Create candidate' }).click()
   const createdSheet = page.getByRole('dialog', { name: 'Candidate created' })
   const link = createdSheet.getByLabel('Submission link')
@@ -57,8 +58,7 @@ test('the dashboard shows the review queue, onboarding, site headcount and recen
   // Following the link, the candidate is approved and converted: it leaves the queue and starts onboarding.
   await reviewQueue.getByRole('link', { name: candidateName }).click()
   await expect(page.getByRole('heading', { name: candidateName })).toBeVisible()
-  await page.getByRole('button', { name: 'Start review' }).click()
-  await page.getByRole('button', { name: 'Approve' }).click()
+  await approveAndGenerate(page)
   await page.getByRole('button', { name: 'Convert to employee' }).click()
   await page.getByRole('dialog', { name: 'Convert to employee' }).getByRole('button', { name: 'Convert to employee' }).click()
   await page.getByRole('link', { name: 'View employee' }).click()
@@ -67,7 +67,7 @@ test('the dashboard shows the review queue, onboarding, site headcount and recen
   await page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click()
   await expect(reviewQueue.getByRole('link', { name: candidateName })).toBeHidden()
   const employee = onboarding.getByRole('listitem').filter({ hasText: candidateName })
-  await expect(employee).toContainText('Contract: None')
+  await expect(employee).toContainText('Contract: Sent')
   await expect(employee).toContainText(/H&S: \d+ Pending/)
   await expect(employee).toContainText('Sites: 0')
   await expect(employee).not.toContainText('Ready to activate')

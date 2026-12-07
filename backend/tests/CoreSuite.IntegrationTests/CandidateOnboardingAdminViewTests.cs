@@ -114,7 +114,7 @@ public class CandidateOnboardingAdminViewTests(ApiFactory factory)
         using var anonymous = await client.GetAsync($"{CandidatesUrl}/{created.Candidate.Id}");
         using var withoutRole = await staff.GetAsync($"{CandidatesUrl}/{created.Candidate.Id}");
         using var list = await client.GetAsync(CandidatesUrl);
-        using var create = await client.PostAsJsonAsync(CandidatesUrl, new { fullName = "X", email = UniqueEmail(), positionTitle = "Y", payRate = 20 });
+        using var create = await client.PostAsJsonAsync(CandidatesUrl, new { fullName = "X", email = UniqueEmail(), positionTitle = "Y", payRate = 20, startDate = CandidatesApiTests.FutureStartDate });
 
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, withoutRole.StatusCode);

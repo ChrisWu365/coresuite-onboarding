@@ -30,7 +30,7 @@ public sealed record ContractResponse(
 {
     internal static ContractResponse From(Contract contract, DocumentResponse unsigned, DocumentResponse? signed, DateTimeOffset now) => new(
         contract.Id,
-        contract.EmployeeId,
+        contract.EmployeeId ?? throw new InvalidOperationException("The contract belongs to a candidate, not to an employee."),
         contract.Title,
         contract.EffectiveStatus(WorkCalendar.Today(now)),
         unsigned,

@@ -36,7 +36,7 @@ public class CandidateAdminUploadTests(ApiFactory factory)
     public async Task Every_document_type_is_accepted_and_audited_with_the_admin_as_actor(short typeId, string code)
     {
         using var admin = await AdminAsync();
-        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Submitted);
+        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.PendingReview);
         var pdf = Pdf();
 
         using var response = await PostAdminUploadAsync(admin, id, pdf, typeId, @"C:\hr\Signed Contract.PDF");
@@ -67,12 +67,12 @@ public class CandidateAdminUploadTests(ApiFactory factory)
         Assert.Equal(code, logs[1].Reason);
         Assert.Null(logs[1].FromStatus);
         Assert.Null(logs[1].ToStatus);
-        Assert.Equal(CandidateStatus.Submitted, candidate.Status);
+        Assert.Equal(CandidateStatus.PendingReview, candidate.Status);
     }
 
     [Theory]
     [InlineData(CandidateStatus.PendingReview)]
-    [InlineData(CandidateStatus.Approved)]
+    [InlineData(CandidateStatus.ReadyForActivation)]
     [InlineData(CandidateStatus.Rejected)]
     public async Task Upload_is_allowed_in_every_status_after_submission(CandidateStatus status)
     {
@@ -89,8 +89,7 @@ public class CandidateAdminUploadTests(ApiFactory factory)
     }
 
     [Theory]
-    [InlineData(CandidateStatus.Draft)]
-    [InlineData(CandidateStatus.ChangesRequested)]
+    [InlineData(CandidateStatus.Invited)]
     public async Task Upload_while_the_candidate_is_still_editing_returns_409(CandidateStatus status)
     {
         using var admin = await AdminAsync();
@@ -108,7 +107,7 @@ public class CandidateAdminUploadTests(ApiFactory factory)
     public async Task Upload_for_a_converted_candidate_returns_409()
     {
         using var admin = await AdminAsync();
-        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Approved);
+        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
         await ConvertAsync(admin, id);
         var filesBefore = factory.StoredFiles();
 
@@ -148,7 +147,8 @@ public class CandidateAdminUploadTests(ApiFactory factory)
         var body = (await replaced.Content.ReadFromJsonAsync<DocumentResponse>())!;
         var documents = await factory.DocumentsOfAsync(id);
         var row = DocumentOfType(documents, DocumentTypeIds.IdDocs);
-        Assert.Equal(2, documents.Count);
+        // The proof, the identity document, and the agreement generated at the submission.
+        Assert.Equal(3, documents.Count);
         Assert.Equal(proof.Id, DocumentOfType(documents, DocumentTypeIds.RightToWork).Id);
         Assert.Equal(byCandidate.Id, body.Id);
         Assert.Equal(byCandidate.Id, row.Id);
@@ -165,7 +165,7 @@ public class CandidateAdminUploadTests(ApiFactory factory)
             [
                 CandidateAuditActions.Created, CandidateAuditActions.DocumentUploaded,
                 CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved,
-                CandidateAuditActions.DocumentUploaded, CandidateAuditActions.Submitted,
+                CandidateAuditActions.DocumentUploaded, CandidateAuditActions.Submitted, CandidateAuditActions.AgreementGenerated,
                 CandidateAuditActions.DocumentReplaced, CandidateAuditActions.DocumentReplaced,
             ],
             logs.Select(log => log.Action));
@@ -184,7 +184,7 @@ public class CandidateAdminUploadTests(ApiFactory factory)
     public async Task A_file_that_is_not_a_pdf_returns_400(string fileName, string contentType, string content)
     {
         using var admin = await AdminAsync();
-        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Submitted);
+        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.PendingReview);
         var filesBefore = factory.StoredFiles();
 
         using var response = await PostAdminUploadAsync(admin, id, Encoding.ASCII.GetBytes(content), DocumentTypeIds.HsDocs, fileName, contentType);
@@ -197,7 +197,7 @@ public class CandidateAdminUploadTests(ApiFactory factory)
     public async Task A_missing_or_unknown_document_type_returns_400()
     {
         using var admin = await AdminAsync();
-        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Submitted);
+        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.PendingReview);
         var filesBefore = factory.StoredFiles();
 
         using var missing = await PostAdminUploadAsync(admin, id, Pdf(), documentTypeId: null);

@@ -51,7 +51,7 @@ public class CandidateSummaryTests(ApiFactory factory)
         Assert.Equal("850", summary.IrdNumberLast3);
         Assert.Equal("3000", summary.BankAccountLast4);
         Assert.Equal(new HealthSummary(false, false, true, true, true), summary.Health);
-        Assert.Equal(CandidateStatus.Submitted, summary.Status);
+        Assert.Equal(CandidateStatus.ContractReady, summary.Status);
         Assert.NotNull(summary.SubmittedAt);
         Assert.Equal("Jane Doe", summary.FullName);
         Assert.Equal("Site Manager", summary.PositionTitle);
@@ -75,7 +75,8 @@ public class CandidateSummaryTests(ApiFactory factory)
     [Theory]
     [Trait("AC", "AC-11.11")]
     [InlineData(CandidateStatus.PendingReview)]
-    [InlineData(CandidateStatus.Approved)]
+    [InlineData(CandidateStatus.ContractReady)]
+    [InlineData(CandidateStatus.ReadyForActivation)]
     public async Task The_summary_is_available_in_every_finished_status(CandidateStatus status)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

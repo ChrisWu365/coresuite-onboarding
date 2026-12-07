@@ -16,7 +16,7 @@ public class ErrorHandlingTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         // Approving a candidate that is not under review makes the state machine throw; the review handler does not catch it.
-        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Draft);
+        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Invited);
 
         using var response = await PostReviewAsync(admin, id, Approve, BodyFor(Approve));
 
@@ -25,6 +25,6 @@ public class ErrorHandlingTests(ApiFactory factory)
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(409, problem.GetProperty("status").GetInt32());
         Assert.False(string.IsNullOrWhiteSpace(problem.GetProperty("errors").GetProperty("status")[0].GetString()));
-        Assert.Equal(CandidateStatus.Draft, (await factory.CandidateAsync(id)).Status);
+        Assert.Equal(CandidateStatus.Invited, (await factory.CandidateAsync(id)).Status);
     }
 }

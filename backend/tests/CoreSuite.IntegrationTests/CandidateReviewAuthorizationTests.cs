@@ -20,7 +20,7 @@ public class CandidateReviewAuthorizationTests(ApiFactory factory)
         var filesBefore = factory.StoredFiles();
         foreach (var transition in Transitions)
         {
-            var from = transition == StartReview ? CandidateStatus.Submitted : CandidateStatus.PendingReview;
+            var from = CandidateStatus.PendingReview;
             var (id, _) = await factory.NewCandidateInAsync(admin, from);
 
             using var response = await PostReviewAsync(client, id, transition, BodyFor(transition));
@@ -32,7 +32,7 @@ public class CandidateReviewAuthorizationTests(ApiFactory factory)
             Assert.Equal([CandidateAuditActions.Created], await factory.AuditActionsAsync(id));
         }
 
-        var (submitted, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Submitted);
+        var (submitted, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.PendingReview);
         using var upload = await PostAdminUploadAsync(client, submitted, Pdf(), DocumentTypeIds.EmploymentContracts);
 
         Assert.Equal(expected, upload.StatusCode);

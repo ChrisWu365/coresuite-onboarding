@@ -9,7 +9,7 @@ public sealed class ReviewQueueHandler(HrDbContext db)
     {
         // Oldest submission first (the longest wait is reviewed first); the version 7 id settles equal timestamps.
         var items = await db.Candidates.AsNoTracking()
-            .Where(candidate => candidate.Status == CandidateStatus.Submitted || candidate.Status == CandidateStatus.PendingReview)
+            .Where(candidate => candidate.Status == CandidateStatus.PendingReview)
             .OrderBy(candidate => candidate.SubmittedAt)
             .ThenBy(candidate => candidate.Id)
             .Select(candidate => new ReviewQueueItem(candidate.Id, candidate.FullName, candidate.Status))

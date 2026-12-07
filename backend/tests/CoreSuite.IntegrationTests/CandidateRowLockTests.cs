@@ -23,18 +23,18 @@ public class CandidateRowLockTests(ApiFactory factory)
     public async Task Approving_waits_for_the_row_lock_and_then_acts_on_the_committed_status()
     {
         using var admin = await AdminAsync();
-        // Submitted cannot be approved; the review is started inside the transaction that holds the lock.
-        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Submitted);
+        // An invited candidate cannot be approved; the details are submitted inside the transaction that holds the lock.
+        var id = (await CandidatesApiTests.CreateAsync(admin, requireReview: true)).Candidate.Id;
 
         using var response = await factory.SendWhileRowIsLockedAsync(
-            id, candidate => candidate.StartReview(), () => PostReviewAsync(admin, id, Approve, null));
+            id, candidate => candidate.FillAndSubmit(DateTimeOffset.UtcNow), () => PostReviewAsync(admin, id, Approve, null));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(CandidateStatus.Approved, (await factory.CandidateAsync(id)).Status);
+        Assert.Equal(CandidateStatus.ContractReady, (await factory.CandidateAsync(id)).Status);
         var approval = (await factory.AuditLogsAsync(id))[^1];
         Assert.Equal(CandidateAuditActions.Approved, approval.Action);
         Assert.Equal(nameof(CandidateStatus.PendingReview), approval.FromStatus);
-        Assert.Equal(nameof(CandidateStatus.Approved), approval.ToStatus);
+        Assert.Equal(nameof(CandidateStatus.ContractReady), approval.ToStatus);
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public class CandidateRowLockTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         // A draft accepts no admin documents; the candidate is submitted inside the transaction that holds the lock.
-        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Draft);
+        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Invited);
         var filesBefore = factory.StoredFiles();
 
         using var response = await factory.SendWhileRowIsLockedAsync(
@@ -61,16 +61,16 @@ public class CandidateRowLockTests(ApiFactory factory)
     public async Task Converting_waits_for_the_row_lock_and_then_acts_on_the_committed_status()
     {
         using var admin = await AdminAsync();
-        // Only an approved candidate converts; the approval happens inside the transaction that holds the lock.
-        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.PendingReview);
+        // Only a candidate ready for activation converts; that status is set inside the transaction that holds the lock.
+        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Invited);
 
         using var response = await factory.SendWhileRowIsLockedAsync(
-            id, candidate => candidate.Approve(), () => PostConvertAsync(admin, id));
+            id, candidate => candidate.SetStatus(CandidateStatus.ReadyForActivation), () => PostConvertAsync(admin, id));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var employee = Assert.Single(await factory.EmployeesOfAsync(id));
         var stored = await factory.CandidateAsync(id);
-        Assert.Equal(CandidateStatus.Approved, stored.Status);
+        Assert.Equal(CandidateStatus.Active, stored.Status);
         Assert.Equal(employee.Id, stored.ConvertedEmployeeId);
         Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.ConvertedToEmployee], await factory.AuditActionsAsync(id));
     }

@@ -2,25 +2,34 @@ using System.Text.Json.Serialization;
 
 namespace CoreSuite.Modules.Hr.Candidates;
 
-/// <summary>Lifecycle of a candidate. Serialized by name in JSON and stored by name in the database.</summary>
+/// <summary>
+/// Lifecycle of an onboarding candidate. Serialized by name in JSON and stored by name in the database. Nothing
+/// enters <see cref="ContractSigned"/> yet: signing, induction and activation arrive in later slices.
+/// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<CandidateStatus>))]
 public enum CandidateStatus
 {
+    /// <summary>Only while the entity is being created; never stored.</summary>
     Draft,
-    Submitted,
+    Invited,
+    DetailsSubmitted,
     PendingReview,
-    ChangesRequested,
-    Approved,
+    ContractReady,
+    ContractSigned,
+    ReadyForActivation,
+    Active,
     Rejected,
 }
 
 public enum CandidateTrigger
 {
+    Invite,
     Submit,
-    StartReview,
+    AwaitReview,
+    GenerateAgreement,
     RequestChanges,
-    Approve,
     Reject,
     RegenerateLink,
     ResendLink,
+    Convert,
 }

@@ -23,11 +23,29 @@ public class CandidatesApiTests(ApiFactory factory)
     /// <summary>The database is shared by the whole collection, so every test uses its own address.</summary>
     public static string UniqueEmail(string prefix = "jane") => $"{prefix}-{Guid.NewGuid():N}@example.com";
 
+    /// <summary>A start date that is never in the past in New Zealand, whatever the hour the suite runs at.</summary>
+    public static DateOnly FutureStartDate => DateOnly.FromDateTime(DateTime.UtcNow).AddDays(14);
+
+    /// <summary>
+    /// Invites a candidate with the default terms (review off, the most recently changed active template). Makes sure an
+    /// active contract template exists first: the invite refuses without one.
+    /// </summary>
     public static async Task<CandidateLinkResponse> CreateAsync(
-        HttpClient client, string? email = null, bool sendEmail = false, string fullName = "Jane Doe")
+        HttpClient client, string? email = null, bool sendEmail = false, string fullName = "Jane Doe", bool requireReview = false)
     {
+        await ContractTemplateKit.EnsureActiveTemplateAsync(client);
         using var response = await client.PostAsJsonAsync(
-            CandidatesUrl, new { fullName, email = email ?? UniqueEmail(), positionTitle = "Site Manager", payRate = 25.5m, sendEmail });
+            CandidatesUrl,
+            new
+            {
+                fullName,
+                email = email ?? UniqueEmail(),
+                positionTitle = "Site Manager",
+                payRate = 25.5m,
+                startDate = FutureStartDate,
+                requireReviewBeforeContract = requireReview,
+                sendEmail,
+            });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<CandidateLinkResponse>())!;
     }
@@ -57,14 +75,14 @@ public class CandidatesApiTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Create_returns_201_with_a_draft_candidate_and_a_one_time_link()
+    public async Task Create_returns_201_with_an_invited_candidate_and_a_one_time_link()
     {
         using var client = await AdminAsync();
         var email = UniqueEmail();
         var before = DateTimeOffset.UtcNow;
 
         using var response = await client.PostAsJsonAsync(
-            CandidatesUrl, new { fullName = "  Jane Doe  ", email = $" {email} ", positionTitle = " Site Manager ", payRate = 25.5m, sendEmail = false });
+            CandidatesUrl, new { fullName = "  Jane Doe  ", email = $" {email} ", positionTitle = " Site Manager ", payRate = 25.5m, startDate = CandidatesApiTests.FutureStartDate, sendEmail = false });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var json = await response.Content.ReadAsStringAsync();
@@ -73,9 +91,9 @@ public class CandidatesApiTests(ApiFactory factory)
         Assert.Equal("Jane Doe", link.Candidate.FullName);
         Assert.Equal(email, link.Candidate.Email);
         Assert.Equal("Site Manager", link.Candidate.PositionTitle);
-        Assert.Equal(CandidateStatus.Draft, link.Candidate.Status);
+        Assert.Equal(CandidateStatus.Invited, link.Candidate.Status);
         // The status travels as the enum name, not as a number.
-        Assert.Contains("\"status\":\"Draft\"", json);
+        Assert.Contains("\"status\":\"Invited\"", json);
         Assert.Null(link.Candidate.SubmittedAt);
         Assert.False(link.EmailSent);
         Assert.EndsWith($"{CandidatesUrl}/{link.Candidate.Id}", response.Headers.Location!.AbsolutePath);
@@ -91,7 +109,7 @@ public class CandidatesApiTests(ApiFactory factory)
         var row = await QueryAsync(db => db.Candidates.AsNoTracking().SingleAsync(candidate => candidate.Id == link.Candidate.Id));
         Assert.Equal(CandidateToken.Hash(token), row.TokenHash);
         Assert.Matches("^[0-9a-f]{64}$", row.TokenHash);
-        Assert.Equal(CandidateStatus.Draft, row.Status);
+        Assert.Equal(CandidateStatus.Invited, row.Status);
         Assert.InRange(row.TokenExpiresAt, link.ExpiresAt - TimeSpan.FromMilliseconds(1), link.ExpiresAt + TimeSpan.FromMilliseconds(1));
         Assert.True(Guid.TryParse(row.CreatedBy, out _));
         Assert.DoesNotContain(token, json.Replace(link.SubmissionUrl, string.Empty));
@@ -111,7 +129,7 @@ public class CandidatesApiTests(ApiFactory factory)
         Assert.Equal(AuditLog.CandidateEntity, log.EntityType);
         Assert.Equal(CandidateAuditActions.Created, log.Action);
         Assert.Null(log.FromStatus);
-        Assert.Equal("Draft", log.ToStatus);
+        Assert.Equal("Invited", log.ToStatus);
         Assert.Null(log.Reason);
         Assert.True(Guid.TryParse(log.Actor, out _));
         Assert.Equal(row.CreatedBy, log.Actor);
@@ -128,9 +146,9 @@ public class CandidatesApiTests(ApiFactory factory)
         await ChangeAsync(factory, submitted.Id, candidate => candidate.FillAndSubmit(DateTimeOffset.UtcNow));
 
         var all = (await client.GetFromJsonAsync<List<CandidateSummary>>(CandidatesUrl))!;
-        var drafts = (await client.GetFromJsonAsync<List<CandidateSummary>>($"{CandidatesUrl}?status=Draft"))!;
-        var submittedOnly = (await client.GetFromJsonAsync<List<CandidateSummary>>($"{CandidatesUrl}?status=Submitted"))!;
-        var approved = (await client.GetFromJsonAsync<List<CandidateSummary>>($"{CandidatesUrl}?status=Approved"))!;
+        var drafts = (await client.GetFromJsonAsync<List<CandidateSummary>>($"{CandidatesUrl}?status=Invited"))!;
+        var submittedOnly = (await client.GetFromJsonAsync<List<CandidateSummary>>($"{CandidatesUrl}?status=DetailsSubmitted"))!;
+        var approved = (await client.GetFromJsonAsync<List<CandidateSummary>>($"{CandidatesUrl}?status=ReadyForActivation"))!;
 
         Assert.True(all.FindIndex(row => row.Id == submitted.Id) < all.FindIndex(row => row.Id == newer.Id));
         Assert.True(all.FindIndex(row => row.Id == newer.Id) < all.FindIndex(row => row.Id == older.Id));
@@ -141,9 +159,9 @@ public class CandidatesApiTests(ApiFactory factory)
         Assert.Contains(drafts, row => row.Id == older.Id);
         Assert.Contains(drafts, row => row.Id == newer.Id);
         Assert.DoesNotContain(drafts, row => row.Id == submitted.Id);
-        Assert.All(drafts, row => Assert.Equal(CandidateStatus.Draft, row.Status));
+        Assert.All(drafts, row => Assert.Equal(CandidateStatus.Invited, row.Status));
         Assert.Contains(submittedOnly, row => row.Id == submitted.Id);
-        Assert.All(submittedOnly, row => Assert.Equal(CandidateStatus.Submitted, row.Status));
+        Assert.All(submittedOnly, row => Assert.Equal(CandidateStatus.DetailsSubmitted, row.Status));
         Assert.NotNull(submittedOnly.Single(row => row.Id == submitted.Id).SubmittedAt);
         Assert.DoesNotContain(approved, row => row.Id == older.Id || row.Id == newer.Id || row.Id == submitted.Id);
     }
@@ -164,7 +182,7 @@ public class CandidatesApiTests(ApiFactory factory)
         Assert.Equal("Jane Doe", detail.FullName);
         Assert.Equal(email, detail.Email);
         Assert.Equal("Site Manager", detail.PositionTitle);
-        Assert.Equal(CandidateStatus.Submitted, detail.Status);
+        Assert.Equal(CandidateStatus.DetailsSubmitted, detail.Status);
         Assert.NotNull(detail.SubmittedAt);
         Assert.Equal(Submission.DateOfBirth, detail.DateOfBirth);
         Assert.Equal(Submission.Phone, detail.Phone);
@@ -179,7 +197,7 @@ public class CandidatesApiTests(ApiFactory factory)
         // Oldest first: the creation, then the regenerated link (which is not a status change).
         Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.LinkRegenerated], detail.History.Select(entry => entry.Action));
         Assert.Null(detail.History[0].FromStatus);
-        Assert.Equal("Draft", detail.History[0].ToStatus);
+        Assert.Equal("Invited", detail.History[0].ToStatus);
         Assert.Null(detail.History[1].FromStatus);
         Assert.Null(detail.History[1].ToStatus);
         Assert.All(detail.History, entry => Assert.True(Guid.TryParse(entry.Actor, out _)));
@@ -194,49 +212,12 @@ public class CandidatesApiTests(ApiFactory factory)
 
         var detail = (await client.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{created.Candidate.Id}"))!;
 
-        Assert.Equal(CandidateStatus.Draft, detail.Status);
+        Assert.Equal(CandidateStatus.Invited, detail.Status);
         Assert.Null(detail.DateOfBirth);
         Assert.Null(detail.Phone);
         Assert.Null(detail.Address);
         Assert.Null(detail.EmergencyContactName);
         Assert.Null(detail.SubmittedAt);
         Assert.Single(detail.History);
-    }
-
-    [Fact]
-    public async Task Regenerate_invalidates_the_old_hash_and_returns_a_new_link()
-    {
-        using var client = await AdminAsync();
-        var email = UniqueEmail();
-        var created = await CreateAsync(client, email);
-        var oldToken = TokenOf(created);
-        var before = DateTimeOffset.UtcNow;
-
-        using var response = await client.PostAsJsonAsync($"{CandidatesUrl}/{created.Candidate.Id}/link", new { sendEmail = true });
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var link = (await response.Content.ReadFromJsonAsync<CandidateLinkResponse>())!;
-        var newToken = TokenOf(link);
-        Assert.NotEqual(oldToken, newToken);
-        Assert.Equal(created.Candidate.Id, link.Candidate.Id);
-        Assert.Equal(CandidateStatus.Draft, link.Candidate.Status);
-        Assert.InRange(link.ExpiresAt, before.AddDays(7) - ClockTolerance, DateTimeOffset.UtcNow.AddDays(7) + ClockTolerance);
-        Assert.True(link.ExpiresAt >= created.ExpiresAt);
-
-        // Exactly one row matches the new hash and none matches the old one: the old link is dead.
-        var newHash = CandidateToken.Hash(newToken);
-        var oldHash = CandidateToken.Hash(oldToken);
-        var row = await QueryAsync(db => db.Candidates.AsNoTracking().SingleAsync(candidate => candidate.TokenHash == newHash));
-        Assert.Equal(created.Candidate.Id, row.Id);
-        Assert.False(await QueryAsync(db => db.Candidates.AnyAsync(candidate => candidate.TokenHash == oldHash)));
-
-        // The new link (not the old one) was emailed, and the regeneration is in the audit trail.
-        Assert.True(link.EmailSent);
-        var sent = Assert.Single(factory.EmailSender.Sent, message => message.To == email);
-        Assert.Contains(link.SubmissionUrl, sent.Body);
-        Assert.DoesNotContain(oldToken, sent.Body);
-        var actions = await QueryAsync(db => db.AuditLogs.AsNoTracking()
-            .Where(log => log.EntityId == created.Candidate.Id).OrderBy(log => log.OccurredAt).Select(log => log.Action).ToListAsync());
-        Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.LinkRegenerated], actions);
     }
 }

@@ -6,7 +6,7 @@ namespace CoreSuite.Modules.Hr.Features.Dashboard;
 /// <summary>Candidates waiting for an admin decision: <c>Count</c> equals the number of <c>Items</c>.</summary>
 public sealed record ReviewQueueResponse(int Count, IReadOnlyList<ReviewQueueItem> Items);
 
-/// <summary>One candidate in the review queue; <c>Status</c> is <c>Submitted</c> or <c>PendingReview</c>.</summary>
+/// <summary>One candidate in the review queue; <c>Status</c> is always <c>PendingReview</c>.</summary>
 public sealed record ReviewQueueItem(Guid Id, string FullName, CandidateStatus Status);
 
 /// <summary>

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { LoadError } from '@/features/hr/shared/load-error'
 import { ContractTemplateActiveBadge } from './contract-template-active-badge'
-import { listContractTemplates, type ContractTemplate } from './contract-templates-api'
+import { listContractTemplates, type ContractTemplate } from '@/api/contract-templates-list-api'
 import { UploadTemplateSheet } from './upload-template-sheet'
 
 const messageClass = 'p-12 text-center text-sm text-slate-600'

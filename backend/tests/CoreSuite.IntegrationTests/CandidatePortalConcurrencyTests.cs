@@ -38,11 +38,13 @@ public class CandidatePortalConcurrencyTests(ApiFactory factory)
                 Assert.Equal("locked", await ForbiddenReasonAsync(refused));
             }
 
-            Assert.Equal(CandidateStatus.Submitted, (await factory.CandidateAsync(id)).Status);
+            Assert.Equal(CandidateStatus.ContractReady, (await factory.CandidateAsync(id)).Status);
+            Assert.Single(await factory.ContractsOfCandidateAsync(id));
             Assert.Equal(
                 [
                     CandidateAuditActions.Created, CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved,
                     CandidateAuditActions.DocumentUploaded, CandidateAuditActions.Submitted,
+                    CandidateAuditActions.AgreementGenerated,
                 ],
                 await factory.AuditActionsAsync(id));
         }
@@ -103,18 +105,20 @@ public class CandidatePortalConcurrencyTests(ApiFactory factory)
             var actions = await factory.AuditActionsAsync(id);
             if (submit.StatusCode == HttpStatusCode.OK)
             {
-                // Submitted first: there is no link to issue any more and the token was not replaced.
-                Assert.Equal(HttpStatusCode.Conflict, link.StatusCode);
-                Assert.Equal(CandidateStatus.Submitted, row.Status);
-                Assert.Equal(CandidateToken.Hash(oldToken), row.TokenHash);
-                Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.Submitted], actions);
+                // Submitted first: the candidate is at the agreement, where a new link is still wanted, so it replaces the old one.
+                Assert.Equal(HttpStatusCode.OK, link.StatusCode);
+                Assert.Equal(CandidateStatus.ContractReady, row.Status);
+                Assert.NotEqual(CandidateToken.Hash(oldToken), row.TokenHash);
+                Assert.Equal(
+                    [CandidateAuditActions.Created, CandidateAuditActions.Submitted, CandidateAuditActions.AgreementGenerated, CandidateAuditActions.LinkRegenerated],
+                    actions);
             }
             else
             {
                 // Link replaced first: the old token is dead, so nothing was submitted with it.
                 Assert.Equal(HttpStatusCode.NotFound, submit.StatusCode);
                 Assert.Equal(HttpStatusCode.OK, link.StatusCode);
-                Assert.Equal(CandidateStatus.Draft, row.Status);
+                Assert.Equal(CandidateStatus.Invited, row.Status);
                 Assert.NotEqual(CandidateToken.Hash(oldToken), row.TokenHash);
                 Assert.Null(row.SubmittedAt);
                 Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.LinkRegenerated], actions);

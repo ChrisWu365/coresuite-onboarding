@@ -14,7 +14,7 @@ public class CandidatesAuthorizationTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
 
-    private static object NewCandidate(string email) => new { fullName = "Jane Doe", email, positionTitle = "Site Manager", payRate = 25.5m, sendEmail = true };
+    private static object NewCandidate(string email) => new { fullName = "Jane Doe", email, positionTitle = "Site Manager", payRate = 25.5m, startDate = CandidatesApiTests.FutureStartDate, sendEmail = true };
 
     private async Task<bool> ExistsAsync(string fullName)
     {
@@ -62,7 +62,7 @@ public class CandidatesAuthorizationTests(ApiFactory factory)
         using var list = await client.GetAsync(CandidatesUrl);
         using var get = await client.GetAsync($"{CandidatesUrl}/{existing.Candidate.Id}");
         using var create = await client.PostAsJsonAsync(
-            CandidatesUrl, new { fullName, email = UniqueEmail(), positionTitle = "Site Manager", payRate = 25.5m, sendEmail = false });
+            CandidatesUrl, new { fullName, email = UniqueEmail(), positionTitle = "Site Manager", payRate = 25.5m, startDate = CandidatesApiTests.FutureStartDate, sendEmail = false });
         using var link = await client.PostAsJsonAsync($"{CandidatesUrl}/{existing.Candidate.Id}/link", new { sendEmail = false });
 
         Assert.Equal(HttpStatusCode.Forbidden, list.StatusCode);

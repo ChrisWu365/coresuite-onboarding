@@ -1,3 +1,5 @@
+using CoreSuite.Modules.Hr.Features.CandidatePortal.DownloadAgreement;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.GetAgreement;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateForm;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateSummary;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.ResendLink;
@@ -17,8 +19,8 @@ namespace CoreSuite.Modules.Hr.Features.CandidatePortal;
 
 /// <summary>
 /// What a candidate can do with the secret link: read their own form, save the wizard steps, upload the proof of
-/// the right to work and other documents, and submit. There is
-/// deliberately no download route here; file content is served to administrators only.
+/// the right to work and other documents, and submit; once the agreement is generated they read its terms and download
+/// the unsigned draft. That draft is the only file content served here; every other file goes to administrators only.
 /// </summary>
 [Route(RoutePrefix + "/candidates/{token}")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
@@ -57,6 +59,28 @@ public sealed class CandidatePortalController : PublicControllerBase
     {
         var result = await handler.HandleAsync(token, ct);
         return result.IsSuccess ? Accepted() : ToProblem(result.Error);
+    }
+
+    /// <summary>
+    /// Step 2: the terms of the generated agreement. <c>403</c> with reason <c>no_agreement</c> unless the candidate is in
+    /// <c>ContractReady</c>, <c>expired</c> / <c>closed</c> as everywhere.
+    /// </summary>
+    [HttpGet("agreement")]
+    [ProducesResponseType<CandidateAgreementResponse>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<CandidateAgreementResponse>> GetAgreement(
+        string token, [FromServices] GetAgreementHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(token, ct));
+
+    /// <summary>The unsigned draft of the agreement as a PDF; the same access rules as <c>agreement</c>.</summary>
+    [HttpGet("agreement/pdf")]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, PdfUploadRules.ContentType)]
+    public async Task<ActionResult> DownloadAgreement(
+        string token, [FromServices] DownloadAgreementHandler handler, CancellationToken ct)
+    {
+        var result = await handler.HandleAsync(token, ct);
+        return result.IsSuccess
+            ? File(result.Value.Content, result.Value.ContentType, result.Value.FileName)
+            : ToProblem(result.Error);
     }
 
     [HttpPut("identity")]
@@ -109,6 +133,7 @@ public sealed class CandidatePortalController : PublicControllerBase
     [ProducesResponseType<CandidateSubmittedResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway)]
     public async Task<ActionResult<CandidateSubmittedResponse>> Submit(
         string token, [FromServices] SubmitCandidateHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(token, ct));

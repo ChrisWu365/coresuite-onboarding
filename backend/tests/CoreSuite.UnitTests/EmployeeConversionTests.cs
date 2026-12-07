@@ -19,10 +19,13 @@ public class EmployeeConversionTests
         StorageKey = "2026/12/key",
     };
 
-    [Fact]
-    public void Converting_an_approved_candidate_creates_an_onboarding_employee_with_its_identity()
+    [Theory]
+    [InlineData(CandidateStatus.ContractReady)]
+    [InlineData(CandidateStatus.ReadyForActivation)]
+    [Trait("AC", "AC-13.23")]
+    public void Converting_a_candidate_creates_an_onboarding_employee_with_its_identity_and_activates_the_candidate(CandidateStatus status)
     {
-        var candidate = InStatus(CandidateStatus.Approved);
+        var candidate = InStatus(status);
 
         var employee = candidate.ConvertToEmployee();
 
@@ -33,31 +36,33 @@ public class EmployeeConversionTests
         Assert.Equal("Site Manager", employee.PositionTitle);
         Assert.Equal(LifecycleStatus.OnboardingInProgress, employee.LifecycleStatus);
         Assert.Equal(employee.Id, candidate.ConvertedEmployeeId);
-        // Conversion is not a status change.
-        Assert.Equal(CandidateStatus.Approved, candidate.Status);
+        Assert.Equal(CandidateStatus.Active, candidate.Status);
     }
 
     [Theory]
-    [InlineData(CandidateStatus.Draft)]
-    [InlineData(CandidateStatus.Submitted)]
+    [InlineData(CandidateStatus.Invited)]
+    [InlineData(CandidateStatus.DetailsSubmitted)]
     [InlineData(CandidateStatus.PendingReview)]
-    [InlineData(CandidateStatus.ChangesRequested)]
+    [InlineData(CandidateStatus.ContractSigned)]
+    [InlineData(CandidateStatus.Active)]
     [InlineData(CandidateStatus.Rejected)]
-    public void A_candidate_that_is_not_approved_cannot_be_converted(CandidateStatus status)
+    [Trait("AC", "AC-13.23")]
+    public void A_candidate_with_no_agreement_out_and_not_ready_for_activation_cannot_be_converted(CandidateStatus status)
     {
         var candidate = InStatus(status);
 
         var exception = Assert.Throws<DomainException>(() => candidate.ConvertToEmployee());
 
-        Assert.Equal($"Only an approved candidate can be converted to an employee; the candidate is {status}.", exception.Message);
+        Assert.Equal($"'Convert' is not allowed while the candidate is {status}.", exception.Message);
         Assert.Null(candidate.ConvertedEmployeeId);
         Assert.Equal(status, candidate.Status);
     }
 
     [Fact]
+    [Trait("AC", "AC-13.23")]
     public void A_candidate_is_converted_only_once()
     {
-        var candidate = InStatus(CandidateStatus.Approved);
+        var candidate = InStatus(CandidateStatus.ReadyForActivation);
         var employee = candidate.ConvertToEmployee();
 
         var exception = Assert.Throws<DomainException>(() => candidate.ConvertToEmployee());
@@ -69,7 +74,7 @@ public class EmployeeConversionTests
     [Fact]
     public void A_converted_candidate_no_longer_accepts_admin_documents()
     {
-        var candidate = InStatus(CandidateStatus.Approved);
+        var candidate = InStatus(CandidateStatus.ReadyForActivation);
         candidate.ConvertToEmployee();
 
         var exception = Assert.Throws<DomainException>(candidate.EnsureAcceptsAdminDocuments);

@@ -52,7 +52,7 @@ describe('listCandidates', () => {
 })
 
 describe('createCandidate', () => {
-  const input = { fullName: 'Grace Hopper', email: 'grace@example.com', positionTitle: 'Admiral', payRate: 31.25, mobilePhone: '021 555 0123', sendEmail: true }
+  const input = { fullName: 'Grace Hopper', email: 'grace@example.com', positionTitle: 'Admiral', payRate: 31.25, mobilePhone: '021 555 0123', startDate: '2026-12-14', requireReviewBeforeContract: false, contractTemplateId: '55555555-5555-4555-8555-555555555555', sendEmail: true }
 
   it('AC-10.1 posts the candidate with pay rate and mobile phone and returns the link response', async () => {
     mockApiResponse(201, issuedLink)

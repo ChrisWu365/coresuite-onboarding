@@ -2,8 +2,8 @@ import { QueryClient } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
-import { detailId, detailOf, serveDetail } from '@/test/candidates'
-import { renderApp } from '@/test/render-app'
+import { click, open } from '@/test/candidate-detail'
+import { detailId, detailOf } from '@/test/candidates'
 import type { CandidateStatus } from './candidates-api'
 
 vi.mock('@/auth/userManager')
@@ -12,90 +12,13 @@ beforeEach(() => {
   vi.mocked(getAccessToken).mockResolvedValue('token-123')
 })
 
-async function open(status: CandidateStatus, write?: Parameters<typeof serveDetail>[1], convertedEmployeeId: string | null = null) {
-  const api = serveDetail(detailOf({ status, convertedEmployeeId }), write)
-  renderApp(`/candidates/${detailId}`)
-  await screen.findByRole('heading', { name: 'Ada Lovelace' })
-  return api
-}
-
-const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
-
-describe('start review and approve', () => {
-  it('starts the review and shows the new state', async () => {
-    const api = await open('Submitted', () => {
-      api.set(detailOf({ status: 'PendingReview' }))
-      return { status: 200 }
-    })
-
-    click('Start review')
-
-    expect(await screen.findByRole('button', { name: 'Approve' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Start review' })).toBeNull()
-    expect(api.writes().map((w) => w.path)).toEqual([`/api/admin/candidates/${detailId}/start-review`])
-  })
-
-  it('approves from PendingReview', async () => {
-    const api = await open('PendingReview', () => {
-      api.set(detailOf({ status: 'Approved' }))
-      return { status: 200 }
-    })
-
-    click('Approve')
-
-    expect(await screen.findByRole('button', { name: 'Convert to employee' })).toBeTruthy()
-    expect(api.writes().map((w) => w.path)).toEqual([`/api/admin/candidates/${detailId}/approve`])
-  })
-
-  it('disables the actions while the request runs', async () => {
-    let release: () => void = () => {}
-    const api = await open('Submitted', () => ({ status: 200 }))
-    const gate = new Promise<void>((resolve) => (release = resolve))
-    const fetchMock = vi.mocked(fetch)
-    const original = fetchMock.getMockImplementation()!
-    fetchMock.mockImplementation(async (input, init) => {
-      if ((input as Request).method === 'POST') await gate
-      return original(input, init)
-    })
-
-    click('Start review')
-
-    expect((await screen.findByRole('status')).textContent).toBe('Working…')
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Start review' }).disabled).toBe(true)
-    release()
-    await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
-    expect(api.writes()).toHaveLength(1)
-  })
-
-  it('shows the 409 message and refetches the candidate', async () => {
-    const api = await open('Submitted', () => {
-      api.set(detailOf({ status: 'PendingReview' }))
-      return { status: 409, body: { title: 'Conflict', errors: { status: ['The candidate is not waiting for review.'] } } }
-    })
-
-    click('Start review')
-
-    expect((await screen.findByRole('alert')).textContent).toBe('The candidate is not waiting for review.')
-    // The refetch brings in what the server really has.
-    expect(await screen.findByRole('button', { name: 'Approve' })).toBeTruthy()
-  })
-
-  it('falls back to a generic message for an unexpected failure', async () => {
-    await open('Submitted', () => ({ status: 500, body: { title: 'Server error' } }))
-
-    click('Start review')
-
-    expect((await screen.findByRole('alert')).textContent).toBe('The action failed. Please try again.')
-  })
-})
-
 describe('reason dialog', () => {
   it.each([
     ['Request changes', 'Request changes', 'request-changes'],
     ['Reject', 'Reject candidate', 'reject'],
   ])('%s needs a reason and sends it', async (name, title, route) => {
     const api = await open('PendingReview', () => {
-      api.set(detailOf({ status: 'ChangesRequested' }))
+      api.set(detailOf({ status: 'Invited' }))
       return { status: 200 }
     })
 
@@ -166,9 +89,10 @@ describe('regenerate link', () => {
     submissionUrl: 'https://example.test/apply/new-token',
     expiresAt: '2026-12-10T00:00:00Z',
     emailSent: true,
+    contractTemplate: null,
   }
 
-  it.each<[CandidateStatus]>([['Draft'], ['ChangesRequested']])('issues a link once, with the email option, from %s', async (status) => {
+  it.each<[CandidateStatus]>([['Invited'], ['ContractReady']])('issues a link once, with the email option, from %s', async (status) => {
     const api = await open(status, () => ({ status: 200, body: issued }))
 
     click('Regenerate link')
@@ -189,7 +113,7 @@ describe('regenerate link', () => {
   })
 
   it('sends without email by default and shows a failure', async () => {
-    const api = await open('Draft', () => ({
+    const api = await open('Invited', () => ({
       status: 409,
       body: { title: 'Conflict', errors: { status: ['The link can only be regenerated for a draft.'] } },
     }))
@@ -204,9 +128,9 @@ describe('regenerate link', () => {
 })
 
 describe('convert', () => {
-  it('asks for confirmation, converts and shows the converted state', async () => {
-    const api = await open('Approved', () => {
-      api.set(detailOf({ status: 'Approved', convertedEmployeeId: 'emp-9' }))
+  it.each<[CandidateStatus]>([['ContractReady'], ['ReadyForActivation']])('AC-13.23 asks for confirmation, converts from %s and shows the candidate Active', async (status) => {
+    const api = await open(status, () => {
+      api.set(detailOf({ status: 'Active', convertedEmployeeId: 'emp-9' }))
       return { status: 201, body: { id: 'emp-9' } }
     })
 
@@ -218,12 +142,13 @@ describe('convert', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(await screen.findByText(/This candidate is now an employee/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'View employee' }).getAttribute('href')).toBe('/employees/emp-9')
+    expect(screen.getByText('Active')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Convert to employee' })).toBeNull()
     expect(api.writes()[0]!.path).toBe(`/api/admin/candidates/${detailId}/convert`)
   })
 
   it('shows the 409 message inside the dialog', async () => {
-    await open('Approved', () => ({
+    await open('ReadyForActivation', () => ({
       status: 409,
       body: { title: 'Conflict', errors: { status: ['The candidate has already been converted to an employee.'] } },
     }))
@@ -239,8 +164,8 @@ describe('convert', () => {
 describe('convert refreshes the employee list', () => {
   it('invalidates the employees queries as well as the candidates', async () => {
     const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
-    const api = await open('Approved', () => {
-      api.set(detailOf({ status: 'Approved', convertedEmployeeId: 'emp-9' }))
+    const api = await open('ReadyForActivation', () => {
+      api.set(detailOf({ status: 'ReadyForActivation', convertedEmployeeId: 'emp-9' }))
       return { status: 201, body: { id: 'emp-9' } }
     })
 

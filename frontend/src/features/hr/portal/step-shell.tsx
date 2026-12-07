@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react'
-import type { FieldPath, FieldValues, UseFormReturn, UseFormRegisterReturn } from 'react-hook-form'
+import type { FieldPath, FieldValues, UseFormReturn } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
 import { PortalApiError, type PortalBlock, type PortalForm, type PortalStep } from './portal-api'
 
@@ -75,52 +73,3 @@ export function StepShell({ title, onSubmit, onBack, pending, rootError, childre
     </form>
   )
 }
-
-type FieldProps = Readonly<{ id: string; label: string; error?: string; hint?: string; children: ReactNode }>
-
-/** A label, its control, an optional hint and the field's error message. */
-export function Field({ id, label, error, hint, children }: FieldProps) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-      {hint && <p className="text-xs text-slate-500">{hint}</p>}
-      {error && (
-        <p id={`${id}-error`} role="alert" className="text-xs text-rose-700">
-          {error}
-        </p>
-      )}
-    </div>
-  )
-}
-
-type TextFieldProps = Readonly<{
-  id: string
-  label: string
-  registration: UseFormRegisterReturn
-  error?: string
-  hint?: string
-  type?: string
-  maxLength?: number
-  inputMode?: 'text' | 'numeric' | 'decimal' | 'tel'
-  autoComplete?: string
-}>
-
-export function TextField({ id, label, registration, error, hint, type, maxLength, inputMode, autoComplete }: TextFieldProps) {
-  return (
-    <Field id={id} label={label} error={error} hint={hint}>
-      <Input
-        id={id}
-        type={type}
-        maxLength={maxLength}
-        inputMode={inputMode}
-        autoComplete={autoComplete}
-        aria-invalid={!!error}
-        aria-describedby={error ? `${id}-error` : undefined}
-        {...registration}
-      />
-    </Field>
-  )
-}
-
-export const selectClass = 'h-9 w-full rounded-lg border border-input bg-transparent px-2 text-base md:text-sm'

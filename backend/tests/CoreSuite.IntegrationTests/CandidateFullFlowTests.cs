@@ -2,8 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Documents;
-using CoreSuite.Modules.Hr.Employees;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.GetAgreement;
 using CoreSuite.Modules.Hr.Features.Candidates;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.PortalTestKit;
@@ -11,7 +12,7 @@ using static CoreSuite.IntegrationTests.ReviewTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
-/// <summary>The whole candidate journey through the HTTP API only, from the invitation to the employee.</summary>
+/// <summary>The whole candidate journey through the HTTP API only, from the invitation to the agreement at step 2.</summary>
 [Collection(SharedApiDefinition.Name)]
 public class CandidateFullFlowTests(ApiFactory factory)
 {
@@ -36,83 +37,77 @@ public class CandidateFullFlowTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task A_candidate_goes_from_invitation_through_review_with_changes_to_employee()
+    [Trait("AC", "AC-13.5")]
+    [Trait("AC", "AC-13.12")]
+    [Trait("AC", "AC-13.14")]
+    [Trait("AC", "AC-13.23")]
+    public async Task A_candidate_goes_from_invitation_through_review_with_changes_to_the_agreement()
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         using var anonymous = factory.CreateClient();
-        var created = await CreateAsync(admin, fullName: "Aroha Ngata");
+        var created = await CreateAsync(admin, fullName: "Aroha Ngata", requireReview: true);
         var id = created.Candidate.Id;
         var token = TokenOf(created);
 
         await UploadAsync(anonymous, token, Pdf(), DocumentTypeIds.IdDocs);
         await CompleteWizardAsync(anonymous, token);
         await OkAsync(PostSubmitAsync(anonymous, token));
-        await OkAsync(PostReviewAsync(admin, id, StartReview, null));
         await OkAsync(PostReviewAsync(admin, id, RequestChanges, new { reason = Reason }));
         await OkAsync(PutStepAsync(anonymous, token, "identity", CorrectedIdentity));
         await OkAsync(PostSubmitAsync(anonymous, token));
-        await OkAsync(PostReviewAsync(admin, id, StartReview, null));
-        await OkAsync(PostReviewAsync(admin, id, Approve, null));
-        await OkAsync(PostAdminUploadAsync(admin, id, Pdf(), DocumentTypeIds.SignedContracts), HttpStatusCode.Created);
-        var employee = await ConvertAsync(admin, id);
+        using var approved = await admin.PostAsJsonAsync($"{CandidatesUrl}/{id}/approve", new { payRate = 27.5m });
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
+        var approval = (await approved.Content.ReadFromJsonAsync<ApproveResponse>())!;
+        var newToken = approval.SubmissionUrl[(approval.SubmissionUrl.LastIndexOf('/') + 1)..];
 
-        // Final state of the candidate, as the admin detail shows it.
-        var detail = (await admin.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{id}"))!;
-        Assert.Equal(CandidateStatus.Approved, detail.Status);
-        Assert.Equal(employee.Id, detail.ConvertedEmployeeId);
+        var detail = approval.Candidate;
+        Assert.Equal(CandidateStatus.ContractReady, detail.Status);
+        Assert.Equal(27.5m, detail.PayRate);
         Assert.Equal("021 555 0111", detail.Phone);
         Assert.Null(detail.ReviewNote);
-        Assert.NotNull(detail.SubmittedAt);
-        Assert.Equal(["IdDocs", "RightToWork", "SignedContracts"], detail.Documents.Select(document => document.DocumentTypeCode).Order(StringComparer.Ordinal));
+        var agreement = Assert.IsType<CandidateAgreement>(detail.Agreement);
+        Assert.Equal(ContractStatus.Sent, agreement.Status);
+        Assert.Equal(["EmploymentContracts", "IdDocs", "RightToWork"], detail.Documents.Select(document => document.DocumentTypeCode).Order(StringComparer.Ordinal));
 
-        // The employee carries the candidate's identity and starts onboarding.
-        var stored = Assert.Single(await factory.EmployeesOfAsync(id));
-        Assert.Equal(employee.Id, stored.Id);
-        Assert.Equal(id, employee.CandidateId);
-        Assert.Equal("Aroha Ngata", stored.FullName);
-        Assert.Equal(created.Candidate.Email, stored.Email);
-        Assert.Equal("Site Manager", stored.PositionTitle);
-        Assert.Equal(LifecycleStatus.OnboardingInProgress, stored.LifecycleStatus);
-
-        // Document ownership: the candidate's uploads (identity and proof of the right to work) and the administrator's all belong to the employee now,
-        // and neither lost its candidate.
-        var documents = await factory.DocumentsOfAsync(id);
-        Assert.Equal(3, documents.Count);
-        Assert.All(documents, document => Assert.Equal(id, document.CandidateId));
-        Assert.All(documents, document => Assert.Equal(employee.Id, document.EmployeeId));
-
-        // The complete history, oldest first: who did what and which status change it caused.
         var adminActor = detail.History[0].Actor;
         Assert.True(Guid.TryParse(adminActor, out _));
         (string Action, string? From, string? To, string? Reason, string Actor)[] expected =
         [
-            (CandidateAuditActions.Created, null, "Draft", null, adminActor),
+            (CandidateAuditActions.Created, null, "Invited", null, adminActor),
             (CandidateAuditActions.DocumentUploaded, null, null, "IdDocs", AuditLog.CandidateActor),
             (CandidateAuditActions.StepSaved, null, null, "Identity", AuditLog.CandidateActor),
             (CandidateAuditActions.StepSaved, null, null, "RightToWork", AuditLog.CandidateActor),
             (CandidateAuditActions.StepSaved, null, null, "TaxAndBank", AuditLog.CandidateActor),
             (CandidateAuditActions.StepSaved, null, null, "Health", AuditLog.CandidateActor),
             (CandidateAuditActions.DocumentUploaded, null, null, "RightToWork", AuditLog.CandidateActor),
-            (CandidateAuditActions.Submitted, "Draft", "Submitted", null, AuditLog.CandidateActor),
-            (CandidateAuditActions.ReviewStarted, "Submitted", "PendingReview", null, adminActor),
-            (CandidateAuditActions.ChangesRequested, "PendingReview", "ChangesRequested", Reason, adminActor),
+            (CandidateAuditActions.Submitted, "Invited", "DetailsSubmitted", null, AuditLog.CandidateActor),
+            (CandidateAuditActions.ReviewRequested, "DetailsSubmitted", "PendingReview", null, AuditLog.CandidateActor),
+            (CandidateAuditActions.ChangesRequested, "PendingReview", "Invited", Reason, adminActor),
             (CandidateAuditActions.StepSaved, null, null, "Identity", AuditLog.CandidateActor),
-            (CandidateAuditActions.Submitted, "ChangesRequested", "Submitted", null, AuditLog.CandidateActor),
-            (CandidateAuditActions.ReviewStarted, "Submitted", "PendingReview", null, adminActor),
-            (CandidateAuditActions.Approved, "PendingReview", "Approved", null, adminActor),
-            (CandidateAuditActions.DocumentUploaded, null, null, "SignedContracts", adminActor),
-            (CandidateAuditActions.ConvertedToEmployee, null, null, employee.Id.ToString(), adminActor),
+            (CandidateAuditActions.Submitted, "Invited", "DetailsSubmitted", null, AuditLog.CandidateActor),
+            (CandidateAuditActions.ReviewRequested, "DetailsSubmitted", "PendingReview", null, AuditLog.CandidateActor),
+            (CandidateAuditActions.Approved, "PendingReview", "ContractReady", "Pay rate changed from $25.50 to $27.50.", adminActor),
         ];
         Assert.Equal(expected, detail.History.Select(entry => (entry.Action, entry.FromStatus, entry.ToStatus, entry.Reason, entry.Actor)));
-        Assert.Equal(detail.History.Select(entry => entry.OccurredAt).Order(), detail.History.Select(entry => entry.OccurredAt));
         Assert.Equal(expected.Select(entry => entry.Action), await factory.AuditActionsAsync(id));
 
-        // The record is closed: the link is locked, and no further upload, decision or conversion is accepted.
-        using var portal = await anonymous.GetAsync($"{PortalUrl}/{token}");
-        Assert.Equal("locked", await ForbiddenReasonAsync(portal));
-        await OkAsync(PostAdminUploadAsync(admin, id, Pdf(), DocumentTypeIds.HsDocs), HttpStatusCode.Conflict);
+        // The old link is dead, the new one shows step 2.
+        using var oldLink = await anonymous.GetAsync($"{PortalUrl}/{token}");
+        Assert.Equal(HttpStatusCode.NotFound, oldLink.StatusCode);
+        var terms = (await anonymous.GetFromJsonAsync<CandidateAgreementResponse>($"{PortalUrl}/{newToken}/agreement"))!;
+        Assert.Equal(27.5m, terms.PayRate);
+        Assert.Equal("Site Manager", terms.JobRole);
+
+        // The record has moved on: no further decision is accepted.
         await OkAsync(PostReviewAsync(admin, id, Reject, new { reason = Reason }), HttpStatusCode.Conflict);
-        await OkAsync(PostConvertAsync(admin, id), HttpStatusCode.Conflict);
         Assert.Equal(expected.Length, (await factory.AuditActionsAsync(id)).Count);
+
+        // HR converts it (AC-13.23): the agreement moves to the employee, the candidate is Active, a second try is refused.
+        var employee = await ConvertAsync(admin, id);
+        Assert.Equal(CandidateStatus.Active, (await factory.CandidateAsync(id)).Status);
+        Assert.Equal(employee.Id, Assert.Single(await factory.ContractsOfCandidateAsync(id)).EmployeeId);
+        await OkAsync(PostConvertAsync(admin, id), HttpStatusCode.Conflict);
+        Assert.Equal(CandidateAuditActions.ConvertedToEmployee, (await factory.AuditActionsAsync(id))[^1]);
+        Assert.Equal(expected.Length + 1, (await factory.AuditActionsAsync(id)).Count);
     }
 }

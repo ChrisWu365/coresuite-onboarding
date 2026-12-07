@@ -1,11 +1,127 @@
 using CoreSuite.Modules.Hr.Auditing;
+using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.ContractTemplates;
+using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.SharedKernel;
+using FluentValidation;
 
 namespace CoreSuite.Modules.Hr.Features.Candidates.Approve;
 
-public sealed class ApproveHandler(CandidateReviewRunner review)
+/// <summary>
+/// "Approve and generate contract". <c>PayRate</c> replaces the invite's rate when it differs (same rules as the invite);
+/// <c>StartDate</c> is needed only for a candidate from before the agreement flow that has none (today or later).
+/// </summary>
+public sealed record ApproveRequest(decimal? PayRate = null, DateOnly? StartDate = null);
+
+public sealed class ApproveValidator : AbstractValidator<ApproveRequest>
 {
-    /// <summary>PendingReview → Approved. Documents are never mandatory, so nothing else is checked.</summary>
-    public Task<Result<CandidateDetail>> HandleAsync(Guid id, CancellationToken ct) =>
-        review.RunAsync(id, CandidateAuditActions.Approved, candidate => candidate.Approve(), reason: null, ct);
+    public ApproveValidator()
+    {
+        RuleFor(request => request.PayRate)
+            .Custom((payRate, context) =>
+            {
+                if (payRate is { } rate && Candidate.CheckPayRate(rate) is { } error)
+                {
+                    context.AddFailure(error.Message);
+                }
+            });
+        RuleFor(request => request.StartDate)
+            .Must(startDate => startDate is null || startDate >= WorkCalendar.Today(DateTimeOffset.UtcNow))
+            .WithMessage(Candidate.StartDateInPast.Message);
+    }
+}
+
+public sealed class ApproveHandler(HrDbContext db, ICurrentUser currentUser, AgreementGenerator generator, CandidateLinkService links)
+{
+    /// <summary>
+    /// PendingReview to ContractReady: the agreement is generated as at the candidate's own submission, and the candidate
+    /// gets a new link by email (the old one stops working). A converter failure changes nothing (502).
+    /// </summary>
+    public async Task<Result<ApproveResponse>> HandleAsync(Guid id, ApproveRequest? request, CancellationToken ct)
+    {
+        var actor = currentUser.RequireUserId();
+        var now = DateTimeOffset.UtcNow;
+        Candidate candidate;
+        GeneratedAgreement generated;
+
+        // Locked for the whole decision, the conversion included: a second decision, or the candidate acting through the
+        // link, waits and then meets ContractReady. The conversion is slow; an admin decision is rare enough for that.
+        await using (var transaction = await db.Database.BeginTransactionAsync(ct))
+        {
+            if (await db.LockCandidateByIdAsync(id, ct) is not { } locked)
+            {
+                return Result.Failure<ApproveResponse>(CandidateErrors.NotFound);
+            }
+
+            candidate = locked;
+            // Not PendingReview: the entity throws and DomainExceptionHandler answers 409.
+            candidate.EnsureCanApprove();
+            var prepared = await PrepareAsync(candidate, request, now, ct);
+            if (prepared.IsFailure)
+            {
+                return Result.Failure<ApproveResponse>(prepared.Error);
+            }
+
+            var generation = await generator.GenerateAsync(transaction, candidate, actor, now, CandidateAuditActions.Approved, prepared.Value, ct);
+            if (generation.IsFailure)
+            {
+                return Result.Failure<ApproveResponse>(generation.Error);
+            }
+
+            generated = generation.Value;
+        }
+
+        // After the commit and outside the lock: a mail failure must not undo the approval, the admin copies the link.
+        var url = links.SubmissionUrl(generated.NewToken!);
+        var emailSent = await links.TrySendAsync(candidate, url, EmailTemplateKey.AgreementReady, ct);
+        var detail = await db.LoadCandidateDetailAsync(id, ct);
+        return Result.Success(new ApproveResponse(detail.Value, url, candidate.TokenExpiresAt, emailSent));
+    }
+
+    /// <summary>Applies the reviewer's changes and completes what an older candidate lacks; the audit text of a pay rate change, or null.</summary>
+    private async Task<Result<string?>> PrepareAsync(Candidate candidate, ApproveRequest? request, DateTimeOffset now, CancellationToken ct)
+    {
+        string? change = null;
+        if (request?.PayRate is { } rate && rate != candidate.PayRate)
+        {
+            var previous = candidate.ChangePayRate(rate);
+            change = previous is { } old
+                ? $"Pay rate changed from {MergeTags.FormatRate(old)} to {MergeTags.FormatRate(rate)}."
+                : $"Pay rate set to {MergeTags.FormatRate(rate)}.";
+        }
+
+        if (request?.StartDate is { } startDate)
+        {
+            if (candidate.StartDate is not null)
+            {
+                return Result.Failure<string?>(Candidate.StartDateAlreadySet);
+            }
+
+            candidate.ProvideStartDate(startDate, now);
+        }
+
+        if (candidate.PayRate is null)
+        {
+            return Result.Failure<string?>(Candidate.PayRateRequired);
+        }
+
+        if (candidate.StartDate is null)
+        {
+            return Result.Failure<string?>(Candidate.StartDateRequired);
+        }
+
+        // A candidate invited before versions were locked gets the most recently changed active template now.
+        if (candidate.ContractTemplateVersionId is null)
+        {
+            var version = await db.LockCurrentVersionAsync(null, ct);
+            if (version.IsFailure)
+            {
+                return Result.Failure<string?>(version.Error);
+            }
+
+            candidate.LockTemplateVersion(version.Value.Id);
+        }
+
+        return Result.Success(change);
+    }
 }

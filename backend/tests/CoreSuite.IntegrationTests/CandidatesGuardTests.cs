@@ -24,14 +24,14 @@ public class CandidatesGuardTests(ApiFactory factory)
     }
 
     [Theory]
-    [InlineData("""{ "fullName": "", "email": "jane@example.com", "positionTitle": "Site Manager", "payRate": 25.5 }""", "fullName", "Preferred name is required.")]
-    [InlineData("""{ "fullName": "   ", "email": "jane@example.com", "positionTitle": "Site Manager", "payRate": 25.5 }""", "fullName", "Preferred name is required.")]
-    [InlineData("""{ "email": "jane@example.com", "positionTitle": "Site Manager", "payRate": 25.5 }""", "fullName", "Preferred name is required.")]
-    [InlineData("""{ "fullName": "Jane Doe", "email": "", "positionTitle": "Site Manager", "payRate": 25.5 }""", "email", "Email is required.")]
-    [InlineData("""{ "fullName": "Jane Doe", "email": null, "positionTitle": "Site Manager", "payRate": 25.5 }""", "email", "Email is required.")]
-    [InlineData("""{ "fullName": "Jane Doe", "email": "not-an-email", "positionTitle": "Site Manager", "payRate": 25.5 }""", "email", "Email must be a valid email address.")]
-    [InlineData("""{ "fullName": "Jane Doe", "email": "jane@example.com", "positionTitle": "", "payRate": 25.5 }""", "positionTitle", "Job role is required.")]
-    [InlineData("""{ "fullName": "Jane Doe", "email": "jane@example.com", "payRate": 25.5 }""", "positionTitle", "Job role is required.")]
+    [InlineData("""{ "fullName": "", "email": "jane@example.com", "positionTitle": "Site Manager", "payRate": 25.5, "startDate": "2099-01-01" }""", "fullName", "Preferred name is required.")]
+    [InlineData("""{ "fullName": "   ", "email": "jane@example.com", "positionTitle": "Site Manager", "payRate": 25.5, "startDate": "2099-01-01" }""", "fullName", "Preferred name is required.")]
+    [InlineData("""{ "email": "jane@example.com", "positionTitle": "Site Manager", "payRate": 25.5, "startDate": "2099-01-01" }""", "fullName", "Preferred name is required.")]
+    [InlineData("""{ "fullName": "Jane Doe", "email": "", "positionTitle": "Site Manager", "payRate": 25.5, "startDate": "2099-01-01" }""", "email", "Email is required.")]
+    [InlineData("""{ "fullName": "Jane Doe", "email": null, "positionTitle": "Site Manager", "payRate": 25.5, "startDate": "2099-01-01" }""", "email", "Email is required.")]
+    [InlineData("""{ "fullName": "Jane Doe", "email": "not-an-email", "positionTitle": "Site Manager", "payRate": 25.5, "startDate": "2099-01-01" }""", "email", "Email must be a valid email address.")]
+    [InlineData("""{ "fullName": "Jane Doe", "email": "jane@example.com", "positionTitle": "", "payRate": 25.5, "startDate": "2099-01-01" }""", "positionTitle", "Job role is required.")]
+    [InlineData("""{ "fullName": "Jane Doe", "email": "jane@example.com", "payRate": 25.5, "startDate": "2099-01-01" }""", "positionTitle", "Job role is required.")]
     public async Task Invalid_create_request_returns_400_naming_the_field(string body, string field, string message)
     {
         using var client = await AdminAsync();
@@ -49,7 +49,7 @@ public class CandidatesGuardTests(ApiFactory factory)
         var email = $"{new string('e', 320)}@example.com";
 
         using var response = await client.PostAsJsonAsync(
-            CandidatesUrl, new { fullName, email, positionTitle = new string('t', 201), payRate = 25.5m, sendEmail = true });
+            CandidatesUrl, new { fullName, email, positionTitle = new string('t', 201), payRate = 25.5m, startDate = CandidatesApiTests.FutureStartDate, sendEmail = true });
 
         var errors = await AssertFieldErrorAsync(response, HttpStatusCode.BadRequest, "fullName", "Preferred name must be at most 100 characters.");
         Assert.Equal("Email must be at most 320 characters.", errors.GetProperty("email")[0].GetString());
@@ -65,7 +65,7 @@ public class CandidatesGuardTests(ApiFactory factory)
         var email = $"{new string('e', 320 - "@example.com".Length)}@example.com";
 
         using var response = await client.PostAsJsonAsync(
-            CandidatesUrl, new { fullName = new string('n', 100), email, positionTitle = new string('t', 200), payRate = 25.5m, sendEmail = false });
+            CandidatesUrl, new { fullName = new string('n', 100), email, positionTitle = new string('t', 200), payRate = 25.5m, startDate = CandidatesApiTests.FutureStartDate, sendEmail = false });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Equal(email, (await response.Content.ReadFromJsonAsync<CandidateLinkResponse>())!.Candidate.Email);
@@ -105,16 +105,16 @@ public class CandidatesGuardTests(ApiFactory factory)
     }
 
     [Theory]
-    [InlineData(CandidateStatus.Submitted)]
+    [InlineData(CandidateStatus.DetailsSubmitted)]
     [InlineData(CandidateStatus.PendingReview)]
-    [InlineData(CandidateStatus.Approved)]
+    [InlineData(CandidateStatus.ReadyForActivation)]
     [InlineData(CandidateStatus.Rejected)]
     public async Task Regenerate_returns_409_when_the_candidate_can_no_longer_edit(CandidateStatus status)
     {
         using var client = await AdminAsync();
         var email = UniqueEmail();
         var created = await CreateAsync(client, email);
-        await MoveToAsync(created.Candidate.Id, status);
+        await factory.MoveToAsync(created.Candidate.Id, status);
 
         using var response = await client.PostAsJsonAsync($"{CandidatesUrl}/{created.Candidate.Id}/link", new { sendEmail = true });
 
@@ -134,14 +134,15 @@ public class CandidatesGuardTests(ApiFactory factory)
     public async Task Regenerate_is_allowed_again_after_changes_are_requested()
     {
         using var client = await AdminAsync();
-        var created = await CreateAsync(client);
-        await MoveToAsync(created.Candidate.Id, CandidateStatus.ChangesRequested);
+        var created = await CreateAsync(client, requireReview: true);
+        await factory.MoveToAsync(created.Candidate.Id, CandidateStatus.PendingReview);
+        await ChangeAsync(factory, created.Candidate.Id, candidate => candidate.RequestChanges("Phone number is wrong.", DateTimeOffset.UtcNow));
 
         using var response = await client.PostAsJsonAsync($"{CandidatesUrl}/{created.Candidate.Id}/link", new { sendEmail = false });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var link = (await response.Content.ReadFromJsonAsync<CandidateLinkResponse>())!;
-        Assert.Equal(CandidateStatus.ChangesRequested, link.Candidate.Status);
+        Assert.Equal(CandidateStatus.Invited, link.Candidate.Status);
         Assert.NotEqual(TokenOf(created), TokenOf(link));
         var detail = await client.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{created.Candidate.Id}");
         Assert.Equal("Phone number is wrong.", detail!.ReviewNote);
@@ -160,29 +161,6 @@ public class CandidatesGuardTests(ApiFactory factory)
         Assert.False((await response.Content.ReadFromJsonAsync<CandidateLinkResponse>())!.EmailSent);
         Assert.DoesNotContain(factory.EmailSender.Sent, message => message.To == email);
     }
-
-    private Task MoveToAsync(Guid id, CandidateStatus status) => ChangeAsync(factory, id, candidate =>
-    {
-        candidate.FillAndSubmit(DateTimeOffset.UtcNow);
-        if (status == CandidateStatus.Submitted)
-        {
-            return;
-        }
-
-        candidate.StartReview();
-        switch (status)
-        {
-            case CandidateStatus.Approved:
-                candidate.Approve();
-                break;
-            case CandidateStatus.Rejected:
-                candidate.Reject("Not suitable.");
-                break;
-            case CandidateStatus.ChangesRequested:
-                candidate.RequestChanges("Phone number is wrong.", DateTimeOffset.UtcNow);
-                break;
-        }
-    });
 
     private static StringContent Json(string body) => new(body, Encoding.UTF8, "application/json");
 

@@ -1,0 +1,127 @@
+namespace CoreSuite.Modules.Hr.Auditing;
+
+/// <summary>Action names written to <c>audit_logs.action</c> for candidates.</summary>
+public static class CandidateAuditActions
+{
+    public const string Created = "Created";
+
+    public const string LinkRegenerated = "LinkRegenerated";
+
+    /// <summary>The candidate asked for a new link after theirs expired; no address or link is recorded.</summary>
+    public const string LinkResent = "LinkResent";
+
+    public const string Submitted = "Submitted";
+
+    /// <summary>A wizard step was saved by the candidate; the detail is the step name, never a value.</summary>
+    public const string StepSaved = "StepSaved";
+
+    /// <summary>The candidate's details went to HR for review before the agreement.</summary>
+    public const string ReviewRequested = "ReviewRequested";
+
+    /// <summary>The agreement was generated right after the candidate's submission, with no review.</summary>
+    public const string AgreementGenerated = "AgreementGenerated";
+
+    public const string ChangesRequested = "ChangesRequested";
+
+    public const string Approved = "Approved";
+
+    public const string Rejected = "Rejected";
+
+    public const string DocumentUploaded = "DocumentUploaded";
+
+    public const string DocumentReplaced = "DocumentReplaced";
+
+    public const string ConvertedToEmployee = "ConvertedToEmployee";
+}
+
+/// <summary>Action names written to <c>audit_logs.action</c> for employees.</summary>
+public static class EmployeeAuditActions
+{
+    /// <summary>The profile was replaced. Records that it happened, never what the values were: no personal data in the log.</summary>
+    public const string ProfileUpdated = "ProfileUpdated";
+
+    /// <summary>A document was uploaded; the detail is its type code.</summary>
+    public const string DocumentUploaded = "DocumentUploaded";
+
+    /// <summary>The employee was assigned to a site; the detail is the site name.</summary>
+    public const string SiteAssigned = "SiteAssigned";
+
+    /// <summary>An assignment was ended; the detail is the site name.</summary>
+    public const string SiteAssignmentEnded = "SiteAssignmentEnded";
+
+    /// <summary>An H&amp;S document version was assigned; the detail is the document id and version, no personal data.</summary>
+    public const string HsAssigned = "HsAssigned";
+
+    /// <summary>The admin issued a new H&amp;S link for copying; the old link stopped working. No link or address is recorded.</summary>
+    public const string HsLinkRegenerated = "HsLinkRegenerated";
+
+    /// <summary>The admin queued an H&amp;S link email; the detail is the job id.</summary>
+    public const string HsLinkEmailQueued = "HsLinkEmailQueued";
+
+    /// <summary>The admin put a failed H&amp;S link email back in the queue; the detail is the job id.</summary>
+    public const string HsLinkEmailRetried = "HsLinkEmailRetried";
+
+    /// <summary>A copied H&amp;S link cancelled a waiting or failed link email; the detail is the job id.</summary>
+    public const string HsLinkEmailCancelled = "HsLinkEmailCancelled";
+
+    /// <summary>The employee became <c>Active</c>; with an override the detail holds the reason and the unmet items.</summary>
+    public const string Activated = "EmployeeActivated";
+
+    /// <summary>Offboarding started; the detail is the offboarding date (ISO), never the notes.</summary>
+    public const string OffboardingStarted = "OffboardingStarted";
+
+    /// <summary>Offboarding completed: the employee is <c>Inactive</c> and their assignments ended.</summary>
+    public const string OffboardingCompleted = "OffboardingCompleted";
+
+    /// <summary>The employee acknowledged an H&amp;S document version through their link; the detail is the document id and version.</summary>
+    public const string HsAcknowledged = "HsAcknowledged";
+}
+
+/// <summary>Action names written to <c>audit_logs.action</c> for contracts; each records the status change.</summary>
+public static class ContractAuditActions
+{
+    public const string Created = "ContractCreated";
+
+    public const string Sent = "ContractSent";
+
+    public const string ContractSigned = "ContractSigned";
+
+    public const string Cancelled = "ContractCancelled";
+
+    public const string Expired = "ContractExpired";
+
+    /// <summary>A candidate's agreement moved to the employee the candidate became; the status is unchanged.</summary>
+    public const string AssignedToEmployee = "ContractAssignedToEmployee";
+}
+
+/// <summary>Action names written to <c>audit_logs.action</c> for H&amp;S documents.</summary>
+public static class HsDocumentAuditActions
+{
+    /// <summary>Version 1 uploaded or a new version published; the detail is the version number.</summary>
+    public const string Published = "HsDocumentPublished";
+
+    public const string Deactivated = "HsDocumentDeactivated";
+
+    public const string Reactivated = "HsDocumentReactivated";
+}
+
+/// <summary>Action names written to <c>audit_logs.action</c> for email templates; the wording itself is not recorded.</summary>
+public static class EmailTemplateAuditActions
+{
+    public const string Updated = "EmailTemplateUpdated";
+
+    public const string Reset = "EmailTemplateReset";
+}
+
+/// <summary>Action names written to <c>audit_logs.action</c> for contract templates.</summary>
+public static class ContractTemplateAuditActions
+{
+    public const string Created = "ContractTemplateCreated";
+
+    /// <summary>A new version was published; the detail is the version number.</summary>
+    public const string VersionPublished = "ContractTemplateVersionPublished";
+
+    public const string Deactivated = "ContractTemplateDeactivated";
+
+    public const string Reactivated = "ContractTemplateReactivated";
+}

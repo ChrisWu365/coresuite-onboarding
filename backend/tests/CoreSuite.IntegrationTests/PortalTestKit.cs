@@ -94,35 +94,45 @@ internal static partial class PortalTestKit
     public static Task ExpireLinkAsync(this ApiFactory factory, Guid candidateId) => factory.QueryAsync(db =>
         db.Database.ExecuteSqlAsync($"UPDATE hr.candidates SET token_expires_at = now() - interval '1 minute' WHERE id = {candidateId}"));
 
-    /// <summary>Moves a draft candidate to the given status through the entity's state machine.</summary>
+    /// <summary>
+    /// Moves an invited candidate to the given status through the entity's state machine: the details are filled and submitted,
+    /// then the decision is taken. <c>PendingReview</c> and <c>Rejected</c> need a candidate whose invite asked for the review, so the
+    /// flag is set on the row first (as the invite would have). <c>ContractReady</c> is reached without an agreement document
+    /// (tests that need one submit through the portal). No trigger leads to <c>ContractSigned</c>, <c>ReadyForActivation</c> or
+    /// <c>Active</c> yet (slices 14 to 17): those are set through the private setter, the way the data migration leaves such rows.
+    /// </summary>
     public static Task MoveToAsync(this ApiFactory factory, Guid id, CandidateStatus status) =>
         CandidatesApiTests.ChangeAsync(factory, id, candidate =>
         {
-            if (status == CandidateStatus.Draft)
+            if (status == CandidateStatus.Invited)
             {
                 return;
             }
 
-            candidate.FillAndSubmit(DateTimeOffset.UtcNow);
-            if (status == CandidateStatus.Submitted)
+            var now = DateTimeOffset.UtcNow;
+            if (status is CandidateStatus.PendingReview or CandidateStatus.Rejected)
             {
-                return;
+                typeof(Candidate).GetProperty(nameof(Candidate.RequireReviewBeforeContract))!.SetValue(candidate, true);
             }
 
-            candidate.StartReview();
+            candidate.FillAndSubmit(now);
             switch (status)
             {
-                case CandidateStatus.Approved:
-                    candidate.Approve();
+                case CandidateStatus.ContractReady:
+                    candidate.AgreementGeneratedOnSubmit();
                     break;
                 case CandidateStatus.Rejected:
                     candidate.Reject("Not suitable.");
                     break;
-                case CandidateStatus.ChangesRequested:
-                    candidate.RequestChanges("Phone number is wrong.", DateTimeOffset.UtcNow);
+                case CandidateStatus.ContractSigned or CandidateStatus.ReadyForActivation or CandidateStatus.Active:
+                    candidate.SetStatus(status);
                     break;
             }
         });
+
+    /// <summary>Sets the status of a candidate that has no way to it yet; see <see cref="MoveToAsync"/>.</summary>
+    public static void SetStatus(this Candidate candidate, CandidateStatus status) =>
+        typeof(Candidate).GetProperty(nameof(Candidate.Status))!.SetValue(candidate, status);
 
     /// <summary>A signed-in user who exists but does not have the Admin role.</summary>
     public static async Task<HttpClient> CreateStaffClientAsync(this ApiFactory factory)

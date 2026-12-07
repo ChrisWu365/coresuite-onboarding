@@ -13,7 +13,7 @@ public class EmployeeConversionProfileTests(ApiFactory factory)
     public async Task Conversion_copies_the_six_fields_and_the_candidate_keeps_its_own()
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
-        var (candidateId, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Approved);
+        var (candidateId, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
 
         var employee = await ConvertAsync(admin, candidateId);
 

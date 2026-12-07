@@ -31,7 +31,7 @@ public class CandidateConversionGuardTests(ApiFactory factory)
     private async Task AssertRefusedAsync(HttpClient client, HttpStatusCode expected)
     {
         using var admin = await AdminAsync();
-        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Approved);
+        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
 
         using var response = await PostConvertAsync(client, id);
 
@@ -65,7 +65,7 @@ public class CandidateConversionGuardTests(ApiFactory factory)
         // Repeated because the order of two simultaneous requests is not ours to choose.
         for (var round = 0; round < Rounds; round++)
         {
-            var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Approved);
+            var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
             using var upload = await PostAdminUploadAsync(admin, id, Pdf(), DocumentTypeIds.SignedContracts);
 
             var converting = PostConvertAsync(admin, id);
@@ -94,7 +94,7 @@ public class CandidateConversionGuardTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var email = UniqueEmail("employee");
         var created = await CreateAsync(admin, email);
-        await factory.MoveToAsync(created.Candidate.Id, CandidateStatus.Approved);
+        await factory.MoveToAsync(created.Candidate.Id, CandidateStatus.ReadyForActivation);
 
         var employee = await ConvertAsync(admin, created.Candidate.Id);
 
@@ -115,8 +115,8 @@ public class CandidateConversionGuardTests(ApiFactory factory)
     public async Task An_employee_email_ciphertext_copied_to_another_employee_fails_to_decrypt()
     {
         using var admin = await AdminAsync();
-        var (victimCandidate, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Approved);
-        var (otherCandidate, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Approved);
+        var (victimCandidate, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
+        var (otherCandidate, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
         var victim = await ConvertAsync(admin, victimCandidate);
         var other = await ConvertAsync(admin, otherCandidate);
         var original = await RawEmailAsync(victim.Id);
@@ -142,7 +142,7 @@ public class CandidateConversionGuardTests(ApiFactory factory)
     public async Task The_candidate_email_ciphertext_copied_to_its_employee_fails_to_decrypt()
     {
         using var admin = await AdminAsync();
-        var (candidateId, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Approved);
+        var (candidateId, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
         var employee = await ConvertAsync(admin, candidateId);
         var original = await RawEmailAsync(employee.Id);
         var employeeId = employee.Id;

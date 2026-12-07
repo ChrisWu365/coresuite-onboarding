@@ -82,6 +82,19 @@ internal static class EmailTemplateCatalog
                 ["ExpiresAt"] = "31 December 2026 12:00 UTC",
             }),
         new EmailTemplateDefinition(
+            EmailTemplateKey.AgreementReady,
+            "Agreement ready",
+            "Your employment agreement is ready",
+            "Your details have been checked and your employment agreement is ready to read. Please continue using this personal link:\n\n" + LinkLines,
+            ["Name", "Link", "ExpiresAt"],
+            ["Link"],
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Alex Taylor",
+                ["Link"] = "https://example.com/apply/sample-link",
+                ["ExpiresAt"] = "31 December 2026 12:00 UTC",
+            }),
+        new EmailTemplateDefinition(
             EmailTemplateKey.Default,
             "Default",
             null,

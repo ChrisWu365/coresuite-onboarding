@@ -57,12 +57,12 @@ public class DocumentDownloadTests(ApiFactory factory)
         using var anonymous = factory.CreateClient();
         var pdf = Pdf();
         var document = await UploadAsync(anonymous, TokenOf(created), pdf, DocumentTypeIds.Other);
-        await factory.MoveToAsync(created.Candidate.Id, CandidateStatus.Submitted);
+        await factory.MoveToAsync(created.Candidate.Id, CandidateStatus.PendingReview);
 
         var detail = (await admin.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{created.Candidate.Id}"))!;
         var downloaded = await admin.GetByteArrayAsync($"{DocumentsUrl}/{Assert.Single(detail.Documents).Id}/content");
 
-        Assert.Equal(CandidateStatus.Submitted, detail.Status);
+        Assert.Equal(CandidateStatus.PendingReview, detail.Status);
         Assert.Equal(document.Id, detail.Documents[0].Id);
         Assert.Equal(pdf, downloaded);
     }

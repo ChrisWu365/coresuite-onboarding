@@ -3006,7 +3006,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Candidates in `Submitted` or `PendingReview`, oldest submission first. */
+        /** Candidates in `PendingReview`, oldest submission first. */
         get: {
             parameters: {
                 query?: never;
@@ -4485,89 +4485,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/candidates/{id}/start-review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["CandidateDetail"];
-                        "application/json": components["schemas"]["CandidateDetail"];
-                        "text/json": components["schemas"]["CandidateDetail"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ValidationProblemDetails"];
-                        "application/json": components["schemas"]["ValidationProblemDetails"];
-                        "text/json": components["schemas"]["ValidationProblemDetails"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/candidates/{id}/request-changes": {
         parameters: {
             query?: never;
@@ -4677,6 +4594,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Approve and generate the contract: `PendingReview` to `ContractReady`. The body is optional; a new pay rate
+         *     replaces the invite's rate. `502` when the PDF converter fails (nothing changed); `409` in any other status.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -4686,7 +4607,13 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["ApproveRequest"];
+                    "text/json": null | components["schemas"]["ApproveRequest"];
+                    "application/*+json": null | components["schemas"]["ApproveRequest"];
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
@@ -4694,9 +4621,20 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["CandidateDetail"];
-                        "application/json": components["schemas"]["CandidateDetail"];
-                        "text/json": components["schemas"]["CandidateDetail"];
+                        "text/plain": components["schemas"]["ApproveResponse"];
+                        "application/json": components["schemas"]["ApproveResponse"];
+                        "text/json": components["schemas"]["ApproveResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4741,6 +4679,17 @@ export interface paths {
                         "text/plain": components["schemas"]["ValidationProblemDetails"];
                         "application/json": components["schemas"]["ValidationProblemDetails"];
                         "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -5290,6 +5239,153 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/candidates/{token}/agreement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Step 2: the terms of the generated agreement. `403` with reason `no_agreement` unless the candidate is in
+         *     `ContractReady`, `expired` / `closed` as everywhere.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CandidateAgreementResponse"];
+                        "application/json": components["schemas"]["CandidateAgreementResponse"];
+                        "text/json": components["schemas"]["CandidateAgreementResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/candidates/{token}/agreement/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The unsigned draft of the agreement as a PDF; the same access rules as `agreement`. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": components["schemas"]["Stream"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/candidates/{token}/identity": {
         parameters: {
             query?: never;
@@ -5823,6 +5919,17 @@ export interface paths {
                         "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -5918,6 +6025,30 @@ export interface components {
             /** Format: uuid */
             entityId: string;
         };
+        /**
+         * @description "Approve and generate contract". `PayRate` replaces the invite's rate when it differs (same rules as the invite);
+         *     `StartDate` is needed only for a candidate from before the agreement flow that has none (today or later).
+         */
+        ApproveRequest: {
+            /** Format: double */
+            payRate?: null | number | string;
+            /** Format: date */
+            startDate?: null | string;
+        };
+        /** @description The approval's answer: the candidate, and the new link the candidate continues with (shown once, like at the invite). */
+        ApproveResponse: {
+            /** @description The candidate after the approval. */
+            candidate: components["schemas"]["CandidateDetail"];
+            /** @description The new link; the old one no longer works. */
+            submissionUrl: string;
+            /**
+             * Format: date-time
+             * @description When the new link expires (UTC).
+             */
+            expiresAt: string;
+            /** @description False when the email did not go out; the admin copies the link instead. */
+            emailSent: boolean;
+        };
         /** @description Who gets the current version: exactly one of `employeeIds` (1 to 500) or `all: true`. */
         AssignHsDocumentRequest: {
             /** @description The employees to assign; duplicates are ignored. */
@@ -5955,6 +6086,47 @@ export interface components {
             /** Format: date */
             startDate: string;
         };
+        /** @description The unsigned employment agreement generated for a candidate; download the PDF through the document content endpoint. */
+        CandidateAgreement: {
+            /**
+             * Format: uuid
+             * @description The contract linked to the candidate.
+             */
+            contractId: string;
+            /** @description The contract's title (the contract template's title). */
+            title: string;
+            /** @description The contract's status. */
+            status: components["schemas"]["ContractStatus"];
+            /** @description The generated PDF. */
+            document: components["schemas"]["DocumentResponse"];
+            /**
+             * Format: date-time
+             * @description When the agreement was generated (UTC).
+             */
+            generatedAt: string;
+        };
+        /** @description What step 2 shows of the agreement: its terms, not the personal details merged into the PDF. */
+        CandidateAgreementResponse: {
+            /** @description The agreement's title (the contract template's title). */
+            title: string;
+            /** @description The job role. */
+            jobRole: string;
+            /**
+             * Format: double
+             * @description NZD per hour.
+             */
+            payRate: number | string;
+            /**
+             * Format: date
+             * @description The first working day.
+             */
+            startDate: string;
+            /**
+             * Format: date-time
+             * @description When the agreement was generated (UTC).
+             */
+            generatedAt: string;
+        };
         CandidateDetail: {
             /** Format: uuid */
             id: string;
@@ -5985,6 +6157,12 @@ export interface components {
             /** Format: double */
             payRate: null | number | string;
             onboarding: components["schemas"]["OnboardingDetails"];
+            /** Format: date */
+            startDate: null | string;
+            requireReviewBeforeContract: boolean;
+            contractTemplate: null | components["schemas"]["LockedTemplate"];
+            hsDocuments: components["schemas"]["LockedHsVersion"][];
+            agreement: null | components["schemas"]["CandidateAgreement"];
         };
         /**
          * @description What the candidate sees when opening the link: who the form is for, what they entered before, the reviewer's
@@ -6020,7 +6198,8 @@ export interface components {
         };
         /**
          * @description The only response that carries the submission link. The token in `SubmissionUrl` is not stored,
-         *     so it cannot be shown again; a lost link is replaced by regenerating it.
+         *     so it cannot be shown again; a lost link is replaced by regenerating it. `ContractTemplate` is the template version
+         *     the candidate is locked to (empty for candidates from before versions were locked).
          */
         CandidateLinkResponse: {
             candidate: components["schemas"]["CandidateSummary"];
@@ -6028,12 +6207,15 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
             emailSent: boolean;
+            contractTemplate: null | components["schemas"]["LockedTemplate"];
         };
         /**
-         * @description Lifecycle of a candidate. Serialized by name in JSON and stored by name in the database.
+         * @description Lifecycle of an onboarding candidate. Serialized by name in JSON and stored by name in the database. Nothing
+         *     enters CandidateStatus.ContractSigned yet: signing, induction and activation arrive in later slices.
          * @enum {unknown}
          */
-        CandidateStatus: "Draft" | "Submitted" | "PendingReview" | "ChangesRequested" | "Approved" | "Rejected";
+        CandidateStatus: "Draft" | "Invited" | "DetailsSubmitted" | "PendingReview" | "ContractReady" | "ContractSigned" | "ReadyForActivation" | "Active" | "Rejected";
+        /** @description The candidate after submitting: `ContractReady` when the agreement was generated, `PendingReview` when HR reviews first. */
         CandidateSubmittedResponse: {
             status: components["schemas"]["CandidateStatus"];
             /** Format: date-time */
@@ -6188,7 +6370,10 @@ export interface components {
         };
         /**
          * @description The recruiter's invite. `FullName` is the candidate's preferred name (the candidate enters the legal names
-         *     in the wizard) and `PositionTitle` the job role; `PayRate` is NZD per hour.
+         *     in the wizard) and `PositionTitle` the job role; `PayRate` is NZD per hour and `StartDate` the first
+         *     working day (today or later, New Zealand date). `RequireReviewBeforeContract` sends the details to HR before the
+         *     agreement is generated. `ContractTemplateId` picks the agreement template; empty means the most recently changed
+         *     active one. The template's current version is locked to the candidate.
          */
         CreateCandidateRequest: {
             fullName: string;
@@ -6196,9 +6381,15 @@ export interface components {
             positionTitle: string;
             /** Format: double */
             payRate: number | string;
+            /** Format: date */
+            startDate: string;
             mobilePhone?: null | string;
             /** @default false */
             sendEmail: boolean;
+            /** @default false */
+            requireReviewBeforeContract: boolean;
+            /** Format: uuid */
+            contractTemplateId?: null | string;
         };
         CreateSiteRequest: {
             name: string;
@@ -6302,7 +6493,7 @@ export interface components {
          *     (`email_templates.key`).
          * @enum {unknown}
          */
-        EmailTemplateKey: "Invitation" | "ContractNotification" | "HsNotification" | "LinkResent" | "Default";
+        EmailTemplateKey: "Invitation" | "ContractNotification" | "HsNotification" | "LinkResent" | "AgreementReady" | "Default";
         /** @description An unsaved template rendered with sample data inside the default layout. */
         EmailTemplatePreviewResponse: {
             /** @description The rendered subject; `null` for the default layout. */
@@ -6619,6 +6810,36 @@ export interface components {
          * @enum {unknown}
          */
         LifecycleStatus: "OnboardingInProgress" | "Active" | "OffboardingInProgress" | "Inactive";
+        /** @description An H&amp;S document version a candidate is locked to at the invite. */
+        LockedHsVersion: {
+            /**
+             * Format: uuid
+             * @description The H&amp;S document.
+             */
+            hsDocumentId: string;
+            /** @description The document's title. */
+            title: string;
+            /**
+             * Format: int32
+             * @description The locked version number.
+             */
+            version: number | string;
+        };
+        /** @description The contract template version a candidate is locked to. */
+        LockedTemplate: {
+            /**
+             * Format: uuid
+             * @description The template.
+             */
+            contractTemplateId: string;
+            /** @description The template's title. */
+            title: string;
+            /**
+             * Format: int32
+             * @description The locked version number.
+             */
+            version: number | string;
+        };
         MeResponse: {
             userId: string;
             email: string;
@@ -6696,7 +6917,7 @@ export interface components {
              */
             skippedCount: number | string;
         };
-        /** @description One candidate in the review queue; `Status` is `Submitted` or `PendingReview`. */
+        /** @description One candidate in the review queue; `Status` is always `PendingReview`. */
         ReviewQueueItem: {
             /** Format: uuid */
             id: string;

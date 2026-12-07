@@ -31,9 +31,10 @@ public class CandidateSubmitOnboardingTests(ApiFactory factory)
         using var response = await PostSubmitAsync(client, token);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(CandidateStatus.Submitted, (await response.Content.ReadFromJsonAsync<CandidateSubmittedResponse>())!.Status);
-        Assert.Equal(CandidateStatus.Submitted, (await factory.CandidateAsync(id)).Status);
-        Assert.Equal(CandidateAuditActions.Submitted, (await factory.AuditActionsAsync(id))[^1]);
+        // Without a review the agreement is generated in the same request.
+        Assert.Equal(CandidateStatus.ContractReady, (await response.Content.ReadFromJsonAsync<CandidateSubmittedResponse>())!.Status);
+        Assert.Equal(CandidateStatus.ContractReady, (await factory.CandidateAsync(id)).Status);
+        Assert.Equal(CandidateAuditActions.AgreementGenerated, (await factory.AuditActionsAsync(id))[^1]);
     }
 
     [Fact]
@@ -78,7 +79,7 @@ public class CandidateSubmitOnboardingTests(ApiFactory factory)
         using var response = await PostSubmitAsync(client, token);
 
         await AssertFieldErrorAsync(response, HttpStatusCode.BadRequest, firstMissing, (await ReadMessageAsync(response, firstMissing)));
-        Assert.Equal(CandidateStatus.Draft, (await factory.CandidateAsync(id)).Status);
+        Assert.Equal(CandidateStatus.Invited, (await factory.CandidateAsync(id)).Status);
         Assert.DoesNotContain(CandidateAuditActions.Submitted, await factory.AuditActionsAsync(id));
     }
 
@@ -104,7 +105,7 @@ public class CandidateSubmitOnboardingTests(ApiFactory factory)
         using var response = await PostSubmitAsync(client, token);
 
         await AssertFieldErrorAsync(response, HttpStatusCode.BadRequest, "rightToWorkDocument", "A right-to-work document is required.");
-        Assert.Equal(CandidateStatus.Draft, (await factory.CandidateAsync(id)).Status);
+        Assert.Equal(CandidateStatus.Invited, (await factory.CandidateAsync(id)).Status);
     }
 
     [Fact]
@@ -113,12 +114,11 @@ public class CandidateSubmitOnboardingTests(ApiFactory factory)
     public async Task A_legacy_candidate_sent_back_for_changes_must_complete_the_new_steps_before_resubmitting()
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
-        var created = await CreateAsync(admin);
+        var created = await CreateAsync(admin, requireReview: true);
         var id = created.Candidate.Id;
         await ChangeAsync(factory, id, candidate =>
         {
             candidate.FillAndSubmit(DateTimeOffset.UtcNow);
-            candidate.StartReview();
             candidate.RequestChanges("Please redo.", DateTimeOffset.UtcNow);
         });
         await factory.StripWizardDetailsAsync(id);
@@ -130,7 +130,7 @@ public class CandidateSubmitOnboardingTests(ApiFactory factory)
 
         await AssertFieldErrorAsync(refused, HttpStatusCode.BadRequest, "legalFirstName", "Legal first name is required.");
         Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
-        Assert.Equal(CandidateStatus.Submitted, (await factory.CandidateAsync(id)).Status);
+        Assert.Equal(CandidateStatus.PendingReview, (await factory.CandidateAsync(id)).Status);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class CandidateSubmitOnboardingTests(ApiFactory factory)
         var (expiredId, expiredToken) = await NewCandidateAsync();
         var (lockedId, lockedToken) = await NewCandidateAsync();
         await factory.ExpireLinkAsync(expiredId);
-        await factory.MoveToAsync(lockedId, CandidateStatus.Submitted);
+        await factory.MoveToAsync(lockedId, CandidateStatus.PendingReview);
         using var client = factory.CreateClient();
         var filesBefore = factory.StoredFiles();
 
