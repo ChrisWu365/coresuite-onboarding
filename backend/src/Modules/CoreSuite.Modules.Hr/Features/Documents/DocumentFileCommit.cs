@@ -16,12 +16,13 @@ internal sealed class DocumentFileCommit(IFileStorageService storage)
     /// that point at the file), then commits <paramref name="transaction"/>, which the caller has opened.
     /// </summary>
     public async Task<T> StoreAndCommitAsync<T>(
-        IDbContextTransaction transaction, IFormFile file, Func<string, Task<T>> saveAsync, CancellationToken ct)
+        IDbContextTransaction transaction, IFormFile file, Func<string, Task<T>> saveAsync, CancellationToken ct,
+        string contentType = PdfUploadRules.ContentType)
     {
         string storageKey;
         await using (var content = file.OpenReadStream())
         {
-            storageKey = await storage.UploadAsync(content, file.FileName, PdfUploadRules.ContentType, ct);
+            storageKey = await storage.UploadAsync(content, file.FileName, contentType, ct);
         }
 
         T saved;

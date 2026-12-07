@@ -1,24 +1,8 @@
 import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { DetailField as Field } from '@/features/hr/shared/detail-field'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { CandidateStatusBadge } from './candidate-status-badge'
 import type { CandidateDetail } from './candidates-api'
-
-const dateFormatter = new Intl.DateTimeFormat('en-NZ', { timeZone: 'UTC', dateStyle: 'long' })
-
-// A date of birth is a calendar date, not a moment: format it without any time-zone shift.
-function formatDate(isoDate: string): string {
-  return dateFormatter.format(new Date(`${isoDate}T00:00:00Z`))
-}
-
-function Field({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-xs font-medium text-slate-500">{label}</dt>
-      <dd className="text-sm break-words">{children ?? <span className="text-slate-400">Not provided</span>}</dd>
-    </div>
-  )
-}
 
 export function CandidateDetailsCard({ candidate: c }: Readonly<{ candidate: CandidateDetail }>) {
   return (
@@ -49,16 +33,11 @@ export function CandidateDetailsCard({ candidate: c }: Readonly<{ candidate: Can
 
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Field label="Email">{c.email}</Field>
-        <Field label="Position">{c.positionTitle}</Field>
+        <Field label="Job role">{c.positionTitle}</Field>
         <Field label="Created">{formatDateTime(c.createdAt)}</Field>
         <Field label="Submitted">{c.submittedAt ? formatDateTime(c.submittedAt) : null}</Field>
         <Field label="Link expires">{formatDateTime(c.tokenExpiresAt)}</Field>
-        <Field label="Date of birth">{c.dateOfBirth ? formatDate(c.dateOfBirth) : null}</Field>
-        <Field label="Phone">{c.phone}</Field>
-        <Field label="Address">{c.address}</Field>
-        <Field label="Emergency contact name">{c.emergencyContactName}</Field>
-        <Field label="Emergency contact phone">{c.emergencyContactPhone}</Field>
-        <Field label="Emergency contact relationship">{c.emergencyContactRelationship}</Field>
+        <Field label="Pay rate">{c.payRate == null ? null : `$${Number(c.payRate).toFixed(2)} per hour`}</Field>
       </dl>
     </section>
   )

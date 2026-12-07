@@ -13,16 +13,27 @@ const actionLabels: Record<string, string> = {
   DocumentUploaded: 'Document uploaded',
   DocumentReplaced: 'Document replaced',
   ConvertedToEmployee: 'Converted to employee',
+  StepSaved: 'Onboarding step saved by the candidate',
+}
+
+// The step names the backend writes as the reason of a StepSaved row (`OnboardingStep`); never any value.
+const stepLabels: Record<string, string> = {
+  Identity: 'Identity',
+  RightToWork: 'Right to work',
+  TaxAndBank: 'Tax and bank',
+  Health: 'Health declarations',
 }
 
 // What `reason` means depends on the action (see the audit log): free text for review decisions,
-// the document type code for uploads, and the new employee id for the conversion.
+// the document type code for uploads, the step name for a saved onboarding step, and the new employee id for the conversion.
 function detail(entry: CandidateHistoryEntry): string | null {
   if (!entry.reason) return null
   switch (entry.action) {
     case 'DocumentUploaded':
     case 'DocumentReplaced':
       return `Document type: ${documentTypeLabelByCode(entry.reason)}`
+    case 'StepSaved':
+      return `Step: ${stepLabels[entry.reason] ?? entry.reason}`
     case 'ConvertedToEmployee':
       return `Employee ID: ${entry.reason}`
     default:

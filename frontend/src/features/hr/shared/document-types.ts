@@ -1,4 +1,4 @@
-/** The seven fixed document types (backend `DocumentTypeIds`, ids 1-7). There is no types endpoint. */
+/** The fixed document types (backend `DocumentTypeIds`, ids 1-8). There is no types endpoint. */
 export const documentTypes = [
   { id: 1, code: 'CandidateDocs', label: 'Candidate documents' },
   { id: 2, code: 'IdDocs', label: 'ID documents' },
@@ -7,7 +7,11 @@ export const documentTypes = [
   { id: 5, code: 'HsDocs', label: 'Health and safety documents' },
   { id: 6, code: 'Qualifications', label: 'Qualifications' },
   { id: 7, code: 'Other', label: 'Other' },
+  { id: 8, code: 'RightToWork', label: 'Right to work proof' },
 ] as const
+
+/** The proof of right to work the candidate uploads in the wizard (backend `DocumentTypeIds.RightToWork`). */
+export const rightToWorkDocumentTypeId = 8
 
 export function documentTypeLabel(id: number | string): string {
   return documentTypes.find((type) => type.id === Number(id))?.label ?? `Type ${id}`

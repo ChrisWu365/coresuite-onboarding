@@ -25,16 +25,20 @@ public class OpenApiContractTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Document_download_is_declared_as_a_binary_pdf_with_a_problem_details_404()
+    public async Task Document_download_is_declared_as_a_binary_pdf_jpeg_or_png_with_a_problem_details_404()
     {
         var root = await DocumentAsync();
         var responses = root.GetProperty("paths").GetProperty("/api/admin/documents/{id}/content").GetProperty("get").GetProperty("responses");
 
-        var ok = Assert.Single(responses.GetProperty("200").GetProperty("content").EnumerateObject());
-        Assert.Equal("application/pdf", ok.Name);
-        var file = Resolve(root, ok.Value.GetProperty("schema"));
-        Assert.Equal("string", file.GetProperty("type").GetString());
-        Assert.Equal("binary", file.GetProperty("format").GetString());
+        // A right-to-work proof may be a photo, so the download declares the three formats an upload may have.
+        var ok = responses.GetProperty("200").GetProperty("content").EnumerateObject().ToList();
+        Assert.Equal(["application/pdf", "image/jpeg", "image/png"], ok.Select(content => content.Name).Order(StringComparer.Ordinal));
+        foreach (var content in ok)
+        {
+            var file = Resolve(root, content.Value.GetProperty("schema"));
+            Assert.Equal("string", file.GetProperty("type").GetString());
+            Assert.Equal("binary", file.GetProperty("format").GetString());
+        }
 
         var notFound = responses.GetProperty("404").GetProperty("content").EnumerateObject().ToList();
         Assert.NotEmpty(notFound);

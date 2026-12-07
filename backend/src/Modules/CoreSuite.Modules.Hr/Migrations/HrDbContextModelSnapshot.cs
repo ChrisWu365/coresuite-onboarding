@@ -107,6 +107,11 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("full_name");
 
+                    b.Property<decimal?>("PayRate")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)")
+                        .HasColumnName("pay_rate");
+
                     b.Property<string>("PositionTitle")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -152,6 +157,10 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("text")
                         .HasColumnName("address");
 
+                    b.Property<string>("bank_account_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("bank_account");
+
                     b.Property<string>("date_of_birth_ciphertext")
                         .HasColumnType("text")
                         .HasColumnName("date_of_birth");
@@ -178,9 +187,49 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("text")
                         .HasColumnName("emergency_contact_relationship");
 
+                    b.Property<string>("health_declarations_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("health_declarations");
+
+                    b.Property<string>("ird_number_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("ird_number");
+
+                    b.Property<string>("kiwisaver_rate_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("kiwisaver_rate");
+
+                    b.Property<string>("kiwisaver_status_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("kiwisaver_status");
+
+                    b.Property<string>("legal_first_name_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("legal_first_name");
+
+                    b.Property<string>("legal_last_name_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("legal_last_name");
+
+                    b.Property<string>("legal_middle_name_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("legal_middle_name");
+
                     b.Property<string>("phone_ciphertext")
                         .HasColumnType("text")
                         .HasColumnName("phone");
+
+                    b.Property<string>("tax_code_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("tax_code");
+
+                    b.Property<string>("visa_expiry_date_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("visa_expiry_date");
+
+                    b.Property<string>("work_rights_status_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("work_rights_status");
 
                     b.HasKey("Id");
 
@@ -417,6 +466,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                             Id = (short)7,
                             Code = "Other",
                             Name = "Other"
+                        },
+                        new
+                        {
+                            Id = (short)8,
+                            Code = "RightToWork",
+                            Name = "Right to work"
                         });
                 });
 

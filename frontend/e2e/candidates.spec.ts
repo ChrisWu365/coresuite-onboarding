@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { completeAndSubmit, fillNewCandidate } from './support/candidate'
 
 const email = process.env.ADMIN_EMAIL
 const password = process.env.ADMIN_PASSWORD
@@ -9,15 +10,6 @@ test.beforeAll(() => {
 
 // The smallest body the server accepts as a PDF: it only checks the "%PDF-" signature.
 const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n')
-
-const submission = {
-  dateOfBirth: '1990-04-02',
-  phone: '021 555 0100',
-  address: '1 Queen Street, Auckland',
-  emergencyContactName: 'Charles Babbage',
-  emergencyContactPhone: '021 555 0199',
-  emergencyContactRelationship: 'Friend',
-}
 
 test('the admin takes a candidate from creation to an employee', async ({ page, request }) => {
   // The database is shared and never reset: every run needs its own candidate.
@@ -35,9 +27,7 @@ test('the admin takes a candidate from creation to an employee', async ({ page, 
   await expect(page.getByRole('heading', { name: 'Candidates' })).toBeVisible()
   await page.getByRole('banner').getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })
-  await createSheet.getByLabel('Full name').fill(name)
-  await createSheet.getByLabel('Email', { exact: true }).fill(`e2e-${suffix}@example.com`)
-  await createSheet.getByLabel('Position title').fill('Site Supervisor')
+  await fillNewCandidate(createSheet, { name, email: `e2e-${suffix}@example.com`, role: 'Site Supervisor' })
   await createSheet.getByRole('button', { name: 'Create candidate' }).click()
 
   // The sheet title changes on success, so the dialog's accessible name changes with it.
@@ -50,11 +40,12 @@ test('the admin takes a candidate from creation to an employee', async ({ page, 
   expect(token.length).toBeGreaterThan(20)
   await createdSheet.getByRole('button', { name: 'Done' }).click()
 
-  // The candidate fills in the form through the public API (the portal UI comes in a later cycle).
+  // The candidate fills in the wizard through the public API.
   await page.getByRole('link', { name }).click()
   await expect(page.getByRole('heading', { name })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Regenerate link' })).toBeVisible()
-  expect((await request.post(`/api/public/candidates/${token}/submit`, { data: submission })).ok()).toBe(true)
+  await completeAndSubmit(request, token)
+  await expect(page.getByText('$28.50 per hour')).toBeVisible()
 
   // Review: start, ask for changes (reason required).
   await page.reload()
@@ -70,7 +61,7 @@ test('the admin takes a candidate from creation to an employee', async ({ page, 
   await expect(page.getByRole('button', { name: 'Start review' })).toBeHidden()
 
   // The candidate resubmits with the same link; the admin reviews again and approves.
-  expect((await request.post(`/api/public/candidates/${token}/submit`, { data: submission })).ok()).toBe(true)
+  expect((await request.post(`/api/public/candidates/${token}/submit`)).ok()).toBe(true)
   await page.reload()
   await page.getByRole('button', { name: 'Start review' }).click()
   await page.getByRole('button', { name: 'Approve' }).click()
@@ -98,9 +89,15 @@ test('the admin takes a candidate from creation to an employee', async ({ page, 
 
   // The history lists every step, oldest first.
   const steps = page.getByRole('list', { name: 'History' }).getByRole('listitem')
-  await expect(steps).toHaveCount(9)
+  await expect(steps).toHaveCount(14)
+  // The candidate's four wizard step saves each write a history row (step name only).
   const expectedSteps = [
     'Candidate created',
+    'Onboarding step saved by the candidate',
+    'Onboarding step saved by the candidate',
+    'Onboarding step saved by the candidate',
+    'Onboarding step saved by the candidate',
+    'Document uploaded',
     'Submitted by the candidate',
     'Review started',
     'Changes requested',

@@ -12,6 +12,7 @@ namespace CoreSuite.SharedKernel;
 /// </summary>
 [ApiController]
 [ValidateRequest]
+[NoStore]
 [AllowAnonymous]
 [EnableRateLimiting(PublicRateLimiting.LookupPolicy)]
 public abstract class PublicControllerBase : ResultControllerBase

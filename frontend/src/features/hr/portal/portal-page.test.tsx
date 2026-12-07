@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken, signIn } from '@/auth/userManager'
 import { isPublicPath } from '@/routes/__root'
-import { passport, portalForm, servePortal, token } from '@/test/portal'
+import { completeForm, portalForm, servePortal, token } from '@/test/portal'
 import { renderApp } from '@/test/render-app'
 
 vi.mock('@/auth/userManager')
@@ -67,61 +67,54 @@ describe('states', () => {
     expect(screen.getByText('Engineer')).toBeTruthy()
     expect(screen.getByText(/This link expires 10 Dec 2026/)).toBeTruthy()
     expect(screen.queryByRole('note')).toBeNull()
+    expect(screen.getByText('Preferred name')).toBeTruthy()
+    expect(screen.getByText('Job role')).toBeTruthy()
     expect(screen.queryByLabelText('Full name')).toBeNull()
   })
 
-  it('shows the review note prominently and prefills the saved values', async () => {
+  it('shows the review note prominently and prefills the saved identity answers', async () => {
     servePortal({
       get: () => ({
         status: 200,
-        body: {
-          ...portalForm,
-          status: 'ChangesRequested',
-          reviewNote: 'Please double-check the address',
-          dateOfBirth: '1990-04-02',
-          phone: '021 555 0100',
-          address: '1 Queen Street',
-          emergencyContactName: 'Charles',
-          emergencyContactPhone: '021 555 0199',
-          emergencyContactRelationship: 'Friend',
-        },
+        body: { ...completeForm, status: 'ChangesRequested', reviewNote: 'Please double-check the address', completedSteps: [] },
       }),
     })
 
     open()
 
     expect((await screen.findByRole('note')).textContent).toContain('Please double-check the address')
+    expect(screen.getByLabelText<HTMLInputElement>('Legal first name').value).toBe('Augusta')
     expect(screen.getByLabelText<HTMLInputElement>('Date of birth').value).toBe('1990-04-02')
-    expect(screen.getByLabelText<HTMLInputElement>('Phone').value).toBe('021 555 0100')
-    expect(screen.getByLabelText<HTMLInputElement>('Address').value).toBe('1 Queen Street')
-    expect(screen.getByLabelText<HTMLInputElement>('Emergency contact name').value).toBe('Charles')
+    expect(screen.getByLabelText<HTMLInputElement>('Mobile phone').value).toBe('021 555 0100')
+    expect(screen.getByLabelText<HTMLInputElement>('Residential address').value).toBe('1 Queen Street')
+    expect(screen.getByLabelText<HTMLInputElement>('Emergency contact name').value).toBe('Charles Babbage')
     expect(screen.getByLabelText<HTMLInputElement>('Emergency contact phone').value).toBe('021 555 0199')
     expect(screen.getByLabelText<HTMLInputElement>('Emergency contact relationship').value).toBe('Friend')
   })
 
-  it('lists the candidate documents as metadata only, with no download', async () => {
-    servePortal({ get: () => ({ status: 200, body: { ...portalForm, documents: [passport] } }) })
+  it('lists the candidate documents as metadata only, with no download, on the review step', async () => {
+    servePortal({ get: () => ({ status: 200, body: completeForm }) })
 
     open()
 
-    const row = await screen.findByRole('row', { name: /passport\.pdf/ })
-    expect(row.textContent).toContain('ID documents')
+    const row = await screen.findByRole('row', { name: /visa.pdf/ })
+    expect(row.textContent).toContain('Right to work proof')
     expect(row.textContent).toContain('2.0 KB')
     expect(screen.queryByRole('button', { name: /Download/ })).toBeNull()
-    expect(screen.queryByRole('link', { name: /passport/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /visa/ })).toBeNull()
   })
 
   it.each([
     [404, undefined, 'This link is not valid'],
     [403, 'expired', 'This link has expired, ask HR for a new one'],
     [403, 'locked', 'Your details have already been submitted'],
-  ])('shows the message for %s %s', async (status, reason, title) => {
+  ])('AC-10.6 shows the message for %s %s', async (status, reason, title) => {
     servePortal({ get: () => ({ status, body: { title: 'x', reason } }) })
 
     open()
 
     expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
-    expect(screen.queryByLabelText('Phone')).toBeNull()
+    expect(screen.queryByLabelText('Mobile phone')).toBeNull()
   })
 
   it('shows a generic message with a retry for any other failure', async () => {

@@ -27,8 +27,10 @@ internal sealed partial class CandidateDocumentStore(HrDbContext db, IFileStorag
         IDbContextTransaction transaction, Candidate candidate, IFormFile file, short documentTypeId, string actor, DateTimeOffset now, CancellationToken ct)
     {
         var type = await db.DocumentTypes.SingleAsync(row => row.Id == documentTypeId, ct);
+        // The validator has accepted the file, so its content type follows from its signature.
+        var contentType = ProofUploadRules.ContentTypeOf(file);
         var (document, replacedStorageKey) = await _commit.StoreAndCommitAsync(
-            transaction, file, storageKey => SaveAsync(candidate, type, file, storageKey, actor, now, ct), ct);
+            transaction, file, storageKey => SaveAsync(candidate, type, file, contentType, storageKey, actor, now, ct), ct, contentType);
 
         if (replacedStorageKey is not null)
         {
@@ -59,7 +61,7 @@ internal sealed partial class CandidateDocumentStore(HrDbContext db, IFileStorag
     private partial void LogReplacedFileNotDeleted(Guid documentId, string failure);
 
     private async Task<(Document Document, string? ReplacedStorageKey)> SaveAsync(
-        Candidate candidate, DocumentType type, IFormFile file, string storageKey, string actor, DateTimeOffset now, CancellationToken ct)
+        Candidate candidate, DocumentType type, IFormFile file, string contentType, string storageKey, string actor, DateTimeOffset now, CancellationToken ct)
     {
         var fileName = PdfUploadRules.DisplayName(file);
         var document = await db.Documents.SingleOrDefaultAsync(row => row.CandidateId == candidate.Id && row.DocumentTypeId == type.Id, ct);
@@ -71,7 +73,7 @@ internal sealed partial class CandidateDocumentStore(HrDbContext db, IFileStorag
                 DocumentTypeId = type.Id,
                 CandidateId = candidate.Id,
                 OriginalFileName = fileName,
-                ContentType = PdfUploadRules.ContentType,
+                ContentType = contentType,
                 SizeBytes = file.Length,
                 StorageKey = storageKey,
             };
@@ -79,7 +81,7 @@ internal sealed partial class CandidateDocumentStore(HrDbContext db, IFileStorag
         }
         else
         {
-            replacedStorageKey = document.ReplaceContent(fileName, PdfUploadRules.ContentType, file.Length, storageKey);
+            replacedStorageKey = document.ReplaceContent(fileName, contentType, file.Length, storageKey);
         }
 
         var action = replacedStorageKey is null ? CandidateAuditActions.DocumentUploaded : CandidateAuditActions.DocumentReplaced;

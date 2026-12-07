@@ -85,5 +85,5 @@ public class EmailFingerprintTests(ApiFactory factory)
     }
 
     private static Task<HttpResponseMessage> PostCreateAsync(HttpClient client, string email) =>
-        client.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email, positionTitle = "Cook", sendEmail = false });
+        client.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email, positionTitle = "Cook", payRate = 25.5m, sendEmail = false });
 }

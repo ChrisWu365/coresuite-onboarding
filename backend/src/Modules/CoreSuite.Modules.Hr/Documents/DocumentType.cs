@@ -20,13 +20,14 @@ public static class DocumentTypeIds
     public const short HsDocs = 5;
     public const short Qualifications = 6;
     public const short Other = 7;
+    public const short RightToWork = 8;
 
     /// <summary>Every seeded type; an administrator may upload any of them.</summary>
     public static readonly IReadOnlySet<short> All =
-        new HashSet<short> { CandidateDocs, IdDocs, EmploymentContracts, SignedContracts, HsDocs, Qualifications, Other };
+        new HashSet<short> { CandidateDocs, IdDocs, EmploymentContracts, SignedContracts, HsDocs, Qualifications, Other, RightToWork };
 
     /// <summary>What a candidate may upload through the public link; the other types are for administrators.</summary>
-    public static readonly IReadOnlySet<short> AllowedForCandidates = new HashSet<short> { CandidateDocs, IdDocs, Qualifications, Other };
+    public static readonly IReadOnlySet<short> AllowedForCandidates = new HashSet<short> { CandidateDocs, IdDocs, Qualifications, Other, RightToWork };
 
     /// <summary>
     /// What an administrator may upload for an employee. Contract types belong to the contract workflow and

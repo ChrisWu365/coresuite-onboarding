@@ -27,6 +27,7 @@ describe('candidate detail', () => {
           { action: 'ChangesRequested', fromStatus: 'PendingReview', toStatus: 'ChangesRequested', reason: 'Phone missing', actor: 'admin', occurredAt: '2026-12-02T00:00:00Z' },
           { action: 'DocumentUploaded', fromStatus: null, toStatus: null, reason: 'IdDocs', actor: 'admin', occurredAt: '2026-12-02T01:00:00Z' },
           { action: 'ConvertedToEmployee', fromStatus: null, toStatus: null, reason: 'emp-123', actor: 'admin', occurredAt: '2026-12-03T00:00:00Z' },
+          { action: 'StepSaved', fromStatus: null, toStatus: null, reason: 'TaxAndBank', actor: 'candidate', occurredAt: '2026-12-03T01:00:00Z' },
         ],
       }),
     )
@@ -37,7 +38,7 @@ describe('candidate detail', () => {
     expect(screen.getAllByText('Changes requested')).toHaveLength(2)
     expect(screen.getByText('ada@example.com')).toBeTruthy()
     expect(screen.getByText('Engineer')).toBeTruthy()
-    expect(screen.getByText('2 April 1990')).toBeTruthy()
+    expect(screen.getByText('2 Apr 1990')).toBeTruthy()
     expect(screen.getByText('021 555 0100')).toBeTruthy()
     expect(screen.getByText('1 Queen Street, Auckland')).toBeTruthy()
     expect(screen.getByText('Charles Babbage')).toBeTruthy()
@@ -51,6 +52,7 @@ describe('candidate detail', () => {
     expect(texts[1]).toMatch(/^Changes requestedReason: Phone missing2 Dec 2026, 1:00\spm$/)
     expect(texts[2]).toMatch(/^Document uploadedDocument type: ID documents2 Dec 2026, 2:00\spm$/)
     expect(texts[3]).toMatch(/^Converted to employeeEmployee ID: emp-1233 Dec 2026, 1:00\spm$/)
+    expect(texts[4]).toMatch(/^Onboarding step saved by the candidateStep: Tax and bank3 Dec 2026, 2:00\spm$/)
   })
 
   it('marks a missing personal field as not provided and an empty history', async () => {

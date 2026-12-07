@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { completeAndSubmit, fillNewCandidate } from './support/candidate'
 
 const email = process.env.ADMIN_EMAIL
 const password = process.env.ADMIN_PASSWORD
@@ -6,15 +7,6 @@ const password = process.env.ADMIN_PASSWORD
 test.beforeAll(() => {
   if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
 })
-
-const submission = {
-  dateOfBirth: '1990-04-02',
-  phone: '021 555 0100',
-  address: '1 Queen Street, Auckland',
-  emergencyContactName: 'Charles Babbage',
-  emergencyContactPhone: '021 555 0199',
-  emergencyContactRelationship: 'Friend',
-}
 
 test('the admin activates an employee without a signed contract by overriding the guard', async ({ page, request }) => {
   // The database is shared and never reset: every run needs its own names.
@@ -31,9 +23,7 @@ test('the admin activates an employee without a signed contract by overriding th
   await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click()
   await page.getByRole('banner').getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })
-  await createSheet.getByLabel('Full name').fill(candidateName)
-  await createSheet.getByLabel('Email', { exact: true }).fill(`e2e-activation-${suffix}@example.com`)
-  await createSheet.getByLabel('Position title').fill('Cleaner')
+  await fillNewCandidate(createSheet, { name: candidateName, email: `e2e-activation-${suffix}@example.com`, role: 'Cleaner' })
   await createSheet.getByRole('button', { name: 'Create candidate' }).click()
   const createdSheet = page.getByRole('dialog', { name: 'Candidate created' })
   const link = createdSheet.getByLabel('Submission link')
@@ -42,7 +32,7 @@ test('the admin activates an employee without a signed contract by overriding th
   await createdSheet.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('link', { name: candidateName }).click()
   await expect(page.getByRole('heading', { name: candidateName })).toBeVisible()
-  expect((await request.post(`/api/public/candidates/${token}/submit`, { data: submission })).ok()).toBe(true)
+  await completeAndSubmit(request, token)
   await page.reload()
   await page.getByRole('button', { name: 'Start review' }).click()
   await page.getByRole('button', { name: 'Approve' }).click()

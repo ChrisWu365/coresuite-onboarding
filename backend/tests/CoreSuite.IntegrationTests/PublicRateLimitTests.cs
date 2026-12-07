@@ -8,8 +8,8 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>
-/// Each test builds its own host (own limiter state) with small limits; the production defaults are 30 and 10
-/// and are asserted through the constants the defaults come from.
+/// Each test builds its own host (own limiter state) with small limits; the production defaults are 30 lookups, 10 uploads
+/// and 120 step saves / submissions a minute, asserted through the constants the defaults come from.
 /// </summary>
 [Collection(SharedApiDefinition.Name)]
 public class PublicRateLimitTests(ApiFactory factory)
@@ -18,10 +18,13 @@ public class PublicRateLimitTests(ApiFactory factory)
 
     private const int Uploads = 2;
 
+    private const int Writes = 5;
+
     private WebApplicationFactory<Program> SmallLimits() => factory.WithWebHostBuilder(builder =>
     {
         builder.UseSetting("RateLimiting:LookupsPerMinute", Lookups.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("RateLimiting:UploadsPerMinute", Uploads.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.UseSetting("RateLimiting:WritesPerMinute", Writes.ToString(System.Globalization.CultureInfo.InvariantCulture));
     });
 
     private static HttpClient ClientFrom(WebApplicationFactory<Program> host, string ip)
@@ -33,10 +36,11 @@ public class PublicRateLimitTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-02.38")]
-    public void The_production_limits_are_30_lookups_and_10_uploads_a_minute()
+    public void The_production_limits_are_30_lookups_10_uploads_and_120_step_saves_a_minute()
     {
         Assert.Equal(30, CoreSuite.SharedKernel.PublicRateLimiting.DefaultLookupsPerMinute);
         Assert.Equal(10, CoreSuite.SharedKernel.PublicRateLimiting.DefaultUploadsPerMinute);
+        Assert.Equal(120, CoreSuite.SharedKernel.PublicRateLimiting.DefaultWritesPerMinute);
     }
 
     [Theory]
@@ -94,6 +98,26 @@ public class PublicRateLimitTests(ApiFactory factory)
     }
 
     [Fact]
+    [Trait("AC", "AC-10.6")]
+    public async Task Step_saves_and_submits_share_the_write_budget_and_over_the_limit_get_429()
+    {
+        await using var host = SmallLimits();
+        using var client = ClientFrom(host, "198.51.100.40");
+        for (var i = 0; i < Writes; i++)
+        {
+            using var step = await PutStepAsync(client, $"unknown-token-{i}", ValidSteps[i % ValidSteps.Length].Route, ValidSteps[i % ValidSteps.Length].Body);
+            Assert.Equal(HttpStatusCode.NotFound, step.StatusCode);
+        }
+
+        using var limited = await PutStepAsync(client, "unknown-token-x", "identity", ValidIdentity);
+        using var submit = await PostSubmitAsync(client, "unknown-token-y");
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, submit.StatusCode);
+        Assert.True(limited.Headers.Contains("Retry-After"));
+    }
+
+    [Fact]
     [Trait("AC", "AC-02.38")]
     public async Task The_limit_is_per_client_ip()
     {
@@ -130,6 +154,53 @@ public class PublicRateLimitTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
         Assert.True(limited.Headers.Contains("Retry-After"));
         Assert.Equal(HttpStatusCode.NotFound, lookup.StatusCode);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-02.38")]
+    public async Task Step_saves_and_submissions_share_a_larger_budget_of_their_own()
+    {
+        await using var host = SmallLimits();
+        using var client = ClientFrom(host, "198.51.100.50");
+        // More writes than the lookup limit (3) pass, so a wizard walk by several workers behind one address is not cut off.
+        var statuses = new List<HttpStatusCode>();
+        foreach (var (route, body) in ValidSteps.Take(4))
+        {
+            using var step = await PutStepAsync(client, "unknown-token", route, body);
+            statuses.Add(step.StatusCode);
+        }
+
+        using var submit = await PostSubmitAsync(client, "unknown-token");
+        statuses.Add(submit.StatusCode);
+        using var limited = await PutStepAsync(client, "unknown-token", "health", ValidHealth);
+        // Lookups and uploads were not touched by the writes: their own budgets are still whole.
+        using var lookup = await client.GetAsync($"{PortalUrl}/unknown-token");
+        using var upload = await PostUploadAsync(client, "unknown-token", Pdf(), DocumentTypeIds.Other);
+
+        Assert.Equal(Enumerable.Repeat(HttpStatusCode.NotFound, Writes), statuses);
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.True(limited.Headers.Contains("Retry-After"));
+        Assert.Equal(HttpStatusCode.NotFound, lookup.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, upload.StatusCode);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-02.38")]
+    public async Task Lookups_keep_their_own_limit_when_the_writes_budget_is_larger()
+    {
+        await using var host = SmallLimits();
+        using var client = ClientFrom(host, "198.51.100.51");
+        for (var i = 0; i < Lookups; i++)
+        {
+            using var allowed = await client.GetAsync($"{PortalUrl}/unknown-token");
+            Assert.Equal(HttpStatusCode.NotFound, allowed.StatusCode);
+        }
+
+        using var limited = await client.GetAsync($"{PortalUrl}/unknown-token");
+        using var write = await PutStepAsync(client, "unknown-token", "health", ValidHealth);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, write.StatusCode);
     }
 
     [Fact]

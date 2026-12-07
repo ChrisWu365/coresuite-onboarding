@@ -33,6 +33,12 @@ public class CandidatePortalSecurityTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, upload.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, submit.StatusCode);
+        foreach (var (route, body) in ValidSteps)
+        {
+            using var step = await PutStepAsync(client, token, route, body);
+            Assert.Equal(HttpStatusCode.NotFound, step.StatusCode);
+        }
+
         Assert.Equal("application/problem+json", get.Content.Headers.ContentType!.MediaType);
         Assert.Equal(filesBefore, factory.StoredFiles());
     }
@@ -71,6 +77,12 @@ public class CandidatePortalSecurityTests(ApiFactory factory)
         Assert.Equal("expired", await ForbiddenReasonAsync(get));
         Assert.Equal("expired", await ForbiddenReasonAsync(upload));
         Assert.Equal("expired", await ForbiddenReasonAsync(submit));
+        foreach (var (route, body) in ValidSteps)
+        {
+            using var step = await PutStepAsync(client, token, route, body);
+            Assert.Equal("expired", await ForbiddenReasonAsync(step));
+        }
+
         var row = await factory.CandidateAsync(created.Candidate.Id);
         Assert.Equal(CandidateStatus.Draft, row.Status);
         Assert.Null(row.SubmittedAt);
@@ -97,25 +109,31 @@ public class CandidatePortalSecurityTests(ApiFactory factory)
 
         using var get = await client.GetAsync($"{PortalUrl}/{token}");
         using var upload = await PostUploadAsync(client, token, Pdf(), DocumentTypeIds.IdDocs);
-        using var submit = await PostSubmitAsync(client, token, new
+        using var submit = await PostSubmitAsync(client, token);
+        using var step = await PutStepAsync(client, token, "identity", new
         {
+            legalFirstName = "Changed",
+            legalLastName = "Changed",
             dateOfBirth = "1980-01-01",
-            phone = "changed",
             address = "changed",
+            phone = "changed",
             emergencyContactName = "changed",
-            emergencyContactPhone = "changed",
             emergencyContactRelationship = "changed",
+            emergencyContactPhone = "changed",
         });
 
         Assert.Equal("locked", await ForbiddenReasonAsync(get));
         Assert.Equal("locked", await ForbiddenReasonAsync(upload));
         Assert.Equal("locked", await ForbiddenReasonAsync(submit));
+        Assert.Equal("locked", await ForbiddenReasonAsync(step));
         var after = await factory.CandidateAsync(created.Candidate.Id);
         Assert.Equal(status, after.Status);
         Assert.Equal(Submission.Phone, after.Phone);
         Assert.Equal(Submission.DateOfBirth, after.DateOfBirth);
         Assert.Equal(before.SubmittedAt, after.SubmittedAt);
         Assert.Equal(before.UpdatedAt, after.UpdatedAt);
+        Assert.Equal(before.LegalFirstName, after.LegalFirstName);
+        Assert.NotEqual("Changed", after.LegalFirstName);
         Assert.Empty(await factory.DocumentsOfAsync(created.Candidate.Id));
         Assert.Equal(filesBefore, factory.StoredFiles());
         Assert.Equal([CandidateAuditActions.Created], await factory.AuditActionsAsync(created.Candidate.Id));
@@ -135,6 +153,7 @@ public class CandidatePortalSecurityTests(ApiFactory factory)
         // Bob reads, uploads the same document type and submits with his own link.
         var bobFormBefore = (await client.GetFromJsonAsync<CandidateFormResponse>($"{PortalUrl}/{TokenOf(bob)}"))!;
         var bobDocument = await UploadAsync(client, TokenOf(bob), Pdf(), DocumentTypeIds.IdDocs, "bob-passport.pdf");
+        await CompleteWizardAsync(client, TokenOf(bob));
         using var bobSubmit = await PostSubmitAsync(client, TokenOf(bob));
         Assert.Equal(HttpStatusCode.OK, bobSubmit.StatusCode);
 
@@ -156,7 +175,13 @@ public class CandidatePortalSecurityTests(ApiFactory factory)
         Assert.Equal(aliceDocument.Id, Assert.Single(aliceForm.Documents).Id);
         Assert.Equal(
             [CandidateAuditActions.Created, CandidateAuditActions.DocumentUploaded], await factory.AuditActionsAsync(alice.Candidate.Id));
-        Assert.Equal(bobDocument.Id, Assert.Single(await factory.DocumentsOfAsync(bob.Candidate.Id)).Id);
+        // Bob has exactly two documents, both his: the identity document he uploaded and the proof the wizard added.
+        var bobStored = await factory.DocumentsOfAsync(bob.Candidate.Id);
+        Assert.Equal(2, bobStored.Count);
+        Assert.All(bobStored, stored => Assert.Equal(bob.Candidate.Id, stored.CandidateId));
+        Assert.Contains(bobStored, stored => stored.Id == bobDocument.Id && stored.DocumentTypeId == DocumentTypeIds.IdDocs);
+        Assert.Single(bobStored, stored => stored.DocumentTypeId == DocumentTypeIds.RightToWork);
+        Assert.Null(aliceRow.LegalFirstName);
     }
 
     [Fact]
@@ -202,6 +227,10 @@ public class CandidatePortalSecurityTests(ApiFactory factory)
                 "POST api/public/candidates/{token}/documents",
                 "POST api/public/candidates/{token}/submit",
                 "POST api/public/hs/{token}/acknowledgements/{acknowledgementId:guid}",
+                "PUT api/public/candidates/{token}/health",
+                "PUT api/public/candidates/{token}/identity",
+                "PUT api/public/candidates/{token}/right-to-work",
+                "PUT api/public/candidates/{token}/tax-and-bank",
             ],
             publicRoutes);
 

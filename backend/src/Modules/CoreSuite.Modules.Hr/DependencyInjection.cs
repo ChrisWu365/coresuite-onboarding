@@ -1,6 +1,11 @@
 using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.Modules.Hr.Encryption;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateForm;
+using CoreSuite.Modules.Hr.Features.CandidatePortal;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveHealth;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveIdentity;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveRightToWork;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveTaxAndBank;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.SubmitCandidate;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.UploadCandidateDocument;
 using CoreSuite.Modules.Hr.Features.Candidates;
@@ -121,7 +126,15 @@ public static class DependencyInjection
 
         // Public candidate portal (secret link) and document slices.
         services.AddSingleton<IValidator<UploadCandidateDocumentRequest>, UploadCandidateDocumentValidator>();
-        services.AddSingleton<IValidator<SubmitCandidateRequest>, SubmitCandidateValidator>();
+        services.AddSingleton<IValidator<SaveIdentityRequest>, SaveIdentityValidator>();
+        services.AddSingleton<IValidator<SaveRightToWorkRequest>, SaveRightToWorkValidator>();
+        services.AddSingleton<IValidator<SaveTaxAndBankRequest>, SaveTaxAndBankValidator>();
+        services.AddSingleton<IValidator<SaveHealthRequest>, SaveHealthValidator>();
+        services.AddScoped<PortalStepSaver>();
+        services.AddScoped<SaveIdentityHandler>();
+        services.AddScoped<SaveRightToWorkHandler>();
+        services.AddScoped<SaveTaxAndBankHandler>();
+        services.AddScoped<SaveHealthHandler>();
         services.AddScoped<GetCandidateFormHandler>();
         services.AddScoped<UploadCandidateDocumentHandler>();
         services.AddScoped<SubmitCandidateHandler>();

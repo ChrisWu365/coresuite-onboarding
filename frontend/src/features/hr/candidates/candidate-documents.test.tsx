@@ -104,7 +104,7 @@ describe('upload', () => {
     expect(!!screen.queryByRole('button', { name: 'Upload' })).toBe(offered)
   })
 
-  it('says that uploading an existing type replaces it and lists the seven types', async () => {
+  it('says that uploading an existing type replaces it and lists the eight types', async () => {
     await open('Submitted')
 
     expect(screen.getByText(/replaces it/)).toBeTruthy()
@@ -117,6 +117,7 @@ describe('upload', () => {
       'Health and safety documents',
       'Qualifications',
       'Other',
+      'Right to work proof',
     ])
   })
 
@@ -155,6 +156,34 @@ describe('upload', () => {
     // jsdom's File is not serialised faithfully by Node's Request, so check what the client appended.
     expect(append).toHaveBeenCalledWith('file', expect.objectContaining({ name: 'cv.pdf' }), 'cv.pdf')
     expect(append).toHaveBeenCalledWith('documentTypeId', '6')
+  })
+
+  it('accepts a JPEG or PNG only for the right to work proof and says so', async () => {
+    const api = await open('Submitted', {}, () => ({ status: 201, body: passport }))
+    const photo = () => new File(['x'], 'visa.jpg', { type: 'image/jpeg' })
+
+    expect(screen.getByLabelText<HTMLInputElement>('PDF file').accept).toBe('application/pdf,.pdf')
+    choose(photo())
+    upload()
+    expect((await screen.findByRole('alert')).textContent).toBe('Only PDF files are accepted.')
+
+    fireEvent.change(screen.getByLabelText('Document type'), { target: { value: '8' } })
+    const input = screen.getByLabelText<HTMLInputElement>('File')
+    expect(input.accept).toContain('image/jpeg')
+    expect(screen.getByText(/PDF, JPEG or PNG, up to 10 MB/)).toBeTruthy()
+    fireEvent.change(input, { target: { files: [] } })
+
+    upload()
+    expect((await screen.findByRole('alert')).textContent).toBe('Choose a PDF, JPEG or PNG file.')
+    fireEvent.change(input, { target: { files: [new File(['x'], 'notes.txt', { type: 'text/plain' })] } })
+    upload()
+    expect((await screen.findByRole('alert')).textContent).toBe('Only PDF, JPEG or PNG files are accepted.')
+    expect(api.writes()).toHaveLength(0)
+
+    fireEvent.change(input, { target: { files: [photo()] } })
+    upload()
+    expect((await screen.findByRole('status')).textContent).toBe('Uploaded visa.jpg.')
+    expect(api.writes()).toHaveLength(1)
   })
 
   it('shows the server message when the upload is refused', async () => {

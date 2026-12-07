@@ -61,6 +61,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // Far above anything the suite sends from one address; the rate limit tests build their own host with small limits.
         builder.UseSetting("RateLimiting:LookupsPerMinute", "100000");
         builder.UseSetting("RateLimiting:UploadsPerMinute", "100000");
+        builder.UseSetting("RateLimiting:WritesPerMinute", "100000");
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IStartupFilter>(ClientAddress);

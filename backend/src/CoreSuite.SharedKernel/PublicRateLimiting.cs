@@ -10,7 +10,9 @@ namespace CoreSuite.SharedKernel;
 
 /// <summary>
 /// Throttles the public (candidate portal) endpoints per client IP. The secret in the link makes guessing
-/// infeasible; this stops invalid-token probing and repeated 10 MB uploads against a valid link.
+/// infeasible; this stops invalid-token probing and repeated 10 MB uploads against a valid link. Saving the wizard
+/// steps has its own, larger budget: one candidate makes about seven requests, and workers on one site's Wi-Fi or a
+/// carrier NAT share an address, so the stricter lookup limit would lock them out of their own forms.
 /// Administrator endpoints are authenticated and are not limited.
 /// </summary>
 public static class PublicRateLimiting
@@ -19,26 +21,33 @@ public static class PublicRateLimiting
 
     public const string UploadPolicy = "public-upload";
 
+    /// <summary>The wizard step saves and the submission: authenticated by a valid link, so the budget is larger.</summary>
+    public const string WritePolicy = "public-write";
+
     public const int DefaultLookupsPerMinute = 30;
 
     public const int DefaultUploadsPerMinute = 10;
 
+    public const int DefaultWritesPerMinute = 120;
+
     public const int MaxPerMinute = 100000;
 
     /// <summary>
-    /// The limits come from <c>RateLimiting:LookupsPerMinute</c> / <c>RateLimiting:UploadsPerMinute</c> so the
+    /// The limits come from <c>RateLimiting:LookupsPerMinute</c> / <c>UploadsPerMinute</c> / <c>WritesPerMinute</c> so the
     /// integration tests can use small ones; nothing sets them in production, which keeps the defaults above.
     /// </summary>
     public static IServiceCollection AddPublicRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         var lookups = Limit(configuration, "RateLimiting:LookupsPerMinute", DefaultLookupsPerMinute);
         var uploads = Limit(configuration, "RateLimiting:UploadsPerMinute", DefaultUploadsPerMinute);
+        var writes = Limit(configuration, "RateLimiting:WritesPerMinute", DefaultWritesPerMinute);
 
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.AddPolicy(LookupPolicy, context => PartitionByClient(context, lookups));
             options.AddPolicy(UploadPolicy, context => PartitionByClient(context, uploads));
+            options.AddPolicy(WritePolicy, context => PartitionByClient(context, writes));
             options.OnRejected = WriteRejectionAsync;
         });
         return services;

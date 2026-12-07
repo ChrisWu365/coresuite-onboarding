@@ -6,6 +6,7 @@ import { LoadError } from '@/features/hr/shared/load-error'
 import { CandidateActions } from './candidate-actions'
 import { CandidateDetailsCard } from './candidate-details-card'
 import { CandidateDocuments } from './candidate-documents'
+import { CandidateOnboarding } from './candidate-onboarding'
 import { CandidateHistory } from './candidate-history'
 import { candidateDetailKey, getCandidate } from './candidates-api'
 
@@ -35,6 +36,7 @@ export function CandidateDetailPage({ candidateId }: Readonly<{ candidateId: str
       {candidate.data && (
         <>
           <CandidateDetailsCard candidate={candidate.data} />
+          <CandidateOnboarding candidate={candidate.data} />
           <CandidateActions candidate={candidate.data} />
           <CandidateDocuments candidate={candidate.data} />
           <CandidateHistory history={candidate.data.history} />

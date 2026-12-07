@@ -23,7 +23,8 @@ public sealed class AdminUploadDocumentValidator : AbstractValidator<AdminUpload
 {
     public AdminUploadDocumentValidator()
     {
-        RuleFor(request => request.File).PdfFile();
+        When(request => request.DocumentTypeId == DocumentTypeIds.RightToWork, () => RuleFor(request => request.File).ProofFile())
+            .Otherwise(() => RuleFor(request => request.File).PdfFile());
         // Unlike a candidate, an administrator may upload every type (contracts, health and safety documents, ...).
         RuleFor(request => request.DocumentTypeId)
             .Cascade(CascadeMode.Stop)

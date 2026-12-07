@@ -49,7 +49,7 @@ public class MigrationDataCleanupTests(ApiFactory factory)
             Assert.Equal(0, await CountAsync(db, "SELECT count(*)::int AS \"Value\" FROM hr.audit_logs WHERE entity_type = 'Candidate'"));
             // History of other entities and the seeded lookup rows are not touched.
             Assert.Equal(1, await CountAsync(db, "SELECT count(*)::int AS \"Value\" FROM hr.audit_logs"));
-            Assert.Equal(7, await CountAsync(db, "SELECT count(*)::int AS \"Value\" FROM hr.document_types"));
+            Assert.Equal(8, await CountAsync(db, "SELECT count(*)::int AS \"Value\" FROM hr.document_types"));
             Assert.Empty(await db.Database.GetPendingMigrationsAsync());
         }
         finally

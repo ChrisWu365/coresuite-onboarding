@@ -167,7 +167,7 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
     public async Task Requesting_changes_reopens_the_link_and_resubmitting_clears_the_note()
     {
         using var admin = await AdminAsync();
-        var (id, token) = await factory.NewCandidateInAsync(admin, CandidateStatus.Submitted);
+        var (id, token) = await factory.NewCandidateInAsync(admin, CandidateStatus.Submitted, wizardComplete: true);
         using var anonymous = factory.CreateClient();
 
         using var review = await PostReviewAsync(admin, id, StartReview, null);

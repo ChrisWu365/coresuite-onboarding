@@ -131,19 +131,25 @@ public class CandidateAdminUploadTests(ApiFactory factory)
         var id = created.Candidate.Id;
         // The candidate's own upload is replaced as well: there is one document per type, whoever uploaded it.
         var byCandidate = await UploadAsync(anonymous, TokenOf(created), Pdf(), DocumentTypeIds.IdDocs, "by-candidate.pdf");
-        using var submit = await PostSubmitAsync(anonymous, TokenOf(created));
-        Assert.Equal(HttpStatusCode.OK, submit.StatusCode);
-        var candidateKey = Assert.Single(await factory.DocumentsOfAsync(id)).StorageKey;
+        // The candidate finishes the wizard (its proof of the right to work is a second document) and submits over HTTP.
+        await CompleteWizardAsync(anonymous, TokenOf(created));
+        using var submitted = await PostSubmitAsync(anonymous, TokenOf(created));
+        Assert.Equal(HttpStatusCode.OK, submitted.StatusCode);
+        var proof = DocumentOfType(await factory.DocumentsOfAsync(id), DocumentTypeIds.RightToWork);
+        var candidateKey = DocumentOfType(await factory.DocumentsOfAsync(id), DocumentTypeIds.IdDocs).StorageKey;
 
         using var first = await PostAdminUploadAsync(admin, id, Pdf(2000), DocumentTypeIds.IdDocs, "first.pdf");
-        var firstKey = Assert.Single(await factory.DocumentsOfAsync(id)).StorageKey;
+        var firstKey = DocumentOfType(await factory.DocumentsOfAsync(id), DocumentTypeIds.IdDocs).StorageKey;
         var second = Pdf(3000);
         using var replaced = await PostAdminUploadAsync(admin, id, second, DocumentTypeIds.IdDocs, "second.pdf");
 
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
         Assert.Equal(HttpStatusCode.Created, replaced.StatusCode);
         var body = (await replaced.Content.ReadFromJsonAsync<DocumentResponse>())!;
-        var row = Assert.Single(await factory.DocumentsOfAsync(id));
+        var documents = await factory.DocumentsOfAsync(id);
+        var row = DocumentOfType(documents, DocumentTypeIds.IdDocs);
+        Assert.Equal(2, documents.Count);
+        Assert.Equal(proof.Id, DocumentOfType(documents, DocumentTypeIds.RightToWork).Id);
         Assert.Equal(byCandidate.Id, body.Id);
         Assert.Equal(byCandidate.Id, row.Id);
         Assert.Equal("second.pdf", row.OriginalFileName);
@@ -157,14 +163,19 @@ public class CandidateAdminUploadTests(ApiFactory factory)
         var logs = await factory.AuditLogsAsync(id);
         Assert.Equal(
             [
-                CandidateAuditActions.Created, CandidateAuditActions.DocumentUploaded, CandidateAuditActions.Submitted,
+                CandidateAuditActions.Created, CandidateAuditActions.DocumentUploaded,
+                CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved,
+                CandidateAuditActions.DocumentUploaded, CandidateAuditActions.Submitted,
                 CandidateAuditActions.DocumentReplaced, CandidateAuditActions.DocumentReplaced,
             ],
             logs.Select(log => log.Action));
         Assert.Equal(AuditLog.CandidateActor, logs[1].Actor);
-        Assert.All(logs.Skip(3), log => Assert.Equal(logs[0].Actor, log.Actor));
-        Assert.All(logs.Skip(3), log => Assert.Equal("IdDocs", log.Reason));
+        Assert.Equal("RightToWork", logs[6].Reason);
+        Assert.All(logs.TakeLast(2), log => Assert.Equal(logs[0].Actor, log.Actor));
+        Assert.All(logs.TakeLast(2), log => Assert.Equal("IdDocs", log.Reason));
     }
+
+    private static Document DocumentOfType(IEnumerable<Document> documents, short typeId) => documents.Single(document => document.DocumentTypeId == typeId);
 
     [Theory]
     [InlineData("contract.pdf", "application/pdf", "<html>not a pdf</html>")]
@@ -191,11 +202,11 @@ public class CandidateAdminUploadTests(ApiFactory factory)
 
         using var missing = await PostAdminUploadAsync(admin, id, Pdf(), documentTypeId: null);
         using var zero = await PostAdminUploadAsync(admin, id, Pdf(), documentTypeId: 0);
-        using var eight = await PostAdminUploadAsync(admin, id, Pdf(), documentTypeId: 8);
+        using var nine = await PostAdminUploadAsync(admin, id, Pdf(), documentTypeId: 9);
 
         await AssertFieldErrorAsync(missing, HttpStatusCode.BadRequest, "documentTypeId", "Document type is required.");
         await AssertFieldErrorAsync(zero, HttpStatusCode.BadRequest, "documentTypeId", "Unknown document type.");
-        await AssertFieldErrorAsync(eight, HttpStatusCode.BadRequest, "documentTypeId", "Unknown document type.");
+        await AssertFieldErrorAsync(nine, HttpStatusCode.BadRequest, "documentTypeId", "Unknown document type.");
         await AssertNothingStoredAsync(id, filesBefore);
     }
 

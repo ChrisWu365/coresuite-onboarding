@@ -2951,6 +2951,8 @@ export interface paths {
                     };
                     content: {
                         "application/pdf": components["schemas"]["Stream"];
+                        "image/jpeg": components["schemas"]["Stream"];
+                        "image/png": components["schemas"]["Stream"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4625,6 +4627,362 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/candidates/{token}/identity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveIdentityRequest"];
+                    "text/json": components["schemas"]["SaveIdentityRequest"];
+                    "application/*+json": components["schemas"]["SaveIdentityRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["StepSavedResponse"];
+                        "application/json": components["schemas"]["StepSavedResponse"];
+                        "text/json": components["schemas"]["StepSavedResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/candidates/{token}/right-to-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveRightToWorkRequest"];
+                    "text/json": components["schemas"]["SaveRightToWorkRequest"];
+                    "application/*+json": components["schemas"]["SaveRightToWorkRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["StepSavedResponse"];
+                        "application/json": components["schemas"]["StepSavedResponse"];
+                        "text/json": components["schemas"]["StepSavedResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/candidates/{token}/tax-and-bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveTaxAndBankRequest"];
+                    "text/json": components["schemas"]["SaveTaxAndBankRequest"];
+                    "application/*+json": components["schemas"]["SaveTaxAndBankRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["StepSavedResponse"];
+                        "application/json": components["schemas"]["StepSavedResponse"];
+                        "text/json": components["schemas"]["StepSavedResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/candidates/{token}/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveHealthRequest"];
+                    "text/json": components["schemas"]["SaveHealthRequest"];
+                    "application/*+json": components["schemas"]["SaveHealthRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["StepSavedResponse"];
+                        "application/json": components["schemas"]["StepSavedResponse"];
+                        "text/json": components["schemas"]["StepSavedResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/candidates/{token}/documents": {
         parameters: {
             query?: never;
@@ -4734,13 +5092,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["SubmitCandidateRequest"];
-                    "text/json": components["schemas"]["SubmitCandidateRequest"];
-                    "application/*+json": components["schemas"]["SubmitCandidateRequest"];
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description OK */
                 200: {
@@ -4967,10 +5319,14 @@ export interface components {
             updatedAt: string;
             history: components["schemas"]["CandidateHistoryEntry"][];
             documents: components["schemas"]["DocumentResponse"][];
+            /** Format: double */
+            payRate: null | number | string;
+            onboarding: components["schemas"]["OnboardingDetails"];
         };
         /**
          * @description What the candidate sees when opening the link: who the form is for, what they entered before, the reviewer's
-         *     note when changes were requested, and the documents they uploaded (metadata only).
+         *     note when changes were requested, the documents they uploaded (metadata only), what the wizard steps saved so
+         *     far, and which steps are complete (the wizard opens at the first one that is not).
          */
         CandidateFormResponse: {
             fullName: string;
@@ -4987,6 +5343,8 @@ export interface components {
             emergencyContactRelationship: null | string;
             reviewNote: null | string;
             documents: components["schemas"]["DocumentResponse"][];
+            onboarding: components["schemas"]["OnboardingDetails"];
+            completedSteps: components["schemas"]["OnboardingStep"][];
         };
         CandidateHistoryEntry: {
             action: string;
@@ -5074,10 +5432,17 @@ export interface components {
         };
         /** @enum {unknown} */
         ContractStatus: "Draft" | "ReadyToSend" | "Sent" | "Signed" | "Cancelled" | "Expired";
+        /**
+         * @description The recruiter's invite. `FullName` is the candidate's preferred name (the candidate enters the legal names
+         *     in the wizard) and `PositionTitle` the job role; `PayRate` is NZD per hour.
+         */
         CreateCandidateRequest: {
             fullName: string;
             email: string;
             positionTitle: string;
+            /** Format: double */
+            payRate: number | string;
+            mobilePhone?: null | string;
             /** @default false */
             sendEmail: boolean;
         };
@@ -5336,6 +5701,24 @@ export interface components {
             /** Format: date */
             endDate: string;
         };
+        /** @description One yes / no answer and the details that go with it. */
+        HealthAnswer: {
+            yes: boolean;
+            details: null | string;
+        };
+        /** @description One health answer with the server's verdict on whether HR should follow it up (bool HealthDeclarations.NeedsFollowUp(HealthQuestion question, bool yes)). */
+        HealthAnswerDetail: {
+            yes: boolean;
+            details: null | string;
+            needsFollowUp: boolean;
+        };
+        HealthDetail: {
+            communicableIllness: components["schemas"]["HealthAnswerDetail"];
+            skinCondition: components["schemas"]["HealthAnswerDetail"];
+            allergies: components["schemas"]["HealthAnswerDetail"];
+            chillerFitness: components["schemas"]["HealthAnswerDetail"];
+            manualLifting: components["schemas"]["HealthAnswerDetail"];
+        };
         /**
          * @description Serialized by name in JSON and stored by name in the database.
          * @enum {unknown}
@@ -5466,6 +5849,8 @@ export interface components {
         };
         /** Format: binary */
         IFormFile: string;
+        /** @enum {unknown} */
+        KiwiSaverStatus: "Enrolled" | "OptOut" | "SavingsSuspension" | "NotEligible";
         /**
          * @description Lifecycle of an employee. Serialized by name in JSON and stored by name in the database. An employee starts in
          *     `OnboardingInProgress`; the state machine in `Employee.Lifecycle.cs` governs every move.
@@ -5476,6 +5861,27 @@ export interface components {
             userId: string;
             email: string;
             roles: string[];
+        };
+        /**
+         * @description What the wizard collected beyond the personal details that were always there (date of birth, address, mobile phone
+         *     and emergency contact stay on the parent record). Everything is null until its step is saved. Shared by the
+         *     administrator's candidate detail and the candidate's own form.
+         */
+        OnboardingDetails: {
+            legalFirstName: null | string;
+            legalMiddleName: null | string;
+            legalLastName: null | string;
+            workRightsStatus: null | components["schemas"]["WorkRightsStatus"];
+            /** Format: date */
+            visaExpiryDate: null | string;
+            visaExpired: boolean;
+            irdNumber: null | string;
+            taxCode: null | string;
+            kiwiSaverStatus: null | components["schemas"]["KiwiSaverStatus"];
+            /** Format: double */
+            kiwiSaverRate: null | number | string;
+            bankAccount: null | string;
+            health: null | components["schemas"]["HealthDetail"];
         };
         /**
          * @description One employee still onboarding. `ReadyToActivate` is true when activation would need no override;
@@ -5492,6 +5898,11 @@ export interface components {
             activeSiteCount: number | string;
             readyToActivate: boolean;
         };
+        /**
+         * @description The four saved steps of the candidate wizard; the fifth step, review, only submits.
+         * @enum {unknown}
+         */
+        OnboardingStep: "Identity" | "RightToWork" | "TaxAndBank" | "Health";
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -5535,6 +5946,42 @@ export interface components {
             /** Format: int32 */
             count: number | string;
             items: components["schemas"]["ReviewQueueItem"][];
+        };
+        /** @description Step 4: the five health declarations. No answer blocks the submission; HR follows some up. */
+        SaveHealthRequest: {
+            communicableIllness: components["schemas"]["HealthAnswer"];
+            skinCondition: components["schemas"]["HealthAnswer"];
+            allergies: components["schemas"]["HealthAnswer"];
+            chillerFitness: components["schemas"]["HealthAnswer"];
+            manualLifting: components["schemas"]["HealthAnswer"];
+        };
+        /** @description Step 1: the candidate's legal names, date of birth, address, mobile phone and emergency contact. */
+        SaveIdentityRequest: {
+            legalFirstName: null | string;
+            legalMiddleName: null | string;
+            legalLastName: null | string;
+            /** Format: date */
+            dateOfBirth: null | string;
+            address: null | string;
+            phone: null | string;
+            emergencyContactName: null | string;
+            emergencyContactRelationship: null | string;
+            emergencyContactPhone: null | string;
+        };
+        /** @description Step 2: why the candidate may work in New Zealand. The proof document is uploaded separately. */
+        SaveRightToWorkRequest: {
+            status: components["schemas"]["WorkRightsStatus"];
+            /** Format: date */
+            visaExpiryDate: null | string;
+        };
+        /** @description Step 3: IRD number, IR330 tax code, KiwiSaver and the bank account the wages go to. */
+        SaveTaxAndBankRequest: {
+            irdNumber: null | string;
+            taxCode: null | string;
+            kiwiSaverStatus: components["schemas"]["KiwiSaverStatus"];
+            /** Format: double */
+            kiwiSaverRate: null | number | string;
+            bankAccount: null | string;
         };
         /** @description Body of the send action. */
         SendContractRequest: {
@@ -5596,17 +6043,12 @@ export interface components {
             offboardingDate: string;
             notes: null | string;
         };
+        /** @description The wizard steps that are complete, answered after every saved step so the client knows where to go next. */
+        StepSavedResponse: {
+            completedSteps: components["schemas"]["OnboardingStep"][];
+        };
         /** Format: binary */
         Stream: string;
-        SubmitCandidateRequest: {
-            /** Format: date */
-            dateOfBirth: null | string;
-            phone: null | string;
-            address: null | string;
-            emergencyContactName: null | string;
-            emergencyContactPhone: null | string;
-            emergencyContactRelationship: null | string;
-        };
         /** @description Where the test email went. */
         TestEmailResponse: {
             /** @description The signed-in admin's own address. */
@@ -5654,6 +6096,8 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /** @enum {unknown} */
+        WorkRightsStatus: "NzCitizen" | "AuCitizen" | "NzResident" | "WorkVisa" | "StudentVisa";
     };
     responses: never;
     parameters: never;

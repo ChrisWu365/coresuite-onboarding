@@ -7,9 +7,6 @@ public class CandidateTransitionTests
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 3, 9, 0, 0, TimeSpan.Zero);
 
-    public static readonly CandidateSubmission ValidSubmission = new(
-        new DateOnly(1990, 5, 17), "021 555 0100", "1 Queen Street, Auckland", "Alex Doe", "021 555 0199", "Partner");
-
     /// <summary>The whole state machine: every pair that is not listed here must be refused.</summary>
     private static readonly Dictionary<(CandidateStatus From, CandidateTrigger Trigger), CandidateStatus> Legal = new()
     {
@@ -59,7 +56,7 @@ public class CandidateTransitionTests
             return candidate;
         }
 
-        candidate.Submit(ValidSubmission, Now);
+        candidate.FillAndSubmit(Now);
         if (status == CandidateStatus.Submitted)
         {
             return candidate;
@@ -88,7 +85,7 @@ public class CandidateTransitionTests
         switch (trigger)
         {
             case CandidateTrigger.Submit:
-                candidate.Submit(ValidSubmission, Now);
+                candidate.FillAndSubmit(Now);
                 break;
             case CandidateTrigger.StartReview:
                 candidate.StartReview();
@@ -164,7 +161,7 @@ public class CandidateTransitionTests
     {
         var candidate = InStatus(CandidateStatus.ChangesRequested);
 
-        candidate.Submit(ValidSubmission with { Phone = "021 555 0111" }, Now.AddHours(1));
+        candidate.FillAndSubmit(Now.AddHours(1), CandidateFill.ValidIdentity with { Phone = "021 555 0111" });
         candidate.StartReview();
         candidate.Approve();
 

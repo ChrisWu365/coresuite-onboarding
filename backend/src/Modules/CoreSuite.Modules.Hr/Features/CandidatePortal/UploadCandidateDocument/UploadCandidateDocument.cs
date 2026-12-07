@@ -24,7 +24,9 @@ public sealed class UploadCandidateDocumentValidator : AbstractValidator<UploadC
 {
     public UploadCandidateDocumentValidator()
     {
-        RuleFor(request => request.File).PdfFile();
+        // The right-to-work proof may also be a JPEG or PNG (a photo of a passport); everything else stays a PDF.
+        When(request => request.DocumentTypeId == DocumentTypeIds.RightToWork, () => RuleFor(request => request.File).ProofFile())
+            .Otherwise(() => RuleFor(request => request.File).PdfFile());
         RuleFor(request => request.DocumentTypeId)
             .Cascade(CascadeMode.Stop)
             .NotNull().WithMessage("Document type is required.")

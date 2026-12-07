@@ -70,6 +70,9 @@ public static class CandidateAuditActions
 
     public const string Submitted = "Submitted";
 
+    /// <summary>A wizard step was saved by the candidate; the detail is the step name, never a value.</summary>
+    public const string StepSaved = "StepSaved";
+
     public const string ReviewStarted = "ReviewStarted";
 
     public const string ChangesRequested = "ChangesRequested";

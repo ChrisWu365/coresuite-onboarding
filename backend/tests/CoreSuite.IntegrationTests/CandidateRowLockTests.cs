@@ -47,7 +47,7 @@ public class CandidateRowLockTests(ApiFactory factory)
 
         using var response = await factory.SendWhileRowIsLockedAsync(
             id,
-            candidate => candidate.Submit(CandidatesApiTests.Submission, DateTimeOffset.UtcNow),
+            candidate => candidate.FillAndSubmit(DateTimeOffset.UtcNow),
             () => PostAdminUploadAsync(admin, id, Pdf(), DocumentTypeIds.SignedContracts));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);

@@ -28,7 +28,7 @@ public class CandidateReviewConcurrencyTests(ApiFactory factory)
         using var anonymous = factory.CreateClient();
         for (var round = 0; round < Rounds; round++)
         {
-            var (id, token) = await factory.NewCandidateInAsync(admin, CandidateStatus.Draft);
+            var (id, token) = await factory.NewCandidateInAsync(admin, CandidateStatus.Draft, wizardComplete: true);
 
             var submitting = PostSubmitAsync(anonymous, token);
             var reviewing = PostReviewAsync(admin, id, StartReview, null);
@@ -60,7 +60,7 @@ public class CandidateReviewConcurrencyTests(ApiFactory factory)
         using var anonymous = factory.CreateClient();
         for (var round = 0; round < Rounds; round++)
         {
-            var (id, token) = await factory.NewCandidateInAsync(admin, CandidateStatus.PendingReview);
+            var (id, token) = await factory.NewCandidateInAsync(admin, CandidateStatus.PendingReview, wizardComplete: true);
 
             var submitting = PostSubmitAsync(anonymous, token);
             var requesting = PostReviewAsync(admin, id, RequestChanges, new { reason = Reason });

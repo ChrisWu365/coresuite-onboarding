@@ -8,7 +8,12 @@ import { tooManyAttemptsMessage } from '@/features/hr/shared/too-many-attempts'
 const publicApi = createClient<paths>({ baseUrl: '/' })
 
 export type PortalForm = components['schemas']['CandidateFormResponse']
-export type PortalSubmission = components['schemas']['SubmitCandidateRequest']
+export type PortalOnboarding = components['schemas']['OnboardingDetails']
+export type PortalStep = components['schemas']['OnboardingStep']
+export type IdentityBody = components['schemas']['SaveIdentityRequest']
+export type RightToWorkBody = components['schemas']['SaveRightToWorkRequest']
+export type TaxAndBankBody = components['schemas']['SaveTaxAndBankRequest']
+export type HealthBody = components['schemas']['SaveHealthRequest']
 export type PortalSubmitted = components['schemas']['CandidateSubmittedResponse']
 export type PortalDocument = components['schemas']['DocumentResponse']
 
@@ -42,8 +47,44 @@ export async function getPortalForm(token: string): Promise<PortalForm> {
   throw new PortalApiError(error, response.status)
 }
 
-export async function submitPortalForm(token: string, body: PortalSubmission): Promise<PortalSubmitted> {
+export async function submitPortalForm(token: string): Promise<PortalSubmitted> {
   const { data, error, response } = await publicApi.POST('/api/public/candidates/{token}/submit', {
+    params: { path: { token } },
+  })
+  if (data) return data
+  throw new PortalApiError(error, response.status)
+}
+
+// One function per step: each endpoint has its own typed body and answers with the completed steps.
+export async function saveIdentity(token: string, body: IdentityBody) {
+  const { data, error, response } = await publicApi.PUT('/api/public/candidates/{token}/identity', {
+    params: { path: { token } },
+    body,
+  })
+  if (data) return data
+  throw new PortalApiError(error, response.status)
+}
+
+export async function saveRightToWork(token: string, body: RightToWorkBody) {
+  const { data, error, response } = await publicApi.PUT('/api/public/candidates/{token}/right-to-work', {
+    params: { path: { token } },
+    body,
+  })
+  if (data) return data
+  throw new PortalApiError(error, response.status)
+}
+
+export async function saveTaxAndBank(token: string, body: TaxAndBankBody) {
+  const { data, error, response } = await publicApi.PUT('/api/public/candidates/{token}/tax-and-bank', {
+    params: { path: { token } },
+    body,
+  })
+  if (data) return data
+  throw new PortalApiError(error, response.status)
+}
+
+export async function saveHealth(token: string, body: HealthBody) {
+  const { data, error, response } = await publicApi.PUT('/api/public/candidates/{token}/health', {
     params: { path: { token } },
     body,
   })

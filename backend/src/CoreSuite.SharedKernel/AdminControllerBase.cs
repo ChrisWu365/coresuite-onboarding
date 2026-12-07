@@ -10,6 +10,7 @@ namespace CoreSuite.SharedKernel;
 /// </summary>
 [ApiController]
 [ValidateRequest]
+[NoStore]
 [Authorize(Policy = PolicyName)]
 [Route("api/admin/[controller]")]
 public abstract class AdminControllerBase : ResultControllerBase
