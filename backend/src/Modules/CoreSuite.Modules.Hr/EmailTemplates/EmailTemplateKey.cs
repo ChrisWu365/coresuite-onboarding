@@ -18,6 +18,9 @@ public enum EmailTemplateKey
     /// <summary>The employee's personal H&amp;S acknowledgement link.</summary>
     HsNotification,
 
+    /// <summary>The new personal link a candidate asked for after the previous one expired.</summary>
+    LinkResent,
+
     /// <summary>The layout around every email: the greeting and signature lines, with the email's own text as <c>{{Content}}</c>. Has no subject.</summary>
     Default,
 }

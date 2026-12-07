@@ -98,6 +98,28 @@ public class PublicRateLimitTests(ApiFactory factory)
     }
 
     [Fact]
+    [Trait("AC", "AC-11.9")]
+    public async Task Resend_and_summary_calls_share_the_lookup_budget_and_over_the_limit_get_429_without_caching()
+    {
+        await using var host = SmallLimits();
+        using var client = ClientFrom(host, "198.51.100.50");
+        for (var i = 0; i < Lookups; i++)
+        {
+            using var allowed = await client.PostAsync($"{PortalUrl}/unknown-token-{i}/resend-link", content: null);
+            Assert.Equal(HttpStatusCode.NotFound, allowed.StatusCode);
+        }
+
+        using var limited = await client.PostAsync($"{PortalUrl}/unknown-token-x/resend-link", content: null);
+        using var summary = await client.GetAsync($"{PortalUrl}/unknown-token-x/summary");
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, summary.StatusCode);
+        Assert.True(limited.Headers.CacheControl?.NoStore);
+        Assert.Equal("nosniff", Assert.Single(limited.Headers.GetValues("X-Content-Type-Options")));
+        Assert.True(limited.Headers.Contains("Retry-After"));
+    }
+
+    [Fact]
     [Trait("AC", "AC-10.6")]
     public async Task Step_saves_and_submits_share_the_write_budget_and_over_the_limit_get_429()
     {

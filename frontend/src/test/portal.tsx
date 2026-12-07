@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { vi } from 'vitest'
 import { completeOnboarding, emptyOnboarding } from './onboarding'
-import type { PortalForm } from '@/features/hr/portal/portal-api'
+import type { PortalForm, PortalSummary } from '@/features/hr/portal/portal-api'
 
 export const token = 'tok-abc_123'
 
@@ -22,6 +22,32 @@ export const portalForm: PortalForm = {
   completedSteps: [],
 }
 
+/** What the server returns for a finished candidate: only the last digits of the IRD number and bank account. */
+export const portalSummary: PortalSummary = {
+  fullName: 'Ada Lovelace',
+  positionTitle: 'Engineer',
+  status: 'Submitted',
+  submittedAt: '2026-12-03T01:00:00Z',
+  legalFirstName: 'Augusta',
+  legalMiddleName: null,
+  legalLastName: 'Lovelace',
+  dateOfBirth: '1990-04-02',
+  phone: '021 555 0100',
+  address: '1 Queen Street',
+  emergencyContactName: 'Charles Babbage',
+  emergencyContactPhone: '021 555 0199',
+  emergencyContactRelationship: 'Friend',
+  workRightsStatus: 'WorkVisa',
+  visaExpiryDate: '2027-06-30',
+  irdNumberLast3: '850',
+  taxCode: 'M SL',
+  kiwiSaverStatus: 'Enrolled',
+  kiwiSaverRate: 3.5,
+  bankAccountLast4: '0000',
+  health: { communicableIllness: false, skinCondition: false, allergies: true, chillerFitness: true, manualLifting: false },
+  documents: [{ documentTypeCode: 'RightToWork', originalFileName: 'visa.pdf', uploadedAt: '2026-12-02T00:00:00Z' }],
+}
+
 export const passport = {
   id: 'doc-1',
   documentTypeId: 2,
@@ -36,7 +62,7 @@ export type PortalCall = { method: string; path: string; headers: Headers; body:
 type Reply = { status: number; body?: unknown }
 
 /** Answers the public endpoints (`step` is any of the four PUTs); any other request gets a 500, which the tests then notice. */
-export function servePortal(handlers: { get?: () => Reply; step?: (body: unknown, path: string) => Reply; submit?: (body: unknown) => Reply; upload?: () => Reply }) {
+export function servePortal(handlers: { get?: () => Reply; step?: (body: unknown, path: string) => Reply; submit?: (body: unknown) => Reply; upload?: () => Reply; summary?: () => Reply; resend?: () => Reply | Promise<Reply> }) {
   const calls: PortalCall[] = []
   vi.mocked(fetch).mockImplementation(async (input) => {
     const request = input as Request
@@ -49,6 +75,8 @@ export function servePortal(handlers: { get?: () => Reply; step?: (body: unknown
     if (request.method === 'PUT') reply = handlers.step?.(body, path) ?? reply
     if (path === `/api/public/candidates/${token}/submit`) reply = handlers.submit?.(body) ?? reply
     if (path === `/api/public/candidates/${token}/documents`) reply = handlers.upload?.() ?? reply
+    if (path === `/api/public/candidates/${token}/summary`) reply = handlers.summary?.() ?? reply
+    if (path === `/api/public/candidates/${token}/resend-link`) reply = (await handlers.resend?.()) ?? reply
     return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
       status: reply.status,
       headers: { 'Content-Type': 'application/json' },

@@ -68,6 +68,9 @@ public static class CandidateAuditActions
 
     public const string LinkRegenerated = "LinkRegenerated";
 
+    /// <summary>The candidate asked for a new link after theirs expired; no address or link is recorded.</summary>
+    public const string LinkResent = "LinkResent";
+
     public const string Submitted = "Submitted";
 
     /// <summary>A wizard step was saved by the candidate; the detail is the step name, never a value.</summary>

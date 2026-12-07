@@ -12,12 +12,14 @@ public class CandidateTransitionTests
     {
         [(CandidateStatus.Draft, CandidateTrigger.Submit)] = CandidateStatus.Submitted,
         [(CandidateStatus.Draft, CandidateTrigger.RegenerateLink)] = CandidateStatus.Draft,
+        [(CandidateStatus.Draft, CandidateTrigger.ResendLink)] = CandidateStatus.Draft,
         [(CandidateStatus.Submitted, CandidateTrigger.StartReview)] = CandidateStatus.PendingReview,
         [(CandidateStatus.PendingReview, CandidateTrigger.Approve)] = CandidateStatus.Approved,
         [(CandidateStatus.PendingReview, CandidateTrigger.Reject)] = CandidateStatus.Rejected,
         [(CandidateStatus.PendingReview, CandidateTrigger.RequestChanges)] = CandidateStatus.ChangesRequested,
         [(CandidateStatus.ChangesRequested, CandidateTrigger.Submit)] = CandidateStatus.Submitted,
         [(CandidateStatus.ChangesRequested, CandidateTrigger.RegenerateLink)] = CandidateStatus.ChangesRequested,
+        [(CandidateStatus.ChangesRequested, CandidateTrigger.ResendLink)] = CandidateStatus.ChangesRequested,
     };
 
     public static TheoryData<CandidateStatus, CandidateTrigger, CandidateStatus> LegalTransitions()
@@ -102,6 +104,10 @@ public class CandidateTransitionTests
             case CandidateTrigger.RegenerateLink:
                 candidate.RegenerateToken(Now);
                 break;
+            case CandidateTrigger.ResendLink:
+                // Far enough ahead that the link has expired in every status the walk above can reach.
+                candidate.ResendExpiredLink(DateTimeOffset.UtcNow.AddDays(30));
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(trigger));
         }
@@ -110,9 +116,9 @@ public class CandidateTransitionTests
     [Fact]
     public void The_table_covers_every_status_and_trigger()
     {
-        // 6 statuses x 6 triggers; 8 legal moves leave 28 that must be refused.
-        Assert.Equal(8, LegalTransitions().Count);
-        Assert.Equal(28, IllegalTransitions().Count);
+        // 6 statuses x 7 triggers; 10 legal moves leave 32 that must be refused.
+        Assert.Equal(10, LegalTransitions().Count);
+        Assert.Equal(32, IllegalTransitions().Count);
     }
 
     [Theory]

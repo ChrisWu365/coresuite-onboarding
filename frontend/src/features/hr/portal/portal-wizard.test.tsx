@@ -179,7 +179,7 @@ describe('the identity step', () => {
 
 describe('a link that stops working', () => {
   it.each([
-    [403, 'expired', 'This link has expired, ask HR for a new one'],
+    [403, 'expired', 'Link expired for your security'],
     [403, 'locked', 'Your details have already been submitted'],
     [404, undefined, 'This link is not valid'],
   ])('AC-10.6 swaps in the state page when saving a step gets %s %s', async (status, reason, title) => {

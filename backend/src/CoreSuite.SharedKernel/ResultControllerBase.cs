@@ -49,6 +49,8 @@ public abstract class ResultControllerBase : ControllerBase
                 return WithExtensions(ValidationProblem(statusCode: StatusCodes.Status409Conflict), error);
             case ErrorKind.BadGateway:
                 return Problem(detail: error.Message, statusCode: StatusCodes.Status502BadGateway);
+            case ErrorKind.ServiceUnavailable:
+                return Problem(detail: error.Message, statusCode: StatusCodes.Status503ServiceUnavailable);
             default:
                 throw new ArgumentOutOfRangeException(nameof(error), error.Kind, "Unmapped error kind.");
         }

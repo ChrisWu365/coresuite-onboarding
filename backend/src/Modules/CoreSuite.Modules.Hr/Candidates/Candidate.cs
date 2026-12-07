@@ -178,7 +178,8 @@ public sealed partial class Candidate : AuditableEntity
 
         machine.Configure(CandidateStatus.Draft)
             .Permit(CandidateTrigger.Submit, CandidateStatus.Submitted)
-            .InternalTransition(CandidateTrigger.RegenerateLink, () => { });
+            .InternalTransition(CandidateTrigger.RegenerateLink, () => { })
+            .InternalTransition(CandidateTrigger.ResendLink, () => { });
         machine.Configure(CandidateStatus.Submitted)
             .Permit(CandidateTrigger.StartReview, CandidateStatus.PendingReview);
         machine.Configure(CandidateStatus.PendingReview)
@@ -187,7 +188,8 @@ public sealed partial class Candidate : AuditableEntity
             .Permit(CandidateTrigger.RequestChanges, CandidateStatus.ChangesRequested);
         machine.Configure(CandidateStatus.ChangesRequested)
             .Permit(CandidateTrigger.Submit, CandidateStatus.Submitted)
-            .InternalTransition(CandidateTrigger.RegenerateLink, () => { });
+            .InternalTransition(CandidateTrigger.RegenerateLink, () => { })
+            .InternalTransition(CandidateTrigger.ResendLink, () => { });
         // Approved and Rejected are final: no trigger leaves them.
 
         return machine;

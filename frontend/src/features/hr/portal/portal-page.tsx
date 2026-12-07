@@ -4,6 +4,7 @@ import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { PortalFailed, PortalLoading } from '@/features/hr/shared/portal-states'
 import { tooManyAttemptsMessage } from '@/features/hr/shared/too-many-attempts'
 import { PortalApiError, getPortalForm, portalQueryKey, type PortalBlock, type PortalSubmitted } from './portal-api'
+import { PortalLocked } from './portal-locked'
 import { PortalWizard } from './portal-wizard'
 import { PortalBlocked, PortalConfirmation } from './portal-states'
 
@@ -24,9 +25,12 @@ export function PortalPage({ token }: Readonly<{ token: string }>) {
   if (submitted) {
     content = <PortalConfirmation submittedAt={submitted.submittedAt} />
   } else if (blocked) {
-    content = <PortalBlocked block={blocked} />
+    content = <PortalBlocked token={token} block={blocked} onBlock={setBlocked} />
+  } else if (block === 'locked') {
+    // AC-11.11: a finished candidate sees what they submitted.
+    content = <PortalLocked token={token} />
   } else if (block) {
-    content = <PortalBlocked block={block} />
+    content = <PortalBlocked token={token} block={block} onBlock={setBlocked} />
   } else if (query.data) {
     const form = query.data
     content = (

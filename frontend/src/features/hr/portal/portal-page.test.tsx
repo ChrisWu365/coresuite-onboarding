@@ -106,10 +106,12 @@ describe('states', () => {
 
   it.each([
     [404, undefined, 'This link is not valid'],
-    [403, 'expired', 'This link has expired, ask HR for a new one'],
+    [403, 'expired', 'Link expired for your security'],
     [403, 'locked', 'Your details have already been submitted'],
+    [403, 'closed', 'This application is closed'],
   ])('AC-10.6 shows the message for %s %s', async (status, reason, title) => {
-    servePortal({ get: () => ({ status, body: { title: 'x', reason } }) })
+    // A locked form leads to the summary (AC-11.11); there the same 403 locked keeps the static state (AC-11.10).
+    servePortal({ get: () => ({ status, body: { title: 'x', reason } }), summary: () => ({ status, body: { title: 'x', reason } }) })
 
     open()
 

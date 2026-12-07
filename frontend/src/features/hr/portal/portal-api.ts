@@ -16,13 +16,14 @@ export type TaxAndBankBody = components['schemas']['SaveTaxAndBankRequest']
 export type HealthBody = components['schemas']['SaveHealthRequest']
 export type PortalSubmitted = components['schemas']['CandidateSubmittedResponse']
 export type PortalDocument = components['schemas']['DocumentResponse']
+export type PortalSummary = components['schemas']['CandidateSummaryResponse']
 
 /** Why the portal cannot be used: the server's 403 `reason`, or 404 for an unknown link. */
-export type PortalBlock = 'invalid' | 'expired' | 'locked'
+export type PortalBlock = 'invalid' | 'expired' | 'locked' | 'closed'
 
 type Problem = components['schemas']['ProblemDetails'] | components['schemas']['ValidationProblemDetails']
 
-/** A failed portal call. `block` is set when the link itself is unusable (404, or 403 expired / locked). */
+/** A failed portal call. `block` is set when the link itself is unusable (404, or 403 expired / locked / closed). */
 export class PortalApiError extends CandidateApiError {
   readonly block: PortalBlock | undefined
 
@@ -33,7 +34,7 @@ export class PortalApiError extends CandidateApiError {
     // `reason` is a ProblemDetails extension member, so it is not part of the generated type.
     const reason = (problem as { reason?: unknown } | undefined)?.reason
     if (httpStatus === 404) this.block = 'invalid'
-    else if (httpStatus === 403 && (reason === 'expired' || reason === 'locked')) this.block = reason
+    else if (httpStatus === 403 && (reason === 'expired' || reason === 'locked' || reason === 'closed')) this.block = reason
   }
 }
 
@@ -105,5 +106,23 @@ export async function uploadPortalDocument(token: string, documentTypeId: number
     },
   })
   if (data) return data
+  throw new PortalApiError(error, response.status)
+}
+
+/** AC-11.10 / AC-11.11: the read-only view of a finished candidate; a 403 `locked` means the link has expired meanwhile. */
+export async function getPortalSummary(token: string): Promise<PortalSummary> {
+  const { data, error, response } = await publicApi.GET('/api/public/candidates/{token}/summary', {
+    params: { path: { token } },
+  })
+  if (data) return data
+  throw new PortalApiError(error, response.status)
+}
+
+/** AC-11.2: asks for a new link by email; the address is never sent or returned (202, no body). */
+export async function resendPortalLink(token: string): Promise<void> {
+  const { error, response } = await publicApi.POST('/api/public/candidates/{token}/resend-link', {
+    params: { path: { token } },
+  })
+  if (response.ok) return
   throw new PortalApiError(error, response.status)
 }

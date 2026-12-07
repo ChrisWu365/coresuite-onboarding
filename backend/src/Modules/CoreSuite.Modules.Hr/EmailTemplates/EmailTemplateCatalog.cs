@@ -69,6 +69,19 @@ internal static class EmailTemplateCatalog
                 ["ExpiresAt"] = "31 December 2026 12:00 UTC",
             }),
         new EmailTemplateDefinition(
+            EmailTemplateKey.LinkResent,
+            "Link resent",
+            "Your new personal link",
+            "You asked for a new link because the previous one expired. Please continue with your details using this personal link:\n\n" + LinkLines,
+            ["Name", "Link", "ExpiresAt"],
+            ["Link"],
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Alex Taylor",
+                ["Link"] = "https://example.com/apply/sample-link",
+                ["ExpiresAt"] = "31 December 2026 12:00 UTC",
+            }),
+        new EmailTemplateDefinition(
             EmailTemplateKey.Default,
             "Default",
             null,

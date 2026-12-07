@@ -16,11 +16,17 @@ public sealed partial class CandidateLinkService(
 
     public async Task<CandidateLinkResponse> BuildAsync(Candidate candidate, string token, bool sendEmail, CancellationToken ct)
     {
-        var publicUrl = configuration["App:PublicUrl"]?.TrimEnd('/');
-        var submissionUrl = $"{(string.IsNullOrWhiteSpace(publicUrl) ? DevelopmentPublicUrl : publicUrl)}/apply/{token}";
+        var submissionUrl = SubmissionUrl(token);
         var emailSent = sendEmail && await TrySendAsync(candidate, submissionUrl, ct);
 
         return new CandidateLinkResponse(CandidateSummary.From(candidate), submissionUrl, candidate.TokenExpiresAt, emailSent);
+    }
+
+    /// <summary>The link the candidate opens for <paramref name="token"/>; the one place it is built.</summary>
+    public string SubmissionUrl(string token)
+    {
+        var publicUrl = configuration["App:PublicUrl"]?.TrimEnd('/');
+        return $"{(string.IsNullOrWhiteSpace(publicUrl) ? DevelopmentPublicUrl : publicUrl)}/apply/{token}";
     }
 
     private async Task<bool> TrySendAsync(Candidate candidate, string submissionUrl, CancellationToken ct)

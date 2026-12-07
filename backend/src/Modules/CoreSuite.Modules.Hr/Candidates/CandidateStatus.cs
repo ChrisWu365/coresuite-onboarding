@@ -22,4 +22,5 @@ public enum CandidateTrigger
     Approve,
     Reject,
     RegenerateLink,
+    ResendLink,
 }

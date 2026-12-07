@@ -85,6 +85,9 @@ public static class PublicRateLimiting
     {
         var context = rejected.HttpContext;
         context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        // The limiter runs before MVC, so the controllers' [NoStore] filter never sees this response.
+        context.Response.Headers.CacheControl = "no-store";
+        context.Response.Headers.XContentTypeOptions = "nosniff";
         if (rejected.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
         {
             context.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
