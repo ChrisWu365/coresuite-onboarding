@@ -6,8 +6,16 @@
     <!-- Reads and merges the {{tags}} of contract templates (.docx), Slice 12. -->
     <PackageReference Include="DocumentFormat.OpenXml" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!-- Seals the signed agreement (footer and certificate page), Slice 14. -->
+    <PackageReference Include="PDFsharp" />
+    <!-- Raises the transitive Pkcs 8.0.1 of PDFsharp to a patched version (see Directory.Packages.props). -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
     <!-- Explicit state machines for entity lifecycles (Candidate.Status). -->
     <PackageReference Include="Stateless" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Liberation Sans (SIL OFL 1.1, licence next to the files): the PDF sealer must not depend on system fonts. -->
+    <EmbeddedResource Include="Features\CandidatePortal\SignAgreement\Fonts\*.ttf" LogicalName="Fonts.%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <!-- WorkCalendar (the Auckland calendar day) is internal and has its own unit tests. -->

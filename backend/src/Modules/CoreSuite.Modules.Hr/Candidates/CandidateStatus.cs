@@ -3,8 +3,8 @@ using System.Text.Json.Serialization;
 namespace CoreSuite.Modules.Hr.Candidates;
 
 /// <summary>
-/// Lifecycle of an onboarding candidate. Serialized by name in JSON and stored by name in the database. Nothing
-/// enters <see cref="ContractSigned"/> yet: signing, induction and activation arrive in later slices.
+/// Lifecycle of an onboarding candidate. Serialized by name in JSON and stored by name in the database. The candidate
+/// enters <see cref="ContractSigned"/> by signing the agreement; induction and activation arrive in later slices.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<CandidateStatus>))]
 public enum CandidateStatus
@@ -32,4 +32,5 @@ public enum CandidateTrigger
     RegenerateLink,
     ResendLink,
     Convert,
+    SignAgreement,
 }

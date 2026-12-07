@@ -1,4 +1,6 @@
 using CoreSuite.Modules.Hr.Features.CandidatePortal.DownloadAgreement;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.DownloadSignedAgreement;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.SignAgreement;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.GetAgreement;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateForm;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateSummary;
@@ -67,6 +69,8 @@ public static partial class DependencyInjection
         services.AddScoped<GetCandidateSummaryHandler>();
         services.AddScoped<GetAgreementHandler>();
         services.AddScoped<DownloadAgreementHandler>();
+        services.AddScoped<SignAgreementHandler>();
+        services.AddScoped<DownloadSignedAgreementHandler>();
         services.AddScoped<ResendLinkHandler>();
         services.AddScoped<UploadCandidateDocumentHandler>();
         services.AddScoped<SubmitCandidateHandler>();

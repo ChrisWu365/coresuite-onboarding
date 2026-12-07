@@ -10,6 +10,10 @@
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <!-- 6.2.4 is the last MIT release; 6.5.0 is AGPL-3.0 and refuses to run without a licence key (PdfSharpLicenseException). -->
+    <PackageVersion Include="PDFsharp" Version="6.2.4" />
+    <!-- PDFsharp 6.5.0 depends on the vulnerable 8.0.1 (NU1902 / NU1903); the patched version is pinned to match the runtime. -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <PackageVersion Include="OpenIddict.AspNetCore" Version="7.10.0" />
     <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.0" />
     <PackageVersion Include="Resend" Version="0.29.0" />

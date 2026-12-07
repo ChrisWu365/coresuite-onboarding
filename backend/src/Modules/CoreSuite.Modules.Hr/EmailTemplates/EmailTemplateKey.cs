@@ -24,6 +24,9 @@ public enum EmailTemplateKey
     /// <summary>The personal link a candidate continues with once HR has approved the details and the agreement is ready to read.</summary>
     AgreementReady,
 
+    /// <summary>The confirmation sent to a candidate after signing the agreement, with the sealed copy attached.</summary>
+    AgreementSigned,
+
     /// <summary>The layout around every email: the greeting and signature lines, with the email's own text as <c>{{Content}}</c>. Has no subject.</summary>
     Default,
 }

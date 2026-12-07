@@ -52,6 +52,7 @@ export const portalSummary: PortalSummary = {
   kiwiSaverStatus: 'Enrolled',
   kiwiSaverRate: 3.5,
   bankAccountLast4: '0000',
+  hasSignedAgreement: false,
   health: { communicableIllness: false, skinCondition: false, allergies: true, chillerFitness: true, manualLifting: false },
   documents: [{ documentTypeCode: 'RightToWork', originalFileName: 'visa.pdf', uploadedAt: '2026-12-02T00:00:00Z' }],
 }
@@ -70,7 +71,7 @@ export type PortalCall = { method: string; path: string; headers: Headers; body:
 type Reply = { status: number; body?: unknown }
 
 /** Answers the public endpoints (`step` is any of the four PUTs); any other request gets a 500, which the tests then notice. */
-export function servePortal(handlers: { get?: () => Reply; step?: (body: unknown, path: string) => Reply; submit?: (body: unknown) => Reply; upload?: () => Reply; summary?: () => Reply; agreement?: () => Reply; pdf?: () => Reply; resend?: () => Reply | Promise<Reply> }) {
+export function servePortal(handlers: { get?: () => Reply; step?: (body: unknown, path: string) => Reply; submit?: (body: unknown) => Reply; upload?: () => Reply; summary?: () => Reply; agreement?: () => Reply; pdf?: () => Reply; sign?: (body: unknown, headers: Headers) => Reply; signed?: () => Reply; resend?: () => Reply | Promise<Reply> }) {
   const calls: PortalCall[] = []
   vi.mocked(fetch).mockImplementation(async (input) => {
     const request = input as Request
@@ -86,6 +87,8 @@ export function servePortal(handlers: { get?: () => Reply; step?: (body: unknown
     if (path === `/api/public/candidates/${token}/summary`) reply = handlers.summary?.() ?? reply
     if (path === `/api/public/candidates/${token}/agreement`) reply = handlers.agreement?.() ?? reply
     if (path === `/api/public/candidates/${token}/agreement/pdf`) reply = handlers.pdf?.() ?? reply
+    if (path === `/api/public/candidates/${token}/agreement/sign`) reply = handlers.sign?.(body, request.headers) ?? reply
+    if (path === `/api/public/candidates/${token}/agreement/signed`) reply = handlers.signed?.() ?? reply
     if (path === `/api/public/candidates/${token}/resend-link`) reply = (await handlers.resend?.()) ?? reply
     return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
       status: reply.status,

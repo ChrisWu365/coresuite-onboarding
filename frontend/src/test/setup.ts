@@ -17,6 +17,12 @@ vi.stubGlobal('fetch', vi.fn())
 // jsdom has no scrolling; the router restores scroll on navigation and would log "Not implemented".
 window.scrollTo = () => {}
 
+// pdf.js needs a real canvas and a worker, which jsdom has neither of: every test renders one blank page.
+// Specs of the viewer itself replace this with their own mock.
+vi.mock('@/features/hr/portal/pdf-render', () => ({
+  openPdf: () => Promise.resolve({ numPages: 1, renderPage: () => Promise.resolve(), destroy: () => {} }),
+}))
+
 afterEach(() => {
   cleanup()
   sessionStorage.clear()

@@ -149,11 +149,12 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
         });
 
         // No public property of the entity is left out of both lists by accident: each one is a plain column,
-        // an encrypted column, or the one computed property.
+        // an encrypted column, or one of the computed properties.
         var accountedFor = properties.Where(property => !property.Shadow).Select(property => property.Name)
             .Concat(encrypted.Select(property => property.Column.Replace("_", string.Empty, StringComparison.Ordinal)))
             .Append(nameof(Candidate.IsEditableByCandidate).ToUpperInvariant())
             .Append(nameof(Candidate.NeedsReview).ToUpperInvariant())
+            .Append(nameof(Candidate.LegalFullName).ToUpperInvariant())
             .Select(name => name.ToUpperInvariant())
             .ToHashSet();
         Assert.All(typeof(Candidate).GetProperties(), property => Assert.Contains(property.Name.ToUpperInvariant(), accountedFor));

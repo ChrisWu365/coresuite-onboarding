@@ -25,6 +25,8 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
 
     public DbSet<Contract> Contracts => Set<Contract>();
 
+    public DbSet<ContractSignature> ContractSignatures => Set<ContractSignature>();
+
     public DbSet<ContractTemplate> ContractTemplates => Set<ContractTemplate>();
 
     public DbSet<ContractTemplateVersion> ContractTemplateVersions => Set<ContractTemplateVersion>();
@@ -60,6 +62,7 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
         modelBuilder.ApplyConfiguration(new CandidateConfiguration());
         modelBuilder.ApplyConfiguration(new CandidateHsVersionConfiguration());
         modelBuilder.ApplyConfiguration(new ContractConfiguration());
+        modelBuilder.ApplyConfiguration(new ContractSignatureConfiguration());
         modelBuilder.ApplyConfiguration(new ContractTemplateConfiguration());
         modelBuilder.ApplyConfiguration(new ContractTemplateVersionConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentTypeConfiguration());

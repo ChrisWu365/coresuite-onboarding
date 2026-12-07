@@ -15,4 +15,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\CoreSuite.Api\CoreSuite.Api.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The PNG builder is shared with the unit tests. -->
+    <Compile Include="..\CoreSuite.UnitTests\PngKit.cs" Link="PngKit.cs" />
+  </ItemGroup>
 </Project>

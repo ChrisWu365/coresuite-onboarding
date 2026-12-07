@@ -9,8 +9,9 @@ test.beforeAll(() => {
   if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
 })
 
-// AC-13.22: invite with review off, the candidate completes step 1 and downloads the unsigned draft at step 2.
-test('the candidate who needs no review gets the agreement right after step 1 and downloads the unsigned draft', async ({ page, browser, baseURL }) => {
+// AC-13.22 / AC-14.13: invite with review off, the candidate completes step 1, downloads the unsigned draft, signs at step 2
+// and downloads the signed copy; the admin sees ContractSigned and the signature details.
+test('the candidate who needs no review gets the agreement right after step 1, signs it and the admin sees the signature', async ({ page, browser, baseURL }) => {
   // The database is shared and never reset: every run needs its own names.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const name = `E2E Agreement Worker ${suffix}`
@@ -66,6 +67,41 @@ test('the candidate who needs no review gets the agreement right after step 1 an
     // Reopening the link lands on the same step.
     await candidate.reload()
     await expect(candidate.getByRole('heading', { name: 'Your employment agreement' })).toBeVisible()
+
+    // AC-14.1: the PDF renders in the page; signing is disabled until consent and a signature are given.
+    await expect(candidate.getByLabel('Agreement page 1', { exact: false })).toBeVisible({ timeout: 30_000 })
+    const consent = candidate.getByLabel(/I consent to receiving and signing this Individual Employment Agreement/)
+    const signButton = candidate.getByRole('button', { name: 'Sign Agreement' })
+    await expect(consent).not.toBeChecked()
+    await expect(signButton).toBeDisabled()
+
+    // AC-14.2 / AC-14.13: consent, a signature drawn with mouse moves, sign.
+    await consent.check()
+    await expect(signButton).toBeDisabled()
+    const pad = candidate.getByLabel('Signature drawing area')
+    await pad.scrollIntoViewIfNeeded()
+    const box = (await pad.boundingBox())!
+    await candidate.mouse.move(box.x + 20, box.y + box.height / 2)
+    await candidate.mouse.down()
+    await candidate.mouse.move(box.x + box.width / 3, box.y + 20, { steps: 8 })
+    await candidate.mouse.move(box.x + (2 * box.width) / 3, box.y + box.height - 20, { steps: 8 })
+    await candidate.mouse.move(box.x + box.width - 20, box.y + box.height / 2, { steps: 8 })
+    await candidate.mouse.up()
+    await expect(signButton).toBeEnabled()
+    await signButton.click()
+
+    // AC-14.9: the signed summary and the sealed PDF (the E2E stack sends no mail, so the copy notice shows too).
+    await expect(candidate.getByRole('heading', { name: 'Your agreement is signed' })).toBeVisible({ timeout: 60_000 })
+    const [signedDownload] = await Promise.all([
+      candidate.waitForEvent('download'),
+      candidate.getByRole('button', { name: 'Download signed agreement' }).click(),
+    ])
+    const signedPdf = await readFile(await signedDownload.path())
+    expect(signedPdf.subarray(0, 5).toString()).toBe('%PDF-')
+
+    // Reopening the link shows the read-only summary with the same download.
+    await candidate.reload()
+    await expect(candidate.getByRole('heading', { name: 'Your agreement is signed' })).toBeVisible()
   } finally {
     await context.close()
   }
@@ -73,8 +109,19 @@ test('the candidate who needs no review gets the agreement right after step 1 an
   // The admin sees the contract-ready candidate, the locked template and the generated agreement.
   await page.getByRole('link', { name }).click()
   await expect(page.getByRole('heading', { name })).toBeVisible()
-  await expect(page.locator('h1 + span')).toHaveText('Contract ready')
+  await expect(page.locator('h1 + span')).toHaveText('Contract signed')
   const agreement = page.getByRole('region', { name: 'Agreement' })
   await expect(agreement.getByText(`${templateTitle}, version 1`)).toBeVisible()
   await expect(agreement.getByRole('button', { name: 'Download agreement PDF' })).toBeVisible()
+
+  // AC-14.10: the signature details and the sealed PDF.
+  const signature = page.getByRole('region', { name: 'Signature' })
+  await expect(signature.getByText('Drawn', { exact: true })).toBeVisible()
+  await expect(signature.getByText(/NZDT|NZST/)).toBeVisible()
+  await expect(signature.getByText(/^[0-9a-f]{64}$/)).toHaveCount(2)
+  const [adminDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    signature.getByRole('button', { name: 'Download signed agreement PDF' }).click(),
+  ])
+  expect((await readFile(await adminDownload.path())).subarray(0, 5).toString()).toBe('%PDF-')
 })

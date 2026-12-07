@@ -4,6 +4,7 @@ import { documentTypeLabelByCode } from '@/features/hr/shared/document-types'
 import { formatDate, formatDateTime } from '@/features/hr/shared/format-date-time'
 import { healthQuestions, kiwiSaverOptions, labelOf, workRightsOptions } from '@/features/hr/shared/onboarding-labels'
 import type { PortalSummary } from './portal-api'
+import { SignedAgreementDownload } from './signed-agreement'
 
 const statusText: Record<PortalSummary['status'], string> = {
   Draft: 'In progress',
@@ -31,9 +32,9 @@ const masked = (bullets: number, last: string | null) => (last ? `${'•'.repeat
 
 /**
  * AC-11.11 / AC-11.12 / AC-11.14 / AC-11.15: a read-only, mobile-first view of what a finished candidate submitted.
- * There is deliberately no form control, no edit or submit button and no document download here.
+ * There is deliberately no form control and no edit or submit button here; the only download is the candidate's own signed agreement (AC-14.9).
  */
-export function PortalSummaryView({ summary: s }: Readonly<{ summary: PortalSummary }>) {
+export function PortalSummaryView({ token, summary: s }: Readonly<{ token: string; summary: PortalSummary }>) {
   const visaStatus = s.workRightsStatus === 'WorkVisa' || s.workRightsStatus === 'StudentVisa'
   return (
     <>
@@ -56,6 +57,12 @@ export function PortalSummaryView({ summary: s }: Readonly<{ summary: PortalSumm
         </dl>
         <p className="text-xs text-slate-500">These details are read-only. Contact HR if something needs to change.</p>
       </section>
+      {s.hasSignedAgreement && (
+        <section aria-label="Your agreement is signed" className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 shadow-xs sm:p-6">
+          <h2 className="text-base font-semibold">Your agreement is signed</h2>
+          <SignedAgreementDownload token={token} />
+        </section>
+      )}
       <Group title="Your details">
         <DetailField label="Legal first name">{s.legalFirstName}</DetailField>
         <DetailField label="Legal middle name">{s.legalMiddleName}</DetailField>

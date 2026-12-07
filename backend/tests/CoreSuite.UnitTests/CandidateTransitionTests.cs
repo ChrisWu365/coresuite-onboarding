@@ -26,13 +26,15 @@ public class CandidateTransitionTests
         [(CandidateStatus.ContractReady, CandidateTrigger.RegenerateLink)] = CandidateStatus.ContractReady,
         [(CandidateStatus.ContractReady, CandidateTrigger.ResendLink)] = CandidateStatus.ContractReady,
         [(CandidateStatus.ContractReady, CandidateTrigger.Convert)] = CandidateStatus.Active,
+        [(CandidateStatus.ContractReady, CandidateTrigger.SignAgreement)] = CandidateStatus.ContractSigned,
+        [(CandidateStatus.ContractSigned, CandidateTrigger.Convert)] = CandidateStatus.Active,
         [(CandidateStatus.ReadyForActivation, CandidateTrigger.Convert)] = CandidateStatus.Active,
     };
 
     private static readonly CandidateTrigger[] FireableTriggers =
     [
         CandidateTrigger.Submit, CandidateTrigger.GenerateAgreement, CandidateTrigger.RequestChanges, CandidateTrigger.Reject,
-        CandidateTrigger.RegenerateLink, CandidateTrigger.ResendLink, CandidateTrigger.Convert,
+        CandidateTrigger.RegenerateLink, CandidateTrigger.ResendLink, CandidateTrigger.Convert, CandidateTrigger.SignAgreement,
     ];
 
     public static TheoryData<CandidateStatus, CandidateTrigger, CandidateStatus> LegalTransitions()
@@ -66,8 +68,8 @@ public class CandidateTransitionTests
         requireReviewBeforeContract: review, contractTemplateVersionId: Guid.NewGuid()).Candidate;
 
     /// <summary>
-    /// Walks a new candidate to the given status through the public methods. <c>Draft</c> (never stored), <c>ContractSigned</c>,
-    /// <c>ReadyForActivation</c> and <c>Active</c> have no way in yet (slices 14 to 17); those are set the way the data
+    /// Walks a new candidate to the given status through the public methods. <c>Draft</c> (never stored),
+    /// <c>ReadyForActivation</c> and <c>Active</c> have no way in yet (slices 16 and 17); those are set the way the data
     /// migration leaves such rows, through the private setter.
     /// </summary>
     public static Candidate InStatus(CandidateStatus status)
@@ -86,6 +88,11 @@ public class CandidateTransitionTests
             case CandidateStatus.ContractReady:
                 candidate.FillAndSubmit(Now);
                 candidate.AgreementGeneratedOnSubmit();
+                break;
+            case CandidateStatus.ContractSigned:
+                candidate.FillAndSubmit(Now);
+                candidate.AgreementGeneratedOnSubmit();
+                candidate.SignAgreement();
                 break;
             case CandidateStatus.Rejected:
                 candidate.FillAndSubmit(Now);
@@ -135,6 +142,9 @@ public class CandidateTransitionTests
             case CandidateTrigger.Convert:
                 candidate.ConvertToEmployee();
                 break;
+            case CandidateTrigger.SignAgreement:
+                candidate.SignAgreement();
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(trigger));
         }
@@ -143,9 +153,9 @@ public class CandidateTransitionTests
     [Fact]
     public void The_table_covers_every_status_and_trigger()
     {
-        // 9 statuses x 7 fireable triggers; 11 legal moves leave 52 that must be refused.
-        Assert.Equal(11, LegalTransitions().Count);
-        Assert.Equal(52, IllegalTransitions().Count);
+        // 9 statuses x 8 fireable triggers; 13 legal moves leave 59 that must be refused.
+        Assert.Equal(13, LegalTransitions().Count);
+        Assert.Equal(59, IllegalTransitions().Count);
     }
 
     [Fact]

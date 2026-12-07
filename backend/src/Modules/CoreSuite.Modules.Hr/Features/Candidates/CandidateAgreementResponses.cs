@@ -26,9 +26,30 @@ public sealed record LockedHsVersion(Guid HsDocumentId, string Title, int Versio
 /// <param name="GeneratedAt">When the agreement was generated (UTC).</param>
 public sealed record CandidateAgreement(Guid ContractId, string Title, ContractStatus Status, DocumentResponse Document, DateTimeOffset GeneratedAt);
 
+/// <summary>The evidence of the candidate's electronic signature; download the sealed PDF through the document content endpoint.</summary>
+/// <param name="SignedAt">When the agreement was signed (UTC).</param>
+/// <param name="SignedAtNz">The same moment in New Zealand time with its zone, e.g. <c>8 December 2026 14:05 NZDT</c>.</param>
+/// <param name="IpAddress">The address the signing request came from.</param>
+/// <param name="UserAgent">The browser's user agent (truncated to 512 characters).</param>
+/// <param name="Method"><c>Drawn</c> or <c>Typed</c>.</param>
+/// <param name="TypedName">The typed signature; <c>null</c> when drawn.</param>
+/// <param name="UnsignedSha256">SHA-256 (lowercase hex) of the unsigned agreement PDF.</param>
+/// <param name="SignedSha256">SHA-256 (lowercase hex) of the sealed PDF.</param>
+/// <param name="SignedDocumentId">The sealed PDF document.</param>
+public sealed record CandidateSignatureResponse(
+    DateTimeOffset SignedAt,
+    string SignedAtNz,
+    string IpAddress,
+    string UserAgent,
+    SignatureMethod Method,
+    string? TypedName,
+    string UnsignedSha256,
+    string SignedSha256,
+    Guid SignedDocumentId);
+
 /// <summary>What the invite and the generation fixed for a candidate, read together for the detail endpoint.</summary>
 internal sealed record CandidateAgreementInfo(
-    LockedTemplate? Template, IReadOnlyList<LockedHsVersion> HsDocuments, CandidateAgreement? Agreement);
+    LockedTemplate? Template, IReadOnlyList<LockedHsVersion> HsDocuments, CandidateAgreement? Agreement, CandidateSignatureResponse? Signature);
 
 /// <summary>The approval's answer: the candidate, and the new link the candidate continues with (shown once, like at the invite).</summary>
 /// <param name="Candidate">The candidate after the approval.</param>
@@ -71,7 +92,16 @@ internal static class CandidateAgreementQuery
                         orderby document.Title, document.Id
                         select new LockedHsVersion(document.Id, document.Title, version.Version)).ToListAsync(ct);
         return new CandidateAgreementInfo(
-            await db.LoadLockedTemplateAsync(candidate.ContractTemplateVersionId, ct), hs, await db.LoadAgreementAsync(candidate.Id, ct));
+            await db.LoadLockedTemplateAsync(candidate.ContractTemplateVersionId, ct), hs, await db.LoadAgreementAsync(candidate.Id, ct),
+            await db.LoadSignatureAsync(candidate.Id, ct));
+    }
+
+    public static async Task<CandidateSignatureResponse?> LoadSignatureAsync(this HrDbContext db, Guid candidateId, CancellationToken ct)
+    {
+        var signature = await db.ContractSignatures.AsNoTracking().SingleOrDefaultAsync(row => row.CandidateId == candidateId, ct);
+        return signature is null ? null : new CandidateSignatureResponse(
+            signature.SignedAt, WorkCalendar.FormatNz(signature.SignedAt), signature.IpAddress, signature.UserAgent, signature.Method,
+            signature.TypedName, signature.UnsignedSha256, signature.SignedSha256, signature.SignedDocumentId);
     }
 
     public static async Task<CandidateAgreement?> LoadAgreementAsync(this HrDbContext db, Guid candidateId, CancellationToken ct) =>

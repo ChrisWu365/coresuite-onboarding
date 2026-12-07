@@ -21,8 +21,10 @@ public class EmployeeConversionTests
 
     [Theory]
     [InlineData(CandidateStatus.ContractReady)]
+    [InlineData(CandidateStatus.ContractSigned)]
     [InlineData(CandidateStatus.ReadyForActivation)]
     [Trait("AC", "AC-13.23")]
+    [Trait("AC", "AC-14.11")]
     public void Converting_a_candidate_creates_an_onboarding_employee_with_its_identity_and_activates_the_candidate(CandidateStatus status)
     {
         var candidate = InStatus(status);
@@ -43,7 +45,6 @@ public class EmployeeConversionTests
     [InlineData(CandidateStatus.Invited)]
     [InlineData(CandidateStatus.DetailsSubmitted)]
     [InlineData(CandidateStatus.PendingReview)]
-    [InlineData(CandidateStatus.ContractSigned)]
     [InlineData(CandidateStatus.Active)]
     [InlineData(CandidateStatus.Rejected)]
     [Trait("AC", "AC-13.23")]

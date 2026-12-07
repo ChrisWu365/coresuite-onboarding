@@ -1,0 +1,68 @@
+import { fireEvent, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getAccessToken } from '@/auth/userManager'
+import { detailId, detailOf, serveDetail } from '@/test/candidates'
+import { renderApp } from '@/test/render-app'
+
+vi.mock('@/auth/userManager')
+
+beforeEach(() => {
+  vi.mocked(fetch).mockReset()
+  vi.mocked(getAccessToken).mockResolvedValue('t')
+})
+
+const signature = {
+  signedAt: '2026-12-08T01:05:00Z',
+  signedAtNz: '8 December 2026 14:05 NZDT',
+  ipAddress: '203.0.113.7',
+  userAgent: 'TestBrowser/1.0',
+  method: 'Typed' as const,
+  typedName: 'Augusta Lovelace',
+  unsignedSha256: 'a'.repeat(64),
+  signedSha256: 'b'.repeat(64),
+  signedDocumentId: 'doc-signed-1',
+}
+
+describe('the signature card', () => {
+  it('AC-14.10 shows every signature detail and both hashes', async () => {
+    serveDetail(detailOf({ status: 'ContractSigned', signature }))
+    renderApp(`/candidates/${detailId}`)
+
+    const card = await screen.findByRole('region', { name: 'Signature' })
+    for (const text of ['8 December 2026 14:05 NZDT', '203.0.113.7', 'TestBrowser/1.0', 'Typed', 'Augusta Lovelace', 'a'.repeat(64), 'b'.repeat(64)]) {
+      expect(card.textContent).toContain(text)
+    }
+    expect(card.textContent).toContain('(UTC)')
+    expect(screen.getByRole('button', { name: 'Download signed agreement PDF' })).toBeTruthy()
+  })
+
+  it('AC-14.10 downloads the sealed PDF through the admin document endpoint', async () => {
+    const api = serveDetail(detailOf({ status: 'ContractSigned', signature }))
+    renderApp(`/candidates/${detailId}`)
+    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:pdf'), revokeObjectURL: vi.fn() })
+    const saved: string[] = []
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push(this.download)
+    })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Download signed agreement PDF' }))
+
+    await vi.waitFor(() => expect(saved).toEqual(['Employment agreement (signed).pdf']))
+    expect(api.calls.at(-1)!.path).toBe('/api/admin/documents/doc-signed-1/content')
+  })
+
+  it('AC-14.10 shows no card before signing', async () => {
+    serveDetail(detailOf({ status: 'ContractReady' }))
+    renderApp(`/candidates/${detailId}`)
+    await screen.findByRole('heading', { name: 'Ada Lovelace' })
+
+    expect(screen.queryByRole('region', { name: 'Signature' })).toBeNull()
+  })
+
+  it('AC-14.11 offers Convert for a ContractSigned candidate', async () => {
+    serveDetail(detailOf({ status: 'ContractSigned' }))
+    renderApp(`/candidates/${detailId}`)
+
+    expect(await screen.findByRole('button', { name: /Convert/ })).toBeTruthy()
+  })
+})

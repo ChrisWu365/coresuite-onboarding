@@ -59,7 +59,8 @@ public sealed record CandidateDetail(
     bool RequireReviewBeforeContract,
     LockedTemplate? ContractTemplate,
     IReadOnlyList<LockedHsVersion> HsDocuments,
-    CandidateAgreement? Agreement)
+    CandidateAgreement? Agreement,
+    CandidateSignatureResponse? Signature)
 {
     internal static CandidateDetail From(
         Candidate candidate, IEnumerable<AuditLog> history, IReadOnlyList<DocumentResponse> documents, CandidateAgreementInfo agreement) => new(
@@ -88,7 +89,8 @@ public sealed record CandidateDetail(
         candidate.RequireReviewBeforeContract,
         agreement.Template,
         agreement.HsDocuments,
-        agreement.Agreement);
+        agreement.Agreement,
+        agreement.Signature);
 }
 
 /// <summary>

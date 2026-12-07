@@ -98,8 +98,8 @@ internal static partial class PortalTestKit
     /// Moves an invited candidate to the given status through the entity's state machine: the details are filled and submitted,
     /// then the decision is taken. <c>PendingReview</c> and <c>Rejected</c> need a candidate whose invite asked for the review, so the
     /// flag is set on the row first (as the invite would have). <c>ContractReady</c> is reached without an agreement document
-    /// (tests that need one submit through the portal). No trigger leads to <c>ContractSigned</c>, <c>ReadyForActivation</c> or
-    /// <c>Active</c> yet (slices 14 to 17): those are set through the private setter, the way the data migration leaves such rows.
+    /// (tests that need one submit through the portal). <c>ContractSigned</c> is reached with the real trigger; no trigger leads to
+    /// <c>ReadyForActivation</c> or <c>Active</c> yet (slices 16 and 17): those are set through the private setter, the way the data migration leaves such rows.
     /// </summary>
     public static Task MoveToAsync(this ApiFactory factory, Guid id, CandidateStatus status) =>
         CandidatesApiTests.ChangeAsync(factory, id, candidate =>
@@ -124,7 +124,11 @@ internal static partial class PortalTestKit
                 case CandidateStatus.Rejected:
                     candidate.Reject("Not suitable.");
                     break;
-                case CandidateStatus.ContractSigned or CandidateStatus.ReadyForActivation or CandidateStatus.Active:
+                case CandidateStatus.ContractSigned:
+                    candidate.AgreementGeneratedOnSubmit();
+                    candidate.SignAgreement();
+                    break;
+                case CandidateStatus.ReadyForActivation or CandidateStatus.Active:
                     candidate.SetStatus(status);
                     break;
             }

@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Features.CandidatePortal.DownloadAgreement;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.DownloadSignedAgreement;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.GetAgreement;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateForm;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateSummary;
@@ -7,6 +8,7 @@ using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveHealth;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveIdentity;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveRightToWork;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveTaxAndBank;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.SignAgreement;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.SubmitCandidate;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.UploadCandidateDocument;
 using CoreSuite.Modules.Hr.Features.Documents;
@@ -76,6 +78,35 @@ public sealed class CandidatePortalController : PublicControllerBase
     [ProducesResponseType<Stream>(StatusCodes.Status200OK, PdfUploadRules.ContentType)]
     public async Task<ActionResult> DownloadAgreement(
         string token, [FromServices] DownloadAgreementHandler handler, CancellationToken ct)
+    {
+        var result = await handler.HandleAsync(token, ct);
+        return result.IsSuccess
+            ? File(result.Value.Content, result.Value.ContentType, result.Value.FileName)
+            : ToProblem(result.Error);
+    }
+
+    /// <summary>
+    /// Signs the agreement electronically: the PDF is sealed with a footer and a Certificate of Completion page and stored,
+    /// the candidate becomes <c>ContractSigned</c>, and a confirmation email with the copy follows (<c>emailSent</c>
+    /// is false when it failed; the signing stands). <c>400</c> without consent, without exactly one signature, with an
+    /// invalid image, or when the typed name differs from the legal name; <c>403</c> with reason <c>no_agreement</c> unless
+    /// the candidate is in <c>ContractReady</c> (so a second signing is refused), <c>expired</c> / <c>closed</c> as everywhere.
+    /// </summary>
+    [HttpPost("agreement/sign")]
+    [EnableRateLimiting(PublicRateLimiting.WritePolicy)]
+    [RequestSizeLimit(1_048_576)]
+    [ProducesResponseType<SignAgreementResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<SignAgreementResponse>> SignAgreement(
+        string token, SignAgreementRequest request, [FromServices] SignAgreementHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(
+            token, request, SigningClient.Describe(HttpContext.Connection.RemoteIpAddress), Request.Headers.UserAgent.ToString(), ct));
+
+    /// <summary>The sealed signed agreement as a PDF, once the candidate has signed (<c>ContractSigned</c> or later, until the link expires or the application is closed).</summary>
+    [HttpGet("agreement/signed")]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, PdfUploadRules.ContentType)]
+    public async Task<ActionResult> DownloadSignedAgreement(
+        string token, [FromServices] DownloadSignedAgreementHandler handler, CancellationToken ct)
     {
         var result = await handler.HandleAsync(token, ct);
         return result.IsSuccess

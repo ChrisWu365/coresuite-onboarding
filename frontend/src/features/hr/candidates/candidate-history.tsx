@@ -8,6 +8,7 @@ const actionLabels: Record<string, string> = {
   Submitted: 'Submitted by the candidate',
   ReviewRequested: 'Sent to HR for review',
   AgreementGenerated: 'Agreement generated',
+  AgreementSigned: 'Agreement signed by the candidate',
   LinkResent: 'Link resent at the candidate request',
   // Rows written before the onboarding state machine keep their old action name.
   ReviewStarted: 'Review started',
