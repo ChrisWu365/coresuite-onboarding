@@ -76,7 +76,7 @@ public class CandidateOnboardingLockTests(ApiFactory factory)
         using var response = await factory.SendWhileKeyShareLockedAsync(id, () => PostSubmitAsync(client, token));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(CandidateStatus.Submitted, (await factory.CandidateAsync(id)).Status);
+        Assert.Equal(CandidateStatus.ContractReady, (await factory.CandidateAsync(id)).Status);
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public class CandidateOnboardingLockTests(ApiFactory factory)
 
             Assert.Equal(HttpStatusCode.OK, submit.StatusCode);
             var row = await factory.CandidateAsync(id);
-            Assert.Equal(CandidateStatus.Submitted, row.Status);
+            Assert.Equal(CandidateStatus.ContractReady, row.Status);
             if (save.StatusCode == HttpStatusCode.OK)
             {
                 // Saved first: the submitted record carries the change.

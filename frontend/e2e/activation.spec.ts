@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { completeAndSubmit, fillNewCandidate } from './support/candidate'
+import { completeAndSubmit, fillNewCandidate, approveAndGenerate, publishContractTemplate } from './support/candidate'
 
 const email = process.env.ADMIN_EMAIL
 const password = process.env.ADMIN_PASSWORD
@@ -20,10 +20,11 @@ test('the admin activates an employee without a signed contract by overriding th
   await expect(page).toHaveURL(/\/$/)
 
   // An employee is created by converting an approved candidate.
+  await publishContractTemplate(page)
   await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click()
   await page.getByRole('banner').getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })
-  await fillNewCandidate(createSheet, { name: candidateName, email: `e2e-activation-${suffix}@example.com`, role: 'Cleaner' })
+  await fillNewCandidate(createSheet, { name: candidateName, email: `e2e-activation-${suffix}@example.com`, role: 'Cleaner', review: true })
   await createSheet.getByRole('button', { name: 'Create candidate' }).click()
   const createdSheet = page.getByRole('dialog', { name: 'Candidate created' })
   const link = createdSheet.getByLabel('Submission link')
@@ -34,8 +35,7 @@ test('the admin activates an employee without a signed contract by overriding th
   await expect(page.getByRole('heading', { name: candidateName })).toBeVisible()
   await completeAndSubmit(request, token)
   await page.reload()
-  await page.getByRole('button', { name: 'Start review' }).click()
-  await page.getByRole('button', { name: 'Approve' }).click()
+  await approveAndGenerate(page)
   await page.getByRole('button', { name: 'Convert to employee' }).click()
   await page.getByRole('dialog', { name: 'Convert to employee' }).getByRole('button', { name: 'Convert to employee' }).click()
   await page.getByRole('link', { name: 'View employee' }).click()

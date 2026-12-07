@@ -17,16 +17,18 @@ const actionNames = () =>
     .map((button) => button.textContent)
 
 describe('candidate detail', () => {
-  it('shows the summary, the personal fields, the review note and the history oldest first', async () => {
+  it('AC-13.19 shows the summary, the personal fields, the review note and the history oldest first', async () => {
     serveDetail(
       detailOf({
-        status: 'ChangesRequested',
+        status: 'Invited',
         reviewNote: 'Please add your phone number',
         history: [
           { action: 'Created', fromStatus: null, toStatus: 'Draft', reason: null, actor: 'admin', occurredAt: '2026-12-01T00:00:00Z' },
-          { action: 'ChangesRequested', fromStatus: 'PendingReview', toStatus: 'ChangesRequested', reason: 'Phone missing', actor: 'admin', occurredAt: '2026-12-02T00:00:00Z' },
+          { action: 'ChangesRequested', fromStatus: 'PendingReview', toStatus: 'Invited', reason: 'Phone missing', actor: 'admin', occurredAt: '2026-12-02T00:00:00Z' },
           { action: 'DocumentUploaded', fromStatus: null, toStatus: null, reason: 'IdDocs', actor: 'admin', occurredAt: '2026-12-02T01:00:00Z' },
           { action: 'ConvertedToEmployee', fromStatus: null, toStatus: null, reason: 'emp-123', actor: 'admin', occurredAt: '2026-12-03T00:00:00Z' },
+          // Rows from before the state machine keep their old action names.
+          { action: 'ReviewStarted', fromStatus: 'Submitted', toStatus: 'PendingReview', reason: null, actor: 'admin', occurredAt: '2026-12-03T02:00:00Z' },
           { action: 'StepSaved', fromStatus: null, toStatus: null, reason: 'TaxAndBank', actor: 'candidate', occurredAt: '2026-12-03T01:00:00Z' },
         ],
       }),
@@ -34,8 +36,8 @@ describe('candidate detail', () => {
     renderApp(`/candidates/${detailId}`)
 
     expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeTruthy()
-    // The status badge and the history entry.
-    expect(screen.getAllByText('Changes requested')).toHaveLength(2)
+    expect(screen.getByText('Invited')).toBeTruthy()
+    expect(screen.getByText('Changes requested')).toBeTruthy()
     expect(screen.getByText('ada@example.com')).toBeTruthy()
     expect(screen.getByText('Engineer')).toBeTruthy()
     expect(screen.getByText('2 Apr 1990')).toBeTruthy()
@@ -52,11 +54,12 @@ describe('candidate detail', () => {
     expect(texts[1]).toMatch(/^Changes requestedReason: Phone missing2 Dec 2026, 1:00\spm$/)
     expect(texts[2]).toMatch(/^Document uploadedDocument type: ID documents2 Dec 2026, 2:00\spm$/)
     expect(texts[3]).toMatch(/^Converted to employeeEmployee ID: emp-1233 Dec 2026, 1:00\spm$/)
-    expect(texts[4]).toMatch(/^Onboarding step saved by the candidateStep: Tax and bank3 Dec 2026, 2:00\spm$/)
+    expect(texts[4]).toMatch(/^Review started3 Dec 2026, 3:00\spm$/)
+    expect(texts[5]).toMatch(/^Onboarding step saved by the candidateStep: Tax and bank3 Dec 2026, 2:00\spm$/)
   })
 
   it('marks a missing personal field as not provided and an empty history', async () => {
-    serveDetail(detailOf({ status: 'Draft', dateOfBirth: null, phone: null, address: null }))
+    serveDetail(detailOf({ status: 'Invited', dateOfBirth: null, phone: null, address: null }))
     renderApp(`/candidates/${detailId}`)
 
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
@@ -66,7 +69,7 @@ describe('candidate detail', () => {
   })
 
   it('shows the converted state with no action left', async () => {
-    serveDetail(detailOf({ status: 'Approved', convertedEmployeeId: 'emp-123' }))
+    serveDetail(detailOf({ status: 'Active', convertedEmployeeId: 'emp-123' }))
     renderApp(`/candidates/${detailId}`)
 
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
@@ -78,19 +81,57 @@ describe('candidate detail', () => {
   })
 
   it.each<[CandidateStatus, string[]]>([
-    ['Draft', ['Regenerate link']],
-    ['Submitted', ['Start review', 'Upload']],
-    ['PendingReview', ['Approve', 'Request changes', 'Reject', 'Upload']],
-    ['ChangesRequested', ['Regenerate link']],
-    ['Approved', ['Convert to employee', 'Upload']],
+    ['Invited', ['Regenerate link']],
+    ['DetailsSubmitted', ['Upload']],
+    ['PendingReview', ['Approve & Generate Contract', 'Request changes', 'Reject', 'Upload']],
+    ['ContractReady', ['Regenerate link', 'Convert to employee', 'Upload']],
+    ['ReadyForActivation', ['Convert to employee', 'Upload']],
     ['Rejected', ['Upload']],
-  ])('offers only the legal actions for %s', async (status, expected) => {
+  ])('AC-13.5 AC-13.23 offers only the legal actions for %s', async (status, expected) => {
     serveDetail(detailOf({ status }))
     renderApp(`/candidates/${detailId}`)
 
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
     expect(actionNames()).toEqual(expected.filter((name) => name !== 'Upload'))
     expect(!!screen.queryByRole('button', { name: 'Upload' })).toBe(expected.includes('Upload'))
+  })
+
+  it('AC-13.19 shows the start date, the review setting, the locked versions and the agreement with an admin download', async () => {
+    serveDetail(
+      detailOf({
+        status: 'ContractReady',
+        requireReviewBeforeContract: false,
+        hsDocuments: [{ hsDocumentId: 'hs-1', title: 'Chiller safety', version: 3 }],
+        agreement: {
+          contractId: 'c-1',
+          title: 'Standard agreement',
+          status: 'Sent',
+          generatedAt: '2026-12-03T01:00:00Z',
+          document: { id: 'doc-agreement', documentTypeId: 6, documentTypeCode: 'EmploymentContracts', originalFileName: 'agreement.pdf', sizeBytes: 100, createdAt: '2026-12-03T01:00:00Z', updatedAt: '2026-12-03T01:00:00Z' },
+        },
+      }),
+    )
+    renderApp(`/candidates/${detailId}`)
+
+    await screen.findByRole('heading', { name: 'Ada Lovelace' })
+    const agreement = within(screen.getByRole('region', { name: 'Agreement' }))
+    expect(screen.getByText('14 Dec 2026')).toBeTruthy()
+    expect(screen.getByText('Review before contract').nextSibling?.textContent).toBe('No')
+    expect(agreement.getByText('Standard agreement, version 2')).toBeTruthy()
+    expect(agreement.getByText('Chiller safety, version 3')).toBeTruthy()
+    expect(agreement.getByText(/Standard agreement, Sent, generated/)).toBeTruthy()
+    expect(agreement.getByRole('button', { name: 'Download agreement PDF' })).toBeTruthy()
+  })
+
+  it('AC-13.19 says no agreement is generated yet and offers no download', async () => {
+    serveDetail(detailOf({ status: 'PendingReview' }))
+    renderApp(`/candidates/${detailId}`)
+
+    await screen.findByRole('heading', { name: 'Ada Lovelace' })
+    const agreement = within(screen.getByRole('region', { name: 'Agreement' }))
+    expect(agreement.getByText('Not generated yet')).toBeTruthy()
+    expect(agreement.queryByRole('button')).toBeNull()
+    expect(agreement.getByText('None locked')).toBeTruthy()
   })
 
   it('reports a failed load', async () => {

@@ -15,8 +15,8 @@ public class CandidateLinkLifecycleTests
     [Theory]
     [Trait("AC", "AC-11.2")]
     [Trait("AC", "AC-11.3")]
-    [InlineData(CandidateStatus.Draft)]
-    [InlineData(CandidateStatus.ChangesRequested)]
+    [InlineData(CandidateStatus.Invited)]
+    [InlineData(CandidateStatus.ContractReady)]
     public void An_expired_link_is_replaced_by_a_new_one_with_a_fresh_seven_day_expiry(CandidateStatus status)
     {
         var candidate = InStatus(status);
@@ -50,9 +50,9 @@ public class CandidateLinkLifecycleTests
     [Theory]
     [Trait("AC", "AC-11.6")]
     [Trait("AC", "AC-11.10")]
-    [InlineData(CandidateStatus.Submitted)]
+    [InlineData(CandidateStatus.DetailsSubmitted)]
     [InlineData(CandidateStatus.PendingReview)]
-    [InlineData(CandidateStatus.Approved)]
+    [InlineData(CandidateStatus.ReadyForActivation)]
     [InlineData(CandidateStatus.Rejected)]
     public void A_candidate_who_cannot_edit_gets_no_new_link_even_when_the_old_one_expired(CandidateStatus status)
     {
@@ -71,7 +71,7 @@ public class CandidateLinkLifecycleTests
     {
         Assert.Equal(PortalErrors.Closed, PortalAccess.Denial(InStatus(CandidateStatus.Rejected), AfterExpiry.AddDays(30)));
         Assert.Equal(PortalErrors.Closed, PortalAccess.Denial(InStatus(CandidateStatus.Rejected), Now));
-        Assert.Equal(PortalErrors.Locked, PortalAccess.Denial(InStatus(CandidateStatus.Approved), Now));
+        Assert.Equal(PortalErrors.Locked, PortalAccess.Denial(InStatus(CandidateStatus.ReadyForActivation), Now));
         Assert.Equal(PortalErrors.Expired, PortalAccess.Denial(NewCandidate(), AfterExpiry));
         Assert.Null(PortalAccess.Denial(NewCandidate(), Now));
         Assert.Equal(PortalErrors.NotFound, PortalAccess.Denial(null, Now));

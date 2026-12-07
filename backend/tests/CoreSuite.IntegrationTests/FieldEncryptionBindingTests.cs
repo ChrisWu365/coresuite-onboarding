@@ -91,7 +91,7 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
     public async Task A_changed_value_gets_a_new_ciphertext_and_a_cleared_value_becomes_null()
     {
         using var admin = await AdminAsync();
-        var candidate = (await CreateAsync(admin)).Candidate;
+        var candidate = (await CreateAsync(admin, requireReview: true)).Candidate;
         var id = candidate.Id;
         Task<string?> RawReviewedPhoneAsync() => factory.QueryAsync(db => db.Database
             .SqlQuery<string?>($"""SELECT phone AS "Value" FROM hr.candidates WHERE id = {id}""").SingleAsync());
@@ -101,7 +101,6 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
         var first = await RawReviewedPhoneAsync();
         await ChangeAsync(factory, id, row =>
         {
-            row.StartReview();
             row.RequestChanges("Phone number is wrong.", DateTimeOffset.UtcNow);
             row.FillAndSubmit(DateTimeOffset.UtcNow, "021 555 0111");
         });
@@ -125,8 +124,8 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
         // here: list it in Candidate.ProtectedFields and ignore the property in CandidateConfiguration instead.
         Assert.Equal(
             [
-                "ConvertedEmployeeId", "CreatedAt", "CreatedBy", "FullName", "Id", "PayRate", "PositionTitle", "ReviewNote",
-                "Status", "SubmittedAt", "TokenExpiresAt", "TokenHash", "UpdatedAt", "UpdatedBy",
+                "ContractTemplateVersionId", "ConvertedEmployeeId", "CreatedAt", "CreatedBy", "FullName", "Id", "PayRate", "PositionTitle",
+                "RequireReviewBeforeContract", "ReviewNote", "StartDate", "Status", "SubmittedAt", "TokenExpiresAt", "TokenHash", "UpdatedAt", "UpdatedBy",
             ],
             properties.Where(property => !property.Shadow).Select(property => property.Name).Order(StringComparer.Ordinal));
 
@@ -154,6 +153,7 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
         var accountedFor = properties.Where(property => !property.Shadow).Select(property => property.Name)
             .Concat(encrypted.Select(property => property.Column.Replace("_", string.Empty, StringComparison.Ordinal)))
             .Append(nameof(Candidate.IsEditableByCandidate).ToUpperInvariant())
+            .Append(nameof(Candidate.NeedsReview).ToUpperInvariant())
             .Select(name => name.ToUpperInvariant())
             .ToHashSet();
         Assert.All(typeof(Candidate).GetProperties(), property => Assert.Contains(property.Name.ToUpperInvariant(), accountedFor));

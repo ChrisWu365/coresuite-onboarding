@@ -8,7 +8,7 @@ import {
   decideCandidate,
   getCandidate,
   regenerateLink,
-  reviewCandidate,
+  approveCandidate,
   uploadDocument,
 } from './candidates-api'
 
@@ -49,19 +49,25 @@ describe('getCandidate', () => {
   })
 })
 
-describe('reviewCandidate', () => {
-  it.each(['start-review', 'approve'] as const)('posts %s without a body', async (action) => {
-    mockApiResponse(200, detailOf())
+describe('approveCandidate', () => {
+  const result = { candidate: detailOf(), submissionUrl: 'https://example.test/apply/x', expiresAt: '2026-12-10T00:00:00Z', emailSent: true }
 
-    expect(await reviewCandidate(detailId, action)).toEqual(detailOf())
+  it('AC-13.12 posts the pay rate and returns the candidate with the new link', async () => {
+    mockApiResponse(200, result)
+
+    expect(await approveCandidate(detailId, { payRate: 25 })).toEqual(result)
     expect(lastRequest().method).toBe('POST')
-    expect(lastPath()).toBe(`/api/admin/candidates/${detailId}/${action}`)
+    expect(lastPath()).toBe(`/api/admin/candidates/${detailId}/approve`)
+    expect(await lastRequest().clone().json()).toEqual({ payRate: 25 })
   })
 
-  it('carries the 409 message', async () => {
-    mockApiResponse(409, conflict)
+  it('AC-13.13 maps the converter failure (502) onto the status message', async () => {
+    mockApiResponse(502, { status: 502, title: 'Bad Gateway', detail: 'The agreement could not be generated.' })
 
-    expect((await failure(reviewCandidate(detailId, 'approve'))).fieldErrors).toEqual({ status: ['Not allowed now.'] })
+    const error = await failure(approveCandidate(detailId, {}))
+
+    expect(error.status).toBe(502)
+    expect(error.fieldErrors).toEqual({ status: ['The agreement could not be generated.'] })
   })
 })
 

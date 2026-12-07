@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
-import { ConfirmDialog } from './confirm-dialog'
+import { ConfirmDialog } from '@/features/hr/shared/confirm-dialog'
 import { PlaceholderChips } from './placeholder-chips'
 import {
   previewEmailTemplate,

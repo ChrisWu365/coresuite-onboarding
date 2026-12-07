@@ -2,7 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { saveIdentity } from './portal-api'
 import { identityFields, identitySchema, type IdentityValues } from './step-schemas'
-import { runSave, StepShell, TextField, type StepProps } from './step-shell'
+import { TextField } from '@/features/hr/shared/text-field'
+import { runSave, StepShell, type StepProps } from './step-shell'
 
 const fields: { name: keyof IdentityValues; label: string; type?: string; maxLength: number; inputMode?: 'tel'; autoComplete?: string }[] = [
   { name: 'legalFirstName', label: 'Legal first name', maxLength: 100, autoComplete: 'given-name' },

@@ -54,9 +54,15 @@ public sealed record CandidateDetail(
     IReadOnlyList<CandidateHistoryEntry> History,
     IReadOnlyList<DocumentResponse> Documents,
     decimal? PayRate,
-    OnboardingDetails Onboarding)
+    OnboardingDetails Onboarding,
+    DateOnly? StartDate,
+    bool RequireReviewBeforeContract,
+    LockedTemplate? ContractTemplate,
+    IReadOnlyList<LockedHsVersion> HsDocuments,
+    CandidateAgreement? Agreement)
 {
-    internal static CandidateDetail From(Candidate candidate, IEnumerable<AuditLog> history, IReadOnlyList<DocumentResponse> documents) => new(
+    internal static CandidateDetail From(
+        Candidate candidate, IEnumerable<AuditLog> history, IReadOnlyList<DocumentResponse> documents, CandidateAgreementInfo agreement) => new(
         candidate.Id,
         candidate.FullName,
         candidate.Email,
@@ -77,14 +83,21 @@ public sealed record CandidateDetail(
         [.. history.Select(CandidateHistoryEntry.From)],
         documents,
         candidate.PayRate,
-        OnboardingDetails.From(candidate, DateTimeOffset.UtcNow));
+        OnboardingDetails.From(candidate, DateTimeOffset.UtcNow),
+        candidate.StartDate,
+        candidate.RequireReviewBeforeContract,
+        agreement.Template,
+        agreement.HsDocuments,
+        agreement.Agreement);
 }
 
 /// <summary>
 /// The only response that carries the submission link. The token in <c>SubmissionUrl</c> is not stored,
-/// so it cannot be shown again; a lost link is replaced by regenerating it.
+/// so it cannot be shown again; a lost link is replaced by regenerating it. <c>ContractTemplate</c> is the template version
+/// the candidate is locked to (empty for candidates from before versions were locked).
 /// </summary>
-public sealed record CandidateLinkResponse(CandidateSummary Candidate, string SubmissionUrl, DateTimeOffset ExpiresAt, bool EmailSent);
+public sealed record CandidateLinkResponse(
+    CandidateSummary Candidate, string SubmissionUrl, DateTimeOffset ExpiresAt, bool EmailSent, LockedTemplate? ContractTemplate);
 
 /// <summary>Expected business failures of the candidate slices; the controller maps each to its HTTP status.</summary>
 internal static class CandidateErrors
@@ -94,6 +107,9 @@ internal static class CandidateErrors
     // AC-02.36: reported under "email" so the create form shows it next to the field.
     public static readonly Error DuplicateEmail = new(
         ErrorKind.Conflict, "candidate_duplicate_email", "A candidate or employee with this email already exists.", "email");
+
+    public static readonly Error AgreementDocumentLocked = new(
+        ErrorKind.Conflict, "agreement_document_locked", "The agreement was generated for this candidate; its document cannot be replaced.");
 
     // AC-02.37: the conversion has no email field of its own, so it is reported under "status".
     public static readonly Error EmployeeEmailTaken = new(

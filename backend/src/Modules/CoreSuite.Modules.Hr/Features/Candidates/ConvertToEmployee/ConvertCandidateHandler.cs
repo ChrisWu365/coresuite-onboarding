@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Features.Employees;
 using CoreSuite.SharedKernel;
@@ -26,7 +27,8 @@ public sealed class ConvertCandidateHandler(HrDbContext db, ICurrentUser current
             return Result.Failure<EmployeeResponse>(CandidateErrors.NotFound);
         }
 
-        // Not approved, or converted before: the entity throws and DomainExceptionHandler answers 409.
+        // Not convertible, or converted before: the entity throws and DomainExceptionHandler answers 409.
+        var from = candidate.Status;
         var employee = candidate.ConvertToEmployee();
 
         // Under the email lock (taken after the candidate row, never the other way round) so an employee created
@@ -43,10 +45,22 @@ public sealed class ConvertCandidateHandler(HrDbContext db, ICurrentUser current
             document.AssignToEmployee(employee.Id);
         }
 
-        // The detail names the employee, so the history says which record the conversion created.
-        db.AddCandidateAction(
-            candidate, CandidateAuditActions.ConvertedToEmployee, currentUser.RequireUserId(), DateTimeOffset.UtcNow,
-            detail: employee.Id.ToString());
+        // The agreement moves to the employee as it is (Sent, candidate link kept); locked after the candidate row.
+        var actor = currentUser.RequireUserId();
+        var now = DateTimeOffset.UtcNow;
+        foreach (var contract in await db.LockUnassignedContractsOfCandidateAsync(candidate.Id, ct))
+        {
+            contract.AssignToEmployee(employee.Id);
+            db.AuditLogs.Add(new AuditLog(
+                AuditLog.ContractEntity, contract.Id, ContractAuditActions.AssignedToEmployee, contract.Status.ToString(),
+                contract.Status.ToString(), employee.Id.ToString(), actor, now));
+        }
+
+        // The detail names the employee, so the history says which record the conversion created. One microsecond after
+        // the agreement rows (what the column keeps): the activity feed orders by time, and ids made in the same
+        // millisecond do not say which came first, so the conversion is reliably the latest event.
+        db.AddCandidateTransition(
+            candidate, CandidateAuditActions.ConvertedToEmployee, from, actor, now.AddTicks(TimeSpan.TicksPerMicrosecond), employee.Id.ToString());
         try
         {
             await db.SaveChangesAsync(ct);

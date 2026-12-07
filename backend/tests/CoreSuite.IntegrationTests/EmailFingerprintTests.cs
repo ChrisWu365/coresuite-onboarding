@@ -36,7 +36,7 @@ public class EmailFingerprintTests(ApiFactory factory)
         var created = await CreateAsync(admin, $"Mixed.{Guid.NewGuid():N}@Example.com");
         Assert.Equal(Expected(created.Candidate.Email), await FingerprintOfAsync(factory, "candidates", created.Candidate.Id));
 
-        await factory.MoveToAsync(created.Candidate.Id, CandidateStatus.Approved);
+        await factory.MoveToAsync(created.Candidate.Id, CandidateStatus.ReadyForActivation);
         var employee = await ConvertAsync(admin, created.Candidate.Id);
         Assert.Equal(Expected(created.Candidate.Email), await FingerprintOfAsync(factory, "employees", employee.Id));
 
@@ -56,7 +56,7 @@ public class EmailFingerprintTests(ApiFactory factory)
         // An employee row whose email column cannot be decrypted at all, but which carries a fingerprint. A lookup that
         // decrypted every row (the previous design) would throw on it; an indexed lookup finds it by fingerprint only.
         using var admin = await AdminAsync();
-        var (candidateId, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Draft);
+        var (candidateId, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Invited);
         var strayId = Guid.NewGuid();
         var strayEmail = UniqueEmail("undecryptable");
         var fingerprint = Expected(strayEmail);
@@ -85,5 +85,5 @@ public class EmailFingerprintTests(ApiFactory factory)
     }
 
     private static Task<HttpResponseMessage> PostCreateAsync(HttpClient client, string email) =>
-        client.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email, positionTitle = "Cook", payRate = 25.5m, sendEmail = false });
+        client.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email, positionTitle = "Cook", payRate = 25.5m, startDate = CandidatesApiTests.FutureStartDate, sendEmail = false });
 }

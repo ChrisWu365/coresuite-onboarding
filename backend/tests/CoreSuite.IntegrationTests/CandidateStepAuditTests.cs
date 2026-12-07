@@ -63,7 +63,7 @@ public class CandidateStepAuditTests(ApiFactory factory)
     public async Task A_save_the_portal_refuses_leaves_no_audit_row()
     {
         var (id, token) = await NewCandidateAsync();
-        await factory.MoveToAsync(id, CandidateStatus.Submitted);
+        await factory.MoveToAsync(id, CandidateStatus.PendingReview);
         using var client = factory.CreateClient();
 
         using var locked = await PutStepAsync(client, token, "health", ValidHealth);
@@ -96,7 +96,7 @@ public class CandidateStepAuditTests(ApiFactory factory)
         Assert.DoesNotContain(OnboardingStep.RightToWork, form.CompletedSteps);
         Assert.True(form.Onboarding.VisaExpired);
         await AssertFieldErrorAsync(response, HttpStatusCode.BadRequest, "visaExpiryDate", "Visa expiry date must be today or later.");
-        Assert.Equal(CandidateStatus.Draft, (await factory.CandidateAsync(id)).Status);
+        Assert.Equal(CandidateStatus.Invited, (await factory.CandidateAsync(id)).Status);
 
         // Renewing the visa in the wizard makes the same link submit.
         using var renewed = await PutStepAsync(client, token, "right-to-work", visa);

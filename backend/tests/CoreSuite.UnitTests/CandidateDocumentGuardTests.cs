@@ -8,8 +8,7 @@ namespace CoreSuite.UnitTests;
 public class CandidateDocumentGuardTests
 {
     [Theory]
-    [InlineData(CandidateStatus.Draft)]
-    [InlineData(CandidateStatus.ChangesRequested)]
+    [InlineData(CandidateStatus.Invited)]
     public void An_administrator_cannot_add_documents_while_the_candidate_is_editing(CandidateStatus status)
     {
         var candidate = InStatus(status);
@@ -21,9 +20,10 @@ public class CandidateDocumentGuardTests
     }
 
     [Theory]
-    [InlineData(CandidateStatus.Submitted)]
+    [InlineData(CandidateStatus.DetailsSubmitted)]
     [InlineData(CandidateStatus.PendingReview)]
-    [InlineData(CandidateStatus.Approved)]
+    [InlineData(CandidateStatus.ContractReady)]
+    [InlineData(CandidateStatus.ReadyForActivation)]
     [InlineData(CandidateStatus.Rejected)]
     public void An_administrator_can_add_documents_once_the_candidate_has_submitted(CandidateStatus status)
     {

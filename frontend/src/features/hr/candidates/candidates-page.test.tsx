@@ -15,39 +15,39 @@ function rowOf(name: string) {
 }
 
 describe('candidate list', () => {
-  it('shows every column, in the order the server sent, with times in NZ time', async () => {
+  it('AC-13.19 shows every column, in the order the server sent, with times in NZ time', async () => {
     const api = serve([ada, grace])
     renderApp('/candidates')
 
     const row = within(await screen.findByRole('row', { name: /Ada Lovelace/ }))
     expect(row.getByText('ada@example.com')).toBeTruthy()
     expect(row.getByText('Engineer')).toBeTruthy()
-    expect(row.getByText('Submitted').className).toContain('bg-amber-50')
+    expect(row.getByText('Pending review').className).toContain('bg-amber-50')
     expect(row.getByText(/^3 Dec 2026, 12:30\spm$/)).toBeTruthy()
     expect(row.getByText(/^1 Dec 2026, 1:00\spm$/)).toBeTruthy()
     // A candidate that has not submitted yet has no submission time.
-    expect(rowOf('Grace Hopper').getByText('Draft').className).toContain('bg-slate-100')
+    expect(rowOf('Grace Hopper').getByText('Invited').className).toContain('bg-amber-50')
     expect(rowOf('Grace Hopper').getByText('—')).toBeTruthy()
     const names = screen.getAllByRole('link', { name: /Lovelace|Hopper/ }).map((link) => link.textContent)
     expect(names).toEqual(['Ada Lovelace', 'Grace Hopper'])
     expect(api.calls[0]).toMatchObject({ path: '/api/admin/candidates', query: '' })
   })
 
-  it('sends the chosen status to the server and marks the pill pressed', async () => {
+  it('AC-13.19 sends the chosen status to the server and marks the pill pressed', async () => {
     const api = serve([ada, grace])
     renderApp('/candidates')
     await screen.findByText('Ada Lovelace')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Draft' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Invited' }))
 
     await screen.findByText('Grace Hopper')
     expect(screen.queryByText('Ada Lovelace')).toBeNull()
-    expect(api.calls.at(-1)!.query).toBe('?status=Draft')
-    expect(screen.getByRole('button', { name: 'Draft' }).getAttribute('aria-pressed')).toBe('true')
+    expect(api.calls.at(-1)!.query).toBe('?status=Invited')
+    expect(screen.getByRole('button', { name: 'Invited' }).getAttribute('aria-pressed')).toBe('true')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pending review' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Contract ready' }))
     expect(await screen.findByText('No candidates with this status')).toBeTruthy()
-    expect(api.calls.at(-1)!.query).toBe('?status=PendingReview')
+    expect(api.calls.at(-1)!.query).toBe('?status=ContractReady')
     expect(screen.queryByRole('button', { name: 'Add a candidate' })).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'All' }))

@@ -67,7 +67,7 @@ public class EmployeeEmailUpdateTests(ApiFactory factory)
     public async Task The_employees_own_source_candidate_does_not_block_its_email()
     {
         using var admin = await AdminAsync();
-        var (candidateId, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Approved);
+        var (candidateId, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
         var sourceEmail = (await factory.CandidateAsync(candidateId)).Email;
         var employee = await ConvertAsync(admin, candidateId);
 
@@ -132,7 +132,7 @@ public class EmployeeEmailUpdateTests(ApiFactory factory)
 
         // The rule spans two tables, so the lock (not one unique index) is what makes exactly one of these win.
         var update = PutEmailAsync(admin, employee.Id, email);
-        var create = admin.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email, positionTitle = "Cook", payRate = 25.5m, sendEmail = false });
+        var create = admin.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email, positionTitle = "Cook", payRate = 25.5m, startDate = CandidatesApiTests.FutureStartDate, sendEmail = false });
         var responses = await Task.WhenAll(update, create);
 
         try

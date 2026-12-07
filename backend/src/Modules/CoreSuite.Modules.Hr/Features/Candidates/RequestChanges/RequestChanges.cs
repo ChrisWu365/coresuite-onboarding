@@ -13,7 +13,7 @@ public sealed class RequestChangesValidator : AbstractValidator<RequestChangesRe
 
 public sealed class RequestChangesHandler(CandidateReviewRunner review)
 {
-    /// <summary>PendingReview → ChangesRequested: the candidate may edit and submit again; the reason is shown to them.</summary>
+    /// <summary>PendingReview → Invited: the candidate may edit and submit again, with a fresh link expiry; the reason is shown to them.</summary>
     public Task<Result<CandidateDetail>> HandleAsync(Guid id, RequestChangesRequest request, CancellationToken ct) =>
         review.RunAsync(
             id,

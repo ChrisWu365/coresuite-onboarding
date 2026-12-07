@@ -27,7 +27,7 @@ public sealed partial class ResendLinkHandler(
         var candidate = await db.LockCandidateByTokenAsync(token, ct);
         var now = DateTimeOffset.UtcNow;
         // An expired link is exactly the case this endpoint serves, so only the other refusals stop it here.
-        if (PortalAccess.Denial(candidate, now) is { } denial && denial != PortalErrors.Expired)
+        if (PortalAccess.ResendDenial(candidate, now) is { } denial)
         {
             return Result.Failure(denial);
         }

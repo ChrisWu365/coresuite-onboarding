@@ -1,14 +1,14 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { vi } from 'vitest'
 import { completeOnboarding, emptyOnboarding } from './onboarding'
-import type { PortalForm, PortalSummary } from '@/features/hr/portal/portal-api'
+import type { PortalAgreement, PortalForm, PortalSummary } from '@/features/hr/portal/portal-api'
 
 export const token = 'tok-abc_123'
 
 export const portalForm: PortalForm = {
   fullName: 'Ada Lovelace',
   positionTitle: 'Engineer',
-  status: 'Draft',
+  status: 'Invited',
   tokenExpiresAt: '2026-12-10T00:00:00Z',
   dateOfBirth: null,
   phone: null,
@@ -22,11 +22,19 @@ export const portalForm: PortalForm = {
   completedSteps: [],
 }
 
+export const portalAgreement: PortalAgreement = {
+  title: 'Standard agreement',
+  jobRole: 'Engineer',
+  payRate: 28.5,
+  startDate: '2026-12-14',
+  generatedAt: '2026-12-03T01:00:00Z',
+}
+
 /** What the server returns for a finished candidate: only the last digits of the IRD number and bank account. */
 export const portalSummary: PortalSummary = {
   fullName: 'Ada Lovelace',
   positionTitle: 'Engineer',
-  status: 'Submitted',
+  status: 'PendingReview',
   submittedAt: '2026-12-03T01:00:00Z',
   legalFirstName: 'Augusta',
   legalMiddleName: null,
@@ -62,7 +70,7 @@ export type PortalCall = { method: string; path: string; headers: Headers; body:
 type Reply = { status: number; body?: unknown }
 
 /** Answers the public endpoints (`step` is any of the four PUTs); any other request gets a 500, which the tests then notice. */
-export function servePortal(handlers: { get?: () => Reply; step?: (body: unknown, path: string) => Reply; submit?: (body: unknown) => Reply; upload?: () => Reply; summary?: () => Reply; resend?: () => Reply | Promise<Reply> }) {
+export function servePortal(handlers: { get?: () => Reply; step?: (body: unknown, path: string) => Reply; submit?: (body: unknown) => Reply; upload?: () => Reply; summary?: () => Reply; agreement?: () => Reply; pdf?: () => Reply; resend?: () => Reply | Promise<Reply> }) {
   const calls: PortalCall[] = []
   vi.mocked(fetch).mockImplementation(async (input) => {
     const request = input as Request
@@ -76,6 +84,8 @@ export function servePortal(handlers: { get?: () => Reply; step?: (body: unknown
     if (path === `/api/public/candidates/${token}/submit`) reply = handlers.submit?.(body) ?? reply
     if (path === `/api/public/candidates/${token}/documents`) reply = handlers.upload?.() ?? reply
     if (path === `/api/public/candidates/${token}/summary`) reply = handlers.summary?.() ?? reply
+    if (path === `/api/public/candidates/${token}/agreement`) reply = handlers.agreement?.() ?? reply
+    if (path === `/api/public/candidates/${token}/agreement/pdf`) reply = handlers.pdf?.() ?? reply
     if (path === `/api/public/candidates/${token}/resend-link`) reply = (await handlers.resend?.()) ?? reply
     return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
       status: reply.status,

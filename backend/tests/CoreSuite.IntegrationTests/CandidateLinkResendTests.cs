@@ -66,7 +66,7 @@ public class CandidateLinkResendTests(ApiFactory factory)
         var row = await factory.CandidateAsync(id);
         Assert.Equal(CandidateToken.Hash(newToken), row.TokenHash);
         Assert.InRange(row.TokenExpiresAt, before.AddDays(7) - TimeSpan.FromSeconds(5), DateTimeOffset.UtcNow.AddDays(7) + TimeSpan.FromSeconds(5));
-        Assert.Equal(CandidateStatus.Draft, row.Status);
+        Assert.Equal(CandidateStatus.Invited, row.Status);
         Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.LinkResent], await factory.AuditActionsAsync(id));
         var audit = (await factory.AuditLogsAsync(id))[^1];
         Assert.Equal(AuditLog.CandidateActor, audit.Actor);
@@ -90,14 +90,14 @@ public class CandidateLinkResendTests(ApiFactory factory)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var created = await CreateAsync(admin);
-        await factory.MoveToAsync(created.Candidate.Id, CandidateStatus.ChangesRequested);
+        await factory.MoveToAsync(created.Candidate.Id, CandidateStatus.Invited);
         await factory.ExpireLinkAsync(created.Candidate.Id);
         using var client = factory.CreateClient();
 
         using var response = await ResendAsync(client, TokenOf(created));
 
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
-        Assert.Equal(CandidateStatus.ChangesRequested, (await factory.CandidateAsync(created.Candidate.Id)).Status);
+        Assert.Equal(CandidateStatus.Invited, (await factory.CandidateAsync(created.Candidate.Id)).Status);
     }
 
     [Fact]
@@ -172,9 +172,9 @@ public class CandidateLinkResendTests(ApiFactory factory)
 
     [Theory]
     [Trait("AC", "AC-11.10")]
-    [InlineData(CandidateStatus.Submitted)]
+    [InlineData(CandidateStatus.DetailsSubmitted)]
     [InlineData(CandidateStatus.PendingReview)]
-    [InlineData(CandidateStatus.Approved)]
+    [InlineData(CandidateStatus.ReadyForActivation)]
     public async Task A_finished_candidate_with_an_expired_link_stays_locked_and_gets_no_new_link(CandidateStatus status)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

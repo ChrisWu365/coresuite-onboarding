@@ -19,7 +19,7 @@ public class CandidatesStatusFilterTests(ApiFactory factory)
     [InlineData("0")]
     [InlineData("-1")]
     [InlineData("Nonsense")]
-    [InlineData("Draft,Submitted")]
+    [InlineData("Draft,Invited")]
     public async Task A_number_or_an_undefined_value_returns_400_naming_the_parameter(string status)
     {
         using var client = await AdminAsync();
@@ -30,13 +30,13 @@ public class CandidatesStatusFilterTests(ApiFactory factory)
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType!.MediaType);
         using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var message = problem.RootElement.GetProperty("errors").GetProperty("status")[0].GetString();
-        Assert.Contains("Allowed values: Draft, Submitted, PendingReview, ChangesRequested, Approved, Rejected", message);
+        Assert.Contains("Allowed values: Draft, Invited, DetailsSubmitted, PendingReview, ContractReady, ContractSigned, ReadyForActivation, Active, Rejected", message);
     }
 
     [Theory]
-    [InlineData("Submitted")]
-    [InlineData("submitted")]
-    [InlineData("SUBMITTED")]
+    [InlineData("DetailsSubmitted")]
+    [InlineData("detailssubmitted")]
+    [InlineData("DETAILSSUBMITTED")]
     public async Task A_status_name_filters_whatever_its_casing(string status)
     {
         using var client = await AdminAsync();
@@ -48,7 +48,7 @@ public class CandidatesStatusFilterTests(ApiFactory factory)
 
         Assert.Contains(rows, row => row.Id == submitted.Id);
         Assert.DoesNotContain(rows, row => row.Id == draft.Id);
-        Assert.All(rows, row => Assert.Equal(CandidateStatus.Submitted, row.Status));
+        Assert.All(rows, row => Assert.Equal(CandidateStatus.DetailsSubmitted, row.Status));
     }
 
     [Theory]

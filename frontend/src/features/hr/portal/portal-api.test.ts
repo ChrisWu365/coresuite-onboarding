@@ -59,9 +59,9 @@ describe('public portal API', () => {
   })
 
   it('AC-10.7 submits without a body and returns the outcome', async () => {
-    const calls = servePortal({ submit: () => ({ status: 200, body: { status: 'Submitted', submittedAt: '2026-12-03T00:00:00Z' } }) })
+    const calls = servePortal({ submit: () => ({ status: 200, body: { status: 'PendingReview', submittedAt: '2026-12-03T00:00:00Z' } }) })
 
-    expect(await submitPortalForm(token)).toEqual({ status: 'Submitted', submittedAt: '2026-12-03T00:00:00Z' })
+    expect(await submitPortalForm(token)).toEqual({ status: 'PendingReview', submittedAt: '2026-12-03T00:00:00Z' })
 
     expect(calls[0]!.method).toBe('POST')
     expect(calls[0]!.body).toBeUndefined()

@@ -26,7 +26,7 @@ public class EmailFingerprintBackfillTests(ApiFactory factory)
     public async Task Rows_without_a_fingerprint_are_filled_and_a_second_run_changes_nothing()
     {
         using var admin = await AdminAsync();
-        var (candidateId, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Approved);
+        var (candidateId, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
         var employee = await ConvertAsync(admin, candidateId);
         var email = (await factory.CandidateAsync(candidateId)).Email;
         await factory.QueryAsync(db => db.Database.ExecuteSqlAsync(
@@ -51,8 +51,8 @@ public class EmailFingerprintBackfillTests(ApiFactory factory)
     public async Task Duplicate_employee_emails_stop_startup_and_name_the_employee_ids_not_the_email()
     {
         using var admin = await AdminAsync();
-        var (firstCandidate, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Draft);
-        var (secondCandidate, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Draft);
+        var (firstCandidate, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Invited);
+        var (secondCandidate, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Invited);
         var email = UniqueEmail("clash");
         var protector = factory.Services.GetRequiredService<IFieldProtector>();
         var ids = new[] { Guid.NewGuid(), Guid.NewGuid() };

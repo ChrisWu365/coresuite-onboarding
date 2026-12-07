@@ -4604,7 +4604,7 @@
         "tags": [
           "Dashboard"
         ],
-        "summary": "Candidates in `Submitted` or `PendingReview`, oldest submission first.",
+        "summary": "Candidates in `PendingReview`, oldest submission first.",
         "responses": {
           "401": {
             "description": "Unauthorized",
@@ -6835,126 +6835,6 @@
         }
       }
     },
-    "/api/admin/candidates/{id}/start-review": {
-      "post": {
-        "tags": [
-          "Candidates"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/CandidateDetail"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CandidateDetail"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CandidateDetail"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/admin/candidates/{id}/request-changes": {
       "post": {
         "tags": [
@@ -7120,6 +7000,7 @@
         "tags": [
           "Candidates"
         ],
+        "summary": "Approve and generate the contract: `PendingReview` to `ContractReady`. The body is optional; a new pay rate\nreplaces the invite's rate. `502` when the PDF converter fails (nothing changed); `409` in any other status.",
         "parameters": [
           {
             "name": "id",
@@ -7131,6 +7012,46 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ApproveRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ApproveRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ApproveRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "401": {
             "description": "Unauthorized",
@@ -7177,17 +7098,37 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/CandidateDetail"
+                  "$ref": "#/components/schemas/ApproveResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CandidateDetail"
+                  "$ref": "#/components/schemas/ApproveResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CandidateDetail"
+                  "$ref": "#/components/schemas/ApproveResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
                 }
               }
             }
@@ -7228,6 +7169,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -8013,6 +7974,196 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/candidates/{token}/agreement": {
+      "get": {
+        "tags": [
+          "CandidatePortal"
+        ],
+        "summary": "Step 2: the terms of the generated agreement. `403` with reason `no_agreement` unless the candidate is in\n`ContractReady`, `expired` / `closed` as everywhere.",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateAgreementResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateAgreementResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateAgreementResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/candidates/{token}/agreement/pdf": {
+      "get": {
+        "tags": [
+          "CandidatePortal"
+        ],
+        "summary": "The unsigned draft of the agreement as a PDF; the same access rules as `agreement`.",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
                 }
               }
             }
@@ -8853,6 +9004,26 @@
                 }
               }
             }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -8992,6 +9163,57 @@
         },
         "description": "One audit row without personal data: no reason text and no status values."
       },
+      "ApproveRequest": {
+        "type": "object",
+        "properties": {
+          "payRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "startDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        },
+        "description": "\"Approve and generate contract\". `PayRate` replaces the invite's rate when it differs (same rules as the invite);\n`StartDate` is needed only for a candidate from before the agreement flow that has none (today or later)."
+      },
+      "ApproveResponse": {
+        "required": [
+          "candidate",
+          "submissionUrl",
+          "expiresAt",
+          "emailSent"
+        ],
+        "type": "object",
+        "properties": {
+          "candidate": {
+            "description": "The candidate after the approval.",
+            "$ref": "#/components/schemas/CandidateDetail"
+          },
+          "submissionUrl": {
+            "type": "string",
+            "description": "The new link; the old one no longer works."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "When the new link expires (UTC).",
+            "format": "date-time"
+          },
+          "emailSent": {
+            "type": "boolean",
+            "description": "False when the email did not go out; the admin copies the link instead."
+          }
+        },
+        "description": "The approval's answer: the candidate, and the new link the candidate continues with (shown once, like at the invite)."
+      },
       "AssignHsDocumentRequest": {
         "required": [
           "employeeIds",
@@ -9092,6 +9314,81 @@
           }
         }
       },
+      "CandidateAgreement": {
+        "required": [
+          "contractId",
+          "title",
+          "status",
+          "document",
+          "generatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "contractId": {
+            "type": "string",
+            "description": "The contract linked to the candidate.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "The contract's title (the contract template's title)."
+          },
+          "status": {
+            "description": "The contract's status.",
+            "$ref": "#/components/schemas/ContractStatus"
+          },
+          "document": {
+            "description": "The generated PDF.",
+            "$ref": "#/components/schemas/DocumentResponse"
+          },
+          "generatedAt": {
+            "type": "string",
+            "description": "When the agreement was generated (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "The unsigned employment agreement generated for a candidate; download the PDF through the document content endpoint."
+      },
+      "CandidateAgreementResponse": {
+        "required": [
+          "title",
+          "jobRole",
+          "payRate",
+          "startDate",
+          "generatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The agreement's title (the contract template's title)."
+          },
+          "jobRole": {
+            "type": "string",
+            "description": "The job role."
+          },
+          "payRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "NZD per hour.",
+            "format": "double"
+          },
+          "startDate": {
+            "type": "string",
+            "description": "The first working day.",
+            "format": "date"
+          },
+          "generatedAt": {
+            "type": "string",
+            "description": "When the agreement was generated (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "What step 2 shows of the agreement: its terms, not the personal details merged into the PDF."
+      },
       "CandidateDetail": {
         "required": [
           "id",
@@ -9114,7 +9411,12 @@
           "history",
           "documents",
           "payRate",
-          "onboarding"
+          "onboarding",
+          "startDate",
+          "requireReviewBeforeContract",
+          "contractTemplate",
+          "hsDocuments",
+          "agreement"
         ],
         "type": "object",
         "properties": {
@@ -9226,6 +9528,42 @@
           },
           "onboarding": {
             "$ref": "#/components/schemas/OnboardingDetails"
+          },
+          "startDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "requireReviewBeforeContract": {
+            "type": "boolean"
+          },
+          "contractTemplate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LockedTemplate"
+              }
+            ]
+          },
+          "hsDocuments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LockedHsVersion"
+            }
+          },
+          "agreement": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CandidateAgreement"
+              }
+            ]
           }
         }
       },
@@ -9368,7 +9706,8 @@
           "candidate",
           "submissionUrl",
           "expiresAt",
-          "emailSent"
+          "emailSent",
+          "contractTemplate"
         ],
         "type": "object",
         "properties": {
@@ -9384,20 +9723,33 @@
           },
           "emailSent": {
             "type": "boolean"
+          },
+          "contractTemplate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LockedTemplate"
+              }
+            ]
           }
         },
-        "description": "The only response that carries the submission link. The token in `SubmissionUrl` is not stored,\nso it cannot be shown again; a lost link is replaced by regenerating it."
+        "description": "The only response that carries the submission link. The token in `SubmissionUrl` is not stored,\nso it cannot be shown again; a lost link is replaced by regenerating it. `ContractTemplate` is the template version\nthe candidate is locked to (empty for candidates from before versions were locked)."
       },
       "CandidateStatus": {
         "enum": [
           "Draft",
-          "Submitted",
+          "Invited",
+          "DetailsSubmitted",
           "PendingReview",
-          "ChangesRequested",
-          "Approved",
+          "ContractReady",
+          "ContractSigned",
+          "ReadyForActivation",
+          "Active",
           "Rejected"
         ],
-        "description": "Lifecycle of a candidate. Serialized by name in JSON and stored by name in the database."
+        "description": "Lifecycle of an onboarding candidate. Serialized by name in JSON and stored by name in the database. Nothing\nenters CandidateStatus.ContractSigned yet: signing, induction and activation arrive in later slices."
       },
       "CandidateSubmittedResponse": {
         "required": [
@@ -9413,7 +9765,8 @@
             "type": "string",
             "format": "date-time"
           }
-        }
+        },
+        "description": "The candidate after submitting: `ContractReady` when the agreement was generated, `PendingReview` when HR reviews first."
       },
       "CandidateSummary": {
         "required": [
@@ -9839,7 +10192,8 @@
           "fullName",
           "email",
           "positionTitle",
-          "payRate"
+          "payRate",
+          "startDate"
         ],
         "type": "object",
         "properties": {
@@ -9860,6 +10214,10 @@
             ],
             "format": "double"
           },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
           "mobilePhone": {
             "type": [
               "null",
@@ -9869,9 +10227,20 @@
           "sendEmail": {
             "type": "boolean",
             "default": false
+          },
+          "requireReviewBeforeContract": {
+            "type": "boolean",
+            "default": false
+          },
+          "contractTemplateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         },
-        "description": "The recruiter's invite. `FullName` is the candidate's preferred name (the candidate enters the legal names\nin the wizard) and `PositionTitle` the job role; `PayRate` is NZD per hour."
+        "description": "The recruiter's invite. `FullName` is the candidate's preferred name (the candidate enters the legal names\nin the wizard) and `PositionTitle` the job role; `PayRate` is NZD per hour and `StartDate` the first\nworking day (today or later, New Zealand date). `RequireReviewBeforeContract` sends the details to HR before the\nagreement is generated. `ContractTemplateId` picks the agreement template; empty means the most recently changed\nactive one. The template's current version is locked to the candidate."
       },
       "CreateSiteRequest": {
         "required": [
@@ -10099,6 +10468,7 @@
           "ContractNotification",
           "HsNotification",
           "LinkResent",
+          "AgreementReady",
           "Default"
         ],
         "description": "The predefined templates; only these exist because only these emails are sent. Stored as the name\n(`email_templates.key`)."
@@ -10964,6 +11334,64 @@
         ],
         "description": "Lifecycle of an employee. Serialized by name in JSON and stored by name in the database. An employee starts in\n`OnboardingInProgress`; the state machine in `Employee.Lifecycle.cs` governs every move."
       },
+      "LockedHsVersion": {
+        "required": [
+          "hsDocumentId",
+          "title",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "hsDocumentId": {
+            "type": "string",
+            "description": "The H&amp;S document.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "The document's title."
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The locked version number.",
+            "format": "int32"
+          }
+        },
+        "description": "An H&amp;S document version a candidate is locked to at the invite."
+      },
+      "LockedTemplate": {
+        "required": [
+          "contractTemplateId",
+          "title",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "contractTemplateId": {
+            "type": "string",
+            "description": "The template.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "The template's title."
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The locked version number.",
+            "format": "int32"
+          }
+        },
+        "description": "The contract template version a candidate is locked to."
+      },
       "MeResponse": {
         "required": [
           "userId",
@@ -11266,7 +11694,7 @@
             "$ref": "#/components/schemas/CandidateStatus"
           }
         },
-        "description": "One candidate in the review queue; `Status` is `Submitted` or `PendingReview`."
+        "description": "One candidate in the review queue; `Status` is always `PendingReview`."
       },
       "ReviewQueueResponse": {
         "required": [

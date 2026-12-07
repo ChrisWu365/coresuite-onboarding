@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { DetailField as Field } from '@/features/hr/shared/detail-field'
-import { formatDateTime } from '@/features/hr/shared/format-date-time'
+import { formatDate, formatDateTime } from '@/features/hr/shared/format-date-time'
 import { CandidateStatusBadge } from './candidate-status-badge'
 import type { CandidateDetail } from './candidates-api'
 
@@ -38,6 +38,8 @@ export function CandidateDetailsCard({ candidate: c }: Readonly<{ candidate: Can
         <Field label="Submitted">{c.submittedAt ? formatDateTime(c.submittedAt) : null}</Field>
         <Field label="Link expires">{formatDateTime(c.tokenExpiresAt)}</Field>
         <Field label="Pay rate">{c.payRate == null ? null : `$${Number(c.payRate).toFixed(2)} per hour`}</Field>
+        <Field label="Start date">{c.startDate ? formatDate(c.startDate) : null}</Field>
+        <Field label="Review before contract">{c.requireReviewBeforeContract ? 'Yes' : 'No'}</Field>
       </dl>
     </section>
   )

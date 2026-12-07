@@ -2,53 +2,23 @@ using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveIdentity;
 using CoreSuite.Modules.Hr;
+using static CoreSuite.UnitTests.CandidateTransitionTests;
 
 namespace CoreSuite.UnitTests;
 
 /// <summary>The rules behind the public link that need no database: who may edit, link expiry, form validation.</summary>
 public class CandidatePortalRulesTests
 {
-    private static readonly DateTimeOffset Now = new(2026, 12, 3, 9, 0, 0, TimeSpan.Zero);
-
-    private static Candidate InStatus(CandidateStatus status)
-    {
-        var candidate = Candidate.Create("Jane Doe", "jane@example.com", "Site Manager", Now).Candidate;
-        if (status == CandidateStatus.Draft)
-        {
-            return candidate;
-        }
-
-        candidate.FillAndSubmit(Now);
-        if (status == CandidateStatus.Submitted)
-        {
-            return candidate;
-        }
-
-        candidate.StartReview();
-        switch (status)
-        {
-            case CandidateStatus.Approved:
-                candidate.Approve();
-                break;
-            case CandidateStatus.Rejected:
-                candidate.Reject("Not suitable.");
-                break;
-            case CandidateStatus.ChangesRequested:
-                candidate.RequestChanges("Phone number is wrong.", DateTimeOffset.UtcNow);
-                break;
-        }
-
-        return candidate;
-    }
-
     [Theory]
-    [InlineData(CandidateStatus.Draft, true)]
-    [InlineData(CandidateStatus.ChangesRequested, true)]
-    [InlineData(CandidateStatus.Submitted, false)]
+    [InlineData(CandidateStatus.Invited, true)]
+    [InlineData(CandidateStatus.DetailsSubmitted, false)]
     [InlineData(CandidateStatus.PendingReview, false)]
-    [InlineData(CandidateStatus.Approved, false)]
+    [InlineData(CandidateStatus.ContractReady, false)]
+    [InlineData(CandidateStatus.ContractSigned, false)]
+    [InlineData(CandidateStatus.ReadyForActivation, false)]
+    [InlineData(CandidateStatus.Active, false)]
     [InlineData(CandidateStatus.Rejected, false)]
-    public void Only_a_draft_or_a_candidate_asked_for_changes_may_edit(CandidateStatus status, bool editable)
+    public void Only_an_invited_candidate_may_edit(CandidateStatus status, bool editable)
     {
         var candidate = InStatus(status);
 
@@ -59,7 +29,7 @@ public class CandidatePortalRulesTests
     [Fact]
     public void The_link_expires_exactly_at_its_expiry_instant()
     {
-        var candidate = InStatus(CandidateStatus.Draft);
+        var candidate = InStatus(CandidateStatus.Invited);
 
         Assert.False(candidate.IsTokenExpired(Now));
         Assert.False(candidate.IsTokenExpired(candidate.TokenExpiresAt.AddTicks(-1)));

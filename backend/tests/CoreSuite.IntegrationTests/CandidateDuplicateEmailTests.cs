@@ -19,7 +19,7 @@ public class CandidateDuplicateEmailTests(ApiFactory factory)
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
 
     private static Task<HttpResponseMessage> PostCreateAsync(HttpClient client, string email) =>
-        client.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email, positionTitle = "Cook", payRate = 25.5m, sendEmail = false });
+        client.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email, positionTitle = "Cook", payRate = 25.5m, startDate = CandidatesApiTests.FutureStartDate, sendEmail = false });
 
     [Theory]
     [InlineData("{0}")]
@@ -62,7 +62,7 @@ public class CandidateDuplicateEmailTests(ApiFactory factory)
         var rejected = await CreateAsync(admin);
         await factory.MoveToAsync(rejected.Candidate.Id, CandidateStatus.Rejected);
         var approved = await CreateAsync(admin);
-        await factory.MoveToAsync(approved.Candidate.Id, CandidateStatus.Approved);
+        await factory.MoveToAsync(approved.Candidate.Id, CandidateStatus.ReadyForActivation);
 
         using var again = await PostCreateAsync(admin, rejected.Candidate.Email);
         using var blocked = await PostCreateAsync(admin, approved.Candidate.Email);
@@ -100,7 +100,7 @@ public class CandidateDuplicateEmailTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var candidate = await CreateAsync(admin);
-        await factory.MoveToAsync(candidate.Candidate.Id, CandidateStatus.Approved);
+        await factory.MoveToAsync(candidate.Candidate.Id, CandidateStatus.ReadyForActivation);
         // The employee gets the candidate's email past the rule (AC-03.33 now refuses it through the API), as a row
         // from before the rule would have it.
         var other = await factory.NewEmployeeAsync(admin);
@@ -120,6 +120,6 @@ public class CandidateDuplicateEmailTests(ApiFactory factory)
         await AssertFieldErrorAsync(response, HttpStatusCode.Conflict, "status", "An employee with this email already exists.");
         Assert.Empty(await factory.EmployeesOfAsync(candidate.Candidate.Id));
         Assert.Null((await factory.CandidateAsync(candidate.Candidate.Id)).ConvertedEmployeeId);
-        Assert.Equal(CandidateStatus.Approved, (await factory.CandidateAsync(candidate.Candidate.Id)).Status);
+        Assert.Equal(CandidateStatus.ReadyForActivation, (await factory.CandidateAsync(candidate.Candidate.Id)).Status);
     }
 }

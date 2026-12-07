@@ -1,41 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useForm, type UseFormRegisterReturn } from 'react-hook-form'
-import { z } from 'zod'
+import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { CandidateApiError } from '@/api/candidate-api-error'
 import { candidatesQueryKey } from '@/api/query-keys'
+import { TextField } from '@/features/hr/shared/text-field'
+import { candidateSchema, candidateTextFields, type CandidateFormValues } from './candidate-form-schema'
+import { ContractTemplateSelect } from './contract-template-select'
 import { createCandidate, type CandidateLink } from './candidates-api'
 import { SubmissionLinkPanel } from './submission-link-panel'
-
-// Mirrors the server rules for instant feedback; the server stays the authority and its 400 answers
-// are mapped onto the fields below.
-const schema = z.object({
-  fullName: z.string().trim().min(1, 'Preferred name is required.').max(100, 'Preferred name must be 100 characters or fewer.'),
-  email: z
-    .string()
-    .trim()
-    .min(1, 'Email is required.')
-    .max(320, 'Email must be 320 characters or fewer.')
-    .refine((value) => !value || z.email().safeParse(value).success, 'Enter a valid email address.'),
-  mobilePhone: z.string().trim().max(50, 'Mobile phone must be 50 characters or fewer.'),
-  positionTitle: z.string().trim().min(1, 'Job role is required.').max(200, 'Job role must be 200 characters or fewer.'),
-  // NZD per hour: above 0, at most 1000 and at most two decimals (the server's rule).
-  payRate: z
-    .string()
-    .trim()
-    .min(1, 'Pay rate is required.')
-    .regex(/^\d+(\.\d{1,2})?$/, 'Enter the pay rate as a number with at most 2 decimals.')
-    .refine((value) => Number(value) > 0, 'Pay rate must be greater than 0.')
-    .refine((value) => Number(value) <= 1000, 'Pay rate must be 1000 or less.'),
-  sendEmail: z.boolean(),
-})
-type FormValues = z.infer<typeof schema>
-const textFields = ['fullName', 'email', 'mobilePhone', 'positionTitle', 'payRate'] as const
 
 type Props = Readonly<{ open: boolean; onClose: () => void }>
 
@@ -88,28 +64,33 @@ type FormProps = Readonly<{
 
 function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
   const queryClient = useQueryClient()
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: { fullName: '', email: '', mobilePhone: '', positionTitle: '', payRate: '', sendEmail: false },
+  const form = useForm<CandidateFormValues>({
+    resolver: zodResolver(candidateSchema),
+    defaultValues: { fullName: '', email: '', mobilePhone: '', positionTitle: '', payRate: '', startDate: '', contractTemplateId: '', requireReviewBeforeContract: false, sendEmail: false },
   })
   const { errors, isSubmitting } = form.formState
 
   const onSubmit = form.handleSubmit(async (values) => {
     onPending(true)
     try {
-      const { mobilePhone, payRate, ...rest } = values
-      const link = await createCandidate({ ...rest, payRate: Number(payRate), mobilePhone: mobilePhone || undefined })
+      const { mobilePhone, payRate, contractTemplateId, ...rest } = values
+      const link = await createCandidate({
+        ...rest,
+        payRate: Number(payRate),
+        mobilePhone: mobilePhone || undefined,
+        contractTemplateId: contractTemplateId || undefined,
+      })
       void queryClient.invalidateQueries({ queryKey: candidatesQueryKey })
       onCreated(link)
     } catch (error) {
       const fieldErrors = error instanceof CandidateApiError ? error.fieldErrors : {}
-      const rejected = textFields.filter((field) => fieldErrors[field]?.[0])
+      const rejected = candidateTextFields.filter((field) => fieldErrors[field]?.[0])
       for (const field of rejected) {
         form.setError(field, { message: fieldErrors[field]![0] })
       }
-      if (rejected.length === 0) {
-        form.setError('root', { message: 'Could not create the candidate. Please try again.' })
-      }
+      // The picker is not rendered when no template is active, so a template refusal is shown on the form.
+      if (fieldErrors.contractTemplateId?.[0]) form.setError('root', { message: fieldErrors.contractTemplateId[0] })
+      else if (rejected.length === 0) form.setError('root', { message: 'Could not create the candidate. Please try again.' })
     } finally {
       onPending(false)
     }
@@ -123,6 +104,12 @@ function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
         <TextField id="candidate-mobile" label="Mobile phone (optional)" type="tel" error={errors.mobilePhone?.message} maxLength={50} registration={form.register('mobilePhone')} />
         <TextField id="candidate-position" label="Job role" error={errors.positionTitle?.message} maxLength={200} registration={form.register('positionTitle')} />
         <TextField id="candidate-pay-rate" label="Pay rate (NZD per hour)" inputMode="decimal" error={errors.payRate?.message} maxLength={8} registration={form.register('payRate')} />
+        <TextField id="candidate-start-date" label="Start date" type="date" error={errors.startDate?.message} maxLength={10} registration={form.register('startDate')} />
+        <ContractTemplateSelect id="candidate-template" registration={form.register('contractTemplateId')} />
+        <div className="flex items-center gap-2">
+          <input id="candidate-review" type="checkbox" className="size-4 accent-slate-900" {...form.register('requireReviewBeforeContract')} />
+          <Label htmlFor="candidate-review">Review the details before the agreement is generated</Label>
+        </div>
         <div className="flex items-center gap-2">
           <input
             id="candidate-send-email"
@@ -152,37 +139,5 @@ function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
         </Button>
       </SheetFooter>
     </form>
-  )
-}
-
-type TextFieldProps = Readonly<{
-  id: string
-  label: string
-  type?: string
-  inputMode?: 'decimal'
-  maxLength: number
-  error: string | undefined
-  registration: UseFormRegisterReturn
-}>
-
-function TextField({ id, label, type, inputMode, maxLength, error, registration }: TextFieldProps) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        type={type}
-        inputMode={inputMode}
-        maxLength={maxLength}
-        aria-invalid={!!error}
-        aria-describedby={error ? `${id}-error` : undefined}
-        {...registration}
-      />
-      {error && (
-        <p id={`${id}-error`} role="alert" className="text-xs text-rose-700">
-          {error}
-        </p>
-      )}
-    </div>
   )
 }

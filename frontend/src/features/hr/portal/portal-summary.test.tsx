@@ -80,10 +80,10 @@ describe('the summary of a finished candidate', () => {
   })
 
   it.each([
-    ['Submitted', 'Submitted — HR is reviewing your details'],
     ['PendingReview', 'Submitted — HR is reviewing your details'],
-    ['Approved', 'Approved'],
-  ] as const)('AC-11.11 words the %s status in plain language', async (status, text) => {
+    ['ReadyForActivation', 'Submitted — waiting for HR to finish your onboarding'],
+    ['Active', 'Onboarding complete'],
+  ] as const)('AC-13.16 words the %s status in plain language', async (status, text) => {
     await open({ status })
 
     expect(screen.getByRole('status').textContent).toBe(text)

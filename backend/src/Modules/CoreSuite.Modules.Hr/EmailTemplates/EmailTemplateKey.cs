@@ -21,6 +21,9 @@ public enum EmailTemplateKey
     /// <summary>The new personal link a candidate asked for after the previous one expired.</summary>
     LinkResent,
 
+    /// <summary>The personal link a candidate continues with once HR has approved the details and the agreement is ready to read.</summary>
+    AgreementReady,
+
     /// <summary>The layout around every email: the greeting and signature lines, with the email's own text as <c>{{Content}}</c>. Has no subject.</summary>
     Default,
 }

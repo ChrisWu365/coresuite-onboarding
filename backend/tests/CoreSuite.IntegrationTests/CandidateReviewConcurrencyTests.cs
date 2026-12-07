@@ -22,33 +22,35 @@ public class CandidateReviewConcurrencyTests(ApiFactory factory)
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
 
     [Fact]
-    public async Task Starting_the_review_while_the_candidate_submits_ends_in_one_of_the_two_orders()
+    [Trait("AC", "AC-13.15")]
+    public async Task Rejecting_while_the_candidate_submits_ends_in_one_of_the_two_orders()
     {
         using var admin = await AdminAsync();
         using var anonymous = factory.CreateClient();
         for (var round = 0; round < Rounds; round++)
         {
-            var (id, token) = await factory.NewCandidateInAsync(admin, CandidateStatus.Draft, wizardComplete: true);
+            var (id, token) = await factory.NewCandidateInAsync(admin, CandidateStatus.Invited, wizardComplete: true, requireReview: true);
 
             var submitting = PostSubmitAsync(anonymous, token);
-            var reviewing = PostReviewAsync(admin, id, StartReview, null);
+            var rejecting = PostReviewAsync(admin, id, Reject, new { reason = Reason });
             using var submit = await submitting;
-            using var review = await reviewing;
+            using var reject = await rejecting;
 
-            // Nothing stops the submission; the review starts only if the submission was already there.
+            // Nothing stops the submission; the rejection works only if the submission was already there.
             Assert.Equal(HttpStatusCode.OK, submit.StatusCode);
             var row = await factory.CandidateAsync(id);
             var actions = await factory.AuditActionsAsync(id);
-            if (review.StatusCode == HttpStatusCode.OK)
+            string[] submitted = [CandidateAuditActions.Created, CandidateAuditActions.Submitted, CandidateAuditActions.ReviewRequested];
+            if (reject.StatusCode == HttpStatusCode.OK)
             {
-                Assert.Equal(CandidateStatus.PendingReview, row.Status);
-                Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.Submitted, CandidateAuditActions.ReviewStarted], actions);
+                Assert.Equal(CandidateStatus.Rejected, row.Status);
+                Assert.Equal([.. submitted, CandidateAuditActions.Rejected], actions);
             }
             else
             {
-                Assert.Equal(HttpStatusCode.Conflict, review.StatusCode);
-                Assert.Equal(CandidateStatus.Submitted, row.Status);
-                Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.Submitted], actions);
+                Assert.Equal(HttpStatusCode.Conflict, reject.StatusCode);
+                Assert.Equal(CandidateStatus.PendingReview, row.Status);
+                Assert.Equal(submitted, actions);
             }
         }
     }
@@ -73,15 +75,16 @@ public class CandidateReviewConcurrencyTests(ApiFactory factory)
             if (submit.StatusCode == HttpStatusCode.OK)
             {
                 // Changes were requested first, so the link was open again and the candidate resubmitted.
-                Assert.Equal(CandidateStatus.Submitted, row.Status);
+                Assert.Equal(CandidateStatus.PendingReview, row.Status);
                 Assert.Null(row.ReviewNote);
-                Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.ChangesRequested, CandidateAuditActions.Submitted], actions);
+                Assert.Equal(
+                    [CandidateAuditActions.Created, CandidateAuditActions.ChangesRequested, CandidateAuditActions.Submitted, CandidateAuditActions.ReviewRequested], actions);
             }
             else
             {
                 // The submission came first and found the form locked; the request for changes then went through.
                 Assert.Equal("locked", await ForbiddenReasonAsync(submit));
-                Assert.Equal(CandidateStatus.ChangesRequested, row.Status);
+                Assert.Equal(CandidateStatus.Invited, row.Status);
                 Assert.Equal(Reason, row.ReviewNote);
                 Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.ChangesRequested], actions);
             }
@@ -104,7 +107,7 @@ public class CandidateReviewConcurrencyTests(ApiFactory factory)
             using var request = await requesting;
 
             Assert.Equal(HttpStatusCode.OK, request.StatusCode);
-            Assert.Equal(CandidateStatus.ChangesRequested, (await factory.CandidateAsync(id)).Status);
+            Assert.Equal(CandidateStatus.Invited, (await factory.CandidateAsync(id)).Status);
             var documents = await factory.DocumentsOfAsync(id);
             var actions = await factory.AuditActionsAsync(id);
             var added = factory.StoredFiles().Except(filesBefore).ToList();
@@ -145,7 +148,7 @@ public class CandidateReviewConcurrencyTests(ApiFactory factory)
             if (approve.StatusCode == HttpStatusCode.OK)
             {
                 Assert.Equal(HttpStatusCode.Conflict, reject.StatusCode);
-                Assert.Equal(CandidateStatus.Approved, row.Status);
+                Assert.Equal(CandidateStatus.ContractReady, row.Status);
                 Assert.Null(row.ReviewNote);
                 Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.Approved], actions);
             }
@@ -164,7 +167,7 @@ public class CandidateReviewConcurrencyTests(ApiFactory factory)
     public async Task Simultaneous_admin_uploads_of_one_type_leave_one_row_and_one_file()
     {
         using var admin = await AdminAsync();
-        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Submitted);
+        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.PendingReview);
         var filesBefore = factory.StoredFiles();
 
         var responses = await Task.WhenAll(Enumerable.Range(0, 6)

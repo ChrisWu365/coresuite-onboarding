@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
+import { fill, submit } from '@/test/candidate-form'
 import { grace, issuedLink, openNewCandidate, serve } from '@/test/candidates'
 import { renderApp } from '@/test/render-app'
 
@@ -9,18 +10,6 @@ vi.mock('@/auth/userManager')
 beforeEach(() => {
   vi.mocked(getAccessToken).mockResolvedValue('token-123')
 })
-
-type Sheet = Awaited<ReturnType<typeof openNewCandidate>>
-
-function fill(sheet: Sheet, values: { name?: string; email?: string; position?: string; pay?: string; mobile?: string } = {}) {
-  fireEvent.change(sheet.getByLabelText('Preferred name'), { target: { value: values.name ?? ' Grace Hopper ' } })
-  fireEvent.change(sheet.getByLabelText('Email'), { target: { value: values.email ?? ' grace@example.com ' } })
-  fireEvent.change(sheet.getByLabelText('Job role'), { target: { value: values.position ?? 'Admiral' } })
-  fireEvent.change(sheet.getByLabelText('Pay rate (NZD per hour)'), { target: { value: values.pay ?? '31.25' } })
-  fireEvent.change(sheet.getByLabelText('Mobile phone (optional)'), { target: { value: values.mobile ?? '' } })
-}
-
-const submit = (sheet: Sheet) => fireEvent.click(sheet.getByRole('button', { name: 'Create candidate' }))
 
 describe('validation', () => {
   it('AC-10.2 rejects empty, malformed and over-long values without calling the API', async () => {
@@ -129,12 +118,12 @@ describe('create', () => {
         method: 'POST',
         path: '/api/admin/candidates',
         query: '',
-        body: { fullName: 'Grace Hopper', email: 'grace@example.com', positionTitle: 'Admiral', payRate: 31.25, sendEmail: false },
+        body: { fullName: 'Grace Hopper', email: 'grace@example.com', positionTitle: 'Admiral', payRate: 31.25, startDate: '2026-12-14', requireReviewBeforeContract: false, sendEmail: false },
       },
     ])
     expect(sheet.getByText('No email was sent. Share the link with the candidate yourself.')).toBeTruthy()
     expect(sheet.getByRole('note').textContent).toContain('cannot be shown again')
-    await waitFor(() => expect(api.calls.filter((call) => call.method === 'GET')).toHaveLength(2))
+    await waitFor(() => expect(api.calls.filter((call) => call.method === 'GET' && call.path === '/api/admin/candidates')).toHaveLength(2))
 
     // Closing discards the link: reopening shows an empty form again.
     fireEvent.click(sheet.getByRole('button', { name: 'Done' }))

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { completeAndSubmit, fillNewCandidate } from './support/candidate'
+import { completeAndSubmit, fillNewCandidate, publishContractTemplate } from './support/candidate'
 
 const email = process.env.ADMIN_EMAIL
 const password = process.env.ADMIN_PASSWORD
@@ -11,7 +11,7 @@ test.beforeAll(() => {
 // The smallest body the server accepts as a PDF: it only checks the "%PDF-" signature.
 const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n')
 
-test('the admin takes a candidate from creation to an employee', async ({ page, request }) => {
+test('the admin takes a candidate from the invite through review to a generated agreement', async ({ page, request }) => {
   // The database is shared and never reset: every run needs its own candidate.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const name = `E2E Candidate ${suffix}`
@@ -22,12 +22,13 @@ test('the admin takes a candidate from creation to an employee', async ({ page, 
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/$/)
 
-  // Create: the link is shown once, with its expiry.
+  // Create: the invite locks the newest active template, so publish one first; the link is shown once, with its expiry.
+  await publishContractTemplate(page)
   await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click()
   await expect(page.getByRole('heading', { name: 'Candidates' })).toBeVisible()
   await page.getByRole('banner').getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })
-  await fillNewCandidate(createSheet, { name, email: `e2e-${suffix}@example.com`, role: 'Site Supervisor' })
+  await fillNewCandidate(createSheet, { name, email: `e2e-${suffix}@example.com`, role: 'Site Supervisor', review: true })
   await createSheet.getByRole('button', { name: 'Create candidate' }).click()
 
   // The sheet title changes on success, so the dialog's accessible name changes with it.
@@ -47,9 +48,9 @@ test('the admin takes a candidate from creation to an employee', async ({ page, 
   await completeAndSubmit(request, token)
   await expect(page.getByText('$28.50 per hour')).toBeVisible()
 
-  // Review: start, ask for changes (reason required).
+  // Review: the candidate waits for HR; ask for changes (reason required).
   await page.reload()
-  await page.getByRole('button', { name: 'Start review' }).click()
+  await expect(page.locator('h1 + span')).toHaveText('Pending review')
   await page.getByRole('button', { name: 'Request changes' }).click()
   const reasonDialog = page.getByRole('dialog', { name: 'Request changes' })
   await reasonDialog.getByRole('button', { name: 'Request changes' }).click()
@@ -58,14 +59,21 @@ test('the admin takes a candidate from creation to an employee', async ({ page, 
   await reasonDialog.getByRole('button', { name: 'Request changes' }).click()
   await expect(reasonDialog).toBeHidden()
   await expect(page.getByRole('note')).toHaveText('Review note: Please double-check the address')
-  await expect(page.getByRole('button', { name: 'Start review' })).toBeHidden()
+  await expect(page.locator('h1 + span')).toHaveText('Invited')
 
-  // The candidate resubmits with the same link; the admin reviews again and approves.
+  // The candidate resubmits with the same link; the admin approves and generates the agreement (the pay rate stays).
   expect((await request.post(`/api/public/candidates/${token}/submit`)).ok()).toBe(true)
   await page.reload()
-  await page.getByRole('button', { name: 'Start review' }).click()
-  await page.getByRole('button', { name: 'Approve' }).click()
-  await expect(page.getByRole('button', { name: 'Convert to employee' })).toBeVisible()
+  await page.getByRole('button', { name: 'Approve & Generate Contract' }).click()
+  const approveDialog = page.getByRole('dialog', { name: 'Approve & Generate Contract' })
+  await expect(approveDialog.getByLabel('Pay rate (NZD per hour)')).toHaveValue('28.5')
+  await approveDialog.getByRole('button', { name: 'Approve & Generate Contract' }).click()
+  // No email is sent on the E2E stack, so the new link is shown to copy.
+  const generated = page.getByRole('dialog', { name: 'Agreement generated' })
+  await expect(generated.getByLabel('Submission link')).toBeVisible({ timeout: 60_000 })
+  await generated.getByRole('button', { name: 'Done' }).click()
+  await expect(page.locator('h1 + span')).toHaveText('Contract ready')
+  await expect(page.getByRole('region', { name: 'Agreement' }).getByRole('button', { name: 'Download agreement PDF' })).toBeVisible()
 
   // Upload a PDF, then download it under its original name.
   await page.getByLabel('Document type').selectOption({ label: 'Qualifications' })
@@ -80,10 +88,11 @@ test('the admin takes a candidate from creation to an employee', async ({ page, 
   ])
   expect(download.suggestedFilename()).toBe('certificate.pdf')
 
-  // Convert: confirmation first, then the converted state with nothing left to do.
+  // Convert from Contract ready (interim, AC-13.23): confirmation first, then the converted, active state with nothing left to do.
   await page.getByRole('button', { name: 'Convert to employee' }).click()
   await page.getByRole('dialog', { name: 'Convert to employee' }).getByRole('button', { name: 'Convert to employee' }).click()
   await expect(page.getByText('This candidate is now an employee')).toBeVisible()
+  await expect(page.locator('h1 + span')).toHaveText('Active')
   await expect(page.getByRole('button', { name: 'Convert to employee' })).toBeHidden()
   await expect(page.getByRole('button', { name: 'Upload' })).toBeHidden()
 
@@ -99,10 +108,10 @@ test('the admin takes a candidate from creation to an employee', async ({ page, 
     'Onboarding step saved by the candidate',
     'Document uploaded',
     'Submitted by the candidate',
-    'Review started',
+    'Sent to HR for review',
     'Changes requested',
     'Submitted by the candidate',
-    'Review started',
+    'Sent to HR for review',
     'Approved',
     'Document uploaded',
     'Converted to employee',

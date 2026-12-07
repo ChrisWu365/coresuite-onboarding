@@ -145,7 +145,9 @@ public sealed partial class Candidate
         MissingFields(hasRightToWorkDocument, WorkCalendar.Today(now)).Select(missing => OnboardingErrors.Invalid(missing.Field, missing.Message)).FirstOrDefault();
 
     /// <summary>
-    /// Submits the details for review. It takes no values: the wizard has stored them, and the submission is refused
+    /// Submits the details: the candidate becomes <see cref="CandidateStatus.DetailsSubmitted"/>, and
+    /// <see cref="CandidateStatus.PendingReview"/> straight away when <see cref="NeedsReview"/> (otherwise the caller
+    /// generates the agreement next). It takes no values: the wizard has stored them, and the submission is refused
     /// naming the first missing field (the only completeness check: callers need not run it first).
     /// </summary>
     public void Submit(DateTimeOffset now, bool hasRightToWorkDocument)
@@ -157,6 +159,11 @@ public sealed partial class Candidate
         }
 
         Machine.Fire(CandidateTrigger.Submit);
+        if (NeedsReview)
+        {
+            Machine.Fire(CandidateTrigger.AwaitReview);
+        }
+
         ReviewNote = null;
         SubmittedAt = now.ToUniversalTime();
     }

@@ -37,7 +37,7 @@ public class CandidateIdentityStepTests(ApiFactory factory)
         Assert.Null(row.LegalMiddleName);
         Assert.Equal("Doe", row.LegalLastName);
         Assert.Equal(new DateOnly(1990, 5, 17), row.DateOfBirth);
-        Assert.Equal(CandidateStatus.Draft, row.Status);
+        Assert.Equal(CandidateStatus.Invited, row.Status);
         var raw = await factory.RawColumnsAsync(id);
         Assert.NotNull(raw.LegalFirstName);
         Assert.DoesNotContain("Jane", raw.LegalFirstName);

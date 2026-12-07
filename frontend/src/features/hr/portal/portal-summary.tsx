@@ -7,10 +7,13 @@ import type { PortalSummary } from './portal-api'
 
 const statusText: Record<PortalSummary['status'], string> = {
   Draft: 'In progress',
-  ChangesRequested: 'HR asked for changes',
-  Submitted: 'Submitted — HR is reviewing your details',
+  Invited: 'In progress',
+  DetailsSubmitted: 'Submitted',
   PendingReview: 'Submitted — HR is reviewing your details',
-  Approved: 'Approved',
+  ContractReady: 'Your agreement is ready',
+  ContractSigned: 'Agreement signed',
+  ReadyForActivation: 'Submitted — waiting for HR to finish your onboarding',
+  Active: 'Onboarding complete',
   Rejected: 'Closed',
 }
 

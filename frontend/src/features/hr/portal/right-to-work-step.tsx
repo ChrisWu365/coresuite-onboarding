@@ -8,7 +8,8 @@ import { rightToWorkDocumentTypeId } from '@/features/hr/shared/document-types'
 import { PortalApiError, saveRightToWork, uploadPortalDocument } from './portal-api'
 import { proofFileProblem } from '@/features/hr/shared/proof-file'
 import { rightToWorkFields, rightToWorkSchema, type RightToWorkValues } from './step-schemas'
-import { Field, runSave, selectClass, StepShell, TextField, type StepProps } from './step-shell'
+import { Field, selectClass, TextField } from '@/features/hr/shared/text-field'
+import { runSave, StepShell, type StepProps } from './step-shell'
 
 const isVisa = (status: string) => status === 'WorkVisa' || status === 'StudentVisa'
 

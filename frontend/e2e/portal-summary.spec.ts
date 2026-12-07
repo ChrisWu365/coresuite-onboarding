@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { completeAndSubmit, fillNewCandidate } from './support/candidate'
+import { completeAndSubmit, fillNewCandidate, publishContractTemplate } from './support/candidate'
 
 const email = process.env.ADMIN_EMAIL
 const password = process.env.ADMIN_PASSWORD
@@ -18,10 +18,11 @@ test('a finished candidate reopening the link sees a read-only summary with mask
   await page.getByLabel('Password').fill(password!)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/$/)
+  await publishContractTemplate(page)
   await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click()
   await page.getByRole('banner').getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })
-  await fillNewCandidate(createSheet, { name, email: `e2e-summary-${suffix}@example.com`, role: 'Site Supervisor' })
+  await fillNewCandidate(createSheet, { name, email: `e2e-summary-${suffix}@example.com`, role: 'Site Supervisor', review: true })
   await createSheet.getByRole('button', { name: 'Create candidate' }).click()
   const createdSheet = page.getByRole('dialog', { name: 'Candidate created' })
   const link = await createdSheet.getByLabel('Submission link').inputValue()

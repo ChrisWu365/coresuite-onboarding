@@ -88,6 +88,10 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("ContractTemplateVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contract_template_version_id");
+
                     b.Property<Guid?>("ConvertedEmployeeId")
                         .HasColumnType("uuid")
                         .HasColumnName("converted_employee_id");
@@ -118,10 +122,20 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("position_title");
 
+                    b.Property<bool>("RequireReviewBeforeContract")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("require_review_before_contract");
+
                     b.Property<string>("ReviewNote")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("review_note");
+
+                    b.Property<DateOnly?>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -233,6 +247,8 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ContractTemplateVersionId");
+
                     b.HasIndex("ConvertedEmployeeId")
                         .IsUnique()
                         .HasDatabaseName("ux_candidates_converted_employee_id");
@@ -245,6 +261,23 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasDatabaseName("ix_candidates_email_fingerprint");
 
                     b.ToTable("candidates", "hr");
+                });
+
+            modelBuilder.Entity("CoreSuite.Modules.Hr.Candidates.CandidateHsVersion", b =>
+                {
+                    b.Property<Guid>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
+
+                    b.Property<Guid>("HsDocumentVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("hs_document_version_id");
+
+                    b.HasKey("CandidateId", "HsDocumentVersionId");
+
+                    b.HasIndex("HsDocumentVersionId");
+
+                    b.ToTable("candidate_hs_versions", "hr");
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.ContractTemplates.ContractTemplate", b =>
@@ -335,6 +368,10 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -344,7 +381,7 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("created_by");
 
-                    b.Property<Guid>("EmployeeId")
+                    b.Property<Guid?>("EmployeeId")
                         .HasColumnType("uuid")
                         .HasColumnName("employee_id");
 
@@ -391,6 +428,9 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CandidateId")
+                        .HasDatabaseName("ix_contracts_candidate_id");
+
                     b.HasIndex("SignedDocumentId");
 
                     b.HasIndex("UnsignedDocumentId");
@@ -401,6 +441,8 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.ToTable("contracts", "hr", t =>
                         {
+                            t.HasCheckConstraint("ck_contracts_has_owner", "employee_id IS NOT NULL OR candidate_id IS NOT NULL");
+
                             t.HasCheckConstraint("ck_contracts_signed_has_document", "status <> 'Signed' OR (signed_document_id IS NOT NULL AND signed_at IS NOT NULL)");
                         });
                 });
@@ -1088,10 +1130,30 @@ namespace CoreSuite.Modules.Hr.Migrations
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Candidates.Candidate", b =>
                 {
+                    b.HasOne("CoreSuite.Modules.Hr.ContractTemplates.ContractTemplateVersion", null)
+                        .WithMany()
+                        .HasForeignKey("ContractTemplateVersionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
                         .WithOne()
                         .HasForeignKey("CoreSuite.Modules.Hr.Candidates.Candidate", "ConvertedEmployeeId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("CoreSuite.Modules.Hr.Candidates.CandidateHsVersion", b =>
+                {
+                    b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CoreSuite.Modules.Hr.HsDocuments.HsDocumentVersion", null)
+                        .WithMany()
+                        .HasForeignKey("HsDocumentVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.ContractTemplates.ContractTemplateVersion", b =>
@@ -1111,11 +1173,15 @@ namespace CoreSuite.Modules.Hr.Migrations
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Contracts.Contract", b =>
                 {
+                    b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
                         .WithMany()
                         .HasForeignKey("EmployeeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("CoreSuite.Modules.Hr.Documents.Document", null)
                         .WithMany()

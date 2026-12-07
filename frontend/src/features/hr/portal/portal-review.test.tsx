@@ -11,7 +11,7 @@ beforeEach(() => {
   vi.mocked(getAccessToken).mockResolvedValue(null)
 })
 
-const submitted = { status: 200, body: { status: 'Submitted', submittedAt: '2026-12-03T01:00:00Z' } }
+const submitted = { status: 200, body: { status: 'PendingReview', submittedAt: '2026-12-03T01:00:00Z' } }
 const submitButton = () => screen.getByRole('button', { name: 'Submit my details' })
 
 async function open(extra: Parameters<typeof serveWizard>[1] = {}) {
@@ -65,6 +65,23 @@ describe('the review step', () => {
     fireEvent.click(within(alert).getByRole('button', { name: 'Go to right to work' }))
     expect(await screen.findByLabelText('Right to work status')).toBeTruthy()
     expect(screen.getByText(/^Step 2 of 5:/)).toBeTruthy()
+  })
+
+  it('AC-13.9 shows the converter failure (502) and lets the candidate submit again', async () => {
+    let failing = true
+    await open({
+      submit: () =>
+        failing
+          ? { status: 502, body: { title: 'Bad Gateway', detail: 'The agreement could not be generated. Please try again.' } }
+          : submitted,
+    })
+
+    fireEvent.click(submitButton())
+
+    expect((await screen.findByRole('alert')).textContent).toBe('The agreement could not be generated. Please try again.')
+    failing = false
+    fireEvent.click(submitButton())
+    expect(await screen.findByRole('heading', { name: 'Thank you, your details have been submitted' })).toBeTruthy()
   })
 
   it('AC-10.7 shows an error that names no known field without a way to jump', async () => {

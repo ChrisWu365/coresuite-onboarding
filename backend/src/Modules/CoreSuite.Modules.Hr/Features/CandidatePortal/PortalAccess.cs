@@ -16,6 +16,9 @@ internal static class PortalErrors
     public static readonly Error Closed = new(ErrorKind.Forbidden, "closed", "This application is closed.");
 
     public static readonly Error Locked = new(ErrorKind.Forbidden, "locked", "Your details have been submitted and can no longer be changed.");
+
+    /// <summary>The agreement is shown only while the candidate is at its step (<c>ContractReady</c>).</summary>
+    public static readonly Error NoAgreement = new(ErrorKind.Forbidden, "no_agreement", "There is no agreement to show.");
 }
 
 /// <summary>
@@ -36,7 +39,12 @@ internal static class PortalAccess
         return await db.Candidates.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.TokenHash == tokenHash, ct);
     }
 
-    /// <summary>The reason the candidate may not use the portal right now, or null when they may.</summary>
+    /// <summary>
+    /// The reason the candidate may not edit through the portal right now, or null when they may (only while <c>Invited</c>
+    /// and the link has not expired). <c>Locked</c> means the candidate is past editing: the summary (and in
+    /// <c>ContractReady</c> the agreement) is what they may see. A link expires only for the statuses the candidate still
+    /// acts in (<c>Invited</c>, <c>ContractReady</c>); a finished candidate's expired link shows nothing (<c>Locked</c>).
+    /// </summary>
     public static Error? Denial(Candidate? candidate, DateTimeOffset now)
     {
         if (candidate is null)
@@ -50,12 +58,38 @@ internal static class PortalAccess
             return PortalErrors.Closed;
         }
 
-        // Checked before the expiry: after submitting, "already submitted" is the answer that helps, whatever the date.
-        if (!candidate.IsEditableByCandidate)
+        var acts = candidate.IsEditableByCandidate || candidate.Status == CandidateStatus.ContractReady;
+        if (acts && candidate.IsTokenExpired(now))
         {
-            return PortalErrors.Locked;
+            return PortalErrors.Expired;
         }
 
-        return candidate.IsTokenExpired(now) ? PortalErrors.Expired : null;
+        return candidate.IsEditableByCandidate ? null : PortalErrors.Locked;
+    }
+
+    /// <summary>
+    /// The reason a candidate may not ask for a new link, or null when the request goes on to the entity (which refuses a
+    /// link that still works). An expired link is exactly the case the endpoint serves, for every status the candidate still
+    /// acts in; only the other refusals stop it here.
+    /// </summary>
+    public static Error? ResendDenial(Candidate? candidate, DateTimeOffset now)
+    {
+        var denial = Denial(candidate, now);
+        var acts = candidate is { Status: CandidateStatus.ContractReady };
+        return denial == PortalErrors.Expired || (denial == PortalErrors.Locked && acts) ? null : denial;
+    }
+
+    /// <summary>
+    /// The reason the candidate may not read the agreement now, or null: the link works and the candidate is in
+    /// <c>ContractReady</c>. Any other status has no agreement to show (<c>403 no_agreement</c>).
+    /// </summary>
+    public static Error? AgreementDenial(Candidate? candidate, DateTimeOffset now)
+    {
+        if (Denial(candidate, now) is { } denial && denial != PortalErrors.Locked)
+        {
+            return denial;
+        }
+
+        return candidate!.Status == CandidateStatus.ContractReady && !candidate.IsTokenExpired(now) ? null : PortalErrors.NoAgreement;
     }
 }

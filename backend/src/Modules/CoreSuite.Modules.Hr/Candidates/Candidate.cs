@@ -1,7 +1,6 @@
 using System.Globalization;
 using CoreSuite.Modules.Hr.Encryption;
 using CoreSuite.SharedKernel;
-using Stateless;
 
 namespace CoreSuite.Modules.Hr.Candidates;
 
@@ -50,8 +49,6 @@ public sealed partial class Candidate : AuditableEntity
 
     private const string IsoDate = "yyyy-MM-dd";
 
-    private StateMachine<CandidateStatus, CandidateTrigger>? _machine;
-
     // Used by EF Core when it materializes a row.
     private Candidate()
     {
@@ -91,19 +88,34 @@ public sealed partial class Candidate : AuditableEntity
     /// <summary>The employee this candidate became; set once, by <see cref="ConvertToEmployee"/>.</summary>
     public Guid? ConvertedEmployeeId { get; private set; }
 
+    /// <summary>The first working day the recruiter offered (a New Zealand date). Empty only for candidates from before the agreement flow.</summary>
+    public DateOnly? StartDate { get; private set; }
+
+    /// <summary>True when HR reviews the details before the agreement is generated; false generates it as soon as the candidate submits.</summary>
+    public bool RequireReviewBeforeContract { get; private set; }
+
+    /// <summary>The contract template version the agreement is generated from, locked at the invite. Empty for older candidates.</summary>
+    public Guid? ContractTemplateVersionId { get; private set; }
+
     /// <summary>True in the statuses where the candidate may still change the form and its documents.</summary>
     public bool IsEditableByCandidate => Machine.CanFire(CandidateTrigger.Submit);
-
-    private StateMachine<CandidateStatus, CandidateTrigger> Machine => _machine ??= BuildMachine();
 
     public bool IsTokenExpired(DateTimeOffset now) => now >= TokenExpiresAt;
 
     /// <summary>
-    /// Creates a draft candidate and the secret token of its first submission link. The pay rate and the mobile phone are
-    /// the recruiter's invite details; candidates created before the wizard have neither.
+    /// Creates an invited candidate and the secret token of its first submission link. The pay rate, mobile phone, start
+    /// date, review setting and locked template version are the recruiter's invite details; older candidates lack some.
     /// </summary>
     public static (Candidate Candidate, string Token) Create(
-        string fullName, string email, string positionTitle, DateTimeOffset now, decimal? payRate = null, string? mobilePhone = null)
+        string fullName,
+        string email,
+        string positionTitle,
+        DateTimeOffset now,
+        decimal? payRate = null,
+        string? mobilePhone = null,
+        DateOnly? startDate = null,
+        bool requireReviewBeforeContract = false,
+        Guid? contractTemplateVersionId = null)
     {
         if (payRate is { } rate && CheckPayRate(rate) is { } payRateError)
         {
@@ -118,22 +130,22 @@ public sealed partial class Candidate : AuditableEntity
             PositionTitle = Required(positionTitle, PositionTitleMaxLength, nameof(positionTitle)),
             PayRate = payRate,
             Phone = string.IsNullOrWhiteSpace(mobilePhone) ? null : Provided(mobilePhone, PhoneMaxLength, "Mobile phone"),
+            StartDate = startDate,
+            RequireReviewBeforeContract = requireReviewBeforeContract,
+            ContractTemplateVersionId = contractTemplateVersionId,
         };
 
+        candidate.Machine.Fire(CandidateTrigger.Invite);
         return (candidate, candidate.IssueToken(now));
     }
 
     /// <summary>Replaces the submission link. The previous token stops working because its hash is overwritten.</summary>
     public string RegenerateToken(DateTimeOffset now)
     {
-        // The candidate may only edit in Draft / ChangesRequested, so a link is pointless in any other status.
+        // A link is pointless once the candidate can neither edit nor continue with the agreement.
         Machine.Fire(CandidateTrigger.RegenerateLink);
         return IssueToken(now);
     }
-
-    public void StartReview() => Machine.Fire(CandidateTrigger.StartReview);
-
-    public void Approve() => Machine.Fire(CandidateTrigger.Approve);
 
     /// <summary>
     /// Sends the candidate back to edit. The link expiry restarts from now: the review may have used up the days left
@@ -162,41 +174,6 @@ public sealed partial class Candidate : AuditableEntity
         TokenExpiresAt = now.ToUniversalTime() + TokenLifetime;
         return token;
     }
-
-    private void EnsureCanFire(CandidateTrigger trigger)
-    {
-        if (!Machine.CanFire(trigger))
-        {
-            throw InvalidTransition(Status, trigger);
-        }
-    }
-
-    private StateMachine<CandidateStatus, CandidateTrigger> BuildMachine()
-    {
-        var machine = new StateMachine<CandidateStatus, CandidateTrigger>(() => Status, status => Status = status);
-        machine.OnUnhandledTrigger((status, trigger) => throw InvalidTransition(status, trigger));
-
-        machine.Configure(CandidateStatus.Draft)
-            .Permit(CandidateTrigger.Submit, CandidateStatus.Submitted)
-            .InternalTransition(CandidateTrigger.RegenerateLink, () => { })
-            .InternalTransition(CandidateTrigger.ResendLink, () => { });
-        machine.Configure(CandidateStatus.Submitted)
-            .Permit(CandidateTrigger.StartReview, CandidateStatus.PendingReview);
-        machine.Configure(CandidateStatus.PendingReview)
-            .Permit(CandidateTrigger.Approve, CandidateStatus.Approved)
-            .Permit(CandidateTrigger.Reject, CandidateStatus.Rejected)
-            .Permit(CandidateTrigger.RequestChanges, CandidateStatus.ChangesRequested);
-        machine.Configure(CandidateStatus.ChangesRequested)
-            .Permit(CandidateTrigger.Submit, CandidateStatus.Submitted)
-            .InternalTransition(CandidateTrigger.RegenerateLink, () => { })
-            .InternalTransition(CandidateTrigger.ResendLink, () => { });
-        // Approved and Rejected are final: no trigger leaves them.
-
-        return machine;
-    }
-
-    private static DomainException InvalidTransition(CandidateStatus status, CandidateTrigger trigger) =>
-        new($"'{trigger}' is not allowed while the candidate is {status}.");
 
     private static string Required(string value, int maxLength, string paramName)
     {

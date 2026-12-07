@@ -44,7 +44,7 @@ public class CandidatesEmailAndEncryptionTests(ApiFactory factory)
         var other = UniqueEmail();
 
         var link = await CreateAsync(client, email, sendEmail: false);
-        using var withoutFlag = await client.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email = other, positionTitle = "Site Manager", payRate = 25.5m });
+        using var withoutFlag = await client.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email = other, positionTitle = "Site Manager", payRate = 25.5m, startDate = CandidatesApiTests.FutureStartDate });
 
         Assert.False(link.EmailSent);
         Assert.Equal(HttpStatusCode.Created, withoutFlag.StatusCode);

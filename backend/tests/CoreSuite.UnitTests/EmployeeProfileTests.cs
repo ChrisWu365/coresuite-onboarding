@@ -47,7 +47,7 @@ public class EmployeeProfileTests
     [Fact]
     public void Converting_a_candidate_copies_its_six_personal_fields_and_leaves_the_start_date_empty()
     {
-        var candidate = InStatus(CandidateStatus.Approved);
+        var candidate = InStatus(CandidateStatus.ReadyForActivation);
 
         var employee = candidate.ConvertToEmployee();
 

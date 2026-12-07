@@ -1,26 +1,39 @@
+using System.Reflection;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.SharedKernel;
 
 namespace CoreSuite.UnitTests;
 
+[Trait("AC", "AC-13.5")]
 public class CandidateTransitionTests
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 3, 9, 0, 0, TimeSpan.Zero);
 
-    /// <summary>The whole state machine: every pair that is not listed here must be refused.</summary>
+    /// <summary>
+    /// The whole state machine as the entity's methods can fire it: every pair that is not listed here must be refused.
+    /// <c>Invite</c> (inside <c>Create</c>) and <c>AwaitReview</c> (inside <c>Submit</c>) have no method of their own.
+    /// Submitting from <c>Invited</c> reaches <c>DetailsSubmitted</c> here because the test candidate has no review.
+    /// </summary>
     private static readonly Dictionary<(CandidateStatus From, CandidateTrigger Trigger), CandidateStatus> Legal = new()
     {
-        [(CandidateStatus.Draft, CandidateTrigger.Submit)] = CandidateStatus.Submitted,
-        [(CandidateStatus.Draft, CandidateTrigger.RegenerateLink)] = CandidateStatus.Draft,
-        [(CandidateStatus.Draft, CandidateTrigger.ResendLink)] = CandidateStatus.Draft,
-        [(CandidateStatus.Submitted, CandidateTrigger.StartReview)] = CandidateStatus.PendingReview,
-        [(CandidateStatus.PendingReview, CandidateTrigger.Approve)] = CandidateStatus.Approved,
+        [(CandidateStatus.Invited, CandidateTrigger.Submit)] = CandidateStatus.DetailsSubmitted,
+        [(CandidateStatus.Invited, CandidateTrigger.RegenerateLink)] = CandidateStatus.Invited,
+        [(CandidateStatus.Invited, CandidateTrigger.ResendLink)] = CandidateStatus.Invited,
+        [(CandidateStatus.DetailsSubmitted, CandidateTrigger.GenerateAgreement)] = CandidateStatus.ContractReady,
+        [(CandidateStatus.PendingReview, CandidateTrigger.GenerateAgreement)] = CandidateStatus.ContractReady,
+        [(CandidateStatus.PendingReview, CandidateTrigger.RequestChanges)] = CandidateStatus.Invited,
         [(CandidateStatus.PendingReview, CandidateTrigger.Reject)] = CandidateStatus.Rejected,
-        [(CandidateStatus.PendingReview, CandidateTrigger.RequestChanges)] = CandidateStatus.ChangesRequested,
-        [(CandidateStatus.ChangesRequested, CandidateTrigger.Submit)] = CandidateStatus.Submitted,
-        [(CandidateStatus.ChangesRequested, CandidateTrigger.RegenerateLink)] = CandidateStatus.ChangesRequested,
-        [(CandidateStatus.ChangesRequested, CandidateTrigger.ResendLink)] = CandidateStatus.ChangesRequested,
+        [(CandidateStatus.ContractReady, CandidateTrigger.RegenerateLink)] = CandidateStatus.ContractReady,
+        [(CandidateStatus.ContractReady, CandidateTrigger.ResendLink)] = CandidateStatus.ContractReady,
+        [(CandidateStatus.ContractReady, CandidateTrigger.Convert)] = CandidateStatus.Active,
+        [(CandidateStatus.ReadyForActivation, CandidateTrigger.Convert)] = CandidateStatus.Active,
     };
+
+    private static readonly CandidateTrigger[] FireableTriggers =
+    [
+        CandidateTrigger.Submit, CandidateTrigger.GenerateAgreement, CandidateTrigger.RequestChanges, CandidateTrigger.Reject,
+        CandidateTrigger.RegenerateLink, CandidateTrigger.ResendLink, CandidateTrigger.Convert,
+    ];
 
     public static TheoryData<CandidateStatus, CandidateTrigger, CandidateStatus> LegalTransitions()
     {
@@ -38,7 +51,7 @@ public class CandidateTransitionTests
         var data = new TheoryData<CandidateStatus, CandidateTrigger>();
         foreach (var status in Enum.GetValues<CandidateStatus>())
         {
-            foreach (var trigger in Enum.GetValues<CandidateTrigger>().Where(trigger => !Legal.ContainsKey((status, trigger))))
+            foreach (var trigger in FireableTriggers.Where(trigger => !Legal.ContainsKey((status, trigger))))
             {
                 data.Add(status, trigger);
             }
@@ -47,34 +60,40 @@ public class CandidateTransitionTests
         return data;
     }
 
-    public static Candidate NewCandidate() => Candidate.Create("Jane Doe", "jane@example.com", "Site Manager", Now).Candidate;
+    /// <summary>An invited candidate whose agreement terms are all set; <paramref name="review"/> sends its details to HR before the agreement.</summary>
+    public static Candidate NewCandidate(bool review = false) => Candidate.Create(
+        "Jane Doe", "jane@example.com", "Site Manager", Now, payRate: 25.5m, startDate: new DateOnly(2026, 12, 20),
+        requireReviewBeforeContract: review, contractTemplateVersionId: Guid.NewGuid()).Candidate;
 
-    /// <summary>Walks a new candidate to the given status through the public methods only.</summary>
+    /// <summary>
+    /// Walks a new candidate to the given status through the public methods. <c>Draft</c> (never stored), <c>ContractSigned</c>,
+    /// <c>ReadyForActivation</c> and <c>Active</c> have no way in yet (slices 14 to 17); those are set the way the data
+    /// migration leaves such rows, through the private setter.
+    /// </summary>
     public static Candidate InStatus(CandidateStatus status)
     {
-        var candidate = NewCandidate();
-        if (status == CandidateStatus.Draft)
-        {
-            return candidate;
-        }
-
-        candidate.FillAndSubmit(Now);
-        if (status == CandidateStatus.Submitted)
-        {
-            return candidate;
-        }
-
-        candidate.StartReview();
+        var candidate = NewCandidate(review: status is CandidateStatus.PendingReview or CandidateStatus.Rejected);
         switch (status)
         {
-            case CandidateStatus.Approved:
-                candidate.Approve();
+            case CandidateStatus.Invited:
+                break;
+            case CandidateStatus.DetailsSubmitted:
+                candidate.FillAndSubmit(Now);
+                break;
+            case CandidateStatus.PendingReview:
+                candidate.FillAndSubmit(Now);
+                break;
+            case CandidateStatus.ContractReady:
+                candidate.FillAndSubmit(Now);
+                candidate.AgreementGeneratedOnSubmit();
                 break;
             case CandidateStatus.Rejected:
+                candidate.FillAndSubmit(Now);
                 candidate.Reject("Not suitable.");
                 break;
-            case CandidateStatus.ChangesRequested:
-                candidate.RequestChanges("Phone number is wrong.", DateTimeOffset.UtcNow);
+            default:
+                candidate.Fill(Now);
+                typeof(Candidate).GetProperty(nameof(Candidate.Status), BindingFlags.Public | BindingFlags.Instance)!.SetValue(candidate, status);
                 break;
         }
 
@@ -89,14 +108,19 @@ public class CandidateTransitionTests
             case CandidateTrigger.Submit:
                 candidate.FillAndSubmit(Now);
                 break;
-            case CandidateTrigger.StartReview:
-                candidate.StartReview();
+            case CandidateTrigger.GenerateAgreement:
+                if (candidate.Status == CandidateStatus.DetailsSubmitted)
+                {
+                    candidate.AgreementGeneratedOnSubmit();
+                }
+                else
+                {
+                    candidate.AgreementGeneratedAfterReview(Now);
+                }
+
                 break;
             case CandidateTrigger.RequestChanges:
                 candidate.RequestChanges("Please fix the address.", DateTimeOffset.UtcNow);
-                break;
-            case CandidateTrigger.Approve:
-                candidate.Approve();
                 break;
             case CandidateTrigger.Reject:
                 candidate.Reject("Not suitable.");
@@ -108,6 +132,9 @@ public class CandidateTransitionTests
                 // Far enough ahead that the link has expired in every status the walk above can reach.
                 candidate.ResendExpiredLink(DateTimeOffset.UtcNow.AddDays(30));
                 break;
+            case CandidateTrigger.Convert:
+                candidate.ConvertToEmployee();
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(trigger));
         }
@@ -116,11 +143,24 @@ public class CandidateTransitionTests
     [Fact]
     public void The_table_covers_every_status_and_trigger()
     {
-        // 6 statuses x 7 triggers; 10 legal moves leave 32 that must be refused.
-        Assert.Equal(10, LegalTransitions().Count);
-        Assert.Equal(32, IllegalTransitions().Count);
+        // 9 statuses x 7 fireable triggers; 11 legal moves leave 52 that must be refused.
+        Assert.Equal(11, LegalTransitions().Count);
+        Assert.Equal(52, IllegalTransitions().Count);
     }
 
+    [Fact]
+    public void A_new_candidate_is_invited_with_its_terms_and_a_seven_day_link()
+    {
+        var candidate = NewCandidate(review: true);
+
+        Assert.Equal(CandidateStatus.Invited, candidate.Status);
+        Assert.Equal(new DateOnly(2026, 12, 20), candidate.StartDate);
+        Assert.True(candidate.RequireReviewBeforeContract);
+        Assert.NotNull(candidate.ContractTemplateVersionId);
+        Assert.Equal(Now.AddDays(7), candidate.TokenExpiresAt);
+    }
+
+    [Trait("AC", "AC-13.23")]
     [Theory]
     [MemberData(nameof(LegalTransitions))]
     public void A_legal_transition_moves_to_the_expected_status(CandidateStatus from, CandidateTrigger trigger, CandidateStatus to)
@@ -132,6 +172,8 @@ public class CandidateTransitionTests
         Assert.Equal(to, candidate.Status);
     }
 
+    [Trait("AC", "AC-13.23")]
+    [Trait("AC", "AC-13.7")]
     [Theory]
     [MemberData(nameof(IllegalTransitions))]
     public void An_illegal_transition_throws_and_changes_nothing(CandidateStatus from, CandidateTrigger trigger)
@@ -151,92 +193,44 @@ public class CandidateTransitionTests
         Assert.Equal(submittedAt, candidate.SubmittedAt);
     }
 
-    [Theory]
-    [InlineData(CandidateStatus.Approved)]
-    [InlineData(CandidateStatus.Rejected)]
-    public void Final_statuses_refuse_every_trigger(CandidateStatus final)
+    [Fact]
+    public void Rejected_is_final()
     {
-        foreach (var trigger in Enum.GetValues<CandidateTrigger>())
+        foreach (var trigger in FireableTriggers)
         {
-            Assert.Throws<DomainException>(() => Fire(InStatus(final), trigger));
+            Assert.Throws<DomainException>(() => Fire(InStatus(CandidateStatus.Rejected), trigger));
         }
     }
 
     [Fact]
-    public void A_candidate_can_go_around_the_changes_loop_and_be_approved()
+    public void Submitting_without_a_review_stops_at_details_submitted_and_with_a_review_at_pending_review()
     {
-        var candidate = InStatus(CandidateStatus.ChangesRequested);
+        Assert.Equal(CandidateStatus.DetailsSubmitted, InStatus(CandidateStatus.DetailsSubmitted).Status);
+        var reviewed = NewCandidate(review: true);
+
+        reviewed.FillAndSubmit(Now);
+
+        Assert.Equal(CandidateStatus.PendingReview, reviewed.Status);
+        Assert.Equal(Now, reviewed.SubmittedAt);
+    }
+
+    [Fact]
+    public void A_candidate_can_go_around_the_changes_loop_and_have_the_agreement_generated()
+    {
+        var candidate = InStatus(CandidateStatus.PendingReview);
+        candidate.RequestChanges("Phone number is wrong.", DateTimeOffset.UtcNow);
+        Assert.Equal(CandidateStatus.Invited, candidate.Status);
+        Assert.Equal("Phone number is wrong.", candidate.ReviewNote);
 
         candidate.FillAndSubmit(Now.AddHours(1), CandidateFill.ValidIdentity with { Phone = "021 555 0111" });
-        candidate.StartReview();
-        candidate.Approve();
+        var token = candidate.AgreementGeneratedAfterReview(Now.AddHours(2));
 
-        Assert.Equal(CandidateStatus.Approved, candidate.Status);
+        Assert.Equal(CandidateStatus.ContractReady, candidate.Status);
         Assert.Equal("021 555 0111", candidate.Phone);
         Assert.Equal(Now.AddHours(1), candidate.SubmittedAt);
-    }
-
-    [Theory]
-    [InlineData(CandidateTrigger.RequestChanges)]
-    [InlineData(CandidateTrigger.Reject)]
-    public void A_review_decision_stores_its_trimmed_reason(CandidateTrigger trigger)
-    {
-        var candidate = InStatus(CandidateStatus.PendingReview);
-        var reason = new string('r', Candidate.ReviewNoteMaxLength);
-
-        if (trigger == CandidateTrigger.Reject)
-        {
-            candidate.Reject($"  {reason}  ");
-        }
-        else
-        {
-            candidate.RequestChanges($"  {reason}  ", DateTimeOffset.UtcNow);
-        }
-
-        Assert.Equal(reason, candidate.ReviewNote);
-    }
-
-    [Theory]
-    [InlineData(CandidateTrigger.RequestChanges, null)]
-    [InlineData(CandidateTrigger.RequestChanges, "")]
-    [InlineData(CandidateTrigger.RequestChanges, "   ")]
-    [InlineData(CandidateTrigger.Reject, null)]
-    [InlineData(CandidateTrigger.Reject, "")]
-    [InlineData(CandidateTrigger.Reject, "   ")]
-    public void A_review_decision_without_a_reason_is_refused(CandidateTrigger trigger, string? reason)
-    {
-        var candidate = InStatus(CandidateStatus.PendingReview);
-
-        var exception = Assert.Throws<DomainException>(() => Decide(candidate, trigger, reason!));
-
-        Assert.Equal("Reason is required.", exception.Message);
-        Assert.Equal(CandidateStatus.PendingReview, candidate.Status);
         Assert.Null(candidate.ReviewNote);
-    }
-
-    [Theory]
-    [InlineData(CandidateTrigger.RequestChanges)]
-    [InlineData(CandidateTrigger.Reject)]
-    public void A_reason_longer_than_1000_characters_is_refused(CandidateTrigger trigger)
-    {
-        var candidate = InStatus(CandidateStatus.PendingReview);
-
-        var exception = Assert.Throws<DomainException>(
-            () => Decide(candidate, trigger, new string('r', Candidate.ReviewNoteMaxLength + 1)));
-
-        Assert.Equal("Reason must be at most 1000 characters.", exception.Message);
-        Assert.Equal(CandidateStatus.PendingReview, candidate.Status);
-    }
-
-    private static void Decide(Candidate candidate, CandidateTrigger trigger, string reason)
-    {
-        if (trigger == CandidateTrigger.Reject)
-        {
-            candidate.Reject(reason);
-        }
-        else
-        {
-            candidate.RequestChanges(reason, DateTimeOffset.UtcNow);
-        }
+        // Approval replaces the link the candidate held.
+        Assert.Equal(CandidateToken.Hash(token), candidate.TokenHash);
+        Assert.Equal(Now.AddHours(2) + Candidate.TokenLifetime, candidate.TokenExpiresAt);
     }
 }

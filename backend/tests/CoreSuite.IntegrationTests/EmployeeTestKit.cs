@@ -34,7 +34,7 @@ internal static class EmployeeTestKit
 
     /// <summary>Approves a new candidate (its submission fills the six personal fields) and converts it.</summary>
     public static async Task<EmployeeResponse> NewEmployeeAsync(this ApiFactory factory, HttpClient admin) =>
-        await ConvertAsync(admin, (await factory.NewCandidateInAsync(admin, CandidateStatus.Approved)).Id);
+        await ConvertAsync(admin, (await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation)).Id);
 
     public static Task<HttpResponseMessage> PutAsync(HttpClient client, Guid id, object body) =>
         client.PutAsJsonAsync($"{EmployeesUrl}/{id}", body);

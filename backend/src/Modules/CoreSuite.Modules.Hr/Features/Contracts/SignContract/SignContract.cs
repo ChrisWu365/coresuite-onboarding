@@ -61,7 +61,7 @@ public sealed class SignContractHandler(HrDbContext db, ICurrentUser currentUser
         await _commit.StoreAndCommitAsync(transaction, file, async storageKey =>
         {
             var document = Document.ForEmployee(
-                contract.EmployeeId, type.Id, PdfUploadRules.DisplayName(file), PdfUploadRules.ContentType, file.Length, storageKey);
+                contract.EmployeeId!.Value, type.Id, PdfUploadRules.DisplayName(file), PdfUploadRules.ContentType, file.Length, storageKey);
             db.Documents.Add(document);
             var from = contract.Status;
             contract.Sign(document.Id, now);

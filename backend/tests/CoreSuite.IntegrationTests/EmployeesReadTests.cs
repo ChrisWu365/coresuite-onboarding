@@ -88,7 +88,7 @@ public class EmployeesReadTests(ApiFactory factory)
         var created = await CreateAsync(admin, fullName: "Mere Tane");
         var candidateId = created.Candidate.Id;
         var upload = await UploadAsync(anonymous, TokenOf(created), Pdf(), DocumentTypeIds.IdDocs, "passport.pdf");
-        await factory.MoveToAsync(candidateId, CandidateStatus.Approved);
+        await factory.MoveToAsync(candidateId, CandidateStatus.ReadyForActivation);
         var employee = await ConvertAsync(admin, candidateId);
 
         var detail = await GetDetailAsync(admin, employee.Id);

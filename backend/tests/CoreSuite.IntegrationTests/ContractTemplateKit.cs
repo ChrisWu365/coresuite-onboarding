@@ -111,6 +111,16 @@ internal static partial class ContractTemplateKit
         return (await response.Content.ReadFromJsonAsync<ContractTemplateResponse>())!;
     }
 
+    /// <summary>An invite needs an active template: creates one when the shared database has none.</summary>
+    public static async Task EnsureActiveTemplateAsync(HttpClient admin)
+    {
+        var templates = (await admin.GetFromJsonAsync<List<ContractTemplateResponse>>(Url))!;
+        if (!templates.Any(template => template.IsActive))
+        {
+            await CreateOkAsync(admin);
+        }
+    }
+
     public static async Task<HttpResponseMessage> PublishAsync(
         HttpClient client, Guid id, byte[]? content, string fileName = "v.docx", string contentType = DocxType)
     {

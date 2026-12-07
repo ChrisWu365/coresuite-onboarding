@@ -1,0 +1,75 @@
+using CoreSuite.Modules.Hr.Features.CandidatePortal.DownloadAgreement;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.GetAgreement;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateForm;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateSummary;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.ResendLink;
+using CoreSuite.Modules.Hr.Features.CandidatePortal;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveHealth;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveIdentity;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveRightToWork;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveTaxAndBank;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.SubmitCandidate;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.UploadCandidateDocument;
+using CoreSuite.Modules.Hr.Features.Candidates;
+using CoreSuite.Modules.Hr.Features.Candidates.ConvertToEmployee;
+using CoreSuite.Modules.Hr.Features.Candidates.CreateCandidate;
+using CoreSuite.Modules.Hr.Features.Candidates.GetCandidate;
+using CoreSuite.Modules.Hr.Features.Candidates.ListCandidates;
+using CoreSuite.Modules.Hr.Features.Candidates.Approve;
+using CoreSuite.Modules.Hr.Features.Candidates.RegenerateLink;
+using CoreSuite.Modules.Hr.Features.Candidates.Reject;
+using CoreSuite.Modules.Hr.Features.Candidates.RequestChanges;
+using CoreSuite.Modules.Hr.Features.Candidates.UploadDocument;
+using CoreSuite.Modules.Hr.Features.Documents.DownloadDocument;
+using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CoreSuite.Modules.Hr;
+
+public static partial class DependencyInjection
+{
+    private static void AddCandidateSlices(IServiceCollection services)
+    {
+        // Candidate slices.
+        services.AddSingleton<IValidator<CreateCandidateRequest>, CreateCandidateValidator>();
+        services.AddSingleton<IValidator<RegenerateLinkRequest>, RegenerateLinkValidator>();
+        services.AddScoped<CandidateLinkService>();
+        services.AddScoped<ListCandidatesHandler>();
+        services.AddScoped<GetCandidateHandler>();
+        services.AddScoped<CreateCandidateHandler>();
+        services.AddScoped<RegenerateLinkHandler>();
+
+        // Candidate review slices, the admin upload for a candidate and the conversion to an employee.
+        services.AddSingleton<IValidator<RequestChangesRequest>, RequestChangesValidator>();
+        services.AddSingleton<IValidator<RejectRequest>, RejectValidator>();
+        services.AddSingleton<IValidator<AdminUploadDocumentRequest>, AdminUploadDocumentValidator>();
+        services.AddScoped<CandidateReviewRunner>();
+        services.AddScoped<RequestChangesHandler>();
+        services.AddSingleton<IValidator<ApproveRequest>, ApproveValidator>();
+        services.AddScoped<AgreementGenerator>();
+        services.AddScoped<ApproveHandler>();
+        services.AddScoped<RejectHandler>();
+        services.AddScoped<AdminUploadDocumentHandler>();
+        services.AddScoped<ConvertCandidateHandler>();
+
+        // Public candidate portal (secret link) and document slices.
+        services.AddSingleton<IValidator<UploadCandidateDocumentRequest>, UploadCandidateDocumentValidator>();
+        services.AddSingleton<IValidator<SaveIdentityRequest>, SaveIdentityValidator>();
+        services.AddSingleton<IValidator<SaveRightToWorkRequest>, SaveRightToWorkValidator>();
+        services.AddSingleton<IValidator<SaveTaxAndBankRequest>, SaveTaxAndBankValidator>();
+        services.AddSingleton<IValidator<SaveHealthRequest>, SaveHealthValidator>();
+        services.AddScoped<PortalStepSaver>();
+        services.AddScoped<SaveIdentityHandler>();
+        services.AddScoped<SaveRightToWorkHandler>();
+        services.AddScoped<SaveTaxAndBankHandler>();
+        services.AddScoped<SaveHealthHandler>();
+        services.AddScoped<GetCandidateFormHandler>();
+        services.AddScoped<GetCandidateSummaryHandler>();
+        services.AddScoped<GetAgreementHandler>();
+        services.AddScoped<DownloadAgreementHandler>();
+        services.AddScoped<ResendLinkHandler>();
+        services.AddScoped<UploadCandidateDocumentHandler>();
+        services.AddScoped<SubmitCandidateHandler>();
+        services.AddScoped<DownloadDocumentHandler>();
+    }
+}

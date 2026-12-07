@@ -3,7 +3,8 @@ import { useForm, useWatch } from 'react-hook-form'
 import { kiwiSaverOptions } from '@/features/hr/shared/onboarding-labels'
 import { saveTaxAndBank } from './portal-api'
 import { taxAndBankFields, taxAndBankSchema, type TaxAndBankValues } from './step-schemas'
-import { Field, runSave, selectClass, StepShell, TextField, type StepProps } from './step-shell'
+import { Field, selectClass, TextField } from '@/features/hr/shared/text-field'
+import { runSave, StepShell, type StepProps } from './step-shell'
 import { kiwiSaverRates, taxCodes } from './tax-codes'
 
 /** Step 3 (AC-10.11 to AC-10.14): IRD number, tax code, KiwiSaver and the bank account. */

@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.ContractTemplates;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Encryption;
 using Microsoft.EntityFrameworkCore;
@@ -67,6 +68,15 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
             .HasForeignKey<Candidate>(candidate => candidate.ConvertedEmployeeId)
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(candidate => candidate.ConvertedEmployeeId).IsUnique().HasDatabaseName("ux_candidates_converted_employee_id");
+
+        // The agreement terms fixed at the invite. Not personal information, so not encrypted.
+        builder.Property(candidate => candidate.StartDate).HasColumnName("start_date").HasColumnType("date");
+        builder.Property(candidate => candidate.RequireReviewBeforeContract).HasColumnName("require_review_before_contract").HasDefaultValue(false);
+        builder.Property(candidate => candidate.ContractTemplateVersionId).HasColumnName("contract_template_version_id");
+        builder.HasOne<ContractTemplateVersion>()
+            .WithMany()
+            .HasForeignKey(candidate => candidate.ContractTemplateVersionId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(candidate => candidate.CreatedAt).HasColumnName("created_at");
         builder.Property(candidate => candidate.CreatedBy).HasColumnName("created_by").HasMaxLength(100);

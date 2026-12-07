@@ -91,7 +91,7 @@ internal static class ContractKit
         var contract = await factory.QueryAsync(db => db.Contracts.AsNoTracking().SingleAsync(row => row.Id == contractId));
         // Created before the transitions: a real signed PDF, so the row satisfies its own constraints.
         var signedId = status == ContractStatus.Signed
-            ? await factory.AddSignedDocumentAsync(contract.EmployeeId, Pdf(1500), "signed.pdf")
+            ? await factory.AddSignedDocumentAsync(contract.EmployeeId!.Value, Pdf(1500), "signed.pdf")
             : Guid.Empty;
         await factory.QueryAsync(async db =>
         {

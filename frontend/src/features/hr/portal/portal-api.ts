@@ -53,6 +53,8 @@ export async function submitPortalForm(token: string): Promise<PortalSubmitted> 
     params: { path: { token } },
   })
   if (data) return data
+  // A 502 (the agreement could not be generated) carries its message in `detail`; the review step shows `status`.
+  if (response.status === 502 && error?.detail) throw new PortalApiError({ errors: { status: [error.detail] } }, 502)
   throw new PortalApiError(error, response.status)
 }
 
@@ -124,5 +126,26 @@ export async function resendPortalLink(token: string): Promise<void> {
     params: { path: { token } },
   })
   if (response.ok) return
+  throw new PortalApiError(error, response.status)
+}
+
+export type PortalAgreement = components['schemas']['CandidateAgreementResponse']
+
+/** Step 2: the terms of the generated agreement (403 no_agreement outside ContractReady). */
+export async function getPortalAgreement(token: string): Promise<PortalAgreement> {
+  const { data, error, response } = await publicApi.GET('/api/public/candidates/{token}/agreement', {
+    params: { path: { token } },
+  })
+  if (data) return data
+  throw new PortalApiError(error, response.status)
+}
+
+/** The unsigned draft of the agreement as a PDF. */
+export async function downloadPortalAgreement(token: string): Promise<Blob> {
+  const { data, error, response } = await publicApi.GET('/api/public/candidates/{token}/agreement/pdf', {
+    params: { path: { token } },
+    parseAs: 'blob',
+  })
+  if (data) return data
   throw new PortalApiError(error, response.status)
 }

@@ -8,15 +8,23 @@ export type CandidateStatus = components['schemas']['CandidateStatus']
 export type CandidateInput = components['schemas']['CreateCandidateRequest']
 export type CandidateLink = components['schemas']['CandidateLinkResponse']
 
-/** Every status, in workflow order: drives the filter pills. */
-export const candidateStatuses: readonly CandidateStatus[] = [
-  'Draft',
-  'Submitted',
-  'PendingReview',
-  'ChangesRequested',
-  'Approved',
-  'Rejected',
-]
+/** Draft candidates are never listed, so it has no filter pill. */
+type FilterableStatus = Exclude<CandidateStatus, 'Draft'>
+
+// A Record keyed by FilterableStatus: a status added to the backend enum is a type error until it is listed here.
+const filterableStatuses: Record<FilterableStatus, true> = {
+  Invited: true,
+  DetailsSubmitted: true,
+  PendingReview: true,
+  ContractReady: true,
+  ContractSigned: true,
+  ReadyForActivation: true,
+  Active: true,
+  Rejected: true,
+}
+
+/** Every filterable status, in workflow order: drives the filter pills. */
+export const candidateStatuses = Object.keys(filterableStatuses) as readonly FilterableStatus[]
 
 /** Newest first, as the server returns it. `status` is filtered on the server. */
 export async function listCandidates(status?: CandidateStatus): Promise<Candidate[]> {
@@ -43,11 +51,15 @@ export async function getCandidate(id: string): Promise<CandidateDetail> {
   throw new CandidateApiError(error, response.status)
 }
 
-/** Start review or approve: no request body. */
-export async function reviewCandidate(id: string, action: 'start-review' | 'approve'): Promise<CandidateDetail> {
-  const path = `/api/admin/candidates/{id}/${action}` as const
-  const { data, error, response } = await api.POST(path, { params: { path: { id } } })
+export type ApproveResult = components['schemas']['ApproveResponse']
+export type ApproveBody = components['schemas']['ApproveRequest']
+
+/** Approve & Generate Contract: 409 = not in review or no active template, 502 = the PDF converter failed. */
+export async function approveCandidate(id: string, body: ApproveBody): Promise<ApproveResult> {
+  const { data, error, response } = await api.POST('/api/admin/candidates/{id}/approve', { params: { path: { id } }, body })
   if (data) return data
+  // The 502 carries its message in `detail`; map it to the `status` key the dialog shows.
+  if (response.status === 502 && error?.detail) throw new CandidateApiError({ errors: { status: [error.detail] } }, 502)
   throw new CandidateApiError(error, response.status)
 }
 
