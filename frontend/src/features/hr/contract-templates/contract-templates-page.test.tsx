@@ -1,0 +1,66 @@
+import { fireEvent, screen, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getAccessToken } from '@/auth/userManager'
+import { mockApi, renderApp } from '@/test/render-app'
+import { templateOf } from './contract-template-fixtures'
+
+vi.mock('@/auth/userManager')
+
+beforeEach(() => {
+  vi.mocked(getAccessToken).mockResolvedValue('token-123')
+})
+
+describe('AC-12.11 contract template list', () => {
+  it('AC-12.11 lists title, latest version, publish time in NZ time and active state, linking to the detail page', async () => {
+    mockApi(() => ({
+      status: 200,
+      body: [templateOf(), templateOf({ id: 'ct-2', title: 'Old agreement', latestVersion: 1, isActive: false })],
+    }))
+    renderApp('/contracts')
+
+    const row = within(await screen.findByRole('row', { name: /Casual employment agreement/ }))
+    expect(row.getByText('v2')).toBeTruthy()
+    expect(row.getByText('3 Dec 2026, 2:00 pm')).toBeTruthy()
+    expect(row.getByText('Active').className).toContain('bg-emerald-50')
+    expect(row.getByRole('link', { name: 'Casual employment agreement' }).getAttribute('href')).toBe('/contracts/ct-1')
+    expect(within(screen.getByRole('row', { name: /Old agreement/ })).getByText('Inactive').className).toContain('bg-rose-50')
+  })
+
+  it('AC-12.11 shows a loading state while the list loads', async () => {
+    vi.mocked(fetch).mockImplementation(() => new Promise(() => undefined))
+    renderApp('/contracts')
+
+    expect(await screen.findByText('Loading contract templates…')).toBeTruthy()
+  })
+
+  it('AC-12.11 shows the empty state with an upload action that opens the upload sheet', async () => {
+    mockApi(() => ({ status: 200, body: [] }))
+    renderApp('/contracts')
+
+    expect(await screen.findByText('No contract templates yet.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Upload the first one' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Upload template' })).toBeTruthy()
+  })
+
+  it('AC-12.11 shows an error with Retry that loads the list again', async () => {
+    let fail = true
+    mockApi(() => (fail ? { status: 500, body: { title: 'x' } } : { status: 200, body: [templateOf()] }))
+    renderApp('/contracts')
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not load the contract templates.')
+    fail = false
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByRole('link', { name: 'Casual employment agreement' })).toBeTruthy()
+  })
+
+  it('AC-12.11 opens the upload sheet from the header action', async () => {
+    mockApi(() => ({ status: 200, body: [templateOf()] }))
+    renderApp('/contracts')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Upload template' }))
+
+    expect(await screen.findByLabelText('Title')).toBeTruthy()
+  })
+})

@@ -25,7 +25,8 @@ internal sealed class DocumentTypeConfiguration : IEntityTypeConfiguration<Docum
             new DocumentType { Id = 5, Code = "HsDocs", Name = "Health and safety documents" },
             new DocumentType { Id = 6, Code = "Qualifications", Name = "Qualifications" },
             new DocumentType { Id = 7, Code = "Other", Name = "Other" },
-            new DocumentType { Id = 8, Code = "RightToWork", Name = "Right to work" });
+            new DocumentType { Id = 8, Code = "RightToWork", Name = "Right to work" },
+            new DocumentType { Id = 9, Code = "ContractTemplates", Name = "Contract templates" });
     }
 }
 

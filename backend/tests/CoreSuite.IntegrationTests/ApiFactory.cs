@@ -34,6 +34,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Stands in for Resend: records every message instead of sending it.</summary>
     public RecordingEmailSender EmailSender { get; } = new();
 
+    /// <summary>Stands in for Gotenberg: records the file it was given and answers with a fixed PDF.</summary>
+    public FakePdfConverter PdfConverter { get; } = new();
+
     public Task InitializeAsync() => _postgres.StartAsync();
 
     async Task IAsyncLifetime.DisposeAsync()
@@ -67,6 +70,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<IStartupFilter>(ClientAddress);
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(EmailSender);
+            services.RemoveAll<IPdfConverter>();
+            services.AddSingleton<IPdfConverter>(PdfConverter);
         });
     }
 }
@@ -143,6 +148,31 @@ public sealed class RecordingEmailSender : IEmailSender
         }
 
         return ShapeBatchResults is { } shape ? shape(results) : results;
+    }
+}
+
+public sealed class FakePdfConverter : IPdfConverter
+{
+    public const string Output = "%PDF-1.7 fake preview";
+
+    private readonly ConcurrentQueue<byte[]> _received = new();
+
+    /// <summary>The Word files converted so far, in order.</summary>
+    public IReadOnlyCollection<byte[]> Received => _received;
+
+    /// <summary>Runs before the conversion succeeds; a test makes it throw <see cref="PdfConversionException"/>. Reset it when done.
+    /// Shared by every test of the collection, so it is safe only because the shared collection runs its tests serially.</summary>
+    public Func<Task>? BeforeConvert { get; set; }
+
+    public async Task<byte[]> ConvertDocxToPdfAsync(byte[] docx, CancellationToken ct)
+    {
+        _received.Enqueue(docx);
+        if (BeforeConvert is { } hook)
+        {
+            await hook();
+        }
+
+        return System.Text.Encoding.ASCII.GetBytes(Output);
     }
 }
 

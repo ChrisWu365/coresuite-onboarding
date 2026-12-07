@@ -15,6 +15,14 @@ export function validatePdf(file: File | undefined): string | undefined {
   return undefined
 }
 
+/** Same rules for a Word template (.docx, at most 10 MB). */
+export function validateDocx(file: File | undefined): string | undefined {
+  if (!file) return 'Choose a .docx file.'
+  if (!file.name.toLowerCase().endsWith('.docx')) return 'Only .docx files are accepted.'
+  if (file.size > maxDocumentBytes) return 'The file must be 10 MB or smaller.'
+  return undefined
+}
+
 /** The right-to-work proof also accepts JPEG and PNG (a phone photo); every other type is PDF only. */
 const proofAccept = 'application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png'
 

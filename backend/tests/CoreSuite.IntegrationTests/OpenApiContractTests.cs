@@ -25,14 +25,14 @@ public class OpenApiContractTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Document_download_is_declared_as_a_binary_pdf_jpeg_or_png_with_a_problem_details_404()
+    public async Task Document_download_is_declared_as_a_binary_pdf_jpeg_png_or_docx_with_a_problem_details_404()
     {
         var root = await DocumentAsync();
         var responses = root.GetProperty("paths").GetProperty("/api/admin/documents/{id}/content").GetProperty("get").GetProperty("responses");
 
-        // A right-to-work proof may be a photo, so the download declares the three formats an upload may have.
+        // A right-to-work proof may be a photo and a contract template is a Word file, so the download declares every format an upload may have.
         var ok = responses.GetProperty("200").GetProperty("content").EnumerateObject().ToList();
-        Assert.Equal(["application/pdf", "image/jpeg", "image/png"], ok.Select(content => content.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/jpeg", "image/png"], ok.Select(content => content.Name).Order(StringComparer.Ordinal));
         foreach (var content in ok)
         {
             var file = Resolve(root, content.Value.GetProperty("schema"));

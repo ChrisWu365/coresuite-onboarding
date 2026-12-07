@@ -247,6 +247,88 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.ToTable("candidates", "hr");
                 });
 
+            modelBuilder.Entity("CoreSuite.Modules.Hr.ContractTemplates.ContractTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("CurrentVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("current_version");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("contract_templates", "hr");
+                });
+
+            modelBuilder.Entity("CoreSuite.Modules.Hr.ContractTemplates.ContractTemplateVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ContractTemplateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contract_template_id");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<DateTimeOffset>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<string>("PublishedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("published_by");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("ContractTemplateId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ux_contract_template_versions_contract_template_id_version");
+
+                    b.ToTable("contract_template_versions", "hr");
+                });
+
             modelBuilder.Entity("CoreSuite.Modules.Hr.Contracts.Contract", b =>
                 {
                     b.Property<Guid>("Id")
@@ -472,6 +554,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                             Id = (short)8,
                             Code = "RightToWork",
                             Name = "Right to work"
+                        },
+                        new
+                        {
+                            Id = (short)9,
+                            Code = "ContractTemplates",
+                            Name = "Contract templates"
                         });
                 });
 
@@ -1004,6 +1092,21 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .WithOne()
                         .HasForeignKey("CoreSuite.Modules.Hr.Candidates.Candidate", "ConvertedEmployeeId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("CoreSuite.Modules.Hr.ContractTemplates.ContractTemplateVersion", b =>
+                {
+                    b.HasOne("CoreSuite.Modules.Hr.ContractTemplates.ContractTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("ContractTemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CoreSuite.Modules.Hr.Documents.Document", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Contracts.Contract", b =>

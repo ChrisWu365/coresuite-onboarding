@@ -15,6 +15,8 @@ import { Route as ApplyTokenRouteImport } from './routes/apply/$token'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as CandidatesIndexRouteImport } from './routes/candidates/index'
 import { Route as CandidatesCandidateIdRouteImport } from './routes/candidates/$candidateId'
+import { Route as ContractsIndexRouteImport } from './routes/contracts/index'
+import { Route as ContractsTemplateIdRouteImport } from './routes/contracts/$templateId'
 import { Route as EmailTemplatesIndexRouteImport } from './routes/email-templates/index'
 import { Route as EmailTemplatesKeyRouteImport } from './routes/email-templates/$key'
 import { Route as EmployeesIndexRouteImport } from './routes/employees/index'
@@ -53,6 +55,16 @@ const CandidatesIndexRoute = CandidatesIndexRouteImport.update({
 const CandidatesCandidateIdRoute = CandidatesCandidateIdRouteImport.update({
   id: '/candidates/$candidateId',
   path: '/candidates/$candidateId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContractsIndexRoute = ContractsIndexRouteImport.update({
+  id: '/contracts/',
+  path: '/contracts/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContractsTemplateIdRoute = ContractsTemplateIdRouteImport.update({
+  id: '/contracts/$templateId',
+  path: '/contracts/$templateId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EmailTemplatesIndexRoute = EmailTemplatesIndexRouteImport.update({
@@ -107,12 +119,14 @@ export interface FileRoutesByFullPath {
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
+  '/contracts/$templateId': typeof ContractsTemplateIdRoute
   '/email-templates/$key': typeof EmailTemplatesKeyRoute
   '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
   '/hs-documents/$hsDocumentId': typeof HsDocumentsHsDocumentIdRoute
   '/hs/$token': typeof HsTokenRoute
   '/sites/$siteId': typeof SitesSiteIdRoute
   '/candidates/': typeof CandidatesIndexRoute
+  '/contracts/': typeof ContractsIndexRoute
   '/email-templates/': typeof EmailTemplatesIndexRoute
   '/employees/': typeof EmployeesIndexRoute
   '/hs-documents/': typeof HsDocumentsIndexRoute
@@ -124,12 +138,14 @@ export interface FileRoutesByTo {
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
+  '/contracts/$templateId': typeof ContractsTemplateIdRoute
   '/email-templates/$key': typeof EmailTemplatesKeyRoute
   '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
   '/hs-documents/$hsDocumentId': typeof HsDocumentsHsDocumentIdRoute
   '/hs/$token': typeof HsTokenRoute
   '/sites/$siteId': typeof SitesSiteIdRoute
   '/candidates': typeof CandidatesIndexRoute
+  '/contracts': typeof ContractsIndexRoute
   '/email-templates': typeof EmailTemplatesIndexRoute
   '/employees': typeof EmployeesIndexRoute
   '/hs-documents': typeof HsDocumentsIndexRoute
@@ -142,12 +158,14 @@ export interface FileRoutesById {
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
+  '/contracts/$templateId': typeof ContractsTemplateIdRoute
   '/email-templates/$key': typeof EmailTemplatesKeyRoute
   '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
   '/hs-documents/$hsDocumentId': typeof HsDocumentsHsDocumentIdRoute
   '/hs/$token': typeof HsTokenRoute
   '/sites/$siteId': typeof SitesSiteIdRoute
   '/candidates/': typeof CandidatesIndexRoute
+  '/contracts/': typeof ContractsIndexRoute
   '/email-templates/': typeof EmailTemplatesIndexRoute
   '/employees/': typeof EmployeesIndexRoute
   '/hs-documents/': typeof HsDocumentsIndexRoute
@@ -161,12 +179,14 @@ export interface FileRouteTypes {
     | '/apply/$token'
     | '/auth/callback'
     | '/candidates/$candidateId'
+    | '/contracts/$templateId'
     | '/email-templates/$key'
     | '/employees/$employeeId'
     | '/hs-documents/$hsDocumentId'
     | '/hs/$token'
     | '/sites/$siteId'
     | '/candidates/'
+    | '/contracts/'
     | '/email-templates/'
     | '/employees/'
     | '/hs-documents/'
@@ -178,12 +198,14 @@ export interface FileRouteTypes {
     | '/apply/$token'
     | '/auth/callback'
     | '/candidates/$candidateId'
+    | '/contracts/$templateId'
     | '/email-templates/$key'
     | '/employees/$employeeId'
     | '/hs-documents/$hsDocumentId'
     | '/hs/$token'
     | '/sites/$siteId'
     | '/candidates'
+    | '/contracts'
     | '/email-templates'
     | '/employees'
     | '/hs-documents'
@@ -195,12 +217,14 @@ export interface FileRouteTypes {
     | '/apply/$token'
     | '/auth/callback'
     | '/candidates/$candidateId'
+    | '/contracts/$templateId'
     | '/email-templates/$key'
     | '/employees/$employeeId'
     | '/hs-documents/$hsDocumentId'
     | '/hs/$token'
     | '/sites/$siteId'
     | '/candidates/'
+    | '/contracts/'
     | '/email-templates/'
     | '/employees/'
     | '/hs-documents/'
@@ -213,12 +237,14 @@ export interface RootRouteChildren {
   ApplyTokenRoute: typeof ApplyTokenRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   CandidatesCandidateIdRoute: typeof CandidatesCandidateIdRoute
+  ContractsTemplateIdRoute: typeof ContractsTemplateIdRoute
   EmailTemplatesKeyRoute: typeof EmailTemplatesKeyRoute
   EmployeesEmployeeIdRoute: typeof EmployeesEmployeeIdRoute
   HsDocumentsHsDocumentIdRoute: typeof HsDocumentsHsDocumentIdRoute
   HsTokenRoute: typeof HsTokenRoute
   SitesSiteIdRoute: typeof SitesSiteIdRoute
   CandidatesIndexRoute: typeof CandidatesIndexRoute
+  ContractsIndexRoute: typeof ContractsIndexRoute
   EmailTemplatesIndexRoute: typeof EmailTemplatesIndexRoute
   EmployeesIndexRoute: typeof EmployeesIndexRoute
   HsDocumentsIndexRoute: typeof HsDocumentsIndexRoute
@@ -267,6 +293,20 @@ declare module '@tanstack/react-router' {
       path: '/candidates/$candidateId'
       fullPath: '/candidates/$candidateId'
       preLoaderRoute: typeof CandidatesCandidateIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contracts/': {
+      id: '/contracts/'
+      path: '/contracts'
+      fullPath: '/contracts/'
+      preLoaderRoute: typeof ContractsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contracts/$templateId': {
+      id: '/contracts/$templateId'
+      path: '/contracts/$templateId'
+      fullPath: '/contracts/$templateId'
+      preLoaderRoute: typeof ContractsTemplateIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/email-templates/': {
@@ -341,12 +381,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApplyTokenRoute: ApplyTokenRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   CandidatesCandidateIdRoute: CandidatesCandidateIdRoute,
+  ContractsTemplateIdRoute: ContractsTemplateIdRoute,
   EmailTemplatesKeyRoute: EmailTemplatesKeyRoute,
   EmployeesEmployeeIdRoute: EmployeesEmployeeIdRoute,
   HsDocumentsHsDocumentIdRoute: HsDocumentsHsDocumentIdRoute,
   HsTokenRoute: HsTokenRoute,
   SitesSiteIdRoute: SitesSiteIdRoute,
   CandidatesIndexRoute: CandidatesIndexRoute,
+  ContractsIndexRoute: ContractsIndexRoute,
   EmailTemplatesIndexRoute: EmailTemplatesIndexRoute,
   EmployeesIndexRoute: EmployeesIndexRoute,
   HsDocumentsIndexRoute: HsDocumentsIndexRoute,

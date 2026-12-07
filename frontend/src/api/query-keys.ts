@@ -16,3 +16,7 @@ export const hsDocumentDetailKey = (id: string) => [...hsDocumentsQueryKey, 'det
 /** Email templates: the list, and one template's edit page (saving or resetting changes both). */
 export const emailTemplatesQueryKey = ['email-templates'] as const
 export const emailTemplateDetailKey = (key: string) => [...emailTemplatesQueryKey, 'detail', key] as const
+
+/** Contract templates: the list, and one template's detail page (publishing or toggling changes both). */
+export const contractTemplatesQueryKey = ['contract-templates'] as const
+export const contractTemplateDetailKey = (id: string) => [...contractTemplatesQueryKey, 'detail', id] as const

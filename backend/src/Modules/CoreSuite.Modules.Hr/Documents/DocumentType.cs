@@ -21,8 +21,12 @@ public static class DocumentTypeIds
     public const short Qualifications = 6;
     public const short Other = 7;
     public const short RightToWork = 8;
+    public const short ContractTemplates = 9;
 
-    /// <summary>Every seeded type; an administrator may upload any of them.</summary>
+    /// <summary>
+    /// Every type an administrator may upload through the candidate and employee document endpoints. Contract templates
+    /// are not in it: they are uploaded only by their own feature.
+    /// </summary>
     public static readonly IReadOnlySet<short> All =
         new HashSet<short> { CandidateDocs, IdDocs, EmploymentContracts, SignedContracts, HsDocs, Qualifications, Other, RightToWork };
 

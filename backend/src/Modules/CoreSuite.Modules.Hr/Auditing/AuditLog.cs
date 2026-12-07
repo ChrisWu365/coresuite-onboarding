@@ -22,6 +22,8 @@ public sealed class AuditLog
 
     public const string EmailTemplateEntity = "EmailTemplate";
 
+    public const string ContractTemplateEntity = "ContractTemplate";
+
     /// <summary>Actor recorded for the anonymous public endpoints, where there is no signed-in user.</summary>
     public const string CandidateActor = "candidate";
 
@@ -167,6 +169,19 @@ public static class EmailTemplateAuditActions
     public const string Reset = "EmailTemplateReset";
 }
 
+/// <summary>Action names written to <c>audit_logs.action</c> for contract templates.</summary>
+public static class ContractTemplateAuditActions
+{
+    public const string Created = "ContractTemplateCreated";
+
+    /// <summary>A new version was published; the detail is the version number.</summary>
+    public const string VersionPublished = "ContractTemplateVersionPublished";
+
+    public const string Deactivated = "ContractTemplateDeactivated";
+
+    public const string Reactivated = "ContractTemplateReactivated";
+}
+
 internal static class AuditLogExtensions
 {
     /// <summary>
@@ -220,6 +235,11 @@ internal static class AuditLogExtensions
     public static void AddHsDocumentAction(
         this HrDbContext db, Guid hsDocumentId, string action, string actor, DateTimeOffset now, string? detail = null) =>
         db.AuditLogs.Add(new AuditLog(AuditLog.HsDocumentEntity, hsDocumentId, action, null, null, detail, actor, now));
+
+    /// <summary>Queues the audit row of an action on a contract template; <paramref name="detail"/> holds no personal data.</summary>
+    public static void AddContractTemplateAction(
+        this HrDbContext db, Guid contractTemplateId, string action, string actor, DateTimeOffset now, string? detail = null) =>
+        db.AuditLogs.Add(new AuditLog(AuditLog.ContractTemplateEntity, contractTemplateId, action, null, null, detail, actor, now));
 
     /// <summary>Queues the audit row of an edit or reset of an email template; the detail is the template key.</summary>
     public static void AddEmailTemplateAction(
