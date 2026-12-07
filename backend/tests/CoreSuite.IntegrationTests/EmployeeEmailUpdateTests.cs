@@ -132,7 +132,7 @@ public class EmployeeEmailUpdateTests(ApiFactory factory)
 
         // The rule spans two tables, so the lock (not one unique index) is what makes exactly one of these win.
         var update = PutEmailAsync(admin, employee.Id, email);
-        var create = admin.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email, positionTitle = "Cook", sendEmail = false });
+        var create = admin.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email, positionTitle = "Cook", payRate = 25.5m, sendEmail = false });
         var responses = await Task.WhenAll(update, create);
 
         try

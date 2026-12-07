@@ -15,7 +15,7 @@ public class CandidatesApiTests(ApiFactory factory)
 {
     public const string CandidatesUrl = "/api/admin/candidates";
 
-    public static readonly CandidateSubmission Submission = new(
+    public static readonly FilledDetails Submission = new(
         new DateOnly(1990, 5, 17), "021 555 0100", "1 Queen Street, Auckland", "Alex Doe", "021 555 0199", "Partner");
 
     private static readonly TimeSpan ClockTolerance = TimeSpan.FromSeconds(5);
@@ -27,7 +27,7 @@ public class CandidatesApiTests(ApiFactory factory)
         HttpClient client, string? email = null, bool sendEmail = false, string fullName = "Jane Doe")
     {
         using var response = await client.PostAsJsonAsync(
-            CandidatesUrl, new { fullName, email = email ?? UniqueEmail(), positionTitle = "Site Manager", sendEmail });
+            CandidatesUrl, new { fullName, email = email ?? UniqueEmail(), positionTitle = "Site Manager", payRate = 25.5m, sendEmail });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<CandidateLinkResponse>())!;
     }
@@ -64,7 +64,7 @@ public class CandidatesApiTests(ApiFactory factory)
         var before = DateTimeOffset.UtcNow;
 
         using var response = await client.PostAsJsonAsync(
-            CandidatesUrl, new { fullName = "  Jane Doe  ", email = $" {email} ", positionTitle = " Site Manager ", sendEmail = false });
+            CandidatesUrl, new { fullName = "  Jane Doe  ", email = $" {email} ", positionTitle = " Site Manager ", payRate = 25.5m, sendEmail = false });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var json = await response.Content.ReadAsStringAsync();
@@ -125,7 +125,7 @@ public class CandidatesApiTests(ApiFactory factory)
         var older = (await CreateAsync(client)).Candidate;
         var newer = (await CreateAsync(client)).Candidate;
         var submitted = (await CreateAsync(client)).Candidate;
-        await ChangeAsync(factory, submitted.Id, candidate => candidate.Submit(Submission, DateTimeOffset.UtcNow));
+        await ChangeAsync(factory, submitted.Id, candidate => candidate.FillAndSubmit(DateTimeOffset.UtcNow));
 
         var all = (await client.GetFromJsonAsync<List<CandidateSummary>>(CandidatesUrl))!;
         var drafts = (await client.GetFromJsonAsync<List<CandidateSummary>>($"{CandidatesUrl}?status=Draft"))!;
@@ -156,7 +156,7 @@ public class CandidatesApiTests(ApiFactory factory)
         var created = await CreateAsync(client, email);
         using var regenerated = await client.PostAsJsonAsync($"{CandidatesUrl}/{created.Candidate.Id}/link", new { sendEmail = false });
         Assert.Equal(HttpStatusCode.OK, regenerated.StatusCode);
-        await ChangeAsync(factory, created.Candidate.Id, candidate => candidate.Submit(Submission, DateTimeOffset.UtcNow));
+        await ChangeAsync(factory, created.Candidate.Id, candidate => candidate.FillAndSubmit(DateTimeOffset.UtcNow));
 
         var detail = (await client.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{created.Candidate.Id}"))!;
 

@@ -16,7 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Shared steps of the public candidate portal tests (the secret-link endpoints and the documents behind them).</summary>
-internal static class PortalTestKit
+internal static partial class PortalTestKit
 {
     public const string PortalUrl = "/api/public/candidates";
 
@@ -24,16 +24,6 @@ internal static class PortalTestKit
 
     /// <summary>A recognisable text inside every generated PDF: it must never be readable in the stored file.</summary>
     public const string PdfMarker = "CONFIDENTIAL-PASSPORT-NUMBER-LK123456";
-
-    public static readonly object ValidSubmission = new
-    {
-        dateOfBirth = "1990-05-17",
-        phone = "021 555 0100",
-        address = "1 Queen Street, Auckland",
-        emergencyContactName = "Alex Doe",
-        emergencyContactPhone = "021 555 0199",
-        emergencyContactRelationship = "Partner",
-    };
 
     /// <summary>Bytes that start with the PDF signature, carry the marker and are otherwise random.</summary>
     public static byte[] Pdf(int size = 4096)
@@ -65,15 +55,17 @@ internal static class PortalTestKit
         return await client.PostAsync($"{PortalUrl}/{token}/documents", form);
     }
 
-    public static async Task<DocumentResponse> UploadAsync(HttpClient client, string token, byte[] content, short documentTypeId, string fileName = "passport.pdf")
+    public static async Task<DocumentResponse> UploadAsync(
+        HttpClient client, string token, byte[] content, short documentTypeId, string fileName = "passport.pdf", string contentType = "application/pdf")
     {
-        using var response = await PostUploadAsync(client, token, content, documentTypeId, fileName);
+        using var response = await PostUploadAsync(client, token, content, documentTypeId, fileName, contentType);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<DocumentResponse>())!;
     }
 
-    public static Task<HttpResponseMessage> PostSubmitAsync(HttpClient client, string token, object? body = null) =>
-        client.PostAsJsonAsync($"{PortalUrl}/{token}/submit", body ?? ValidSubmission);
+    /// <summary>Submits what the wizard saved; the request has no body.</summary>
+    public static Task<HttpResponseMessage> PostSubmitAsync(HttpClient client, string token) =>
+        client.PostAsync($"{PortalUrl}/{token}/submit", content: null);
 
     public static async Task<T> QueryAsync<T>(this ApiFactory factory, Func<HrDbContext, Task<T>> query)
     {
@@ -111,7 +103,7 @@ internal static class PortalTestKit
                 return;
             }
 
-            candidate.Submit(CandidatesApiTests.Submission, DateTimeOffset.UtcNow);
+            candidate.FillAndSubmit(DateTimeOffset.UtcNow);
             if (status == CandidateStatus.Submitted)
             {
                 return;

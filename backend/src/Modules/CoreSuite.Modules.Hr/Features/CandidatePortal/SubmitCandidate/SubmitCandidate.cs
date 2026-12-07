@@ -1,51 +1,18 @@
-using System.Linq.Expressions;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.SharedKernel;
-using FluentValidation;
 
 namespace CoreSuite.Modules.Hr.Features.CandidatePortal.SubmitCandidate;
 
-public sealed record SubmitCandidateRequest(
-    DateOnly? DateOfBirth,
-    string? Phone,
-    string? Address,
-    string? EmergencyContactName,
-    string? EmergencyContactPhone,
-    string? EmergencyContactRelationship);
-
 public sealed record CandidateSubmittedResponse(CandidateStatus Status, DateTimeOffset SubmittedAt);
 
-public sealed class SubmitCandidateValidator : AbstractValidator<SubmitCandidateRequest>
-{
-    public const int MaxAgeYears = 120;
-
-    public SubmitCandidateValidator()
-    {
-        RuleFor(request => request.DateOfBirth)
-            .Cascade(CascadeMode.Stop)
-            .NotNull().WithMessage("Date of birth is required.")
-            .Must(date => date < Today()).WithMessage("Date of birth must be in the past.")
-            .Must(date => date >= Today().AddYears(-MaxAgeYears)).WithMessage($"Date of birth must be within the last {MaxAgeYears} years.");
-        Text(request => request.Phone, "Phone", Candidate.PhoneMaxLength);
-        Text(request => request.Address, "Address", Candidate.AddressMaxLength);
-        Text(request => request.EmergencyContactName, "Emergency contact name", Candidate.NameMaxLength);
-        Text(request => request.EmergencyContactPhone, "Emergency contact phone", Candidate.PhoneMaxLength);
-        Text(request => request.EmergencyContactRelationship, "Emergency contact relationship", Candidate.RelationshipMaxLength);
-    }
-
-    // Evaluated on every validation, not once: the validator is a singleton and outlives the day it was created on.
-    private static DateOnly Today() => DateOnly.FromDateTime(DateTime.UtcNow);
-
-    private void Text(Expression<Func<SubmitCandidateRequest, string?>> field, string label, int maxLength) =>
-        RuleFor(field)
-            .NotEmpty().WithMessage($"{label} is required.")
-            .MaximumLength(maxLength).WithMessage($"{label} must be at most {maxLength} characters.");
-}
-
+/// <summary>
+/// Submits what the wizard steps stored: the request has no body. The candidate is refused with a 400 naming the
+/// first missing field while any step is incomplete, and the status stays as it was.
+/// </summary>
 public sealed class SubmitCandidateHandler(HrDbContext db)
 {
-    public async Task<Result<CandidateSubmittedResponse>> HandleAsync(string token, SubmitCandidateRequest request, CancellationToken ct)
+    public async Task<Result<CandidateSubmittedResponse>> HandleAsync(string token, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var candidate = await db.LockCandidateByTokenAsync(token, ct);
@@ -55,16 +22,19 @@ public sealed class SubmitCandidateHandler(HrDbContext db)
             return Result.Failure<CandidateSubmittedResponse>(denial);
         }
 
-        var fromStatus = candidate!.Status;
-        candidate.Submit(
-            new CandidateSubmission(
-                request.DateOfBirth,
-                request.Phone,
-                request.Address,
-                request.EmergencyContactName,
-                request.EmergencyContactPhone,
-                request.EmergencyContactRelationship),
-            now);
+        // Read under the row lock: an upload of the proof takes the same lock, so it cannot slip in between.
+        var hasDocument = await db.HasRightToWorkDocumentAsync(candidate!.Id, ct);
+        var fromStatus = candidate.Status;
+        try
+        {
+            // The entity checks completeness itself (naming the first missing field); the portal gate above has already
+            // passed, so a refusal here can only be that.
+            candidate.Submit(now, hasDocument);
+        }
+        catch (DomainException exception)
+        {
+            return Result.Failure<CandidateSubmittedResponse>(exception.Error);
+        }
 
         db.AddCandidateTransition(candidate, CandidateAuditActions.Submitted, fromStatus, AuditLog.CandidateActor, now);
         await db.SaveChangesAsync(ct);

@@ -3,6 +3,7 @@ using System.Text;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.WebUtilities;
+using static CoreSuite.UnitTests.CandidateFill;
 using static CoreSuite.UnitTests.CandidateTransitionTests;
 
 namespace CoreSuite.UnitTests;
@@ -136,7 +137,7 @@ public class CandidateTests
         var candidate = NewCandidate();
         var at = Now.AddDays(2);
 
-        candidate.Submit(ValidSubmission with { Phone = "  021 555 0100  ", Address = " 1 Queen Street, Auckland " }, at);
+        candidate.FillAndSubmit(at, ValidIdentity with { Phone = "  021 555 0100  ", Address = " 1 Queen Street, Auckland " });
 
         Assert.Equal(CandidateStatus.Submitted, candidate.Status);
         Assert.Equal(new DateOnly(1990, 5, 17), candidate.DateOfBirth);
@@ -148,29 +149,29 @@ public class CandidateTests
         Assert.Equal(at, candidate.SubmittedAt);
     }
 
-    public static TheoryData<CandidateSubmission, string> IncompleteSubmissions() => new()
+    public static TheoryData<IdentityDetails, string> IncompleteIdentities() => new()
     {
-        { ValidSubmission with { DateOfBirth = null }, "Date of birth is required." },
-        { ValidSubmission with { Phone = null }, "Phone is required." },
-        { ValidSubmission with { Phone = "   " }, "Phone is required." },
-        { ValidSubmission with { Address = "" }, "Address is required." },
-        { ValidSubmission with { EmergencyContactName = null }, "Emergency contact name is required." },
-        { ValidSubmission with { EmergencyContactPhone = " " }, "Emergency contact phone is required." },
-        { ValidSubmission with { EmergencyContactRelationship = null }, "Emergency contact relationship is required." },
-        { ValidSubmission with { Phone = new string('1', 51) }, "Phone must be at most 50 characters." },
-        { ValidSubmission with { Address = new string('a', 501) }, "Address must be at most 500 characters." },
-        { ValidSubmission with { EmergencyContactName = new string('n', 201) }, "Emergency contact name must be at most 200 characters." },
-        { ValidSubmission with { EmergencyContactPhone = new string('1', 51) }, "Emergency contact phone must be at most 50 characters." },
-        { ValidSubmission with { EmergencyContactRelationship = new string('r', 101) }, "Emergency contact relationship must be at most 100 characters." },
+        { ValidIdentity with { DateOfBirth = null }, "Date of birth is required." },
+        { ValidIdentity with { Phone = null }, "Mobile phone is required." },
+        { ValidIdentity with { Phone = "   " }, "Mobile phone is required." },
+        { ValidIdentity with { Address = "" }, "Address is required." },
+        { ValidIdentity with { EmergencyContactName = null }, "Emergency contact name is required." },
+        { ValidIdentity with { EmergencyContactPhone = " " }, "Emergency contact phone is required." },
+        { ValidIdentity with { EmergencyContactRelationship = null }, "Emergency contact relationship is required." },
+        { ValidIdentity with { Phone = new string('1', 51) }, "Mobile phone must be at most 50 characters." },
+        { ValidIdentity with { Address = new string('a', 501) }, "Address must be at most 500 characters." },
+        { ValidIdentity with { EmergencyContactName = new string('n', 201) }, "Emergency contact name must be at most 200 characters." },
+        { ValidIdentity with { EmergencyContactPhone = new string('1', 51) }, "Emergency contact phone must be at most 50 characters." },
+        { ValidIdentity with { EmergencyContactRelationship = new string('r', 101) }, "Emergency contact relationship must be at most 100 characters." },
     };
 
     [Theory]
-    [MemberData(nameof(IncompleteSubmissions))]
-    public void Submit_with_a_missing_or_over_long_field_is_refused_and_changes_nothing(CandidateSubmission submission, string message)
+    [MemberData(nameof(IncompleteIdentities))]
+    public void Saving_an_identity_with_a_missing_or_over_long_field_is_refused_and_changes_nothing(IdentityDetails identity, string message)
     {
         var candidate = NewCandidate();
 
-        var exception = Assert.Throws<DomainException>(() => candidate.Submit(submission, Now));
+        var exception = Assert.Throws<DomainException>(() => candidate.SaveIdentity(identity, Now));
 
         Assert.Equal(message, exception.Message);
         Assert.Equal(CandidateStatus.Draft, candidate.Status);
@@ -186,10 +187,11 @@ public class CandidateTests
     {
         var candidate = NewCandidate();
 
-        candidate.Submit(
-            new CandidateSubmission(
-                new DateOnly(2000, 1, 1), new string('1', 50), new string('a', 500), new string('n', 200), new string('2', 50), new string('r', 100)),
-            Now);
+        candidate.FillAndSubmit(
+            Now,
+            new IdentityDetails(
+                new string('f', 100), new string('m', 100), new string('l', 100), new DateOnly(2000, 1, 1), new string('a', 500),
+                new string('1', 50), new string('n', 200), new string('r', 100), new string('2', 50)));
 
         Assert.Equal(CandidateStatus.Submitted, candidate.Status);
     }
@@ -200,16 +202,29 @@ public class CandidateTests
         var justInTime = NewCandidate();
         var atExpiry = NewCandidate();
         var late = NewCandidate();
+        justInTime.Fill(Now);
+        atExpiry.Fill(Now);
+        late.Fill(Now);
 
-        justInTime.Submit(ValidSubmission, Now.AddDays(7).AddTicks(-1));
-        var first = Assert.Throws<DomainException>(() => atExpiry.Submit(ValidSubmission, Now.AddDays(7)));
-        var second = Assert.Throws<DomainException>(() => late.Submit(ValidSubmission, Now.AddDays(30)));
+        justInTime.Submit(Now.AddDays(7).AddTicks(-1), hasRightToWorkDocument: true);
+        var first = Assert.Throws<DomainException>(() => atExpiry.Submit(Now.AddDays(7), hasRightToWorkDocument: true));
+        var second = Assert.Throws<DomainException>(() => late.Submit(Now.AddDays(30), hasRightToWorkDocument: true));
 
         Assert.Equal(CandidateStatus.Submitted, justInTime.Status);
         Assert.Equal("The submission link has expired.", first.Message);
         Assert.Equal("The submission link has expired.", second.Message);
         Assert.Equal(CandidateStatus.Draft, atExpiry.Status);
         Assert.Null(late.SubmittedAt);
+    }
+
+    [Fact]
+    public void An_expired_link_refuses_saving_the_details_and_changes_nothing()
+    {
+        var late = NewCandidate();
+
+        var exception = Assert.Throws<DomainException>(() => late.SaveIdentity(ValidIdentity, Now.AddDays(30)));
+
+        Assert.Equal("The submission link has expired.", exception.Message);
         Assert.Null(late.Phone);
     }
 
@@ -218,10 +233,10 @@ public class CandidateTests
     {
         var candidate = NewCandidate();
         var later = Now.AddDays(30);
-        Assert.Throws<DomainException>(() => candidate.Submit(ValidSubmission, later));
+        Assert.Throws<DomainException>(() => candidate.FillAndSubmit(later));
 
         candidate.RegenerateToken(later);
-        candidate.Submit(ValidSubmission, later.AddMinutes(5));
+        candidate.FillAndSubmit(later.AddMinutes(5));
 
         Assert.Equal(CandidateStatus.Submitted, candidate.Status);
     }
@@ -232,14 +247,14 @@ public class CandidateTests
         var candidate = InStatus(CandidateStatus.ChangesRequested);
         Assert.Equal("Phone number is wrong.", candidate.ReviewNote);
 
-        candidate.Submit(ValidSubmission, Now);
+        candidate.Submit(Now, hasRightToWorkDocument: true);
 
         Assert.Null(candidate.ReviewNote);
     }
 
     [Fact]
-    public void A_null_submission_is_a_programming_error()
+    public void A_null_identity_is_a_programming_error()
     {
-        Assert.Throws<ArgumentNullException>(() => NewCandidate().Submit(null!, Now));
+        Assert.Throws<ArgumentNullException>(() => NewCandidate().SaveIdentity(null!, Now));
     }
 }

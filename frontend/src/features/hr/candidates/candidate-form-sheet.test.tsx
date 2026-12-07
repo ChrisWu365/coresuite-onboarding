@@ -12,41 +12,63 @@ beforeEach(() => {
 
 type Sheet = Awaited<ReturnType<typeof openNewCandidate>>
 
-function fill(sheet: Sheet, values: { name?: string; email?: string; position?: string } = {}) {
-  fireEvent.change(sheet.getByLabelText('Full name'), { target: { value: values.name ?? ' Grace Hopper ' } })
+function fill(sheet: Sheet, values: { name?: string; email?: string; position?: string; pay?: string; mobile?: string } = {}) {
+  fireEvent.change(sheet.getByLabelText('Preferred name'), { target: { value: values.name ?? ' Grace Hopper ' } })
   fireEvent.change(sheet.getByLabelText('Email'), { target: { value: values.email ?? ' grace@example.com ' } })
-  fireEvent.change(sheet.getByLabelText('Position title'), { target: { value: values.position ?? 'Admiral' } })
+  fireEvent.change(sheet.getByLabelText('Job role'), { target: { value: values.position ?? 'Admiral' } })
+  fireEvent.change(sheet.getByLabelText('Pay rate (NZD per hour)'), { target: { value: values.pay ?? '31.25' } })
+  fireEvent.change(sheet.getByLabelText('Mobile phone (optional)'), { target: { value: values.mobile ?? '' } })
 }
 
 const submit = (sheet: Sheet) => fireEvent.click(sheet.getByRole('button', { name: 'Create candidate' }))
 
 describe('validation', () => {
-  it('rejects empty, malformed and over-long values without calling the API', async () => {
+  it('AC-10.2 rejects empty, malformed and over-long values without calling the API', async () => {
     const api = serve([])
     renderApp('/candidates')
     const sheet = await openNewCandidate()
 
-    fill(sheet, { name: '  ', email: 'not-an-email', position: '' })
+    fill(sheet, { name: '  ', email: 'not-an-email', position: '', pay: '' })
     submit(sheet)
 
-    expect(await sheet.findByText('Full name is required.')).toBeTruthy()
+    expect(await sheet.findByText('Preferred name is required.')).toBeTruthy()
     expect(sheet.getByText('Enter a valid email address.')).toBeTruthy()
-    expect(sheet.getByText('Position title is required.')).toBeTruthy()
+    expect(sheet.getByText('Pay rate is required.')).toBeTruthy()
+    expect(sheet.getByText('Job role is required.')).toBeTruthy()
     expect(sheet.getByLabelText('Email').getAttribute('aria-invalid')).toBe('true')
 
-    fill(sheet, { name: 'x'.repeat(201), email: '', position: 'y'.repeat(201) })
+    fill(sheet, { name: 'x'.repeat(101), email: '', position: 'y'.repeat(201), mobile: '1'.repeat(51), pay: '1' })
     submit(sheet)
 
-    expect(await sheet.findByText('Full name must be 200 characters or fewer.')).toBeTruthy()
+    expect(await sheet.findByText('Preferred name must be 100 characters or fewer.')).toBeTruthy()
     expect(sheet.getByText('Email is required.')).toBeTruthy()
-    expect(sheet.getByText('Position title must be 200 characters or fewer.')).toBeTruthy()
+    expect(sheet.getByText('Job role must be 200 characters or fewer.')).toBeTruthy()
+    expect(sheet.getByText('Mobile phone must be 50 characters or fewer.')).toBeTruthy()
     expect(api.writes()).toHaveLength(0)
   })
 
-  it('maps server validation errors (400) onto the fields', async () => {
+  it.each([
+    ['0', 'Pay rate must be greater than 0.'],
+    ['-5', 'Enter the pay rate as a number with at most 2 decimals.'],
+    ['12.345', 'Enter the pay rate as a number with at most 2 decimals.'],
+    ['abc', 'Enter the pay rate as a number with at most 2 decimals.'],
+    ['1000.01', 'Pay rate must be 1000 or less.'],
+  ])('AC-10.2 rejects the pay rate %s without calling the API', async (pay, message) => {
+    const api = serve([])
+    renderApp('/candidates')
+    const sheet = await openNewCandidate()
+
+    fill(sheet, { pay })
+    submit(sheet)
+
+    expect(await sheet.findByText(message)).toBeTruthy()
+    expect(api.writes()).toHaveLength(0)
+  })
+
+  it('AC-10.2 maps server validation errors (400) onto the fields', async () => {
     serve([], () => ({
       status: 400,
-      body: { status: 400, title: 'Validation failed', errors: { fullName: ['Bad name.'], email: ['Bad email.'] } },
+      body: { status: 400, title: 'Validation failed', errors: { fullName: ['Bad name.'], email: ['Bad email.'], payRate: ['Bad rate.'], mobilePhone: ['Bad phone.'] } },
     }))
     renderApp('/candidates')
     const sheet = await openNewCandidate()
@@ -57,7 +79,9 @@ describe('validation', () => {
     const error = await sheet.findByText('Bad email.')
     expect(error.id).toBe(sheet.getByLabelText('Email').getAttribute('aria-describedby'))
     expect(sheet.getByText('Bad name.')).toBeTruthy()
-    expect(sheet.getByLabelText('Position title').getAttribute('aria-invalid')).toBe('false')
+    expect(sheet.getByText('Bad rate.')).toBeTruthy()
+    expect(sheet.getByText('Bad phone.')).toBeTruthy()
+    expect(sheet.getByLabelText('Job role').getAttribute('aria-invalid')).toBe('false')
     expect(screen.getByRole('dialog', { name: 'New candidate' })).toBeTruthy()
   })
 
@@ -91,7 +115,7 @@ describe('validation', () => {
 })
 
 describe('create', () => {
-  it('posts trimmed values (email off by default), reloads the list and shows the link once', async () => {
+  it('AC-10.1 posts trimmed values with the pay rate as a number and no mobile phone when blank (email off by default), reloads the list and shows the link once', async () => {
     const api = serve([grace], () => ({ status: 201, body: { ...issuedLink, emailSent: false } }))
     renderApp('/candidates')
     const sheet = await openNewCandidate()
@@ -105,7 +129,7 @@ describe('create', () => {
         method: 'POST',
         path: '/api/admin/candidates',
         query: '',
-        body: { fullName: 'Grace Hopper', email: 'grace@example.com', positionTitle: 'Admiral', sendEmail: false },
+        body: { fullName: 'Grace Hopper', email: 'grace@example.com', positionTitle: 'Admiral', payRate: 31.25, sendEmail: false },
       },
     ])
     expect(sheet.getByText('No email was sent. Share the link with the candidate yourself.')).toBeTruthy()
@@ -116,8 +140,20 @@ describe('create', () => {
     fireEvent.click(sheet.getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     const reopened = await openNewCandidate()
-    expect(reopened.getByLabelText<HTMLInputElement>('Full name').value).toBe('')
+    expect(reopened.getByLabelText<HTMLInputElement>('Preferred name').value).toBe('')
     expect(reopened.queryByLabelText('Submission link')).toBeNull()
+  })
+
+  it('AC-10.1 sends the mobile phone when given', async () => {
+    const api = serve([], () => ({ status: 201, body: issuedLink }))
+    renderApp('/candidates')
+    const sheet = await openNewCandidate()
+
+    fill(sheet, { mobile: '+64 21 555 0100', pay: '1000' })
+    submit(sheet)
+
+    expect(await sheet.findByLabelText('Submission link')).toBeTruthy()
+    expect(api.writes()[0]!.body).toMatchObject({ mobilePhone: '+64 21 555 0100', payRate: 1000 })
   })
 
   it('sends sendEmail true when the box is ticked and reports the email as sent', async () => {

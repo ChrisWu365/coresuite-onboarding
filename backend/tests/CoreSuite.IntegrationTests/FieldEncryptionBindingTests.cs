@@ -56,7 +56,7 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var candidate = (await CreateAsync(admin)).Candidate;
-        await ChangeAsync(factory, candidate.Id, row => row.Submit(Submission, DateTimeOffset.UtcNow));
+        await ChangeAsync(factory, candidate.Id, row => row.FillAndSubmit(DateTimeOffset.UtcNow));
         var id = candidate.Id;
         var originalPhone = await factory.QueryAsync(db => db.Database
             .SqlQuery<string>($"""SELECT phone AS "Value" FROM hr.candidates WHERE id = {id}""").SingleAsync());
@@ -97,13 +97,13 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
             .SqlQuery<string?>($"""SELECT phone AS "Value" FROM hr.candidates WHERE id = {id}""").SingleAsync());
 
         Assert.Null(await RawReviewedPhoneAsync());
-        await ChangeAsync(factory, id, row => row.Submit(Submission, DateTimeOffset.UtcNow));
+        await ChangeAsync(factory, id, row => row.FillAndSubmit(DateTimeOffset.UtcNow));
         var first = await RawReviewedPhoneAsync();
         await ChangeAsync(factory, id, row =>
         {
             row.StartReview();
             row.RequestChanges("Phone number is wrong.", DateTimeOffset.UtcNow);
-            row.Submit(Submission with { Phone = "021 555 0111" }, DateTimeOffset.UtcNow);
+            row.FillAndSubmit(DateTimeOffset.UtcNow, "021 555 0111");
         });
         var second = await RawReviewedPhoneAsync();
 
@@ -125,7 +125,7 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
         // here: list it in Candidate.ProtectedFields and ignore the property in CandidateConfiguration instead.
         Assert.Equal(
             [
-                "ConvertedEmployeeId", "CreatedAt", "CreatedBy", "FullName", "Id", "PositionTitle", "ReviewNote",
+                "ConvertedEmployeeId", "CreatedAt", "CreatedBy", "FullName", "Id", "PayRate", "PositionTitle", "ReviewNote",
                 "Status", "SubmittedAt", "TokenExpiresAt", "TokenHash", "UpdatedAt", "UpdatedBy",
             ],
             properties.Where(property => !property.Shadow).Select(property => property.Name).Order(StringComparer.Ordinal));
@@ -134,8 +134,9 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
         var encrypted = properties.Where(property => property.Shadow && property.Name != "email_fingerprint").ToList();
         Assert.Equal(
             [
-                "address", "date_of_birth", "email", "emergency_contact_name", "emergency_contact_phone",
-                "emergency_contact_relationship", "phone",
+                "address", "bank_account", "date_of_birth", "email", "emergency_contact_name", "emergency_contact_phone",
+                "emergency_contact_relationship", "health_declarations", "ird_number", "kiwisaver_rate", "kiwisaver_status",
+                "legal_first_name", "legal_last_name", "legal_middle_name", "phone", "tax_code", "visa_expiry_date", "work_rights_status",
             ],
             encrypted.Select(property => property.Column).Order(StringComparer.Ordinal));
 

@@ -17,13 +17,24 @@ Status: `TODO` / `IN_PROGRESS` / `DONE`. The next session continues the `IN_PROG
 - [x] 08 Email template management — `DONE` ([retro](../docs/retrospectives/08-email-templates.md))
 - [x] 09 Managed deployment secrets — `DONE` ([retro](../docs/retrospectives/09-deploy-secrets.md))
 
-No `TODO` slice is left: the next session asks the human which slice comes next (or takes new requirements).
+- [x] 10 NZ onboarding details — `DONE` ([retro](../docs/retrospectives/10-nz-onboarding-details.md))
+- [ ] 11 Magic link lifecycle — `TODO`
+- [ ] 12 Contract template center — `TODO`
+- [ ] 13 Onboarding state machine and contract generation — `TODO`
+- [ ] 14 CCLA e-signature — `TODO`
+- [ ] 15 H&S templates and quiz — `TODO`
+- [ ] 16 H&S induction — `TODO`
+- [ ] 17 Activation queue — `TODO`
+
+Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seven decisions (2026-12-07) are binding for all of them. Order constraints: 12 before 13, 15 before 16, 13 before 14 and 16, 17 last.
 
 ## Active design notes
 
 None (no slice `IN_PROGRESS`). Phase 1 writes the approved design of the current slice here; it is cleared when the slice is `DONE`.
 
 ## Open items
+- Slice 13 design: check how many real candidates production holds (and in which statuses) before writing the status data migration.
+- Slice 10 follow-ups: `portal/step-shell.tsx` and `candidates/candidate-form-sheet.tsx` each have a near-identical `TextField`; the next slice touching either form promotes one to `features/hr/shared/`. `Candidate.cs` is near the 250-line limit: slice 13's status machine goes into partial files.
 - Frontend: `features/hr/email-templates/confirm-dialog.tsx` is the third confirm-dialog copy; the next slice that needs one promotes it to `features/hr/shared/` (Slice 08 retro §3).
 - Production email: `RESEND_API_KEY` and `EMAIL_FROM` are `production` secrets since 2026-12-06 and were deployed; the human confirms delivery by sending a candidate link to themselves.
 - Slice 09 follow-ups: the first `production` deploy (run 47639551705 rerun) went green but took the site down: the `DOMAIN` secret was `localhost` (Caddy served only its internal-CA site, `ERR_SSL_PROTOCOL_ERROR`). The human corrected the secret; attempt 3 of the same run (2026-12-07) restored the site (Let's Encrypt certificate, issuer `https://coresuite-hr.eastus.cloudapp.azure.com/`), which also confirms AC-09.8 for `DOMAIN`. `fix/09-domain-guard` adds the `DOMAIN` validation (AC-09.11) and the post-deploy public health check (AC-09.12). The human deletes the repository-level copies of the runtime and `VPS_*` secrets (keep `SONAR_TOKEN`), see `deploy/README.md` step 6; AC-09.8 is confirmed for `DOMAIN` (above).
@@ -46,6 +57,8 @@ None (no slice `IN_PROGRESS`). Phase 1 writes the approved design of the current
 - Models: Sonnet for sub-agents; pass `model: "sonnet"` when spawning `code-auditor`.
 - Analyzer measurement recipe: `dotnet build backend/CoreSuite.slnx --no-incremental -p:AnalysisLevel=latest-recommended -p:EnforceCodeStyleInBuild=true -p:TreatWarningsAsErrors=false`, then deduplicate `file(line,col): warning ID` (the console summary repeats every warning). Building with `GenerateDocumentationFile=true` rewrites `openapi.json`: restore it after a measurement.
 - **Production secrets** (Slice 09): GitHub environment `production` (deployment branch `main`) holds every runtime secret and the `VPS_*` SSH secrets; the deploy job renders `~/coresuite/.env` with `scripts/render-env.mjs` and writes it with `deploy/apply-env.sh`, which refuses a changed `DATA_ENCRYPTION_KEY` / `POSTGRES_PASSWORD`. Never hand-edit the VPS `.env`. A new runtime setting needs: `.env.example`, `docker-compose.yml`, the `REQUIRED` / `OPTIONAL` lists in `render-env.mjs`, the `env:` of the render step, and `deploy/README.md`. Script tests: `node --test 'scripts/*.test.mjs' 'deploy/*.test.mjs'` (run from Git Bash on Windows so `bash` is Git's).
+- **Public rate limits** (Slice 10): `public-lookup` 30 / min per IP (GETs, invalid-token probes), `public-write` 120 / min per IP (portal step saves and submit), uploads 10 / min; configurable as `RateLimiting:*PerMinute`. A new public write route takes `[EnableRateLimiting(PublicRateLimiting.WritePolicy)]`. Every admin and public controller sends `Cache-Control: no-store` and `nosniff` (`[NoStore]` on the controller bases).
+- **Candidate onboarding data** (Slice 10): wizard fields live on `Candidate` (`Candidate.Onboarding.cs`), encrypted through `ProtectedFields`; completeness has one definition (`MissingFields` / `CompletedSteps`, takes the NZ day); each step save writes a `StepSaved` audit row with the step name only. Tests fill candidates through `CandidateFill` helpers (unit and integration), never a shortcut to `Submitted`.
 - `scripts/e2e.mjs` starts `coresuite-e2e` with `RESEND_API_KEY=''`: the E2E stack never sends mail, queued link emails fail.
 - Email wording lives in `hr.email_templates` (Slice 08): a new email kind needs a new `EmailTemplateKey`, a catalogue entry (`EmailTemplates/EmailTemplateCatalog.cs`) and rendering through `RenderEmailAsync`; startup seeding inserts missing keys. A missing row throws (no fallback).
 - Main Session usage for the Slice Retrospective: `node scripts/session-usage.mjs <session id prefix>` (no `/cost` needed); run it for every Main Session of the slice.

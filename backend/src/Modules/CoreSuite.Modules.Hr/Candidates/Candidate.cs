@@ -45,6 +45,7 @@ public sealed partial class Candidate : AuditableEntity
             candidate => candidate.EmergencyContactPhone, (candidate, value) => candidate.EmergencyContactPhone = value),
         new("emergency_contact_relationship", Required: false,
             candidate => candidate.EmergencyContactRelationship, (candidate, value) => candidate.EmergencyContactRelationship = value),
+        .. OnboardingFields(),
     ];
 
     private const string IsoDate = "yyyy-MM-dd";
@@ -97,15 +98,26 @@ public sealed partial class Candidate : AuditableEntity
 
     public bool IsTokenExpired(DateTimeOffset now) => now >= TokenExpiresAt;
 
-    /// <summary>Creates a draft candidate and the secret token of its first submission link.</summary>
-    public static (Candidate Candidate, string Token) Create(string fullName, string email, string positionTitle, DateTimeOffset now)
+    /// <summary>
+    /// Creates a draft candidate and the secret token of its first submission link. The pay rate and the mobile phone are
+    /// the recruiter's invite details; candidates created before the wizard have neither.
+    /// </summary>
+    public static (Candidate Candidate, string Token) Create(
+        string fullName, string email, string positionTitle, DateTimeOffset now, decimal? payRate = null, string? mobilePhone = null)
     {
+        if (payRate is { } rate && CheckPayRate(rate) is { } payRateError)
+        {
+            throw new DomainException(payRateError);
+        }
+
         var candidate = new Candidate
         {
             Id = Guid.CreateVersion7(),
             FullName = Required(fullName, NameMaxLength, nameof(fullName)),
             Email = Required(email, EmailMaxLength, nameof(email)),
             PositionTitle = Required(positionTitle, PositionTitleMaxLength, nameof(positionTitle)),
+            PayRate = payRate,
+            Phone = string.IsNullOrWhiteSpace(mobilePhone) ? null : Provided(mobilePhone, PhoneMaxLength, "Mobile phone"),
         };
 
         return (candidate, candidate.IssueToken(now));
@@ -117,38 +129,6 @@ public sealed partial class Candidate : AuditableEntity
         // The candidate may only edit in Draft / ChangesRequested, so a link is pointless in any other status.
         Machine.Fire(CandidateTrigger.RegenerateLink);
         return IssueToken(now);
-    }
-
-    public void Submit(CandidateSubmission submission, DateTimeOffset now)
-    {
-        ArgumentNullException.ThrowIfNull(submission);
-        EnsureCanFire(CandidateTrigger.Submit);
-        if (IsTokenExpired(now))
-        {
-            throw new DomainException("The submission link has expired.");
-        }
-
-        if (submission.DateOfBirth is not { } dateOfBirth)
-        {
-            throw new DomainException("Date of birth is required.");
-        }
-
-        // Every value is checked before the first assignment, so a refused submission changes nothing.
-        var phone = Provided(submission.Phone, PhoneMaxLength, "Phone");
-        var address = Provided(submission.Address, AddressMaxLength, "Address");
-        var contactName = Provided(submission.EmergencyContactName, NameMaxLength, "Emergency contact name");
-        var contactPhone = Provided(submission.EmergencyContactPhone, PhoneMaxLength, "Emergency contact phone");
-        var relationship = Provided(submission.EmergencyContactRelationship, RelationshipMaxLength, "Emergency contact relationship");
-
-        Machine.Fire(CandidateTrigger.Submit);
-        DateOfBirth = dateOfBirth;
-        Phone = phone;
-        Address = address;
-        EmergencyContactName = contactName;
-        EmergencyContactPhone = contactPhone;
-        EmergencyContactRelationship = relationship;
-        ReviewNote = null;
-        SubmittedAt = now.ToUniversalTime();
     }
 
     public void StartReview() => Machine.Fire(CandidateTrigger.StartReview);

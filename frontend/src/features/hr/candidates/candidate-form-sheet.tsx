@@ -15,22 +15,27 @@ import { SubmissionLinkPanel } from './submission-link-panel'
 // Mirrors the server rules for instant feedback; the server stays the authority and its 400 answers
 // are mapped onto the fields below.
 const schema = z.object({
-  fullName: z.string().trim().min(1, 'Full name is required.').max(200, 'Full name must be 200 characters or fewer.'),
+  fullName: z.string().trim().min(1, 'Preferred name is required.').max(100, 'Preferred name must be 100 characters or fewer.'),
   email: z
     .string()
     .trim()
     .min(1, 'Email is required.')
     .max(320, 'Email must be 320 characters or fewer.')
     .refine((value) => !value || z.email().safeParse(value).success, 'Enter a valid email address.'),
-  positionTitle: z
+  mobilePhone: z.string().trim().max(50, 'Mobile phone must be 50 characters or fewer.'),
+  positionTitle: z.string().trim().min(1, 'Job role is required.').max(200, 'Job role must be 200 characters or fewer.'),
+  // NZD per hour: above 0, at most 1000 and at most two decimals (the server's rule).
+  payRate: z
     .string()
     .trim()
-    .min(1, 'Position title is required.')
-    .max(200, 'Position title must be 200 characters or fewer.'),
+    .min(1, 'Pay rate is required.')
+    .regex(/^\d+(\.\d{1,2})?$/, 'Enter the pay rate as a number with at most 2 decimals.')
+    .refine((value) => Number(value) > 0, 'Pay rate must be greater than 0.')
+    .refine((value) => Number(value) <= 1000, 'Pay rate must be 1000 or less.'),
   sendEmail: z.boolean(),
 })
 type FormValues = z.infer<typeof schema>
-const textFields = ['fullName', 'email', 'positionTitle'] as const
+const textFields = ['fullName', 'email', 'mobilePhone', 'positionTitle', 'payRate'] as const
 
 type Props = Readonly<{ open: boolean; onClose: () => void }>
 
@@ -85,14 +90,15 @@ function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
   const queryClient = useQueryClient()
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { fullName: '', email: '', positionTitle: '', sendEmail: false },
+    defaultValues: { fullName: '', email: '', mobilePhone: '', positionTitle: '', payRate: '', sendEmail: false },
   })
   const { errors, isSubmitting } = form.formState
 
   const onSubmit = form.handleSubmit(async (values) => {
     onPending(true)
     try {
-      const link = await createCandidate(values)
+      const { mobilePhone, payRate, ...rest } = values
+      const link = await createCandidate({ ...rest, payRate: Number(payRate), mobilePhone: mobilePhone || undefined })
       void queryClient.invalidateQueries({ queryKey: candidatesQueryKey })
       onCreated(link)
     } catch (error) {
@@ -112,9 +118,11 @@ function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
   return (
     <form onSubmit={(event) => void onSubmit(event)} noValidate className="flex flex-1 flex-col">
       <div className="flex flex-col gap-4 px-4">
-        <TextField id="candidate-full-name" label="Full name" error={errors.fullName?.message} maxLength={200} registration={form.register('fullName')} />
+        <TextField id="candidate-full-name" label="Preferred name" error={errors.fullName?.message} maxLength={100} registration={form.register('fullName')} />
         <TextField id="candidate-email" label="Email" type="email" error={errors.email?.message} maxLength={320} registration={form.register('email')} />
-        <TextField id="candidate-position" label="Position title" error={errors.positionTitle?.message} maxLength={200} registration={form.register('positionTitle')} />
+        <TextField id="candidate-mobile" label="Mobile phone (optional)" type="tel" error={errors.mobilePhone?.message} maxLength={50} registration={form.register('mobilePhone')} />
+        <TextField id="candidate-position" label="Job role" error={errors.positionTitle?.message} maxLength={200} registration={form.register('positionTitle')} />
+        <TextField id="candidate-pay-rate" label="Pay rate (NZD per hour)" inputMode="decimal" error={errors.payRate?.message} maxLength={8} registration={form.register('payRate')} />
         <div className="flex items-center gap-2">
           <input
             id="candidate-send-email"
@@ -151,18 +159,20 @@ type TextFieldProps = Readonly<{
   id: string
   label: string
   type?: string
+  inputMode?: 'decimal'
   maxLength: number
   error: string | undefined
   registration: UseFormRegisterReturn
 }>
 
-function TextField({ id, label, type, maxLength, error, registration }: TextFieldProps) {
+function TextField({ id, label, type, inputMode, maxLength, error, registration }: TextFieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
         type={type}
+        inputMode={inputMode}
         maxLength={maxLength}
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}

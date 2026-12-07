@@ -18,6 +18,13 @@ internal static class PdfUploadRules
     private const string NotAPdf = "File must be a PDF.";
 
     public static void PdfFile<T>(this IRuleBuilderInitial<T, IFormFile?> rule) => rule
+        .NonEmptyNamedFile()
+        .Must(file => HasPdfNameAndType(file!)).WithMessage(NotAPdf)
+        // The name and the declared type are whatever the client says; the content decides.
+        .Must(file => HasPdfSignature(file!)).WithMessage(NotAPdf);
+
+    /// <summary>The checks every upload shares, whatever its format: present, not empty, within the size cap, a sane file name.</summary>
+    public static IRuleBuilderOptions<T, IFormFile?> NonEmptyNamedFile<T>(this IRuleBuilderInitial<T, IFormFile?> rule) => rule
         .Cascade(CascadeMode.Stop)
         .NotNull().WithMessage("File is required.")
         .Must(file => file!.Length > 0).WithMessage("File is empty.")
@@ -26,10 +33,7 @@ internal static class PdfUploadRules
         // Line breaks and other control characters have no place in a file name and are how headers and logs get forged.
         .Must(file => !file!.FileName.Any(char.IsControl)).WithMessage("File name must not contain control characters.")
         .Must(file => DisplayName(file!).Length is > 0 and <= Document.FileNameMaxLength)
-        .WithMessage($"File name must be at most {Document.FileNameMaxLength} characters.")
-        .Must(file => HasPdfNameAndType(file!)).WithMessage(NotAPdf)
-        // The name and the declared type are whatever the client says; the content decides.
-        .Must(file => HasPdfSignature(file!)).WithMessage(NotAPdf);
+        .WithMessage($"File name must be at most {Document.FileNameMaxLength} characters.");
 
     /// <summary>
     /// The client's file name without any directory part (some browsers send a full Windows path, which

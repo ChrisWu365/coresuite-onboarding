@@ -6,7 +6,7 @@
   - **Administrator**: Full operational control (candidates, employees, documents, contracts, H&S, sites, offboarding).
   - **Candidate**: External access via unique, expiring token link (no login account required) to submit info & upload docs.
   - **Employee**: Minimal self-service access (or Admin-recorded acknowledgement in MVP—confirm per slice) to view/acknowledge H&S docs.
-- **Explicitly Out of Scope (Phase 1)**: Multi-tenancy, e-signatures, auto contract generation, Xero/Payroll integration, SMS, Client/Site external portal.
+- **Explicitly Out of Scope (Phase 1)**: Multi-tenancy, Xero/Payroll integration, SMS, Client/Site external portal. (E-signatures and auto contract generation were moved into scope on 2026-12-07, see §7.)
 
 ---
 
@@ -44,3 +44,19 @@ Admins edit the wording of the emails the application sends without a code chang
 
 ## 6. Managed Deployment Secrets (added 2026-12-06)
 Production runtime settings and secrets (domain, database password, initial admin account, data encryption key, Resend email settings) are managed in one place, GitHub Environment secrets, and written to the server by the deploy pipeline, instead of being edited by hand on the VPS. The server can then be rebuilt from the repository and GitHub alone, secret changes are audited, and rotating a value is a redeploy. Secret values never appear in logs, command lines or the repository.
+
+---
+
+## 7. NZ Labour-Hire Onboarding & Compliance (added 2026-12-07)
+Source: `docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md` (ERA 2000, CCLA 2017 Part 4, HSWA 2015, Privacy Act 2020, IRD payroll rules). Candidates for food-manufacturing and warehouse roles complete onboarding on their phone through one magic link: personal, right-to-work, NZ tax/KiwiSaver/bank and hygiene details; an employment agreement generated from a versioned Word template and signed electronically with a CCLA-grade audit trail; and an H&S induction with a version-bound quiz. HR then verifies and activates the worker.
+
+Decisions (human, 2026-12-07; they amend §1-§3 where they conflict):
+1. **E-signatures and automatic contract generation are in scope.** SMS stays out of scope.
+2. **The candidate record is the onboarding record.** Its status covers the whole journey: `Draft` -> `Invited` -> `DetailsSubmitted` -> (`PendingReview`) -> `ContractReady` -> `ContractSigned` -> `ReadyForActivation` -> `Active`, plus `Expired` and `Rejected`. The spec's `HS_COMPLETED` is not a resting state and is dropped. "Request changes" stays: `PendingReview` -> `DetailsSubmitted` reopens step 1.
+3. **Contracts keep their own small state machine** (existing employees still get renewals and amendments in the app, §2.6). The onboarding status moves only as a consequence of contract events (generated -> `ContractReady`, signed -> `ContractSigned`) in the same transaction, so the two never disagree.
+4. **"Activate Worker" creates the employee directly** (already `Active`) for new onboardings, replacing the separate Approve + Convert steps; it stays a manual, idempotent admin action (§3.1).
+5. **H&S is locked per invite as a set**: the current version of every active mandatory H&S document at invite time; later versions never change an in-flight onboarding. Existing employees keep the H&S link flow for new versions.
+6. **Word templates and PDFs**: `.docx` merge with `DocumentFormat.OpenXml`, `.docx` -> PDF conversion in a Gotenberg sidecar container behind an interface, PDF stamping with PDFsharp, in-browser PDF rendering with `pdfjs-dist` (packages approved 2026-12-07).
+7. **Retention**: nothing is hard-deleted, which meets the ERA 6-year minimum; no purge job.
+
+Delivered as slices 10-17 (`docs/slices/10-*.md` ... `17-*.md`).

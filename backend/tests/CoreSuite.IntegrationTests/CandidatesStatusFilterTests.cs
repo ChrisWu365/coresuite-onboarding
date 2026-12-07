@@ -42,7 +42,7 @@ public class CandidatesStatusFilterTests(ApiFactory factory)
         using var client = await AdminAsync();
         var draft = (await CreateAsync(client)).Candidate;
         var submitted = (await CreateAsync(client)).Candidate;
-        await ChangeAsync(factory, submitted.Id, candidate => candidate.Submit(Submission, DateTimeOffset.UtcNow));
+        await ChangeAsync(factory, submitted.Id, candidate => candidate.FillAndSubmit(DateTimeOffset.UtcNow));
 
         var rows = (await client.GetFromJsonAsync<List<CandidateSummary>>($"{CandidatesUrl}?status={status}"))!;
 
@@ -59,7 +59,7 @@ public class CandidatesStatusFilterTests(ApiFactory factory)
         using var client = await AdminAsync();
         var draft = (await CreateAsync(client)).Candidate;
         var submitted = (await CreateAsync(client)).Candidate;
-        await ChangeAsync(factory, submitted.Id, candidate => candidate.Submit(Submission, DateTimeOffset.UtcNow));
+        await ChangeAsync(factory, submitted.Id, candidate => candidate.FillAndSubmit(DateTimeOffset.UtcNow));
 
         var rows = (await client.GetFromJsonAsync<List<CandidateSummary>>($"{CandidatesUrl}{query}"))!;
 

@@ -52,9 +52,9 @@ describe('listCandidates', () => {
 })
 
 describe('createCandidate', () => {
-  const input = { fullName: 'Grace Hopper', email: 'grace@example.com', positionTitle: 'Admiral', sendEmail: true }
+  const input = { fullName: 'Grace Hopper', email: 'grace@example.com', positionTitle: 'Admiral', payRate: 31.25, mobilePhone: '021 555 0123', sendEmail: true }
 
-  it('posts the candidate and returns the link response', async () => {
+  it('AC-10.1 posts the candidate with pay rate and mobile phone and returns the link response', async () => {
     mockApiResponse(201, issuedLink)
 
     expect(await createCandidate(input)).toEqual(issuedLink)

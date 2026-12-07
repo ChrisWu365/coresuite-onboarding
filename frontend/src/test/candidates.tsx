@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import type { Candidate, CandidateDetail, CandidateLink } from '@/features/hr/candidates/candidates-api'
+import { emptyOnboarding } from './onboarding'
 import { mockApi } from './render-app'
 
 export const ada: Candidate = {
@@ -74,6 +75,8 @@ export function detailOf(over: Partial<CandidateDetail> = {}): CandidateDetail {
     updatedAt: '2026-12-02T23:30:00Z',
     history: [],
     documents: [],
+    payRate: 22.5,
+    onboarding: emptyOnboarding,
     ...over,
   }
 }

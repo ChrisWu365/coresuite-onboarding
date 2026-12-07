@@ -48,9 +48,16 @@ internal static class ReviewTestKit
     }
 
     /// <summary>A candidate created by <paramref name="admin"/> and moved to the given status (without audit rows).</summary>
-    public static async Task<(Guid Id, string Token)> NewCandidateInAsync(this ApiFactory factory, HttpClient admin, CandidateStatus status)
+    public static async Task<(Guid Id, string Token)> NewCandidateInAsync(
+        this ApiFactory factory, HttpClient admin, CandidateStatus status, bool wizardComplete = false)
     {
         var created = await CreateAsync(admin);
+        // Candidates that must be able to submit (again) through the endpoint carry every wizard step first.
+        if (wizardComplete)
+        {
+            await factory.CompleteDetailsAsync(created.Candidate.Id);
+        }
+
         await factory.MoveToAsync(created.Candidate.Id, status);
         return (created.Candidate.Id, TokenOf(created));
     }

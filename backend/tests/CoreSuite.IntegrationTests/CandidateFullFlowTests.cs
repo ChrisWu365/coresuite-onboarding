@@ -17,14 +17,16 @@ public class CandidateFullFlowTests(ApiFactory factory)
 {
     private const string Reason = "Phone number is missing a digit.";
 
-    private static readonly object CorrectedSubmission = new
+    private static readonly object CorrectedIdentity = new
     {
+        legalFirstName = "Jane",
+        legalLastName = "Doe",
         dateOfBirth = "1990-05-17",
-        phone = "021 555 0111",
         address = "1 Queen Street, Auckland",
+        phone = "021 555 0111",
         emergencyContactName = "Alex Doe",
-        emergencyContactPhone = "021 555 0199",
         emergencyContactRelationship = "Partner",
+        emergencyContactPhone = "021 555 0199",
     };
 
     private static async Task OkAsync(Task<HttpResponseMessage> request, HttpStatusCode expected = HttpStatusCode.OK)
@@ -43,10 +45,12 @@ public class CandidateFullFlowTests(ApiFactory factory)
         var token = TokenOf(created);
 
         await UploadAsync(anonymous, token, Pdf(), DocumentTypeIds.IdDocs);
+        await CompleteWizardAsync(anonymous, token);
         await OkAsync(PostSubmitAsync(anonymous, token));
         await OkAsync(PostReviewAsync(admin, id, StartReview, null));
         await OkAsync(PostReviewAsync(admin, id, RequestChanges, new { reason = Reason }));
-        await OkAsync(PostSubmitAsync(anonymous, token, CorrectedSubmission));
+        await OkAsync(PutStepAsync(anonymous, token, "identity", CorrectedIdentity));
+        await OkAsync(PostSubmitAsync(anonymous, token));
         await OkAsync(PostReviewAsync(admin, id, StartReview, null));
         await OkAsync(PostReviewAsync(admin, id, Approve, null));
         await OkAsync(PostAdminUploadAsync(admin, id, Pdf(), DocumentTypeIds.SignedContracts), HttpStatusCode.Created);
@@ -59,7 +63,7 @@ public class CandidateFullFlowTests(ApiFactory factory)
         Assert.Equal("021 555 0111", detail.Phone);
         Assert.Null(detail.ReviewNote);
         Assert.NotNull(detail.SubmittedAt);
-        Assert.Equal(["IdDocs", "SignedContracts"], detail.Documents.Select(document => document.DocumentTypeCode).Order(StringComparer.Ordinal));
+        Assert.Equal(["IdDocs", "RightToWork", "SignedContracts"], detail.Documents.Select(document => document.DocumentTypeCode).Order(StringComparer.Ordinal));
 
         // The employee carries the candidate's identity and starts onboarding.
         var stored = Assert.Single(await factory.EmployeesOfAsync(id));
@@ -70,10 +74,10 @@ public class CandidateFullFlowTests(ApiFactory factory)
         Assert.Equal("Site Manager", stored.PositionTitle);
         Assert.Equal(LifecycleStatus.OnboardingInProgress, stored.LifecycleStatus);
 
-        // Document ownership: the candidate's upload and the administrator's both belong to the employee now,
+        // Document ownership: the candidate's uploads (identity and proof of the right to work) and the administrator's all belong to the employee now,
         // and neither lost its candidate.
         var documents = await factory.DocumentsOfAsync(id);
-        Assert.Equal(2, documents.Count);
+        Assert.Equal(3, documents.Count);
         Assert.All(documents, document => Assert.Equal(id, document.CandidateId));
         Assert.All(documents, document => Assert.Equal(employee.Id, document.EmployeeId));
 
@@ -84,9 +88,15 @@ public class CandidateFullFlowTests(ApiFactory factory)
         [
             (CandidateAuditActions.Created, null, "Draft", null, adminActor),
             (CandidateAuditActions.DocumentUploaded, null, null, "IdDocs", AuditLog.CandidateActor),
+            (CandidateAuditActions.StepSaved, null, null, "Identity", AuditLog.CandidateActor),
+            (CandidateAuditActions.StepSaved, null, null, "RightToWork", AuditLog.CandidateActor),
+            (CandidateAuditActions.StepSaved, null, null, "TaxAndBank", AuditLog.CandidateActor),
+            (CandidateAuditActions.StepSaved, null, null, "Health", AuditLog.CandidateActor),
+            (CandidateAuditActions.DocumentUploaded, null, null, "RightToWork", AuditLog.CandidateActor),
             (CandidateAuditActions.Submitted, "Draft", "Submitted", null, AuditLog.CandidateActor),
             (CandidateAuditActions.ReviewStarted, "Submitted", "PendingReview", null, adminActor),
             (CandidateAuditActions.ChangesRequested, "PendingReview", "ChangesRequested", Reason, adminActor),
+            (CandidateAuditActions.StepSaved, null, null, "Identity", AuditLog.CandidateActor),
             (CandidateAuditActions.Submitted, "ChangesRequested", "Submitted", null, AuditLog.CandidateActor),
             (CandidateAuditActions.ReviewStarted, "Submitted", "PendingReview", null, adminActor),
             (CandidateAuditActions.Approved, "PendingReview", "Approved", null, adminActor),

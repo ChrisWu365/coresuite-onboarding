@@ -4558,6 +4558,16 @@
                 "schema": {
                   "$ref": "#/components/schemas/Stream"
                 }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
               }
             }
           },
@@ -7047,6 +7057,562 @@
         }
       }
     },
+    "/api/public/candidates/{token}/identity": {
+      "put": {
+        "tags": [
+          "CandidatePortal"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveIdentityRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveIdentityRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveIdentityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepSavedResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepSavedResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepSavedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/candidates/{token}/right-to-work": {
+      "put": {
+        "tags": [
+          "CandidatePortal"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRightToWorkRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRightToWorkRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRightToWorkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepSavedResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepSavedResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepSavedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/candidates/{token}/tax-and-bank": {
+      "put": {
+        "tags": [
+          "CandidatePortal"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTaxAndBankRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTaxAndBankRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTaxAndBankRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepSavedResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepSavedResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepSavedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/candidates/{token}/health": {
+      "put": {
+        "tags": [
+          "CandidatePortal"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveHealthRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveHealthRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveHealthRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepSavedResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepSavedResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepSavedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/public/candidates/{token}/documents": {
       "post": {
         "tags": [
@@ -7204,26 +7770,6 @@
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubmitCandidateRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubmitCandidateRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubmitCandidateRequest"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "403": {
             "description": "Forbidden",
@@ -7603,7 +8149,9 @@
           "convertedEmployeeId",
           "updatedAt",
           "history",
-          "documents"
+          "documents",
+          "payRate",
+          "onboarding"
         ],
         "type": "object",
         "properties": {
@@ -7703,6 +8251,18 @@
             "items": {
               "$ref": "#/components/schemas/DocumentResponse"
             }
+          },
+          "payRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "onboarding": {
+            "$ref": "#/components/schemas/OnboardingDetails"
           }
         }
       },
@@ -7719,7 +8279,9 @@
           "emergencyContactPhone",
           "emergencyContactRelationship",
           "reviewNote",
-          "documents"
+          "documents",
+          "onboarding",
+          "completedSteps"
         ],
         "type": "object",
         "properties": {
@@ -7784,9 +8346,18 @@
             "items": {
               "$ref": "#/components/schemas/DocumentResponse"
             }
+          },
+          "onboarding": {
+            "$ref": "#/components/schemas/OnboardingDetails"
+          },
+          "completedSteps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OnboardingStep"
+            }
           }
         },
-        "description": "What the candidate sees when opening the link: who the form is for, what they entered before, the reviewer's\nnote when changes were requested, and the documents they uploaded (metadata only)."
+        "description": "What the candidate sees when opening the link: who the form is for, what they entered before, the reviewer's\nnote when changes were requested, the documents they uploaded (metadata only), what the wizard steps saved so\nfar, and which steps are complete (the wizard opens at the first one that is not)."
       },
       "CandidateHistoryEntry": {
         "required": [
@@ -8021,7 +8592,8 @@
         "required": [
           "fullName",
           "email",
-          "positionTitle"
+          "positionTitle",
+          "payRate"
         ],
         "type": "object",
         "properties": {
@@ -8034,11 +8606,26 @@
           "positionTitle": {
             "type": "string"
           },
+          "payRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "mobilePhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "sendEmail": {
             "type": "boolean",
             "default": false
           }
-        }
+        },
+        "description": "The recruiter's invite. `FullName` is the candidate's preferred name (the candidate enters the legal names\nin the wizard) and `PositionTitle` the job role; `PayRate` is NZD per hour."
       },
       "CreateSiteRequest": {
         "required": [
@@ -8748,6 +9335,75 @@
           }
         }
       },
+      "HealthAnswer": {
+        "required": [
+          "yes",
+          "details"
+        ],
+        "type": "object",
+        "properties": {
+          "yes": {
+            "type": "boolean"
+          },
+          "details": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "One yes / no answer and the details that go with it."
+      },
+      "HealthAnswerDetail": {
+        "required": [
+          "yes",
+          "details",
+          "needsFollowUp"
+        ],
+        "type": "object",
+        "properties": {
+          "yes": {
+            "type": "boolean"
+          },
+          "details": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "needsFollowUp": {
+            "type": "boolean"
+          }
+        },
+        "description": "One health answer with the server's verdict on whether HR should follow it up (bool HealthDeclarations.NeedsFollowUp(HealthQuestion question, bool yes))."
+      },
+      "HealthDetail": {
+        "required": [
+          "communicableIllness",
+          "skinCondition",
+          "allergies",
+          "chillerFitness",
+          "manualLifting"
+        ],
+        "type": "object",
+        "properties": {
+          "communicableIllness": {
+            "$ref": "#/components/schemas/HealthAnswerDetail"
+          },
+          "skinCondition": {
+            "$ref": "#/components/schemas/HealthAnswerDetail"
+          },
+          "allergies": {
+            "$ref": "#/components/schemas/HealthAnswerDetail"
+          },
+          "chillerFitness": {
+            "$ref": "#/components/schemas/HealthAnswerDetail"
+          },
+          "manualLifting": {
+            "$ref": "#/components/schemas/HealthAnswerDetail"
+          }
+        }
+      },
       "HsAcknowledgementStatus": {
         "enum": [
           "Pending",
@@ -9016,6 +9672,14 @@
         "type": "string",
         "format": "binary"
       },
+      "KiwiSaverStatus": {
+        "enum": [
+          "Enrolled",
+          "OptOut",
+          "SavingsSuspension",
+          "NotEligible"
+        ]
+      },
       "LifecycleStatus": {
         "enum": [
           "OnboardingInProgress",
@@ -9046,6 +9710,111 @@
             }
           }
         }
+      },
+      "OnboardingDetails": {
+        "required": [
+          "legalFirstName",
+          "legalMiddleName",
+          "legalLastName",
+          "workRightsStatus",
+          "visaExpiryDate",
+          "visaExpired",
+          "irdNumber",
+          "taxCode",
+          "kiwiSaverStatus",
+          "kiwiSaverRate",
+          "bankAccount",
+          "health"
+        ],
+        "type": "object",
+        "properties": {
+          "legalFirstName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "legalMiddleName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "legalLastName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "workRightsStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkRightsStatus"
+              }
+            ]
+          },
+          "visaExpiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "visaExpired": {
+            "type": "boolean"
+          },
+          "irdNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "taxCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kiwiSaverStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KiwiSaverStatus"
+              }
+            ]
+          },
+          "kiwiSaverRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "bankAccount": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "health": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HealthDetail"
+              }
+            ]
+          }
+        },
+        "description": "What the wizard collected beyond the personal details that were always there (date of birth, address, mobile phone\nand emergency contact stay on the parent record). Everything is null until its step is saved. Shared by the\nadministrator's candidate detail and the candidate's own form."
       },
       "OnboardingItem": {
         "required": [
@@ -9096,6 +9865,15 @@
           }
         },
         "description": "One employee still onboarding. `ReadyToActivate` is true when activation would need no override;\n`HsPendingCount` counts the pending acknowledgements of current mandatory H&amp;S documents."
+      },
+      "OnboardingStep": {
+        "enum": [
+          "Identity",
+          "RightToWork",
+          "TaxAndBank",
+          "Health"
+        ],
+        "description": "The four saved steps of the candidate wizard; the fifth step, review, only submits."
       },
       "ProblemDetails": {
         "type": "object",
@@ -9238,6 +10016,169 @@
           }
         },
         "description": "Candidates waiting for an admin decision: `Count` equals the number of `Items`."
+      },
+      "SaveHealthRequest": {
+        "required": [
+          "communicableIllness",
+          "skinCondition",
+          "allergies",
+          "chillerFitness",
+          "manualLifting"
+        ],
+        "type": "object",
+        "properties": {
+          "communicableIllness": {
+            "$ref": "#/components/schemas/HealthAnswer"
+          },
+          "skinCondition": {
+            "$ref": "#/components/schemas/HealthAnswer"
+          },
+          "allergies": {
+            "$ref": "#/components/schemas/HealthAnswer"
+          },
+          "chillerFitness": {
+            "$ref": "#/components/schemas/HealthAnswer"
+          },
+          "manualLifting": {
+            "$ref": "#/components/schemas/HealthAnswer"
+          }
+        },
+        "description": "Step 4: the five health declarations. No answer blocks the submission; HR follows some up."
+      },
+      "SaveIdentityRequest": {
+        "required": [
+          "legalFirstName",
+          "legalMiddleName",
+          "legalLastName",
+          "dateOfBirth",
+          "address",
+          "phone",
+          "emergencyContactName",
+          "emergencyContactRelationship",
+          "emergencyContactPhone"
+        ],
+        "type": "object",
+        "properties": {
+          "legalFirstName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "legalMiddleName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "legalLastName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dateOfBirth": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "emergencyContactName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "emergencyContactRelationship": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "emergencyContactPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "Step 1: the candidate's legal names, date of birth, address, mobile phone and emergency contact."
+      },
+      "SaveRightToWorkRequest": {
+        "required": [
+          "status",
+          "visaExpiryDate"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/WorkRightsStatus"
+          },
+          "visaExpiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        },
+        "description": "Step 2: why the candidate may work in New Zealand. The proof document is uploaded separately."
+      },
+      "SaveTaxAndBankRequest": {
+        "required": [
+          "irdNumber",
+          "taxCode",
+          "kiwiSaverStatus",
+          "kiwiSaverRate",
+          "bankAccount"
+        ],
+        "type": "object",
+        "properties": {
+          "irdNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "taxCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kiwiSaverStatus": {
+            "$ref": "#/components/schemas/KiwiSaverStatus"
+          },
+          "kiwiSaverRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "bankAccount": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "Step 3: IRD number, IR330 tax code, KiwiSaver and the bank account the wages go to."
       },
       "SendContractRequest": {
         "required": [
@@ -9411,59 +10352,24 @@
         },
         "description": "Starts an employee's offboarding. Notes are optional (at most 2000 characters) and stored encrypted."
       },
-      "Stream": {
-        "type": "string",
-        "format": "binary"
-      },
-      "SubmitCandidateRequest": {
+      "StepSavedResponse": {
         "required": [
-          "dateOfBirth",
-          "phone",
-          "address",
-          "emergencyContactName",
-          "emergencyContactPhone",
-          "emergencyContactRelationship"
+          "completedSteps"
         ],
         "type": "object",
         "properties": {
-          "dateOfBirth": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date"
-          },
-          "phone": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "address": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "emergencyContactName": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "emergencyContactPhone": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "emergencyContactRelationship": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "completedSteps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OnboardingStep"
+            }
           }
-        }
+        },
+        "description": "The wizard steps that are complete, answered after every saved step so the client knows where to go next."
+      },
+      "Stream": {
+        "type": "string",
+        "format": "binary"
       },
       "TestEmailResponse": {
         "required": [
@@ -9641,6 +10547,15 @@
             }
           }
         }
+      },
+      "WorkRightsStatus": {
+        "enum": [
+          "NzCitizen",
+          "AuCitizen",
+          "NzResident",
+          "WorkVisa",
+          "StudentVisa"
+        ]
       }
     }
   },

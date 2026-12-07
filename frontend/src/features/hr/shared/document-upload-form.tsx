@@ -1,7 +1,8 @@
 import { useRef, useState, type SubmitEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import type { DocumentTypeOption } from './document-types'
+import { rightToWorkDocumentTypeId, type DocumentTypeOption } from './document-types'
+import { proofFileProblem } from './proof-file'
 import { useCandidateAction } from './use-candidate-action'
 
 const maxDocumentBytes = 10 * 1024 * 1024
@@ -13,6 +14,9 @@ export function validatePdf(file: File | undefined): string | undefined {
   if (file.size > maxDocumentBytes) return 'The file must be 10 MB or smaller.'
   return undefined
 }
+
+/** The right-to-work proof also accepts JPEG and PNG (a phone photo); every other type is PDF only. */
+const proofAccept = 'application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png'
 
 type Props = Readonly<{
   /** The types offered in the select (the admin sees all seven, the candidate four). */
@@ -35,13 +39,14 @@ export function DocumentUploadForm({
   const [typeId, setTypeId] = useState<number>(types[0]?.id ?? 0)
   const [fileError, setFileError] = useState<string>()
   const [uploaded, setUploaded] = useState<string>()
+  const isProof = typeId === rightToWorkDocumentTypeId
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const file = fileInput.current?.files?.[0]
     setUploaded(undefined)
     clearError()
-    const problem = validatePdf(file)
+    const problem = isProof ? (file ? proofFileProblem(file) : 'Choose a PDF, JPEG or PNG file.') : validatePdf(file)
     setFileError(problem)
     if (problem || !file) return
     if ((await run(() => upload(typeId, file))) !== undefined) {
@@ -54,7 +59,7 @@ export function DocumentUploadForm({
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3 border-t border-slate-200/80 pt-4">
       <h3 className="text-sm font-medium">Upload a document</h3>
       <p className="text-xs text-slate-600">
-        PDF only, up to 10 MB. {note}
+        {isProof ? 'PDF, JPEG or PNG' : 'PDF only'}, up to 10 MB. {note}
       </p>
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
@@ -73,12 +78,12 @@ export function DocumentUploadForm({
           </select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="document-file">PDF file</Label>
+          <Label htmlFor="document-file">{isProof ? 'File' : 'PDF file'}</Label>
           <input
             id="document-file"
             ref={fileInput}
             type="file"
-            accept="application/pdf,.pdf"
+            accept={isProof ? proofAccept : 'application/pdf,.pdf'}
             aria-invalid={!!fileError}
             className="text-sm"
           />

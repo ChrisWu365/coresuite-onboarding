@@ -44,7 +44,7 @@ public class CandidatesEmailAndEncryptionTests(ApiFactory factory)
         var other = UniqueEmail();
 
         var link = await CreateAsync(client, email, sendEmail: false);
-        using var withoutFlag = await client.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email = other, positionTitle = "Site Manager" });
+        using var withoutFlag = await client.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email = other, positionTitle = "Site Manager", payRate = 25.5m });
 
         Assert.False(link.EmailSent);
         Assert.Equal(HttpStatusCode.Created, withoutFlag.StatusCode);
@@ -76,7 +76,7 @@ public class CandidatesEmailAndEncryptionTests(ApiFactory factory)
         var email = UniqueEmail();
         var created = await CreateAsync(client, email);
         var id = created.Candidate.Id;
-        await ChangeAsync(factory, id, candidate => candidate.Submit(Submission, DateTimeOffset.UtcNow));
+        await ChangeAsync(factory, id, candidate => candidate.FillAndSubmit(DateTimeOffset.UtcNow));
 
         // Read around EF Core's value converters: this is what a database dump would show.
         var raw = await QueryAsync(db => db.Database.SqlQuery<string>(

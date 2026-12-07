@@ -26,6 +26,7 @@ public class CandidatePortalConcurrencyTests(ApiFactory factory)
     {
         var (id, token) = await NewCandidateAsync();
         using var client = factory.CreateClient();
+        await CompleteWizardAsync(client, token);
 
         var responses = await Task.WhenAll(Enumerable.Range(0, Parallel).Select(_ => PostSubmitAsync(client, token)));
 
@@ -38,7 +39,12 @@ public class CandidatePortalConcurrencyTests(ApiFactory factory)
             }
 
             Assert.Equal(CandidateStatus.Submitted, (await factory.CandidateAsync(id)).Status);
-            Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.Submitted], await factory.AuditActionsAsync(id));
+            Assert.Equal(
+                [
+                    CandidateAuditActions.Created, CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved,
+                    CandidateAuditActions.DocumentUploaded, CandidateAuditActions.Submitted,
+                ],
+                await factory.AuditActionsAsync(id));
         }
         finally
         {
@@ -86,6 +92,7 @@ public class CandidatePortalConcurrencyTests(ApiFactory factory)
             var created = await CreateAsync(admin);
             var id = created.Candidate.Id;
             var oldToken = TokenOf(created);
+            await factory.CompleteDetailsAsync(id);
 
             var submitting = PostSubmitAsync(client, oldToken);
             var regenerating = admin.PostAsJsonAsync($"{CandidatesUrl}/{id}/link", new { sendEmail = false });

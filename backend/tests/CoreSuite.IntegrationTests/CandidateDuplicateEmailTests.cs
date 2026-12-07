@@ -19,7 +19,7 @@ public class CandidateDuplicateEmailTests(ApiFactory factory)
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
 
     private static Task<HttpResponseMessage> PostCreateAsync(HttpClient client, string email) =>
-        client.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email, positionTitle = "Cook", sendEmail = false });
+        client.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email, positionTitle = "Cook", payRate = 25.5m, sendEmail = false });
 
     [Theory]
     [InlineData("{0}")]

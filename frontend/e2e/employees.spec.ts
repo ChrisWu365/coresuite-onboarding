@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { completeAndSubmit, fillNewCandidate } from './support/candidate'
 
 const email = process.env.ADMIN_EMAIL
 const password = process.env.ADMIN_PASSWORD
@@ -9,15 +10,6 @@ test.beforeAll(() => {
 
 // The smallest body the server accepts as a PDF: it only checks the "%PDF-" signature.
 const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n')
-
-const submission = {
-  dateOfBirth: '1990-04-02',
-  phone: '021 555 0100',
-  address: '1 Queen Street, Auckland',
-  emergencyContactName: 'Charles Babbage',
-  emergencyContactPhone: '021 555 0199',
-  emergencyContactRelationship: 'Friend',
-}
 
 async function createSite(page: Page, name: string) {
   await page.getByRole('navigation').getByRole('link', { name: 'Sites' }).click()
@@ -61,9 +53,7 @@ test('the admin assigns an employee to two sites, ends one and sees both site pa
   await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click()
   await page.getByRole('banner').getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })
-  await createSheet.getByLabel('Full name').fill(candidateName)
-  await createSheet.getByLabel('Email', { exact: true }).fill(`e2e-${suffix}@example.com`)
-  await createSheet.getByLabel('Position title').fill('Site Supervisor')
+  await fillNewCandidate(createSheet, { name: candidateName, email: `e2e-${suffix}@example.com`, role: 'Site Supervisor' })
   await createSheet.getByRole('button', { name: 'Create candidate' }).click()
   const createdSheet = page.getByRole('dialog', { name: 'Candidate created' })
   const link = createdSheet.getByLabel('Submission link')
@@ -72,7 +62,7 @@ test('the admin assigns an employee to two sites, ends one and sees both site pa
   await createdSheet.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('link', { name: candidateName }).click()
   await expect(page.getByRole('heading', { name: candidateName })).toBeVisible()
-  expect((await request.post(`/api/public/candidates/${token}/submit`, { data: submission })).ok()).toBe(true)
+  await completeAndSubmit(request, token)
   await page.reload()
   await page.getByRole('button', { name: 'Start review' }).click()
   await page.getByRole('button', { name: 'Approve' }).click()

@@ -11,7 +11,7 @@ namespace CoreSuite.IntegrationTests;
 public class DocumentStorageTests(ApiFactory factory)
 {
     [Fact]
-    public async Task The_seven_document_types_are_seeded()
+    public async Task The_eight_document_types_are_seeded()
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
@@ -19,7 +19,7 @@ public class DocumentStorageTests(ApiFactory factory)
         var codes = await db.DocumentTypes.OrderBy(type => type.Id).Select(type => type.Code).ToListAsync();
 
         Assert.Equal(
-            ["CandidateDocs", "IdDocs", "EmploymentContracts", "SignedContracts", "HsDocs", "Qualifications", "Other"],
+            ["CandidateDocs", "IdDocs", "EmploymentContracts", "SignedContracts", "HsDocs", "Qualifications", "Other", "RightToWork"],
             codes);
     }
 

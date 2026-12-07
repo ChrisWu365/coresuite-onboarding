@@ -17,6 +17,7 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         builder.Property(candidate => candidate.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(candidate => candidate.FullName).HasColumnName("full_name").HasMaxLength(Candidate.NameMaxLength);
         builder.Property(candidate => candidate.PositionTitle).HasColumnName("position_title").HasMaxLength(Candidate.PositionTitleMaxLength);
+        builder.Property(candidate => candidate.PayRate).HasColumnName("pay_rate").HasPrecision(8, 2);
         builder.Property(candidate => candidate.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(30);
         builder.Property(candidate => candidate.TokenHash).HasColumnName("token_hash")
             .HasMaxLength(CandidateToken.HashLength).IsFixedLength();
@@ -33,6 +34,17 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         builder.Ignore(candidate => candidate.EmergencyContactName);
         builder.Ignore(candidate => candidate.EmergencyContactPhone);
         builder.Ignore(candidate => candidate.EmergencyContactRelationship);
+        builder.Ignore(candidate => candidate.LegalFirstName);
+        builder.Ignore(candidate => candidate.LegalMiddleName);
+        builder.Ignore(candidate => candidate.LegalLastName);
+        builder.Ignore(candidate => candidate.WorkRightsStatus);
+        builder.Ignore(candidate => candidate.VisaExpiryDate);
+        builder.Ignore(candidate => candidate.IrdNumber);
+        builder.Ignore(candidate => candidate.TaxCode);
+        builder.Ignore(candidate => candidate.KiwiSaverStatus);
+        builder.Ignore(candidate => candidate.KiwiSaverRate);
+        builder.Ignore(candidate => candidate.BankAccount);
+        builder.Ignore(candidate => candidate.HealthDeclarations);
         foreach (var field in Candidate.ProtectedFields)
         {
             // Ciphertext is longer than the plain text and its length varies, so the column is unbounded text.

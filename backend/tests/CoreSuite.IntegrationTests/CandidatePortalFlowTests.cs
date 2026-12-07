@@ -43,6 +43,7 @@ public class CandidatePortalFlowTests(ApiFactory factory)
         Assert.Null(form.Phone);
         Assert.Null(form.ReviewNote);
         Assert.Empty(form.Documents);
+        Assert.Empty(form.CompletedSteps);
         // The form is for the holder of the link: it reveals neither ids nor the email nor the token hash.
         Assert.DoesNotContain(id.ToString(), json);
         Assert.DoesNotContain(created.Candidate.Email, json);
@@ -57,7 +58,8 @@ public class CandidatePortalFlowTests(ApiFactory factory)
         Assert.Equal(document.SizeBytes, listed.SizeBytes);
         Assert.Equal("IdDocs", listed.DocumentTypeCode);
 
-        // 3. Submitting stores the details and locks the form.
+        // 3. The four steps and the proof of the right to work are saved, then submitting locks the form.
+        await CompleteWizardAsync(client, token);
         var before = DateTimeOffset.UtcNow;
         using var submitted = await PostSubmitAsync(client, token);
         Assert.Equal(HttpStatusCode.OK, submitted.StatusCode);
@@ -75,6 +77,8 @@ public class CandidatePortalFlowTests(ApiFactory factory)
         Assert.Equal("Alex Doe", row.EmergencyContactName);
         Assert.Equal("021 555 0199", row.EmergencyContactPhone);
         Assert.Equal("Partner", row.EmergencyContactRelationship);
+        Assert.Equal("Jane", row.LegalFirstName);
+        Assert.Equal("049091850", row.IrdNumber);
         Assert.Equal("locked", await ForbiddenReasonAsync(await client.GetAsync($"{PortalUrl}/{token}")));
         Assert.Equal("locked", await ForbiddenReasonAsync(await PostSubmitAsync(client, token)));
 
@@ -82,40 +86,30 @@ public class CandidatePortalFlowTests(ApiFactory factory)
         var logs = await factory.QueryAsync(db => db.AuditLogs.AsNoTracking().Where(log => log.EntityId == id)
             .OrderBy(log => log.OccurredAt).ThenBy(log => log.Id).ToListAsync());
         Assert.Equal(
-            [CandidateAuditActions.Created, CandidateAuditActions.DocumentUploaded, CandidateAuditActions.Submitted],
+            [
+                CandidateAuditActions.Created, CandidateAuditActions.DocumentUploaded, CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved, CandidateAuditActions.StepSaved,
+                CandidateAuditActions.DocumentUploaded, CandidateAuditActions.Submitted,
+            ],
             logs.Select(log => log.Action));
         Assert.All(logs.Skip(1), log => Assert.Equal(AuditLog.CandidateActor, log.Actor));
-        // The history says which document was uploaded.
+        // The history says which document was uploaded and which steps were saved.
         Assert.Equal("IdDocs", logs[1].Reason);
-        Assert.Equal("Draft", logs[2].FromStatus);
-        Assert.Equal("Submitted", logs[2].ToStatus);
+        Assert.Equal(["Identity", "RightToWork", "TaxAndBank", "Health"], logs.Skip(2).Take(4).Select(log => log.Reason));
+        Assert.Equal("RightToWork", logs[6].Reason);
+        Assert.Equal("Draft", logs[7].FromStatus);
+        Assert.Equal("Submitted", logs[7].ToStatus);
 
         // 5. The administrator sees the details, the history and the document.
         var detail = (await admin.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{id}"))!;
         Assert.Equal(CandidateStatus.Submitted, detail.Status);
         Assert.Equal("021 555 0100", detail.Phone);
-        var shown = Assert.Single(detail.Documents);
-        Assert.Equal(document.Id, shown.Id);
+        Assert.Equal(2, detail.Documents.Count);
+        var shown = detail.Documents.Single(candidateDocument => candidateDocument.Id == document.Id);
         Assert.Equal(DocumentTypeIds.IdDocs, shown.DocumentTypeId);
         Assert.Equal("IdDocs", shown.DocumentTypeCode);
         Assert.Equal("passport.pdf", shown.OriginalFileName);
         Assert.Equal(document.SizeBytes, shown.SizeBytes);
-        Assert.Equal(3, detail.History.Count);
-    }
-
-    [Fact]
-    public async Task Submitting_without_any_document_works()
-    {
-        using var admin = await AdminAsync();
-        var created = await CreateAsync(admin);
-        using var client = factory.CreateClient();
-
-        using var response = await PostSubmitAsync(client, TokenOf(created));
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(CandidateStatus.Submitted, (await factory.CandidateAsync(created.Candidate.Id)).Status);
-        var detail = (await admin.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{created.Candidate.Id}"))!;
-        Assert.Empty(detail.Documents);
+        Assert.Equal(8, detail.History.Count);
     }
 
     [Fact]
@@ -127,6 +121,7 @@ public class CandidatePortalFlowTests(ApiFactory factory)
         var token = TokenOf(created);
         using var client = factory.CreateClient();
         var document = await UploadAsync(client, token, Pdf(), DocumentTypeIds.CandidateDocs);
+        await CompleteWizardAsync(client, token);
         using var first = await PostSubmitAsync(client, token);
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         var firstSubmittedAt = (await factory.CandidateAsync(id)).SubmittedAt;
@@ -146,18 +141,26 @@ public class CandidatePortalFlowTests(ApiFactory factory)
         Assert.Equal("Alex Doe", form.EmergencyContactName);
         Assert.Equal("021 555 0199", form.EmergencyContactPhone);
         Assert.Equal("Partner", form.EmergencyContactRelationship);
-        Assert.Equal(document.Id, Assert.Single(form.Documents).Id);
+        // Exactly the two documents: the candidate's own and the proof of the right to work the wizard uploaded.
+        Assert.Equal(2, form.Documents.Count);
+        Assert.Contains(form.Documents, listed => listed.Id == document.Id && listed.DocumentTypeId == DocumentTypeIds.CandidateDocs);
+        Assert.Single(form.Documents, listed => listed.DocumentTypeId == DocumentTypeIds.RightToWork);
+        Assert.Equal([OnboardingStep.Identity, OnboardingStep.RightToWork, OnboardingStep.TaxAndBank, OnboardingStep.Health], form.CompletedSteps);
 
         var replacement = await UploadAsync(client, token, Pdf(), DocumentTypeIds.CandidateDocs, "corrected.pdf");
-        using var second = await PostSubmitAsync(client, token, new
+        using var correction = await PutStepAsync(client, token, "identity", new
         {
+            legalFirstName = "Jane",
+            legalLastName = "Doe",
             dateOfBirth = "1990-05-17",
-            phone = "  021 555 0111  ",
             address = "1 Queen Street, Auckland",
+            phone = "  021 555 0111  ",
             emergencyContactName = "Alex Doe",
-            emergencyContactPhone = "021 555 0199",
             emergencyContactRelationship = "Partner",
+            emergencyContactPhone = "021 555 0199",
         });
+        Assert.Equal(HttpStatusCode.OK, correction.StatusCode);
+        using var second = await PostSubmitAsync(client, token);
 
         Assert.Equal(HttpStatusCode.OK, second.StatusCode);
         Assert.Equal(document.Id, replacement.Id);
@@ -175,60 +178,5 @@ public class CandidatePortalFlowTests(ApiFactory factory)
             .Where(log => log.EntityId == id && log.Action == CandidateAuditActions.DocumentReplaced).ToListAsync()));
         Assert.Equal("CandidateDocs", replaced.Reason);
         Assert.Equal(AuditLog.CandidateActor, replaced.Actor);
-    }
-
-    [Theory]
-    [InlineData("""{ }""", "dateOfBirth", "Date of birth is required.")]
-    [InlineData("""{ "dateOfBirth": "2999-01-01" }""", "dateOfBirth", "Date of birth must be in the past.")]
-    [InlineData("""{ "dateOfBirth": "1850-01-01" }""", "dateOfBirth", "Date of birth must be within the last 120 years.")]
-    [InlineData("""{ "dateOfBirth": "1990-05-17", "phone": "" }""", "phone", "Phone is required.")]
-    [InlineData("""{ "dateOfBirth": "1990-05-17", "phone": "   " }""", "phone", "Phone is required.")]
-    [InlineData("""{ "dateOfBirth": "1990-05-17" }""", "address", "Address is required.")]
-    [InlineData("""{ "dateOfBirth": "1990-05-17" }""", "emergencyContactName", "Emergency contact name is required.")]
-    [InlineData("""{ "dateOfBirth": "1990-05-17" }""", "emergencyContactPhone", "Emergency contact phone is required.")]
-    [InlineData("""{ "dateOfBirth": "1990-05-17" }""", "emergencyContactRelationship", "Emergency contact relationship is required.")]
-    public async Task An_incomplete_or_invalid_submission_returns_400_and_stays_a_draft(string body, string field, string message)
-    {
-        using var admin = await AdminAsync();
-        var created = await CreateAsync(admin);
-        using var client = factory.CreateClient();
-        using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
-
-        using var response = await client.PostAsync($"{PortalUrl}/{TokenOf(created)}/submit", content);
-
-        await AssertFieldErrorAsync(response, HttpStatusCode.BadRequest, field, message);
-        var row = await factory.CandidateAsync(created.Candidate.Id);
-        Assert.Equal(CandidateStatus.Draft, row.Status);
-        Assert.Null(row.SubmittedAt);
-        Assert.Null(row.DateOfBirth);
-        Assert.Equal([CandidateAuditActions.Created], await factory.AuditActionsAsync(created.Candidate.Id));
-    }
-
-    [Fact]
-    public async Task Over_long_fields_and_a_malformed_date_return_400()
-    {
-        using var admin = await AdminAsync();
-        var created = await CreateAsync(admin);
-        using var client = factory.CreateClient();
-
-        using var tooLong = await PostSubmitAsync(client, TokenOf(created), new
-        {
-            dateOfBirth = "1990-05-17",
-            phone = new string('1', 51),
-            address = new string('a', 501),
-            emergencyContactName = new string('n', 201),
-            emergencyContactPhone = new string('2', 51),
-            emergencyContactRelationship = new string('r', 101),
-        });
-        using var malformed = await PostSubmitAsync(client, TokenOf(created), new { dateOfBirth = "17/05/1990" });
-
-        await AssertFieldErrorAsync(tooLong, HttpStatusCode.BadRequest, "phone", "Phone must be at most 50 characters.");
-        await AssertFieldErrorAsync(tooLong, HttpStatusCode.BadRequest, "address", "Address must be at most 500 characters.");
-        await AssertFieldErrorAsync(tooLong, HttpStatusCode.BadRequest, "emergencyContactName", "Emergency contact name must be at most 200 characters.");
-        await AssertFieldErrorAsync(tooLong, HttpStatusCode.BadRequest, "emergencyContactPhone", "Emergency contact phone must be at most 50 characters.");
-        await AssertFieldErrorAsync(
-            tooLong, HttpStatusCode.BadRequest, "emergencyContactRelationship", "Emergency contact relationship must be at most 100 characters.");
-        Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
-        Assert.Equal(CandidateStatus.Draft, (await factory.CandidateAsync(created.Candidate.Id)).Status);
     }
 }

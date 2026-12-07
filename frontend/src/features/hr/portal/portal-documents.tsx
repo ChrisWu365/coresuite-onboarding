@@ -26,12 +26,13 @@ export function PortalDocuments({ token, documents, onUploaded, onBlocked }: Pro
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-slate-200/80 bg-white p-6 shadow-xs">
+    <section className="flex flex-col gap-3 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs sm:p-6">
       <h2 className="text-base font-semibold">Documents</h2>
-      <p className="text-sm text-slate-600">Documents are optional. You can upload them now or leave this empty.</p>
+      <p className="text-sm text-slate-600">Your proof of right to work is listed here. You can add other documents, such as qualifications, or leave this empty.</p>
       {documents.length === 0 ? (
         <p className="text-sm text-slate-600">No documents uploaded.</p>
       ) : (
+        <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-slate-200/80 text-left text-xs font-medium text-slate-500">
@@ -52,6 +53,7 @@ export function PortalDocuments({ token, documents, onUploaded, onBlocked }: Pro
             ))}
           </tbody>
         </table>
+        </div>
       )}
       <DocumentUploadForm types={candidateDocumentTypes} upload={upload} />
     </section>

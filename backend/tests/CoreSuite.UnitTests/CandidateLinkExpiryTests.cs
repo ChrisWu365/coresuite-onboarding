@@ -11,7 +11,7 @@ public class CandidateLinkExpiryTests
     public void Requesting_changes_restarts_the_link_expiry_from_that_moment()
     {
         var (candidate, _) = Candidate.Create("Jane Doe", "jane@example.com", "Cook", Now);
-        candidate.Submit(ValidSubmission, Now);
+        candidate.FillAndSubmit(Now);
         candidate.StartReview();
         // Review took longer than the link lifetime: the old expiry is already past.
         var reviewedAt = Now + Candidate.TokenLifetime + TimeSpan.FromDays(3);

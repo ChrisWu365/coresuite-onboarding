@@ -52,7 +52,9 @@ public sealed record CandidateDetail(
     Guid? ConvertedEmployeeId,
     DateTimeOffset UpdatedAt,
     IReadOnlyList<CandidateHistoryEntry> History,
-    IReadOnlyList<DocumentResponse> Documents)
+    IReadOnlyList<DocumentResponse> Documents,
+    decimal? PayRate,
+    OnboardingDetails Onboarding)
 {
     internal static CandidateDetail From(Candidate candidate, IEnumerable<AuditLog> history, IReadOnlyList<DocumentResponse> documents) => new(
         candidate.Id,
@@ -73,7 +75,9 @@ public sealed record CandidateDetail(
         candidate.ConvertedEmployeeId,
         candidate.UpdatedAt,
         [.. history.Select(CandidateHistoryEntry.From)],
-        documents);
+        documents,
+        candidate.PayRate,
+        OnboardingDetails.From(candidate, DateTimeOffset.UtcNow));
 }
 
 /// <summary>

@@ -1,6 +1,7 @@
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Documents;
-using CoreSuite.Modules.Hr.Features.CandidatePortal.SubmitCandidate;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveIdentity;
+using CoreSuite.Modules.Hr;
 
 namespace CoreSuite.UnitTests;
 
@@ -8,9 +9,6 @@ namespace CoreSuite.UnitTests;
 public class CandidatePortalRulesTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 3, 9, 0, 0, TimeSpan.Zero);
-
-    private static readonly CandidateSubmission Details = new(
-        new DateOnly(1990, 5, 17), "021 555 0100", "1 Queen Street, Auckland", "Alex Doe", "021 555 0199", "Partner");
 
     private static Candidate InStatus(CandidateStatus status)
     {
@@ -20,7 +18,7 @@ public class CandidatePortalRulesTests
             return candidate;
         }
 
-        candidate.Submit(Details, Now);
+        candidate.FillAndSubmit(Now);
         if (status == CandidateStatus.Submitted)
         {
             return candidate;
@@ -75,9 +73,9 @@ public class CandidatePortalRulesTests
     [InlineData(1, false)]
     public void Date_of_birth_must_be_in_the_past(int daysFromToday, bool valid)
     {
-        var dateOfBirth = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(daysFromToday);
+        var dateOfBirth = WorkCalendar.Today(DateTimeOffset.UtcNow).AddDays(daysFromToday);
 
-        var result = new SubmitCandidateValidator().Validate(Request(dateOfBirth));
+        var result = new SaveIdentityValidator().Validate(Request(dateOfBirth));
 
         Assert.Equal(valid, result.IsValid);
         if (!valid)
@@ -91,9 +89,9 @@ public class CandidatePortalRulesTests
     [InlineData(-1, false)] // one day more than 120 years ago
     public void Date_of_birth_is_at_most_120_years_ago(int daysFromLimit, bool valid)
     {
-        var dateOfBirth = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-SubmitCandidateValidator.MaxAgeYears).AddDays(daysFromLimit);
+        var dateOfBirth = WorkCalendar.Today(DateTimeOffset.UtcNow).AddYears(-Candidate.MaxAgeYears).AddDays(daysFromLimit);
 
-        var result = new SubmitCandidateValidator().Validate(Request(dateOfBirth));
+        var result = new SaveIdentityValidator().Validate(Request(dateOfBirth));
 
         Assert.Equal(valid, result.IsValid);
         if (!valid)
@@ -105,13 +103,13 @@ public class CandidatePortalRulesTests
     [Fact]
     public void Fields_at_their_maximum_length_are_valid_and_one_character_more_is_not()
     {
-        var atLimit = new SubmitCandidateRequest(
-            Details.DateOfBirth, new string('1', 50), new string('a', 500), new string('n', 200), new string('2', 50), new string('r', 100));
+        var atLimit = new SaveIdentityRequest(
+            "f", null, "l", CandidateFill.ValidIdentity.DateOfBirth, new string('a', 500), new string('1', 50), new string('n', 200), new string('r', 100), new string('2', 50));
         var overLimit = atLimit with { Address = new string('a', 501) };
 
-        Assert.True(new SubmitCandidateValidator().Validate(atLimit).IsValid);
-        var failure = Assert.Single(new SubmitCandidateValidator().Validate(overLimit).Errors);
-        Assert.Equal("Address", failure.PropertyName);
+        Assert.True(new SaveIdentityValidator().Validate(atLimit).IsValid);
+        var failure = Assert.Single(new SaveIdentityValidator().Validate(overLimit).Errors);
+        Assert.Equal("address", failure.PropertyName);
         Assert.Equal("Address must be at most 500 characters.", failure.ErrorMessage);
     }
 
@@ -163,13 +161,14 @@ public class CandidatePortalRulesTests
     }
 
     [Fact]
-    public void A_candidate_may_upload_only_the_four_candidate_document_types()
+    public void A_candidate_may_upload_only_the_five_candidate_document_types()
     {
         Assert.Equal(
-            [DocumentTypeIds.CandidateDocs, DocumentTypeIds.IdDocs, DocumentTypeIds.Qualifications, DocumentTypeIds.Other],
+            [DocumentTypeIds.CandidateDocs, DocumentTypeIds.IdDocs, DocumentTypeIds.Qualifications, DocumentTypeIds.Other, DocumentTypeIds.RightToWork],
             DocumentTypeIds.AllowedForCandidates.Order());
     }
 
-    private static SubmitCandidateRequest Request(DateOnly dateOfBirth) =>
-        new(dateOfBirth, Details.Phone, Details.Address, Details.EmergencyContactName, Details.EmergencyContactPhone, Details.EmergencyContactRelationship);
+    private static SaveIdentityRequest Request(DateOnly dateOfBirth) => new(
+        "Jane", null, "Doe", dateOfBirth, CandidateFill.ValidIdentity.Address, CandidateFill.ValidIdentity.Phone, CandidateFill.ValidIdentity.EmergencyContactName,
+        CandidateFill.ValidIdentity.EmergencyContactRelationship, CandidateFill.ValidIdentity.EmergencyContactPhone);
 }
