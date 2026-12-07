@@ -4627,6 +4627,188 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/candidates/{token}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The read-only view for a candidate who has finished: sensitive values come masked (IRD last 3 digits, bank account
+         *     last 4 digits, health answers without details). `409` while the candidate can still edit; `403` with
+         *     reason `locked` once the link has expired and `closed` for a rejected application.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CandidateSummaryResponse"];
+                        "application/json": components["schemas"]["CandidateSummaryResponse"];
+                        "text/json": components["schemas"]["CandidateSummaryResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/candidates/{token}/resend-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Emails a new link to the address on file when the candidate's link has expired. The answer never says where it went.
+         *     `409` while the link still works, `403` (`closed` / `locked`), `503` when the email could not be sent.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/candidates/{token}/identity": {
         parameters: {
             query?: never;
@@ -5390,6 +5572,39 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        /**
+         * @description The read-only view of a finished candidate. It is built field by field, never from the form response, so a full
+         *     IRD number, bank account or health detail cannot reach the wire: only string? CandidateSummaryResponse.IrdNumberLast3 and
+         *     string? CandidateSummaryResponse.BankAccountLast4 exist. A `null` member means the candidate never provided it.
+         */
+        CandidateSummaryResponse: {
+            fullName: string;
+            positionTitle: string;
+            status: components["schemas"]["CandidateStatus"];
+            /** Format: date-time */
+            submittedAt: null | string;
+            legalFirstName: null | string;
+            legalMiddleName: null | string;
+            legalLastName: null | string;
+            /** Format: date */
+            dateOfBirth: null | string;
+            phone: null | string;
+            address: null | string;
+            emergencyContactName: null | string;
+            emergencyContactPhone: null | string;
+            emergencyContactRelationship: null | string;
+            workRightsStatus: null | components["schemas"]["WorkRightsStatus"];
+            /** Format: date */
+            visaExpiryDate: null | string;
+            irdNumberLast3: null | string;
+            taxCode: null | string;
+            kiwiSaverStatus: null | components["schemas"]["KiwiSaverStatus"];
+            /** Format: double */
+            kiwiSaverRate: null | number | string;
+            bankAccountLast4: null | string;
+            health: null | components["schemas"]["HealthSummary"];
+            documents: components["schemas"]["SummaryDocument"][];
+        };
         /** @description An employment contract with its two PDFs (download through the document content endpoint). */
         ContractResponse: {
             /**
@@ -5548,7 +5763,7 @@ export interface components {
          *     (`email_templates.key`).
          * @enum {unknown}
          */
-        EmailTemplateKey: "Invitation" | "ContractNotification" | "HsNotification" | "Default";
+        EmailTemplateKey: "Invitation" | "ContractNotification" | "HsNotification" | "LinkResent" | "Default";
         /** @description An unsaved template rendered with sample data inside the default layout. */
         EmailTemplatePreviewResponse: {
             /** @description The rendered subject; `null` for the default layout. */
@@ -5718,6 +5933,14 @@ export interface components {
             allergies: components["schemas"]["HealthAnswerDetail"];
             chillerFitness: components["schemas"]["HealthAnswerDetail"];
             manualLifting: components["schemas"]["HealthAnswerDetail"];
+        };
+        /** @description A health answer as the candidate sees it again: Yes or No, never the free-text details. */
+        HealthSummary: {
+            communicableIllness: boolean;
+            skinCondition: boolean;
+            allergies: boolean;
+            chillerFitness: boolean;
+            manualLifting: boolean;
         };
         /**
          * @description Serialized by name in JSON and stored by name in the database.
@@ -6049,6 +6272,13 @@ export interface components {
         };
         /** Format: binary */
         Stream: string;
+        /** @description A document the candidate uploaded: its name and date only. */
+        SummaryDocument: {
+            documentTypeCode: string;
+            originalFileName: string;
+            /** Format: date-time */
+            uploadedAt: string;
+        };
         /** @description Where the test email went. */
         TestEmailResponse: {
             /** @description The signed-in admin's own address. */

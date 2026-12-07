@@ -73,6 +73,15 @@ public class ErrorMappingTests
     }
 
     [Fact]
+    public void ServiceUnavailable_is_503_with_the_message_as_detail()
+    {
+        var result = Failed(new Error(ErrorKind.ServiceUnavailable, "email_unavailable", "Try again later."));
+
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, result.StatusCode);
+        Assert.Equal("Try again later.", Assert.IsType<ProblemDetails>(result.Value).Detail);
+    }
+
+    [Fact]
     public void Conflict_with_a_field_is_409_under_that_field()
     {
         var result = Failed(new Error(ErrorKind.Conflict, "dup", "Name taken.", "name"));

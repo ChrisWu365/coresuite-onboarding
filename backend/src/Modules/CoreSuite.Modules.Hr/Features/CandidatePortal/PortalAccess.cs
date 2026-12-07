@@ -12,6 +12,9 @@ internal static class PortalErrors
     // The codes "expired" and "locked" are the portal's documented 403 reasons; keep them stable.
     public static readonly Error Expired = new(ErrorKind.Forbidden, "expired", "This link has expired. Ask for a new one.");
 
+    /// <summary>A rejected application: neutral on purpose, it says nothing about the candidate or why.</summary>
+    public static readonly Error Closed = new(ErrorKind.Forbidden, "closed", "This application is closed.");
+
     public static readonly Error Locked = new(ErrorKind.Forbidden, "locked", "Your details have been submitted and can no longer be changed.");
 }
 
@@ -39,6 +42,12 @@ internal static class PortalAccess
         if (candidate is null)
         {
             return PortalErrors.NotFound;
+        }
+
+        // First of the 403s: a rejected candidate gets no summary and no new link, whatever the date.
+        if (candidate.Status == CandidateStatus.Rejected)
+        {
+            return PortalErrors.Closed;
         }
 
         // Checked before the expiry: after submitting, "already submitted" is the answer that helps, whatever the date.

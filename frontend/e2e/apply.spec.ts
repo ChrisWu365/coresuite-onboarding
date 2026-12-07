@@ -145,9 +145,9 @@ test('the candidate completes the wizard on a phone, the admin reviews and conve
     await candidate.getByRole('button', { name: 'Submit my details' }).click()
     await expect(candidate.getByRole('heading', { name: 'Thank you, your details have been submitted' })).toBeVisible()
 
-    // Reopening the link: the details are locked.
+    // Reopening the link: the details are locked and shown read-only (AC-11.11, see portal-summary.spec.ts).
     await candidate.reload()
-    await expect(candidate.getByRole('heading', { name: 'Your details have already been submitted' })).toBeVisible()
+    await expect(candidate.getByRole('heading', { name: 'Your submitted details' })).toBeVisible()
 
     // Admin: the detail page shows everything, the follow-up flagged, the proof listed; ask for changes.
     await page.getByRole('link', { name }).click()

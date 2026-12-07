@@ -18,7 +18,7 @@ Status: `TODO` / `IN_PROGRESS` / `DONE`. The next session continues the `IN_PROG
 - [x] 09 Managed deployment secrets — `DONE` ([retro](../docs/retrospectives/09-deploy-secrets.md))
 
 - [x] 10 NZ onboarding details — `DONE` ([retro](../docs/retrospectives/10-nz-onboarding-details.md))
-- [ ] 11 Magic link lifecycle — `TODO`
+- [x] 11 Magic link lifecycle — `DONE` ([retro](../docs/retrospectives/11-magic-link-lifecycle.md))
 - [ ] 12 Contract template center — `TODO`
 - [ ] 13 Onboarding state machine and contract generation — `TODO`
 - [ ] 14 CCLA e-signature — `TODO`
@@ -33,6 +33,8 @@ Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seve
 None (no slice `IN_PROGRESS`). Phase 1 writes the approved design of the current slice here; it is cleared when the slice is `DONE`.
 
 ## Open items
+- Slice 13: the portal's "finished" set (summary allowed, edits `locked`) is today `Submitted` / `PendingReview` / `Approved`; remap it to `DetailsSubmitted` onward in `PortalAccess`, `GetCandidateSummary` and `portal-summary.tsx` (status wording). `Rejected` → `403 closed` everywhere. The `ResendLink` trigger is an internal transition in the editable statuses only.
+- Slices 14 / 16: add signed-document downloads to the portal summary (`CandidateSummaryResponse`, `portal-summary.tsx`); AC-11.15 deliberately has none. A finished candidate whose link expired has no self-service resend (human, Slice 11 Gate 1a).
 - Slice 13 design: check how many real candidates production holds (and in which statuses) before writing the status data migration.
 - Slice 10 follow-ups: `portal/step-shell.tsx` and `candidates/candidate-form-sheet.tsx` each have a near-identical `TextField`; the next slice touching either form promotes one to `features/hr/shared/`. `Candidate.cs` is near the 250-line limit: slice 13's status machine goes into partial files.
 - Frontend: `features/hr/email-templates/confirm-dialog.tsx` is the third confirm-dialog copy; the next slice that needs one promotes it to `features/hr/shared/` (Slice 08 retro §3).
@@ -60,5 +62,6 @@ None (no slice `IN_PROGRESS`). Phase 1 writes the approved design of the current
 - **Public rate limits** (Slice 10): `public-lookup` 30 / min per IP (GETs, invalid-token probes), `public-write` 120 / min per IP (portal step saves and submit), uploads 10 / min; configurable as `RateLimiting:*PerMinute`. A new public write route takes `[EnableRateLimiting(PublicRateLimiting.WritePolicy)]`. Every admin and public controller sends `Cache-Control: no-store` and `nosniff` (`[NoStore]` on the controller bases).
 - **Candidate onboarding data** (Slice 10): wizard fields live on `Candidate` (`Candidate.Onboarding.cs`), encrypted through `ProtectedFields`; completeness has one definition (`MissingFields` / `CompletedSteps`, takes the NZ day); each step save writes a `StepSaved` audit row with the step name only. Tests fill candidates through `CandidateFill` helpers (unit and integration), never a shortcut to `Submitted`.
 - `scripts/e2e.mjs` starts `coresuite-e2e` with `RESEND_API_KEY=''`: the E2E stack never sends mail, queued link emails fail.
+- **Portal link lifecycle** (Slice 11): `POST /api/public/candidates/{token}/resend-link` rotates an expired token and sends the `LinkResent` email inside the row lock (send failure → 503, rollback, old token kept); `GET …/summary` is the masked read-only view (own response type; never add full IRD / bank / health free text to it). 429 responses carry `no-store` / `nosniff` (set in `PublicRateLimiting`, the limiter runs before MVC). `ErrorKind.ServiceUnavailable` maps to 503.
 - Email wording lives in `hr.email_templates` (Slice 08): a new email kind needs a new `EmailTemplateKey`, a catalogue entry (`EmailTemplates/EmailTemplateCatalog.cs`) and rendering through `RenderEmailAsync`; startup seeding inserts missing keys. A missing row throws (no fallback).
 - Main Session usage for the Slice Retrospective: `node scripts/session-usage.mjs <session id prefix>` (no `/cost` needed); run it for every Main Session of the slice.

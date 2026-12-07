@@ -1,6 +1,8 @@
 using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.Modules.Hr.Encryption;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateForm;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateSummary;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.ResendLink;
 using CoreSuite.Modules.Hr.Features.CandidatePortal;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveHealth;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveIdentity;
@@ -136,6 +138,8 @@ public static class DependencyInjection
         services.AddScoped<SaveTaxAndBankHandler>();
         services.AddScoped<SaveHealthHandler>();
         services.AddScoped<GetCandidateFormHandler>();
+        services.AddScoped<GetCandidateSummaryHandler>();
+        services.AddScoped<ResendLinkHandler>();
         services.AddScoped<UploadCandidateDocumentHandler>();
         services.AddScoped<SubmitCandidateHandler>();
         services.AddScoped<DownloadDocumentHandler>();

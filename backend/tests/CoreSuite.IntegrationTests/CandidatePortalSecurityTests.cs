@@ -97,8 +97,12 @@ public class CandidatePortalSecurityTests(ApiFactory factory)
     [InlineData(CandidateStatus.PendingReview)]
     [InlineData(CandidateStatus.Approved)]
     [InlineData(CandidateStatus.Rejected)]
-    public async Task A_candidate_that_can_no_longer_edit_gets_403_with_reason_locked_on_every_public_endpoint(CandidateStatus status)
+    [Trait("AC", "AC-11.6")]
+    [Trait("AC", "AC-11.13")]
+    public async Task A_candidate_that_can_no_longer_edit_gets_403_on_every_public_endpoint(CandidateStatus status)
     {
+        // A rejected application is "closed" (neutral, nothing to show); every other finished status is "locked".
+        var reason = status == CandidateStatus.Rejected ? "closed" : "locked";
         using var admin = await AdminAsync();
         var created = await CreateAsync(admin);
         var token = TokenOf(created);
@@ -122,10 +126,10 @@ public class CandidatePortalSecurityTests(ApiFactory factory)
             emergencyContactPhone = "changed",
         });
 
-        Assert.Equal("locked", await ForbiddenReasonAsync(get));
-        Assert.Equal("locked", await ForbiddenReasonAsync(upload));
-        Assert.Equal("locked", await ForbiddenReasonAsync(submit));
-        Assert.Equal("locked", await ForbiddenReasonAsync(step));
+        Assert.Equal(reason, await ForbiddenReasonAsync(get));
+        Assert.Equal(reason, await ForbiddenReasonAsync(upload));
+        Assert.Equal(reason, await ForbiddenReasonAsync(submit));
+        Assert.Equal(reason, await ForbiddenReasonAsync(step));
         var after = await factory.CandidateAsync(created.Candidate.Id);
         Assert.Equal(status, after.Status);
         Assert.Equal(Submission.Phone, after.Phone);
@@ -222,9 +226,11 @@ public class CandidatePortalSecurityTests(ApiFactory factory)
         Assert.Equal(
             [
                 "GET api/public/candidates/{token}",
+                "GET api/public/candidates/{token}/summary",
                 "GET api/public/hs/{token}",
                 "GET api/public/hs/{token}/acknowledgements/{acknowledgementId:guid}/content",
                 "POST api/public/candidates/{token}/documents",
+                "POST api/public/candidates/{token}/resend-link",
                 "POST api/public/candidates/{token}/submit",
                 "POST api/public/hs/{token}/acknowledgements/{acknowledgementId:guid}",
                 "PUT api/public/candidates/{token}/health",

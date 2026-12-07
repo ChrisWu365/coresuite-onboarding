@@ -7057,6 +7057,249 @@
         }
       }
     },
+    "/api/public/candidates/{token}/summary": {
+      "get": {
+        "tags": [
+          "CandidatePortal"
+        ],
+        "summary": "The read-only view for a candidate who has finished: sensitive values come masked (IRD last 3 digits, bank account\nlast 4 digits, health answers without details). `409` while the candidate can still edit; `403` with\nreason `locked` once the link has expired and `closed` for a rejected application.",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateSummaryResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateSummaryResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateSummaryResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/candidates/{token}/resend-link": {
+      "post": {
+        "tags": [
+          "CandidatePortal"
+        ],
+        "summary": "Emails a new link to the address on file when the candidate's link has expired. The answer never says where it went.\n`409` while the link still works, `403` (`closed` / `locked`), `503` when the email could not be sent.",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/public/candidates/{token}/identity": {
       "put": {
         "tags": [
@@ -8498,6 +8741,177 @@
           }
         }
       },
+      "CandidateSummaryResponse": {
+        "required": [
+          "fullName",
+          "positionTitle",
+          "status",
+          "submittedAt",
+          "legalFirstName",
+          "legalMiddleName",
+          "legalLastName",
+          "dateOfBirth",
+          "phone",
+          "address",
+          "emergencyContactName",
+          "emergencyContactPhone",
+          "emergencyContactRelationship",
+          "workRightsStatus",
+          "visaExpiryDate",
+          "irdNumberLast3",
+          "taxCode",
+          "kiwiSaverStatus",
+          "kiwiSaverRate",
+          "bankAccountLast4",
+          "health",
+          "documents"
+        ],
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string"
+          },
+          "positionTitle": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CandidateStatus"
+          },
+          "submittedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "legalFirstName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "legalMiddleName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "legalLastName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dateOfBirth": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "emergencyContactName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "emergencyContactPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "emergencyContactRelationship": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "workRightsStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkRightsStatus"
+              }
+            ]
+          },
+          "visaExpiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "irdNumberLast3": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "taxCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kiwiSaverStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KiwiSaverStatus"
+              }
+            ]
+          },
+          "kiwiSaverRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "bankAccountLast4": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "health": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HealthSummary"
+              }
+            ]
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryDocument"
+            }
+          }
+        },
+        "description": "The read-only view of a finished candidate. It is built field by field, never from the form response, so a full\nIRD number, bank account or health detail cannot reach the wire: only string? CandidateSummaryResponse.IrdNumberLast3 and\nstring? CandidateSummaryResponse.BankAccountLast4 exist. A `null` member means the candidate never provided it."
+      },
       "ContractResponse": {
         "required": [
           "id",
@@ -8852,6 +9266,7 @@
           "Invitation",
           "ContractNotification",
           "HsNotification",
+          "LinkResent",
           "Default"
         ],
         "description": "The predefined templates; only these exist because only these emails are sent. Stored as the name\n(`email_templates.key`)."
@@ -9403,6 +9818,34 @@
             "$ref": "#/components/schemas/HealthAnswerDetail"
           }
         }
+      },
+      "HealthSummary": {
+        "required": [
+          "communicableIllness",
+          "skinCondition",
+          "allergies",
+          "chillerFitness",
+          "manualLifting"
+        ],
+        "type": "object",
+        "properties": {
+          "communicableIllness": {
+            "type": "boolean"
+          },
+          "skinCondition": {
+            "type": "boolean"
+          },
+          "allergies": {
+            "type": "boolean"
+          },
+          "chillerFitness": {
+            "type": "boolean"
+          },
+          "manualLifting": {
+            "type": "boolean"
+          }
+        },
+        "description": "A health answer as the candidate sees it again: Yes or No, never the free-text details."
       },
       "HsAcknowledgementStatus": {
         "enum": [
@@ -10370,6 +10813,27 @@
       "Stream": {
         "type": "string",
         "format": "binary"
+      },
+      "SummaryDocument": {
+        "required": [
+          "documentTypeCode",
+          "originalFileName",
+          "uploadedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "documentTypeCode": {
+            "type": "string"
+          },
+          "originalFileName": {
+            "type": "string"
+          },
+          "uploadedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A document the candidate uploaded: its name and date only."
       },
       "TestEmailResponse": {
         "required": [

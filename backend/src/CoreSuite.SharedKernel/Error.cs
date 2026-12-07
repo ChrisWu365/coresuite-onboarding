@@ -17,6 +17,9 @@ public enum ErrorKind
 
     /// <summary>A system the request depends on (the mail server) failed and nothing changed: 502 with a readable message.</summary>
     BadGateway,
+
+    /// <summary>A system the request needs is unavailable and nothing changed; the caller may try again later: 503.</summary>
+    ServiceUnavailable,
 }
 
 /// <summary>
