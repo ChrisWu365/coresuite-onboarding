@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { formAt, portalSummary, servePortal, token } from '@/test/portal'
@@ -136,5 +136,42 @@ describe('when the summary is not available', () => {
 
     expect(await screen.findByRole('heading', { name: 'Your details' })).toBeTruthy()
     expect(calls.filter((call) => call.path === `/api/public/candidates/${token}`)).toHaveLength(2)
+  })
+})
+
+describe('the summary of a candidate who finished the induction', () => {
+  const finished = { status: 'ReadyForActivation', hasSignedAgreement: true, hasSignedHsAcknowledgement: true } as const
+
+  it('AC-16.13 says the onboarding is complete and offers both signed downloads', async () => {
+    const saved: string[] = []
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push(this.download)
+    })
+    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:pdf'), revokeObjectURL: vi.fn() })
+    const calls = servePortal({ get: lockedGet, summary: () => ({ status: 200, body: { ...portalSummary, ...finished } }), ack: () => ({ status: 200, body: 'pdf' }) })
+    renderApp(`/apply/${token}`)
+
+    expect(await screen.findByRole('heading', { name: 'Your onboarding is complete' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Download signed agreement' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Download signed H&S acknowledgement' }))
+
+    await waitFor(() => expect(saved).toEqual(['H&S acknowledgement (signed).pdf']))
+    expect(calls.at(-1)!.path).toBe(`/api/public/candidates/${token}/hs-acknowledgement/signed`)
+  })
+
+  it('AC-16.13 shows a retryable message when the acknowledgement download fails', async () => {
+    servePortal({ get: lockedGet, summary: () => ({ status: 200, body: { ...portalSummary, ...finished } }), ack: () => ({ status: 500 }) })
+    renderApp(`/apply/${token}`)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Download signed H&S acknowledgement' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not download the signed H&S acknowledgement. Please try again.')
+  })
+
+  it('AC-16.13 offers no acknowledgement before the declaration is signed', async () => {
+    await open({ status: 'Active', hasSignedAgreement: true })
+
+    expect(screen.queryByRole('heading', { name: 'Your onboarding is complete' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Download signed H&S acknowledgement' })).toBeNull()
   })
 })

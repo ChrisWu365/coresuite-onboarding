@@ -55,6 +55,18 @@ describe('candidate list', () => {
     expect(api.calls.at(-1)!.query).toBe('')
   })
 
+  it('AC-16.14 filters by Ready for activation', async () => {
+    const api = serve([ada, { ...grace, status: 'ReadyForActivation' }])
+    renderApp('/candidates')
+    await screen.findByText('Ada Lovelace')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ready for activation' }))
+
+    await screen.findByText('Grace Hopper')
+    expect(screen.queryByText('Ada Lovelace')).toBeNull()
+    expect(api.calls.at(-1)!.query).toBe('?status=ReadyForActivation')
+  })
+
   it('filters by name, email or position as the user types, without a new request', async () => {
     const api = serve([ada, grace])
     renderApp('/candidates')

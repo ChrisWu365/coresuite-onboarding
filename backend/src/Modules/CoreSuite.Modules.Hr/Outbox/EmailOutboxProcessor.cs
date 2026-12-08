@@ -8,9 +8,12 @@ using Microsoft.Extensions.Logging;
 
 namespace CoreSuite.Modules.Hr.Outbox;
 
-/// <summary>Sends the due email jobs: up to 100 per transaction, in one Resend batch request.</summary>
+/// <summary>
+/// Sends the due email jobs: up to 100 per transaction. H&amp;S link jobs go in one Resend batch request; candidate
+/// completion jobs go one by one, because each carries attachments.
+/// </summary>
 public sealed partial class EmailOutboxProcessor(
-    HrDbContext db, HsLinkService links, IEmailSender emailSender, ILogger<EmailOutboxProcessor> logger)
+    HrDbContext db, HsLinkService links, IEmailSender emailSender, OnboardingCompleteSender onboardingSender, ILogger<EmailOutboxProcessor> logger)
 {
     /// <summary>Stored as the job's last error when the employee left the eligible statuses before the job was sent.</summary>
     public const string NotEligibleCode = "employee_not_eligible";
@@ -47,13 +50,21 @@ public sealed partial class EmailOutboxProcessor(
             return 0;
         }
 
+        // Candidate jobs never go down the employee path below: they have no employee to lock or look up.
+        foreach (var job in jobs.Where(job => job.CandidateId is not null))
+        {
+            await SendCandidateJobAsync(job, now, ct);
+        }
+
+        var employeeJobs = jobs.Where(job => job.EmployeeId is not null).ToList();
+
         // Share locks (id order): no employee can leave the eligible statuses between this check and the commit.
-        var statuses = (await db.LockEmployeesForUseAsync([.. jobs.Select(job => job.EmployeeId)], ct))
+        var statuses = (await db.LockEmployeesForUseAsync([.. employeeJobs.Select(job => job.EmployeeId!.Value)], ct))
             .ToDictionary(employee => employee.Id, employee => employee.Status);
         var eligible = new List<EmailOutboxItem>();
-        foreach (var job in jobs)
+        foreach (var job in employeeJobs)
         {
-            if (statuses.TryGetValue(job.EmployeeId, out var status) && HsAcknowledgement.IsEligible(status))
+            if (statuses.TryGetValue(job.EmployeeId!.Value, out var status) && HsAcknowledgement.IsEligible(status))
             {
                 eligible.Add(job);
             }
@@ -74,19 +85,38 @@ public sealed partial class EmailOutboxProcessor(
         return jobs.Count;
     }
 
+    private async Task SendCandidateJobAsync(EmailOutboxItem job, DateTimeOffset now, CancellationToken ct)
+    {
+        try
+        {
+            if (await onboardingSender.SendAsync(job, ct))
+            {
+                job.MarkSent(now);
+            }
+            else
+            {
+                job.AttemptFailed(OnboardingCompleteSender.NotEligibleCode, now);
+            }
+        }
+        catch (Exception exception) when (!ct.IsCancellationRequested)
+        {
+            FailAttempt(job, exception.GetType().Name, now);
+        }
+    }
+
     private async Task SendBatchAsync(List<EmailOutboxItem> jobs, DateTimeOffset now, CancellationToken ct)
     {
-        var ids = jobs.Select(job => job.EmployeeId).ToList();
+        var ids = jobs.Select(job => job.EmployeeId!.Value).ToList();
         var employees = await db.Employees.AsNoTracking().Where(row => ids.Contains(row.Id))
             .Select(row => new { row.Id, row.FullName, row.Email }).ToDictionaryAsync(row => row.Id, ct);
 
         // Tokens are made in memory and stored only for accepted emails: a rejected or failed email must not replace
         // the working link the employee already has.
         var templates = await db.LoadEmailTemplatesAsync(ct);
-        var prepared = jobs.Select(job => links.Prepare(job.EmployeeId, now)).ToList();
+        var prepared = jobs.Select(job => links.Prepare(job.EmployeeId!.Value, now)).ToList();
         var messages = jobs.Select((job, index) =>
         {
-            var employee = employees[job.EmployeeId];
+            var employee = employees[job.EmployeeId!.Value];
             return ComposeEmail(templates, employee.FullName, employee.Email, prepared[index].Issued);
         }).ToList();
 

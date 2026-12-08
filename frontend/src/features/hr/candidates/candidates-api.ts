@@ -42,6 +42,17 @@ export async function createCandidate(body: CandidateInput): Promise<CandidateLi
 export type CandidateDetail = components['schemas']['CandidateDetail']
 export type CandidateDocument = components['schemas']['DocumentResponse']
 export type CandidateHistoryEntry = components['schemas']['CandidateHistoryEntry']
+export type CandidateInduction = components['schemas']['CandidateInduction']
+
+/** AC-16.14: the signed H&S acknowledgement as a PDF (404 until the candidate has signed). */
+export async function downloadHsAcknowledgement(id: string): Promise<Blob> {
+  const { data, error, response } = await api.GET('/api/admin/candidates/{id}/hs-acknowledgement', {
+    params: { path: { id } },
+    parseAs: 'blob',
+  })
+  if (data) return data
+  throw new CandidateApiError(error, response.status)
+}
 
 export const candidateDetailKey = (id: string) => [...candidatesQueryKey, 'detail', id] as const
 

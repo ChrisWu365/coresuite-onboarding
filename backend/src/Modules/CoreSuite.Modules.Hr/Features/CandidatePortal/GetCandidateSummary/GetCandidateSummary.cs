@@ -32,6 +32,7 @@ public sealed class GetCandidateSummaryHandler(HrDbContext db)
         // Documents are looked up by the id of the candidate the token resolved to, never by an id from the request.
         var documents = await db.ListCandidateDocumentsAsync(candidate.Id, ct);
         var signed = await db.ContractSignatures.AnyAsync(signature => signature.CandidateId == candidate.Id, ct);
-        return Result.Success(CandidateSummaryResponse.From(candidate, documents, signed));
+        var inducted = await db.HsInductions.AnyAsync(induction => induction.CandidateId == candidate.Id, ct);
+        return Result.Success(CandidateSummaryResponse.From(candidate, documents, signed, inducted));
     }
 }

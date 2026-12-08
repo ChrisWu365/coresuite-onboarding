@@ -99,7 +99,7 @@ public class EmailTemplateRenderingTests
         Assert.Null(definition.Subject);
         Assert.Null(new EmailTemplate(EmailTemplateKey.Default).Subject);
         Assert.Equal("Hello {{Name}},\n\n{{Content}}", definition.Body);
-        Assert.Equal(7, EmailTemplateCatalog.All.Count());
+        Assert.Equal(8, EmailTemplateCatalog.All.Count());
     }
 
     [Fact]

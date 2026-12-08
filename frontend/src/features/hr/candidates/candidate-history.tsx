@@ -9,6 +9,10 @@ const actionLabels: Record<string, string> = {
   ReviewRequested: 'Sent to HR for review',
   AgreementGenerated: 'Agreement generated',
   AgreementSigned: 'Agreement signed by the candidate',
+  HsQuizPassed: 'H&S quiz passed',
+  HsReadConfirmed: 'H&S document read confirmed',
+  InductionSigned: 'H&S induction signed by the candidate',
+  EmailRetried: 'Completion email retried',
   LinkResent: 'Link resent at the candidate request',
   // Rows written before the onboarding state machine keep their old action name.
   ReviewStarted: 'Review started',
@@ -39,6 +43,8 @@ function detail(entry: CandidateHistoryEntry): string | null {
       return `Document type: ${documentTypeLabelByCode(entry.reason)}`
     case 'StepSaved':
       return `Step: ${stepLabels[entry.reason] ?? entry.reason}`
+    case 'EmailRetried':
+      return `Job: ${entry.reason}`
     case 'ConvertedToEmployee':
       return `Employee ID: ${entry.reason}`
     default:

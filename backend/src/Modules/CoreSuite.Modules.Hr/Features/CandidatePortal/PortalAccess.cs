@@ -19,6 +19,16 @@ internal static class PortalErrors
 
     /// <summary>The agreement is shown only while the candidate is at its step (<c>ContractReady</c>).</summary>
     public static readonly Error NoAgreement = new(ErrorKind.Forbidden, "no_agreement", "There is no agreement to show.");
+
+    /// <summary>The induction is open only while the candidate is in <c>ContractSigned</c>; its signed acknowledgement is shown from <c>ReadyForActivation</c>.</summary>
+    public static readonly Error NoInduction = new(ErrorKind.Forbidden, "no_induction", "There is no Health and Safety induction to show.");
+
+    /// <summary>The declaration is signed only after every locked version is completed.</summary>
+    public static readonly Error InductionIncomplete = new(
+        ErrorKind.Validation, "induction_incomplete", "Complete every Health and Safety document before signing the declaration.", "induction");
+
+    /// <summary>The version is not one of the candidate's locked versions (or has no quiz / PDF to act on).</summary>
+    public static readonly Error VersionNotFound = new(ErrorKind.NotFound, "hs_version_not_found", "This Health and Safety document is not part of your induction.");
 }
 
 /// <summary>
@@ -75,7 +85,8 @@ internal static class PortalAccess
     public static Error? ResendDenial(Candidate? candidate, DateTimeOffset now)
     {
         var denial = Denial(candidate, now);
-        var acts = candidate is { Status: CandidateStatus.ContractReady };
+        // A signed candidate (step 3, the induction) still acts in the portal, so an expired link must be replaceable too.
+        var acts = candidate is { Status: CandidateStatus.ContractReady or CandidateStatus.ContractSigned };
         return denial == PortalErrors.Expired || (denial == PortalErrors.Locked && acts) ? null : denial;
     }
 
@@ -108,5 +119,40 @@ internal static class PortalAccess
         return candidate!.Status is CandidateStatus.ContractSigned or CandidateStatus.ReadyForActivation or CandidateStatus.Active
             ? null
             : PortalErrors.NoAgreement;
+    }
+
+    /// <summary>
+    /// The reason the candidate may not use the induction (step 3) now, or null: the candidate is in <c>ContractSigned</c>
+    /// and the link works. A rejected application is <c>closed</c>, an expired link <c>expired</c> (resend works as for the
+    /// agreement), any other status <c>no_induction</c>. Unlike a finished candidate's reads, the induction acts, so expiry stops it.
+    /// </summary>
+    public static Error? InductionDenial(Candidate? candidate, DateTimeOffset now)
+    {
+        if (Denial(candidate, now) is { } denial && denial != PortalErrors.Locked)
+        {
+            return denial;
+        }
+
+        if (candidate!.Status != CandidateStatus.ContractSigned)
+        {
+            return PortalErrors.NoInduction;
+        }
+
+        return candidate.IsTokenExpired(now) ? PortalErrors.Expired : null;
+    }
+
+    /// <summary>
+    /// The reason the candidate may not download the signed H&amp;S acknowledgement, or null: the candidate has signed
+    /// (<c>ReadyForActivation</c> or <c>Active</c>) and has not been rejected. Link expiry changes nothing for reads, as for
+    /// the signed agreement; any earlier status has none (<c>403 no_induction</c>).
+    /// </summary>
+    public static Error? HsAcknowledgementDenial(Candidate? candidate, DateTimeOffset now)
+    {
+        if (Denial(candidate, now) is { } denial && denial != PortalErrors.Locked)
+        {
+            return denial;
+        }
+
+        return candidate!.Status is CandidateStatus.ReadyForActivation or CandidateStatus.Active ? null : PortalErrors.NoInduction;
     }
 }

@@ -53,18 +53,20 @@ internal static class CertificatePage
             y += 6;
         }
 
-        DrawSignature(graphics, label, details, new XPoint(Margin, y + 8));
+        DrawSignature(graphics, label, details.Method, details.DrawnPng, details.TypedName ?? details.LegalFullName, new XPoint(Margin, y + 8));
     }
 
     // The record keeps at most this much; a longer value would also push the signature box off the page.
     private static string Truncate(string value, int max) => value.Length > max ? value[..max] : value;
 
-    private static void DrawSignature(XGraphics graphics, XFont label, SealDetails details, XPoint origin)
+    /// <summary>The labelled signature box; the H&amp;S acknowledgement draws its signature the same way.</summary>
+    internal static void DrawSignature(
+        XGraphics graphics, XFont label, SignatureMethod method, byte[]? drawnPng, string typedName, XPoint origin)
     {
         graphics.DrawString("Signature", label, XBrushes.Black, new XPoint(origin.X, origin.Y), TextLayout.Baseline);
         var box = new XRect(origin.X + LabelWidth, origin.Y - 10, 260, 90);
         graphics.DrawRectangle(new XPen(XColors.LightGray, 0.75), box);
-        if (details.Method == SignatureMethod.Drawn && details.DrawnPng is { } png)
+        if (method == SignatureMethod.Drawn && drawnPng is { } png)
         {
             using var stream = new MemoryStream(png);
             using var image = XImage.FromStream(stream);
@@ -77,7 +79,6 @@ internal static class CertificatePage
 
         // A typed signature is the name in an italic face, the usual way to show one.
         var italic = new XFont(LiberationFontResolver.FamilyName, 26, XFontStyleEx.Italic);
-        var name = details.TypedName ?? details.LegalFullName;
-        graphics.DrawString(name, italic, XBrushes.Black, new XPoint(box.X + 8, box.Y + 55), TextLayout.Baseline);
+        graphics.DrawString(typedName, italic, XBrushes.Black, new XPoint(box.X + 8, box.Y + 55), TextLayout.Baseline);
     }
 }

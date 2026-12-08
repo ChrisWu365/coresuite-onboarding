@@ -79,7 +79,7 @@ public class EmailOutboxCancelTests(ApiFactory factory)
         var job = await factory.AddJobAsync((await factory.NewEmployeeAsync(admin)).Id, EmailOutboxStatus.Pending, DateTimeOffset.UtcNow);
         using var unknown = await admin.PostAsync(LinkUrl(Guid.NewGuid()), null);
         using var staff = await factory.CreateStaffClientAsync();
-        var employeeId = (await factory.JobAsync(job)).EmployeeId;
+        var employeeId = (await factory.JobAsync(job)).EmployeeId!.Value;
 
         using var forbidden = await staff.PostAsync(LinkUrl(employeeId), null);
 

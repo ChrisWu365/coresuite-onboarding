@@ -3,6 +3,7 @@ using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveIdentity;
 using CoreSuite.Modules.Hr;
 using static CoreSuite.UnitTests.CandidateTransitionTests;
+using static CoreSuite.UnitTests.CandidateTransitionKit;
 
 namespace CoreSuite.UnitTests;
 

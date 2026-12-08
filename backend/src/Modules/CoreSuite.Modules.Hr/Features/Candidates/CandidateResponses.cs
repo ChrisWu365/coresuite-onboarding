@@ -60,7 +60,8 @@ public sealed record CandidateDetail(
     LockedTemplate? ContractTemplate,
     IReadOnlyList<LockedHsVersion> HsDocuments,
     CandidateAgreement? Agreement,
-    CandidateSignatureResponse? Signature)
+    CandidateSignatureResponse? Signature,
+    CandidateInduction? Induction)
 {
     internal static CandidateDetail From(
         Candidate candidate, IEnumerable<AuditLog> history, IReadOnlyList<DocumentResponse> documents, CandidateAgreementInfo agreement) => new(
@@ -90,7 +91,8 @@ public sealed record CandidateDetail(
         agreement.Template,
         agreement.HsDocuments,
         agreement.Agreement,
-        agreement.Signature);
+        agreement.Signature,
+        agreement.Induction);
 }
 
 /// <summary>

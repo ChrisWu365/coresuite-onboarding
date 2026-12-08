@@ -35,6 +35,18 @@ public static class CandidateAuditActions
 
     /// <summary>The candidate signed the agreement electronically (<c>ContractReady</c> to <c>ContractSigned</c>).</summary>
     public const string AgreementSigned = "AgreementSigned";
+
+    /// <summary>The candidate passed the quiz of a locked H&amp;S version (the detail is the document id and version).</summary>
+    public const string HsQuizPassed = "HsQuizPassed";
+
+    /// <summary>The candidate confirmed reading a locked H&amp;S version that has no quiz (the detail is the document id and version).</summary>
+    public const string HsReadConfirmed = "HsReadConfirmed";
+
+    /// <summary>The candidate signed the H&amp;S declaration (<c>ContractSigned</c> to <c>ReadyForActivation</c>).</summary>
+    public const string InductionSigned = "InductionSigned";
+
+    /// <summary>An administrator put the candidate's failed email back in the queue (the detail is the job id).</summary>
+    public const string EmailRetried = "EmailRetried";
 }
 
 /// <summary>Action names written to <c>audit_logs.action</c> for employees.</summary>

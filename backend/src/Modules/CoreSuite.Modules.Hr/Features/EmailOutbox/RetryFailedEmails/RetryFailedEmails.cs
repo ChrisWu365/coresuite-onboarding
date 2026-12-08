@@ -16,11 +16,12 @@ public sealed class RetryFailedEmailsHandler(HrDbContext db, ICurrentUser curren
         var actor = currentUser.RequireUserId();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var failed = await db.LockFailedEmailsAsync(ct);
-        var employeeIds = failed.Select(job => job.EmployeeId).Distinct().ToArray();
+        var recipientIds = failed.Select(RecipientOf).Distinct().ToArray();
         var pending = (await db.EmailOutbox.AsNoTracking()
-            .Where(job => job.Status == EmailOutboxStatus.Pending && employeeIds.Contains(job.EmployeeId))
-            .Select(job => new { job.Kind, job.EmployeeId }).ToListAsync(ct))
-            .Select(job => (job.Kind, job.EmployeeId)).ToHashSet();
+            .Where(job => job.Status == EmailOutboxStatus.Pending
+                && (recipientIds.Contains(job.EmployeeId!.Value) || recipientIds.Contains(job.CandidateId!.Value)))
+            .Select(job => new { job.Kind, job.EmployeeId, job.CandidateId }).ToListAsync(ct))
+            .Select(job => (job.Kind, job.EmployeeId ?? job.CandidateId!.Value)).ToHashSet();
 
         var now = DateTimeOffset.UtcNow;
         var newestFirst = failed.OrderByDescending(job => job.CreatedAt).ThenByDescending(job => job.Id);
@@ -28,7 +29,7 @@ public sealed class RetryFailedEmailsHandler(HrDbContext db, ICurrentUser curren
         foreach (var job in newestFirst)
         {
             // Add returns false for a pair already seen: the newest failure of it went first.
-            if (!pending.Add((job.Kind, job.EmployeeId)))
+            if (!pending.Add((job.Kind, RecipientOf(job))))
             {
                 continue;
             }
@@ -51,20 +52,29 @@ public sealed class RetryFailedEmailsHandler(HrDbContext db, ICurrentUser curren
 
     // Set-based like the assignment audit rows (EF tracking of tens of thousands of rows is slow); the status change itself
     // still goes through EmailOutboxItem.Retry. Runs in the caller's transaction, so a failed save rolls it back.
-    private Task<int> InsertAuditLogsAsync(List<EmailOutboxItem> retried, string actor, DateTimeOffset now, CancellationToken ct)
+    private async Task InsertAuditLogsAsync(List<EmailOutboxItem> retried, string actor, DateTimeOffset now, CancellationToken ct)
     {
-        if (retried.Count == 0)
+        await InsertAsync(retried.Where(job => job.EmployeeId is not null).ToList(), AuditLog.EmployeeEntity, EmployeeAuditActions.HsLinkEmailRetried, actor, now, ct);
+        await InsertAsync(retried.Where(job => job.CandidateId is not null).ToList(), AuditLog.CandidateEntity, CandidateAuditActions.EmailRetried, actor, now, ct);
+    }
+
+    private async Task InsertAsync(List<EmailOutboxItem> jobs, string entityType, string action, string actor, DateTimeOffset now, CancellationToken ct)
+    {
+        if (jobs.Count == 0)
         {
-            return Task.FromResult(0);
+            return;
         }
 
-        var ids = retried.Select(_ => Guid.CreateVersion7()).ToArray();
-        var employees = retried.Select(job => job.EmployeeId).ToArray();
-        var details = retried.Select(job => job.Id.ToString()).ToArray();
-        return db.Database.ExecuteSqlAsync($"""
+        var ids = jobs.Select(_ => Guid.CreateVersion7()).ToArray();
+        var recipients = jobs.Select(RecipientOf).ToArray();
+        var details = jobs.Select(job => job.Id.ToString()).ToArray();
+        await db.Database.ExecuteSqlAsync($"""
             INSERT INTO hr.audit_logs (id, entity_type, entity_id, action, reason, actor, occurred_at)
-            SELECT row.id, {AuditLog.EmployeeEntity}, row.entity_id, {EmployeeAuditActions.HsLinkEmailRetried}, row.detail, {actor}, {now}
-            FROM unnest({ids}, {employees}, {details}) AS row(id, entity_id, detail)
+            SELECT row.id, {entityType}, row.entity_id, {action}, row.detail, {actor}, {now}
+            FROM unnest({ids}, {recipients}, {details}) AS row(id, entity_id, detail)
             """, ct);
     }
+
+    // The pending slot is per (kind, recipient); a job has exactly one of the two ids.
+    private static Guid RecipientOf(EmailOutboxItem job) => job.EmployeeId ?? job.CandidateId!.Value;
 }

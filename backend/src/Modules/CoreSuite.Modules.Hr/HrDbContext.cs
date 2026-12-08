@@ -49,6 +49,8 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
 
     public DbSet<HsDocumentVersion> HsDocumentVersions => Set<HsDocumentVersion>();
 
+    public DbSet<HsInduction> HsInductions => Set<HsInduction>();
+
     public DbSet<HsLink> HsLinks => Set<HsLink>();
 
     public DbSet<Site> Sites => Set<Site>();
@@ -74,6 +76,7 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
         modelBuilder.ApplyConfiguration(new HsAcknowledgementConfiguration());
         modelBuilder.ApplyConfiguration(new HsDocumentConfiguration());
         modelBuilder.ApplyConfiguration(new HsDocumentVersionConfiguration());
+        modelBuilder.ApplyConfiguration(new HsInductionConfiguration());
         modelBuilder.ApplyConfiguration(new HsLinkConfiguration());
         modelBuilder.ApplyConfiguration(new SiteConfiguration());
     }

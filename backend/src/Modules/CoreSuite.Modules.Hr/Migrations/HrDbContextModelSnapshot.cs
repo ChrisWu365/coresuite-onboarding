@@ -273,11 +273,110 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("hs_document_version_id");
 
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<string>("Completion")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("completion");
+
+                    b.Property<int>("QuizAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("quiz_attempts");
+
                     b.HasKey("CandidateId", "HsDocumentVersionId");
 
                     b.HasIndex("HsDocumentVersionId");
 
-                    b.ToTable("candidate_hs_versions", "hr");
+                    b.ToTable("candidate_hs_versions", "hr", t =>
+                        {
+                            t.HasCheckConstraint("ck_candidate_hs_versions_completion_pair", "(completed_at IS NULL) = (completion IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("CoreSuite.Modules.Hr.Candidates.HsInduction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("IpAddress")
+                        .IsRequired()
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("ip_address");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("method");
+
+                    b.Property<string>("PdfSha256")
+                        .IsRequired()
+                        .HasColumnType("char(64)")
+                        .HasColumnName("pdf_sha256");
+
+                    b.Property<DateTimeOffset>("SignedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("signed_at");
+
+                    b.Property<string>("SignedAtNz")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("signed_at_nz");
+
+                    b.Property<string>("TypedName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("typed_name");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("updated_by");
+
+                    b.Property<string>("UserAgent")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("user_agent");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_hs_inductions_candidate_id");
+
+                    b.HasIndex("DocumentId");
+
+                    b.ToTable("hs_inductions", "hr");
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.ContractTemplates.ContractTemplate", b =>
@@ -696,6 +795,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                             Id = (short)9,
                             Code = "ContractTemplates",
                             Name = "Contract templates"
+                        },
+                        new
+                        {
+                            Id = (short)10,
+                            Code = "HsAcknowledgements",
+                            Name = "H&S acknowledgement"
                         });
                 });
 
@@ -1136,11 +1241,15 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("attempts");
 
+                    b.Property<Guid?>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<Guid>("EmployeeId")
+                    b.Property<Guid?>("EmployeeId")
                         .HasColumnType("uuid")
                         .HasColumnName("employee_id");
 
@@ -1171,7 +1280,14 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CandidateId");
+
                     b.HasIndex("EmployeeId");
+
+                    b.HasIndex("Kind", "CandidateId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_email_outbox_pending_kind_candidate")
+                        .HasFilter("status = 'Pending'");
 
                     b.HasIndex("Kind", "EmployeeId")
                         .IsUnique()
@@ -1183,6 +1299,8 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.ToTable("email_outbox", "hr", t =>
                         {
+                            t.HasCheckConstraint("ck_email_outbox_one_recipient", "(employee_id IS NULL) <> (candidate_id IS NULL)");
+
                             t.HasCheckConstraint("ck_email_outbox_sent_has_time", "status <> 'Sent' OR sent_at IS NOT NULL");
                         });
                 });
@@ -1258,6 +1376,21 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.HasOne("CoreSuite.Modules.Hr.HsDocuments.HsDocumentVersion", null)
                         .WithMany()
                         .HasForeignKey("HsDocumentVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CoreSuite.Modules.Hr.Candidates.HsInduction", b =>
+                {
+                    b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CoreSuite.Modules.Hr.Documents.Document", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -1417,11 +1550,15 @@ namespace CoreSuite.Modules.Hr.Migrations
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Outbox.EmailOutboxItem", b =>
                 {
+                    b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
                         .WithMany()
                         .HasForeignKey("EmployeeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 #pragma warning restore 612, 618
         }

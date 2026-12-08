@@ -16,7 +16,12 @@ public sealed record LockedTemplate(Guid ContractTemplateId, string Title, int V
 /// <param name="HsDocumentId">The H&amp;S document.</param>
 /// <param name="Title">The document's title.</param>
 /// <param name="Version">The locked version number.</param>
-public sealed record LockedHsVersion(Guid HsDocumentId, string Title, int Version);
+/// <param name="HsDocumentVersionId">The locked version's id.</param>
+/// <param name="Completion">How the candidate completed the version in the induction (<c>QuizPassed</c> or <c>ReadConfirmed</c>); <c>null</c> until completed.</param>
+/// <param name="CompletedAt">When the version was completed (UTC); <c>null</c> until then.</param>
+/// <param name="QuizAttempts">Quiz attempts so far (0 for a version without a quiz).</param>
+public sealed record LockedHsVersion(
+    Guid HsDocumentId, string Title, int Version, Guid HsDocumentVersionId, HsCompletion? Completion, DateTimeOffset? CompletedAt, int QuizAttempts);
 
 /// <summary>The unsigned employment agreement generated for a candidate; download the PDF through the document content endpoint.</summary>
 /// <param name="ContractId">The contract linked to the candidate.</param>
@@ -49,7 +54,8 @@ public sealed record CandidateSignatureResponse(
 
 /// <summary>What the invite and the generation fixed for a candidate, read together for the detail endpoint.</summary>
 internal sealed record CandidateAgreementInfo(
-    LockedTemplate? Template, IReadOnlyList<LockedHsVersion> HsDocuments, CandidateAgreement? Agreement, CandidateSignatureResponse? Signature);
+    LockedTemplate? Template, IReadOnlyList<LockedHsVersion> HsDocuments, CandidateAgreement? Agreement, CandidateSignatureResponse? Signature,
+    CandidateInduction? Induction);
 
 /// <summary>The approval's answer: the candidate, and the new link the candidate continues with (shown once, like at the invite).</summary>
 /// <param name="Candidate">The candidate after the approval.</param>
@@ -90,10 +96,19 @@ internal static class CandidateAgreementQuery
                         join version in db.HsDocumentVersions.AsNoTracking() on locked.HsDocumentVersionId equals version.Id
                         join document in db.HsDocuments.AsNoTracking() on version.HsDocumentId equals document.Id
                         orderby document.Title, document.Id
-                        select new LockedHsVersion(document.Id, document.Title, version.Version)).ToListAsync(ct);
+                        select new LockedHsVersion(
+                            document.Id, document.Title, version.Version, version.Id, locked.Completion, locked.CompletedAt, locked.QuizAttempts)).ToListAsync(ct);
         return new CandidateAgreementInfo(
             await db.LoadLockedTemplateAsync(candidate.ContractTemplateVersionId, ct), hs, await db.LoadAgreementAsync(candidate.Id, ct),
-            await db.LoadSignatureAsync(candidate.Id, ct));
+            await db.LoadSignatureAsync(candidate.Id, ct), await db.LoadInductionAsync(candidate.Id, ct));
+    }
+
+    public static async Task<CandidateInduction?> LoadInductionAsync(this HrDbContext db, Guid candidateId, CancellationToken ct)
+    {
+        var induction = await db.HsInductions.AsNoTracking().SingleOrDefaultAsync(row => row.CandidateId == candidateId, ct);
+        return induction is null ? null : new CandidateInduction(
+            induction.SignedAt, induction.SignedAtNz, induction.IpAddress, induction.UserAgent, induction.Method, induction.TypedName,
+            induction.PdfSha256, induction.DocumentId);
     }
 
     public static async Task<CandidateSignatureResponse?> LoadSignatureAsync(this HrDbContext db, Guid candidateId, CancellationToken ct)

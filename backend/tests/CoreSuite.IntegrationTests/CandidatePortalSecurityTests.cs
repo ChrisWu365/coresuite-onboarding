@@ -153,7 +153,7 @@ public class CandidatePortalSecurityTests(ApiFactory factory)
         var token = TokenOf(created);
         var document = await UploadAsync(client, token, Pdf(), DocumentTypeIds.IdDocs);
 
-        // The public surface is exactly these routes (the candidate form, the agreement, its signing and the H&S link); a new one has to be added here on purpose.
+        // The public surface is exactly these routes (the candidate form, the agreement, its signing, the H&S induction and the H&S link); a new one has to be added here on purpose.
         var publicRoutes = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.RoutePattern.RawText!.StartsWith("api/public", StringComparison.OrdinalIgnoreCase))
@@ -167,11 +167,17 @@ public class CandidatePortalSecurityTests(ApiFactory factory)
                 "GET api/public/candidates/{token}/agreement",
                 "GET api/public/candidates/{token}/agreement/pdf",
                 "GET api/public/candidates/{token}/agreement/signed",
+                "GET api/public/candidates/{token}/hs-acknowledgement/signed",
+                "GET api/public/candidates/{token}/induction",
+                "GET api/public/candidates/{token}/induction/{versionId:guid}/pdf",
                 "GET api/public/candidates/{token}/summary",
                 "GET api/public/hs/{token}",
                 "GET api/public/hs/{token}/acknowledgements/{acknowledgementId:guid}/content",
                 "POST api/public/candidates/{token}/agreement/sign",
                 "POST api/public/candidates/{token}/documents",
+                "POST api/public/candidates/{token}/induction/sign",
+                "POST api/public/candidates/{token}/induction/{versionId:guid}/quiz",
+                "POST api/public/candidates/{token}/induction/{versionId:guid}/read",
                 "POST api/public/candidates/{token}/resend-link",
                 "POST api/public/candidates/{token}/submit",
                 "POST api/public/hs/{token}/acknowledgements/{acknowledgementId:guid}",

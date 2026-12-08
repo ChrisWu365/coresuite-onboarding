@@ -7567,6 +7567,97 @@
         }
       }
     },
+    "/api/admin/candidates/{id}/hs-acknowledgement": {
+      "get": {
+        "tags": [
+          "Candidates"
+        ],
+        "summary": "The candidate's signed H&amp;S acknowledgement as a PDF. `404` for an unknown candidate or one who has not signed yet.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/candidates/{id}/convert": {
       "post": {
         "tags": [
@@ -9306,6 +9397,713 @@
         }
       }
     },
+    "/api/public/candidates/{token}/induction": {
+      "get": {
+        "tags": [
+          "CandidatePortal"
+        ],
+        "summary": "Step 3: the candidate's locked H&amp;S versions in title order with their quiz questions (never which option is\ncorrect) and where the candidate is with each. `403` with reason `no_induction` unless the candidate is in\n`ContractSigned`, `expired` / `closed` as everywhere.",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InductionResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InductionResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InductionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/candidates/{token}/induction/{versionId}/pdf": {
+      "get": {
+        "tags": [
+          "CandidatePortal"
+        ],
+        "summary": "The locked PDF of one H&amp;S version; the same access rules as `induction`. `404` when the version is not locked to the candidate.",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/candidates/{token}/induction/{versionId}/quiz": {
+      "post": {
+        "tags": [
+          "CandidatePortal"
+        ],
+        "summary": "Submits the answers to the quiz of one locked version; the server scores them. All correct completes the version;\notherwise the number of the wrong questions comes back (never the correct options) and the candidate may retry at once.\n`400` for a missing or extra answer, an option out of range, or a version without a quiz; an already completed\nversion is returned as completed and nothing changes. Refusals as `induction`.",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitQuizRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitQuizRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitQuizRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizResultResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizResultResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizResultResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/candidates/{token}/induction/{versionId}/read": {
+      "post": {
+        "tags": [
+          "CandidatePortal"
+        ],
+        "summary": "Confirms \"I have read this document\" for a locked version that has no quiz and completes it. `400` for a version\nthat has a quiz; an already completed version is returned as completed. Refusals as `induction`.",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InductionItem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InductionItem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InductionItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/candidates/{token}/induction/sign": {
+      "post": {
+        "tags": [
+          "CandidatePortal"
+        ],
+        "summary": "Signs the H&amp;S declaration once every locked version is completed: the acknowledgement PDF is generated and stored,\nthe candidate becomes `ReadyForActivation` and the completion email is queued. `400` without the ticked\ndeclaration, without exactly one valid signature (as the agreement) or with a version not yet completed\n(`induction_incomplete`); `403` with reason `no_induction` unless the candidate is in `ContractSigned`\n(so a second signing is refused), `expired` / `closed` as everywhere; a PDF failure is a 5xx and changes nothing.",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInductionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInductionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInductionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInductionResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInductionResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInductionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/candidates/{token}/hs-acknowledgement/signed": {
+      "get": {
+        "tags": [
+          "CandidatePortal"
+        ],
+        "summary": "The signed H&amp;S acknowledgement as a PDF, once the candidate has signed (`ReadyForActivation` or `Active`, until the application is closed).",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/me": {
       "get": {
         "tags": [
@@ -9695,7 +10493,8 @@
           "contractTemplate",
           "hsDocuments",
           "agreement",
-          "signature"
+          "signature",
+          "induction"
         ],
         "type": "object",
         "properties": {
@@ -9853,6 +10652,16 @@
                 "$ref": "#/components/schemas/CandidateSignatureResponse"
               }
             ]
+          },
+          "induction": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CandidateInduction"
+              }
+            ]
           }
         }
       },
@@ -9990,6 +10799,59 @@
           }
         }
       },
+      "CandidateInduction": {
+        "required": [
+          "signedAt",
+          "signedAtNz",
+          "ipAddress",
+          "userAgent",
+          "method",
+          "typedName",
+          "pdfSha256",
+          "documentId"
+        ],
+        "type": "object",
+        "properties": {
+          "signedAt": {
+            "type": "string",
+            "description": "When the declaration was signed (UTC).",
+            "format": "date-time"
+          },
+          "signedAtNz": {
+            "type": "string",
+            "description": "The same moment in New Zealand time with its zone, e.g. `8 December 2026 14:05 NZDT`."
+          },
+          "ipAddress": {
+            "type": "string",
+            "description": "The address the signing request came from."
+          },
+          "userAgent": {
+            "type": "string",
+            "description": "The browser's user agent (truncated to 512 characters)."
+          },
+          "method": {
+            "description": "`Drawn` or `Typed`.",
+            "$ref": "#/components/schemas/SignatureMethod"
+          },
+          "typedName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The typed signature; `null` when drawn."
+          },
+          "pdfSha256": {
+            "type": "string",
+            "description": "SHA-256 (lowercase hex) of the acknowledgement PDF."
+          },
+          "documentId": {
+            "type": "string",
+            "description": "The acknowledgement PDF document.",
+            "format": "uuid"
+          }
+        },
+        "description": "The evidence of the candidate's signed H&amp;S declaration, present once the candidate has signed. The per-version outcome\n(quiz passed or read confirmed, when, attempts) is on each locked H&amp;S item of the candidate detail. Download the\nacknowledgement PDF through `GET api/admin/candidates/{id}/hs-acknowledgement`."
+      },
       "CandidateLinkResponse": {
         "required": [
           "candidate",
@@ -10096,7 +10958,7 @@
           "Active",
           "Rejected"
         ],
-        "description": "Lifecycle of an onboarding candidate. Serialized by name in JSON and stored by name in the database. The candidate\nenters CandidateStatus.ContractSigned by signing the agreement; induction and activation arrive in later slices."
+        "description": "Lifecycle of an onboarding candidate. Serialized by name in JSON and stored by name in the database. The candidate\nenters `ContractSigned` by signing the agreement and `ReadyForActivation` by signing the H&amp;S declaration; activation arrives in a later slice."
       },
       "CandidateSubmittedResponse": {
         "required": [
@@ -10185,7 +11047,8 @@
           "bankAccountLast4",
           "health",
           "documents",
-          "hasSignedAgreement"
+          "hasSignedAgreement",
+          "hasSignedHsAcknowledgement"
         ],
         "type": "object",
         "properties": {
@@ -10332,9 +11195,12 @@
           },
           "hasSignedAgreement": {
             "type": "boolean"
+          },
+          "hasSignedHsAcknowledgement": {
+            "type": "boolean"
           }
         },
-        "description": "The read-only view of a finished candidate. It is built field by field, never from the form response, so a full\nIRD number, bank account or health detail cannot reach the wire: only string? CandidateSummaryResponse.IrdNumberLast3 and\nstring? CandidateSummaryResponse.BankAccountLast4 exist. A `null` member means the candidate never provided it.\n`HasSignedAgreement` tells the page to offer the signed agreement download (`agreement/signed`)."
+        "description": "The read-only view of a finished candidate. It is built field by field, never from the form response, so a full\nIRD number, bank account or health detail cannot reach the wire: only string? CandidateSummaryResponse.IrdNumberLast3 and\nstring? CandidateSummaryResponse.BankAccountLast4 exist. A `null` member means the candidate never provided it.\n`HasSignedAgreement` tells the page to offer the signed agreement download (`agreement/signed`),\n`HasSignedHsAcknowledgement` the signed H&amp;S acknowledgement download (`hs-acknowledgement/signed`)."
       },
       "ContractResponse": {
         "required": [
@@ -10662,7 +11528,8 @@
           "id",
           "kind",
           "employeeId",
-          "employeeName",
+          "candidateId",
+          "recipientName",
           "status",
           "attempts",
           "lastError",
@@ -10678,17 +11545,28 @@
             "format": "uuid"
           },
           "kind": {
-            "description": "What the email is; `HsLink` is a fresh H&amp;S link.",
+            "description": "What the email is; `HsLink` is a fresh H&amp;S link, `OnboardingComplete` the completion email of a candidate.",
             "$ref": "#/components/schemas/EmailOutboxKind"
           },
           "employeeId": {
-            "type": "string",
-            "description": "The employee the email is for.",
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The employee the email is for; `null` for a candidate's email.",
             "format": "uuid"
           },
-          "employeeName": {
+          "candidateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The candidate the email is for; `null` for an employee's email.",
+            "format": "uuid"
+          },
+          "recipientName": {
             "type": "string",
-            "description": "The employee's full name."
+            "description": "The recipient's full name (the employee's or the candidate's)."
           },
           "status": {
             "description": "`Pending` (waiting or retrying), `Sent`, `Failed` (gave up after 5 attempts) or `Cancelled` (a copied link made the email unnecessary).",
@@ -10729,11 +11607,12 @@
             "format": "date-time"
           }
         },
-        "description": "One email job. It never carries an address: only the employee's name."
+        "description": "One email job. It never carries an address: only the recipient's name."
       },
       "EmailOutboxKind": {
         "enum": [
-          "HsLink"
+          "HsLink",
+          "OnboardingComplete"
         ],
         "description": "What an outbox job emails. Stored by name."
       },
@@ -10821,6 +11700,7 @@
           "LinkResent",
           "AgreementReady",
           "AgreementSigned",
+          "OnboardingComplete",
           "Default"
         ],
         "description": "The predefined templates; only these exist because only these emails are sent. Stored as the name\n(`email_templates.key`)."
@@ -11408,6 +12288,12 @@
         ],
         "description": "Serialized by name in JSON and stored by name in the database."
       },
+      "HsCompletion": {
+        "enum": [
+          "QuizPassed",
+          "ReadConfirmed"
+        ]
+      },
       "HsDocumentDetailResponse": {
         "required": [
           "document",
@@ -11723,6 +12609,114 @@
         "type": "string",
         "format": "binary"
       },
+      "InductionItem": {
+        "required": [
+          "versionId",
+          "title",
+          "version",
+          "hasQuiz",
+          "questions",
+          "completed",
+          "completedAt",
+          "attempts"
+        ],
+        "type": "object",
+        "properties": {
+          "versionId": {
+            "type": "string",
+            "description": "The locked version; the id the other induction endpoints take.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "The document's title."
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The version number.",
+            "format": "int32"
+          },
+          "hasQuiz": {
+            "type": "boolean",
+            "description": "`false` for a version published before quizzes: the candidate confirms reading it instead."
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InductionQuestion"
+            },
+            "description": "The quiz questions in stored order; empty without a quiz."
+          },
+          "completed": {
+            "type": "boolean",
+            "description": "Whether the version is completed (quiz passed or read confirmed); completed is final."
+          },
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it was completed (UTC); `null` until then.",
+            "format": "date-time"
+          },
+          "attempts": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Quiz attempts so far.",
+            "format": "int32"
+          }
+        },
+        "description": "One H&amp;S document version the candidate is locked to, and where they are with it."
+      },
+      "InductionQuestion": {
+        "required": [
+          "text",
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The question."
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The answer options in stored order; an answer is the index into this list."
+          }
+        },
+        "description": "One quiz question as the candidate sees it. The correct option is never part of it."
+      },
+      "InductionResponse": {
+        "required": [
+          "items",
+          "allCompleted"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InductionItem"
+            },
+            "description": "The locked versions, ordered by title."
+          },
+          "allCompleted": {
+            "type": "boolean",
+            "description": "Whether the declaration may be signed."
+          }
+        },
+        "description": "Step 3 of the portal: every locked version in title order. With no locked versions `Items` is empty and `AllCompleted` is `true`."
+      },
       "KiwiSaverStatus": {
         "enum": [
           "Enrolled",
@@ -11744,7 +12738,11 @@
         "required": [
           "hsDocumentId",
           "title",
-          "version"
+          "version",
+          "hsDocumentVersionId",
+          "completion",
+          "completedAt",
+          "quizAttempts"
         ],
         "type": "object",
         "properties": {
@@ -11764,6 +12762,39 @@
               "string"
             ],
             "description": "The locked version number.",
+            "format": "int32"
+          },
+          "hsDocumentVersionId": {
+            "type": "string",
+            "description": "The locked version's id.",
+            "format": "uuid"
+          },
+          "completion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How the candidate completed the version in the induction (`QuizPassed` or `ReadConfirmed`); `null` until completed.",
+                "$ref": "#/components/schemas/HsCompletion"
+              }
+            ]
+          },
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the version was completed (UTC); `null` until then.",
+            "format": "date-time"
+          },
+          "quizAttempts": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Quiz attempts so far (0 for a version without a quiz).",
             "format": "int32"
           }
         },
@@ -12021,6 +13052,62 @@
             ]
           }
         }
+      },
+      "QuizResultResponse": {
+        "required": [
+          "passed",
+          "correctCount",
+          "questionCount",
+          "wrongQuestionNumbers",
+          "attempts"
+        ],
+        "type": "object",
+        "properties": {
+          "passed": {
+            "type": "boolean",
+            "description": "`true` when every answer was right; the version is then completed."
+          },
+          "correctCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many answers were right.",
+            "format": "int32"
+          },
+          "questionCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many questions the quiz has.",
+            "format": "int32"
+          },
+          "wrongQuestionNumbers": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "The numbers (from 1) of the questions answered wrongly; empty when passed."
+          },
+          "attempts": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Attempts so far, this one included; an answer to an already completed version changes nothing.",
+            "format": "int32"
+          }
+        },
+        "description": "The server's score of a quiz answer. Never says which option is correct."
       },
       "RegenerateLinkRequest": {
         "type": "object",
@@ -12402,6 +13489,49 @@
         ],
         "description": "How the candidate produced the signature."
       },
+      "SignInductionRequest": {
+        "required": [
+          "declarationAccepted",
+          "drawnSignaturePng",
+          "typedSignature"
+        ],
+        "type": "object",
+        "properties": {
+          "declarationAccepted": {
+            "type": "boolean",
+            "description": "The ticked declaration; `false` is refused."
+          },
+          "drawnSignaturePng": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The drawn signature as a base64 PNG (at most 1 MB request); `null` when typed."
+          },
+          "typedSignature": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The typed signature; it must equal the candidate's legal name (ignoring case and extra spaces); `null` when drawn."
+          }
+        },
+        "description": "The candidate's declaration and signature on the H&amp;S induction. Exactly one of string? SignInductionRequest.DrawnSignaturePng and\nstring? SignInductionRequest.TypedSignature is given, as for the agreement."
+      },
+      "SignInductionResponse": {
+        "required": [
+          "signedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "signedAt": {
+            "type": "string",
+            "description": "When the declaration was signed (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "The declaration was signed; the candidate is now `ReadyForActivation`."
+      },
       "SiteAssignmentResponse": {
         "required": [
           "id",
@@ -12546,6 +13676,27 @@
       "Stream": {
         "type": "string",
         "format": "binary"
+      },
+      "SubmitQuizRequest": {
+        "required": [
+          "answers"
+        ],
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "Exactly one option index per question, each within that question's options."
+          }
+        },
+        "description": "A quiz answer: one chosen option index per question, in question order."
       },
       "SummaryDocument": {
         "required": [

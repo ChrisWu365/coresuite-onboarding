@@ -25,9 +25,9 @@ public interface IEmailSender
 {
     /// <summary>
     /// Throws when email is not configured or the message could not be handed to the mail server.
-    /// <paramref name="attachment"/> is optional; without it the message is plain text only.
+    /// <paramref name="attachments"/> is optional; without it the message is plain text only.
     /// </summary>
-    Task SendAsync(string to, string subject, string body, CancellationToken ct, EmailAttachment? attachment = null);
+    Task SendAsync(string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null);
 
     /// <summary>The most emails one <see cref="SendBatchAsync"/> call takes (the Resend batch limit).</summary>
     const int MaxBatchSize = 100;

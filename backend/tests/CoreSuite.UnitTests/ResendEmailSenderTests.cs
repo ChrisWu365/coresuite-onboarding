@@ -78,7 +78,7 @@ public class ResendEmailSenderTests
         byte[] pdf = [1, 2, 3, 250];
 
         await provider.GetRequiredService<IEmailSender>().SendAsync(
-            "jo@example.com", "Contract", "See attached", CancellationToken.None, new EmailAttachment("contract.pdf", pdf));
+            "jo@example.com", "Contract", "See attached", CancellationToken.None, [new EmailAttachment("contract.pdf", pdf)]);
 
         using var json = JsonDocument.Parse(Assert.Single(handler.Calls).Body);
         var attachment = Assert.Single(json.RootElement.GetProperty("attachments").EnumerateArray());

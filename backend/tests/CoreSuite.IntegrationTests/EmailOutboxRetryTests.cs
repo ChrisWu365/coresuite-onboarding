@@ -25,7 +25,7 @@ public class EmailOutboxRetryTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var item = (await response.Content.ReadFromJsonAsync<EmailOutboxItemResponse>())!;
-        Assert.Equal((id, EmailOutboxStatus.Pending, 0, employee.FullName), (item.Id, item.Status, item.Attempts, item.EmployeeName));
+        Assert.Equal((id, EmailOutboxStatus.Pending, 0, employee.FullName), (item.Id, item.Status, item.Attempts, item.RecipientName));
         Assert.InRange(item.NextAttemptAt, DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddSeconds(5));
         var audit = Assert.Single(await factory.RetryAuditAsync(employee.Id));
         Assert.Equal(id.ToString(), audit.Reason);

@@ -18,5 +18,6 @@
   <ItemGroup>
     <!-- The PNG builder is shared with the unit tests. -->
     <Compile Include="..\CoreSuite.UnitTests\PngKit.cs" Link="PngKit.cs" />
+    <Compile Include="..\CoreSuite.UnitTests\PdfText.cs" Link="PdfText.cs" />
   </ItemGroup>
 </Project>

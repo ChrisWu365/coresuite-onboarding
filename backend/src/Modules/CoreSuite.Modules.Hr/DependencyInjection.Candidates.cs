@@ -1,4 +1,11 @@
+using CoreSuite.Modules.Hr.Features.CandidatePortal.ConfirmRead;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.DownloadAgreement;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.DownloadHsAcknowledgement;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.DownloadInductionPdf;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.GetInduction;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.SignInduction;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.SubmitQuiz;
+using CoreSuite.Modules.Hr.Features.Candidates.DownloadHsAcknowledgement;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.DownloadSignedAgreement;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.SignAgreement;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.GetAgreement;
@@ -71,6 +78,13 @@ public static partial class DependencyInjection
         services.AddScoped<DownloadAgreementHandler>();
         services.AddScoped<SignAgreementHandler>();
         services.AddScoped<DownloadSignedAgreementHandler>();
+        services.AddScoped<GetInductionHandler>();
+        services.AddScoped<DownloadInductionPdfHandler>();
+        services.AddScoped<SubmitQuizHandler>();
+        services.AddScoped<ConfirmReadHandler>();
+        services.AddScoped<SignInductionHandler>();
+        services.AddScoped<DownloadHsAcknowledgementHandler>();
+        services.AddScoped<DownloadCandidateHsAcknowledgementHandler>();
         services.AddScoped<ResendLinkHandler>();
         services.AddScoped<UploadCandidateDocumentHandler>();
         services.AddScoped<SubmitCandidateHandler>();

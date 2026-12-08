@@ -88,7 +88,12 @@ internal static class AuditLogExtensions
     /// </summary>
     public static void AddCandidateAction(
         this HrDbContext db, Candidate candidate, string action, string actor, DateTimeOffset now, string? detail = null) =>
-        db.AuditLogs.Add(new AuditLog(AuditLog.CandidateEntity, candidate.Id, action, null, null, detail, actor, now));
+        db.AddCandidateAction(candidate.Id, action, actor, now, detail);
+
+    /// <summary>The same by id, for a caller that has not loaded the candidate (an outbox job knows only the id).</summary>
+    public static void AddCandidateAction(
+        this HrDbContext db, Guid candidateId, string action, string actor, DateTimeOffset now, string? detail = null) =>
+        db.AuditLogs.Add(new AuditLog(AuditLog.CandidateEntity, candidateId, action, null, null, detail, actor, now));
 
     /// <summary>
     /// Queues the audit row of an action on an employee; no statuses are recorded. <paramref name="detail"/> is

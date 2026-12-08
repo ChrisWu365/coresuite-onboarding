@@ -56,19 +56,19 @@ public static class ResendEmailRegistration
 /// <summary>Sends plain-text mail through the Resend HTTPS API. No retries here: the outbox retries with back-off.</summary>
 public sealed class ResendEmailSender(IResend resend, ResendSettings settings) : IEmailSender
 {
-    public async Task SendAsync(string to, string subject, string body, CancellationToken ct, EmailAttachment? attachment = null)
+    public async Task SendAsync(string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null)
     {
         EnsureConfigured();
         var message = new EmailMessage { From = settings.From, Subject = subject, TextBody = body };
         message.To.Add(to);
-        if (attachment is not null)
+        if (attachments is { Count: > 0 })
         {
-            message.Attachments = [new Resend.EmailAttachment
+            message.Attachments = [.. attachments.Select(attachment => new Resend.EmailAttachment
             {
                 Filename = attachment.FileName,
                 Content = attachment.Content.ToArray(),
                 ContentType = attachment.ContentType,
-            }];
+            })];
         }
 
         await resend.EmailSendAsync(message, ct);

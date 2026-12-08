@@ -90,7 +90,7 @@ test('the candidate who needs no review gets the agreement right after step 1, s
     await expect(signButton).toBeEnabled()
     await signButton.click()
 
-    // AC-14.9: the signed summary and the sealed PDF (the E2E stack sends no mail, so the copy notice shows too).
+    // AC-14.9 / AC-16.1: step 3 opens with the signed agreement and the sealed PDF (the E2E stack sends no mail, so the copy notice shows too).
     await expect(candidate.getByRole('heading', { name: 'Your agreement is signed' })).toBeVisible({ timeout: 60_000 })
     const [signedDownload] = await Promise.all([
       candidate.waitForEvent('download'),
@@ -99,7 +99,7 @@ test('the candidate who needs no review gets the agreement right after step 1, s
     const signedPdf = await readFile(await signedDownload.path())
     expect(signedPdf.subarray(0, 5).toString()).toBe('%PDF-')
 
-    // Reopening the link shows the read-only summary with the same download.
+    // Reopening the link lands on step 3, which keeps the signed agreement and its download.
     await candidate.reload()
     await expect(candidate.getByRole('heading', { name: 'Your agreement is signed' })).toBeVisible()
   } finally {

@@ -28,14 +28,22 @@ public sealed class RetryEmailHandler(HrDbContext db, ICurrentUser currentUser)
             return Result.Failure<EmailOutboxItemResponse>(exception.Error);
         }
 
-        // The pending slot of (kind, employee) is taken: a retry would be a second pending email to the same person.
+        // The pending slot of (kind, recipient) is taken: a retry would be a second pending email to the same person.
         if (await db.EmailOutbox.AnyAsync(other =>
-                other.Id != job.Id && other.Kind == job.Kind && other.EmployeeId == job.EmployeeId && other.Status == EmailOutboxStatus.Pending, ct))
+                other.Id != job.Id && other.Kind == job.Kind && other.EmployeeId == job.EmployeeId && other.CandidateId == job.CandidateId
+                && other.Status == EmailOutboxStatus.Pending, ct))
         {
             return Result.Failure<EmailOutboxItemResponse>(EmailOutboxErrors.AlreadyPending);
         }
 
-        db.AddEmployeeAction(job.EmployeeId, EmployeeAuditActions.HsLinkEmailRetried, actor, now, job.Id.ToString());
+        if (job.EmployeeId is { } employeeId)
+        {
+            db.AddEmployeeAction(employeeId, EmployeeAuditActions.HsLinkEmailRetried, actor, now, job.Id.ToString());
+        }
+        else
+        {
+            db.AddCandidateAction(job.CandidateId!.Value, CandidateAuditActions.EmailRetried, actor, now, job.Id.ToString());
+        }
         if (await db.SaveRetriesAsync(ct) is { } conflict)
         {
             return Result.Failure<EmailOutboxItemResponse>(conflict);
@@ -43,8 +51,9 @@ public sealed class RetryEmailHandler(HrDbContext db, ICurrentUser currentUser)
 
         // Not cancellable: once COMMIT is on its way, abandoning it would leave the outcome unknown.
         await transaction.CommitAsync(CancellationToken.None);
-        var name = await db.Employees.AsNoTracking().Where(employee => employee.Id == job.EmployeeId)
-            .Select(employee => employee.FullName).SingleAsync(CancellationToken.None);
+        var name = job.EmployeeId is { } recipientId
+            ? await db.Employees.AsNoTracking().Where(employee => employee.Id == recipientId).Select(employee => employee.FullName).SingleAsync(CancellationToken.None)
+            : await db.Candidates.AsNoTracking().Where(candidate => candidate.Id == job.CandidateId).Select(candidate => candidate.FullName).SingleAsync(CancellationToken.None);
         return Result.Success(EmailOutboxItemResponse.From(job, name));
     }
 }

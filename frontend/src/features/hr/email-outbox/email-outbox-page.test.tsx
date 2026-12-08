@@ -13,7 +13,7 @@ beforeEach(() => {
 const failed = outboxItemOf({
   id: 'o-2',
   employeeId: 'e-2',
-  employeeName: 'Ben Hall',
+  recipientName: 'Ben Hall',
   status: 'Failed',
   attempts: 5,
   lastError: 'ResendException',
@@ -21,7 +21,7 @@ const failed = outboxItemOf({
 })
 const pending = outboxItemOf({
   id: 'o-3',
-  employeeName: 'Cara Lee',
+  recipientName: 'Cara Lee',
   status: 'Pending',
   attempts: 1,
   sentAt: null,
@@ -158,7 +158,7 @@ describe('AC-05.21 / AC-05.23 cancelled emails', () => {
   const cancelled = outboxItemOf({
     id: 'o-4',
     employeeId: 'e-4',
-    employeeName: 'Dan Wu',
+    recipientName: 'Dan Wu',
     status: 'Cancelled',
     attempts: 2,
     sentAt: null,

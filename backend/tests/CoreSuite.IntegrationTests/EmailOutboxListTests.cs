@@ -27,7 +27,7 @@ public class EmailOutboxListTests(ApiFactory factory)
         Assert.Equal([newest, middle, oldest], page.Items.Select(item => item.Id));
         Assert.Equal((3, 1, 50), (page.TotalCount, page.Page, page.PageSize));
         var failed = page.Items[1];
-        Assert.Equal((EmailOutboxKind.HsLink, employee.Id, employee.FullName), (failed.Kind, failed.EmployeeId, failed.EmployeeName));
+        Assert.Equal((EmailOutboxKind.HsLink, employee.Id, employee.FullName), (failed.Kind, failed.EmployeeId, failed.RecipientName));
         Assert.Equal((EmailOutboxStatus.Failed, 5, "ResendException"), (failed.Status, failed.Attempts, failed.LastError));
         Assert.NotNull(page.Items[2].SentAt);
         using var raw = await admin.GetAsync(Url);

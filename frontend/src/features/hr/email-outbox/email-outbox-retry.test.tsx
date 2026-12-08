@@ -12,7 +12,7 @@ beforeEach(() => {
 
 const failed = outboxItemOf({
   id: 'o-2',
-  employeeName: 'Ben Hall',
+  recipientName: 'Ben Hall',
   status: 'Failed',
   attempts: 5,
   lastError: 'ResendException',
