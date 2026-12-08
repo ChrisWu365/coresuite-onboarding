@@ -1,6 +1,6 @@
-using System.Reflection;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.SharedKernel;
+using static CoreSuite.UnitTests.CandidateTransitionKit;
 
 namespace CoreSuite.UnitTests;
 
@@ -10,9 +10,8 @@ public class CandidateTransitionTests
     public static readonly DateTimeOffset Now = new(2026, 12, 3, 9, 0, 0, TimeSpan.Zero);
 
     /// <summary>
-    /// The whole state machine as the entity's methods can fire it: every pair that is not listed here must be refused.
-    /// <c>Invite</c> (inside <c>Create</c>) and <c>AwaitReview</c> (inside <c>Submit</c>) have no method of their own.
-    /// Submitting from <c>Invited</c> reaches <c>DetailsSubmitted</c> here because the test candidate has no review.
+    /// The whole state machine as the entity's methods can fire it: every other pair must be refused. <c>Invite</c> and
+    /// <c>AwaitReview</c> have no method of their own; <c>Invited</c> submits to <c>DetailsSubmitted</c> (no review here).
     /// </summary>
     private static readonly Dictionary<(CandidateStatus From, CandidateTrigger Trigger), CandidateStatus> Legal = new()
     {
@@ -28,13 +27,16 @@ public class CandidateTransitionTests
         [(CandidateStatus.ContractReady, CandidateTrigger.Convert)] = CandidateStatus.Active,
         [(CandidateStatus.ContractReady, CandidateTrigger.SignAgreement)] = CandidateStatus.ContractSigned,
         [(CandidateStatus.ContractSigned, CandidateTrigger.Convert)] = CandidateStatus.Active,
+        [(CandidateStatus.ContractSigned, CandidateTrigger.RegenerateLink)] = CandidateStatus.ContractSigned,
+        [(CandidateStatus.ContractSigned, CandidateTrigger.ResendLink)] = CandidateStatus.ContractSigned,
+        [(CandidateStatus.ContractSigned, CandidateTrigger.CompleteInduction)] = CandidateStatus.ReadyForActivation,
         [(CandidateStatus.ReadyForActivation, CandidateTrigger.Convert)] = CandidateStatus.Active,
     };
 
     private static readonly CandidateTrigger[] FireableTriggers =
     [
         CandidateTrigger.Submit, CandidateTrigger.GenerateAgreement, CandidateTrigger.RequestChanges, CandidateTrigger.Reject,
-        CandidateTrigger.RegenerateLink, CandidateTrigger.ResendLink, CandidateTrigger.Convert, CandidateTrigger.SignAgreement,
+        CandidateTrigger.RegenerateLink, CandidateTrigger.ResendLink, CandidateTrigger.Convert, CandidateTrigger.SignAgreement, CandidateTrigger.CompleteInduction,
     ];
 
     public static TheoryData<CandidateStatus, CandidateTrigger, CandidateStatus> LegalTransitions()
@@ -66,47 +68,6 @@ public class CandidateTransitionTests
     public static Candidate NewCandidate(bool review = false) => Candidate.Create(
         "Jane Doe", "jane@example.com", "Site Manager", Now, payRate: 25.5m, startDate: new DateOnly(2026, 12, 20),
         requireReviewBeforeContract: review, contractTemplateVersionId: Guid.NewGuid()).Candidate;
-
-    /// <summary>
-    /// Walks a new candidate to the given status through the public methods. <c>Draft</c> (never stored),
-    /// <c>ReadyForActivation</c> and <c>Active</c> have no way in yet (slices 16 and 17); those are set the way the data
-    /// migration leaves such rows, through the private setter.
-    /// </summary>
-    public static Candidate InStatus(CandidateStatus status)
-    {
-        var candidate = NewCandidate(review: status is CandidateStatus.PendingReview or CandidateStatus.Rejected);
-        switch (status)
-        {
-            case CandidateStatus.Invited:
-                break;
-            case CandidateStatus.DetailsSubmitted:
-                candidate.FillAndSubmit(Now);
-                break;
-            case CandidateStatus.PendingReview:
-                candidate.FillAndSubmit(Now);
-                break;
-            case CandidateStatus.ContractReady:
-                candidate.FillAndSubmit(Now);
-                candidate.AgreementGeneratedOnSubmit();
-                break;
-            case CandidateStatus.ContractSigned:
-                candidate.FillAndSubmit(Now);
-                candidate.AgreementGeneratedOnSubmit();
-                candidate.SignAgreement();
-                break;
-            case CandidateStatus.Rejected:
-                candidate.FillAndSubmit(Now);
-                candidate.Reject("Not suitable.");
-                break;
-            default:
-                candidate.Fill(Now);
-                typeof(Candidate).GetProperty(nameof(Candidate.Status), BindingFlags.Public | BindingFlags.Instance)!.SetValue(candidate, status);
-                break;
-        }
-
-        Assert.Equal(status, candidate.Status);
-        return candidate;
-    }
 
     private static void Fire(Candidate candidate, CandidateTrigger trigger)
     {
@@ -145,6 +106,9 @@ public class CandidateTransitionTests
             case CandidateTrigger.SignAgreement:
                 candidate.SignAgreement();
                 break;
+            case CandidateTrigger.CompleteInduction:
+                candidate.CompleteInduction();
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(trigger));
         }
@@ -153,9 +117,9 @@ public class CandidateTransitionTests
     [Fact]
     public void The_table_covers_every_status_and_trigger()
     {
-        // 9 statuses x 8 fireable triggers; 13 legal moves leave 59 that must be refused.
-        Assert.Equal(13, LegalTransitions().Count);
-        Assert.Equal(59, IllegalTransitions().Count);
+        // 9 x 9 = 81 pairs: 16 legal, 65 refused.
+        Assert.Equal(16, LegalTransitions().Count);
+        Assert.Equal(65, IllegalTransitions().Count);
     }
 
     [Fact]

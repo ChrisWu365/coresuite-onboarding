@@ -28,6 +28,9 @@ public sealed partial class Candidate
     /// <summary>Records that the candidate signed the agreement: <see cref="CandidateStatus.ContractReady"/> to <see cref="CandidateStatus.ContractSigned"/>.</summary>
     public void SignAgreement() => Machine.Fire(CandidateTrigger.SignAgreement);
 
+    /// <summary>Records that the candidate signed the H&amp;S induction: <see cref="CandidateStatus.ContractSigned"/> to <see cref="CandidateStatus.ReadyForActivation"/>.</summary>
+    public void CompleteInduction() => Machine.Fire(CandidateTrigger.CompleteInduction);
+
     /// <summary>The first, middle and last legal names joined by single spaces: what the agreement is merged with and what a typed signature must match.</summary>
     public string LegalFullName =>
         string.Join(' ', new[] { LegalFirstName, LegalMiddleName, LegalLastName }.Where(name => !string.IsNullOrWhiteSpace(name)));

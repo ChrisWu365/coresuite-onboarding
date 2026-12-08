@@ -4,6 +4,19 @@ import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { useDocumentDownload } from '@/features/hr/shared/use-document-download'
 import type { CandidateDetail } from './candidates-api'
 
+type LockedHs = CandidateDetail['hsDocuments'][number]
+
+/** AC-16.14: where the candidate is with one locked H&S version. */
+export function hsOutcome(document: LockedHs): string {
+  if (!document.completedAt) return 'Not completed'
+  const at = formatDateTime(document.completedAt)
+  if (document.completion === 'QuizPassed') {
+    const attempts = Number(document.quizAttempts)
+    return `Quiz passed ${at}, ${attempts} ${attempts === 1 ? 'attempt' : 'attempts'}`
+  }
+  return `Read confirmed ${at}`
+}
+
 /** AC-13.19: the template and H&S versions the invite locked, and the generated agreement with an admin download. */
 export function CandidateAgreementCard({ candidate: c }: Readonly<{ candidate: CandidateDetail }>) {
   const { downloading, error, download } = useDocumentDownload()
@@ -22,7 +35,10 @@ export function CandidateAgreementCard({ candidate: c }: Readonly<{ candidate: C
           ) : (
             <ul>
               {c.hsDocuments.map((document) => (
-                <li key={document.hsDocumentId}>{`${document.title}, version ${Number(document.version)}`}</li>
+                <li key={document.hsDocumentId}>
+                  {`${document.title}, version ${Number(document.version)}`}
+                  <span className="block text-xs text-slate-500">{hsOutcome(document)}</span>
+                </li>
               ))}
             </ul>
           )}

@@ -10,6 +10,9 @@ public enum EmailOutboxKind
 {
     /// <summary>A fresh H&amp;S link for one employee.</summary>
     HsLink,
+
+    /// <summary>The completion email of a candidate's onboarding, with the signed documents attached (Slice 16).</summary>
+    OnboardingComplete,
 }
 
 /// <summary>Serialized by name in JSON and stored by name in the database.</summary>
@@ -29,7 +32,8 @@ public enum EmailOutboxStatus
 /// machine: <c>Pending --Sent--&gt; Sent</c> (final); <c>Pending --AttemptFailed--&gt; Pending</c> with a back-off, or
 /// <c>Failed</c> at the <see cref="MaxAttempts"/>th failed attempt; <c>Failed --Retry--&gt; Pending</c>;
 /// <c>Pending</c> or <c>Failed</c> <c>--Cancel--&gt; Cancelled</c> (final, like <c>Sent</c>). No address is stored:
-/// the recipient is read from the employee when the job is sent.
+/// the recipient is read from the employee (or, for a candidate job, the candidate) when the job is sent. A job is for exactly
+/// one of an employee and a candidate.
 /// </summary>
 public sealed class EmailOutboxItem
 {
@@ -55,7 +59,11 @@ public sealed class EmailOutboxItem
 
     public EmailOutboxKind Kind { get; private set; }
 
-    public Guid EmployeeId { get; private set; }
+    /// <summary>The employee the job is for; null for a candidate job.</summary>
+    public Guid? EmployeeId { get; private set; }
+
+    /// <summary>The candidate the job is for; null for an employee job.</summary>
+    public Guid? CandidateId { get; private set; }
 
     public EmailOutboxStatus Status { get; private set; } = EmailOutboxStatus.Pending;
 
@@ -74,6 +82,24 @@ public sealed class EmailOutboxItem
 
     /// <summary>The wait before the next attempt after the <paramref name="failedAttempts"/>th failed one (1 to 4).</summary>
     public static TimeSpan BackOffAfter(int failedAttempts) => BackOff[failedAttempts - 1];
+
+    /// <summary>A job for a candidate (<see cref="EmailOutboxKind.OnboardingComplete"/>).</summary>
+    public static EmailOutboxItem CreateForCandidate(EmailOutboxKind kind, Guid candidateId, DateTimeOffset now)
+    {
+        if (candidateId == Guid.Empty)
+        {
+            throw new ArgumentException("A candidate is required.", nameof(candidateId));
+        }
+
+        return new EmailOutboxItem
+        {
+            Id = Guid.CreateVersion7(),
+            Kind = kind,
+            CandidateId = candidateId,
+            NextAttemptAt = now.ToUniversalTime(),
+            CreatedAt = now.ToUniversalTime(),
+        };
+    }
 
     public static EmailOutboxItem Create(EmailOutboxKind kind, Guid employeeId, DateTimeOffset now)
     {

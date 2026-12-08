@@ -46,11 +46,16 @@ public sealed partial class Candidate
             .InternalTransition(CandidateTrigger.RegenerateLink, () => { })
             .InternalTransition(CandidateTrigger.ResendLink, () => { });
         // Slice 14: a signed candidate can still be converted until the activation (slice 17) replaces it.
+        // Slice 16: the signed induction makes the candidate ready; a signed candidate's expired link can still be replaced
+        // (the induction is step 3 and needs a working link).
         machine.Configure(CandidateStatus.ContractSigned)
-            .Permit(CandidateTrigger.Convert, CandidateStatus.Active);
+            .Permit(CandidateTrigger.Convert, CandidateStatus.Active)
+            .Permit(CandidateTrigger.CompleteInduction, CandidateStatus.ReadyForActivation)
+            .InternalTransition(CandidateTrigger.RegenerateLink, () => { })
+            .InternalTransition(CandidateTrigger.ResendLink, () => { });
         machine.Configure(CandidateStatus.ReadyForActivation)
             .Permit(CandidateTrigger.Convert, CandidateStatus.Active);
-        // ReadyForActivation has no way in yet (slice 16); Active and Rejected are final.
+        // Active and Rejected are final.
 
         return machine;
     }

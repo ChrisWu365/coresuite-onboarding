@@ -101,7 +101,7 @@ describe('candidate detail', () => {
       detailOf({
         status: 'ContractReady',
         requireReviewBeforeContract: false,
-        hsDocuments: [{ hsDocumentId: 'hs-1', title: 'Chiller safety', version: 3 }],
+        hsDocuments: [{ hsDocumentId: 'hs-1', title: 'Chiller safety', version: 3, hsDocumentVersionId: 'hv-1', completion: null, completedAt: null, quizAttempts: 0 }],
         agreement: {
           contractId: 'c-1',
           title: 'Standard agreement',

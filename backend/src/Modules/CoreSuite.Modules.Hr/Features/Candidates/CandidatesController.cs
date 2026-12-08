@@ -1,6 +1,7 @@
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.Candidates.ConvertToEmployee;
 using CoreSuite.Modules.Hr.Features.Candidates.CreateCandidate;
+using CoreSuite.Modules.Hr.Features.Candidates.DownloadHsAcknowledgement;
 using CoreSuite.Modules.Hr.Features.Candidates.GetCandidate;
 using CoreSuite.Modules.Hr.Features.Candidates.ListCandidates;
 using CoreSuite.Modules.Hr.Features.Candidates.Approve;
@@ -102,6 +103,19 @@ public sealed class CandidatesController : AdminControllerBase
         Guid id, [FromForm] AdminUploadDocumentRequest request, [FromServices] AdminUploadDocumentHandler handler, CancellationToken ct)
     {
         return ToCreatedResult(await handler.HandleAsync(id, request, ct));
+    }
+
+    /// <summary>The candidate's signed H&amp;S acknowledgement as a PDF. <c>404</c> for an unknown candidate or one who has not signed yet.</summary>
+    [HttpGet("{id:guid}/hs-acknowledgement")]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, PdfUploadRules.ContentType)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> DownloadHsAcknowledgement(
+        Guid id, [FromServices] DownloadCandidateHsAcknowledgementHandler handler, CancellationToken ct)
+    {
+        var result = await handler.HandleAsync(id, ct);
+        return result.IsSuccess
+            ? File(result.Value.Content, result.Value.ContentType, result.Value.FileName)
+            : ToProblem(result.Error);
     }
 
     [HttpPost("{id:guid}/convert")]

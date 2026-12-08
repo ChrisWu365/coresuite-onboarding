@@ -5,6 +5,7 @@ using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateSummary;
 using CoreSuite.Modules.Hr.Features.Documents;
 using CoreSuite.SharedKernel;
 using static CoreSuite.UnitTests.CandidateTransitionTests;
+using static CoreSuite.UnitTests.CandidateTransitionKit;
 
 namespace CoreSuite.UnitTests;
 

@@ -8,9 +8,9 @@ Written once per slice by the Main Session right before Human Gate 2 (AGENTS.md 
 
 ## 1. Human Steering & Architectural Decisions
 
-Key trade-offs chosen at Human Gate 1 (option chosen, option rejected, why). Mistakes or blind spots the human caught and corrected, at either gate. New or changed rules the human added to `docs/rules/`.
+Key trade-offs chosen at Human Gate 1 (option chosen, option rejected, why). Mistakes or blind spots the human caught and corrected, at either gate. New or changed rules the human added to `docs/rules/`. Every decision line ends with `(recommended)` when the human took the agent's recommendation, or `(against the recommendation: <what the agent proposed>)` when not, so overrides can be listed with a text search.
 
-- **<decision>**: chosen ... over ... because ...
+- **<decision>**: chosen ... over ... because ... (recommended)
 
 ## 2. Code Auditor Findings
 
@@ -29,6 +29,8 @@ Compromises, deferred edge cases and accepted residual risks, each with the trig
 ## 4. Time & Token Usage
 
 Raw output of `node scripts/session-usage.mjs <session-id-prefix>` (one block per Main Session of the slice), then the sub-agent runs as the harness reported them.
+
+- **Agent time**: <h:mm> = the Main Session's active time + waiting on background work (from `session-usage.mjs`), summed over the slice's Main Sessions, i.e. start to merge without human time.
 
 ```text
 <paste session-usage output>

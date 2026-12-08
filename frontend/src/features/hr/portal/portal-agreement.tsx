@@ -8,9 +8,9 @@ import { saveBlob } from '@/features/hr/shared/save-blob'
 import { tooManyAttemptsMessage } from '@/features/hr/shared/too-many-attempts'
 import { AgreementViewer } from './agreement-viewer'
 import { downloadPortalAgreement, getPortalAgreement, PortalApiError, type PortalBlock, type SignResult } from './portal-api'
+import { PortalInduction } from './portal-induction'
 import { PortalBlocked } from './portal-states'
 import { SignForm } from './sign-form'
-import { SignedAgreementDownload } from './signed-agreement'
 
 const draftFileName = 'Employment agreement (unsigned draft).pdf'
 
@@ -46,17 +46,8 @@ export function PortalAgreementView({ token }: Readonly<{ token: string }>) {
     }
   }
 
-  // AC-14.9: straight after signing the candidate sees the confirmation, without another request.
-  if (signed) {
-    return (
-      <PortalCard title="Your agreement is signed">
-        <p role="status" className="text-sm text-slate-600">
-          Thank you. Your signed agreement is ready.
-        </p>
-        <SignedAgreementDownload token={token} emailSent={signed.emailSent} />
-      </PortalCard>
-    )
-  }
+  // AC-14.9 / AC-16.1: straight after signing the candidate continues at step 3, without another request for the agreement.
+  if (signed) return <PortalInduction token={token} emailSent={signed.emailSent} />
   if (moved) return <PortalBlocked token={token} block={moved} onBlock={setMoved} />
   if (error?.block) return <PortalBlocked token={token} block={error.block} onBlock={setMoved} />
   if (query.isError) {

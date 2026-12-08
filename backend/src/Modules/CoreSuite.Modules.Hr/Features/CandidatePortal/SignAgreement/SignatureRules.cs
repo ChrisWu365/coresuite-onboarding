@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Contracts;
+using CoreSuite.Modules.Hr.Features.CandidatePortal.Induction;
 using CoreSuite.SharedKernel;
 using PdfSharp.Drawing;
 
@@ -31,21 +32,32 @@ internal static class SignatureRules
     public static readonly Error TypedMismatch = new(
         ErrorKind.Validation, "typed_signature_mismatch", "The typed signature must match your legal full name.", "typedSignature");
 
-    public static Result<AcceptedSignature> Validate(SignAgreementRequest request, string legalFullName)
+    public static readonly Error DeclarationRequired = new(
+        ErrorKind.Validation, "declaration_required", "Tick the declaration to sign.", "declarationAccepted");
+
+    public static Result<AcceptedSignature> Validate(SignAgreementRequest request, string legalFullName) =>
+        Validate(request.Consent, ConsentRequired, request.DrawnSignaturePng, request.TypedSignature, legalFullName);
+
+    /// <summary>The H&amp;S declaration follows the same signature rules as the agreement (AC-16.8); only the missing tick is named differently.</summary>
+    public static Result<AcceptedSignature> Validate(SignInductionRequest request, string legalFullName) =>
+        Validate(request.DeclarationAccepted, DeclarationRequired, request.DrawnSignaturePng, request.TypedSignature, legalFullName);
+
+    private static Result<AcceptedSignature> Validate(
+        bool ticked, Error notTicked, string? drawnPng, string? typedSignature, string legalFullName)
     {
-        if (!request.Consent)
+        if (!ticked)
         {
-            return Result.Failure<AcceptedSignature>(ConsentRequired);
+            return Result.Failure<AcceptedSignature>(notTicked);
         }
 
-        var drawn = !string.IsNullOrWhiteSpace(request.DrawnSignaturePng);
+        var drawn = !string.IsNullOrWhiteSpace(drawnPng);
         // A typed signature of only spaces counts as given (and is then refused as empty), not as "neither".
-        if (drawn == (request.TypedSignature is not null))
+        if (drawn == (typedSignature is not null))
         {
             return Result.Failure<AcceptedSignature>(SignatureRequired);
         }
 
-        return drawn ? ValidateDrawn(request.DrawnSignaturePng!) : ValidateTyped(request.TypedSignature ?? string.Empty, legalFullName);
+        return drawn ? ValidateDrawn(drawnPng!) : ValidateTyped(typedSignature ?? string.Empty, legalFullName);
     }
 
     /// <summary>Case and runs of whitespace do not matter: "  jane   DOE " equals "Jane Doe".</summary>

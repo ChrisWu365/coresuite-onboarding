@@ -5,11 +5,12 @@ using Npgsql;
 
 namespace CoreSuite.Modules.Hr.Features.EmailOutbox;
 
-/// <summary>One email job. It never carries an address: only the employee's name.</summary>
+/// <summary>One email job. It never carries an address: only the recipient's name.</summary>
 /// <param name="Id">The job id.</param>
-/// <param name="Kind">What the email is; <c>HsLink</c> is a fresh H&amp;S link.</param>
-/// <param name="EmployeeId">The employee the email is for.</param>
-/// <param name="EmployeeName">The employee's full name.</param>
+/// <param name="Kind">What the email is; <c>HsLink</c> is a fresh H&amp;S link, <c>OnboardingComplete</c> the completion email of a candidate.</param>
+/// <param name="EmployeeId">The employee the email is for; <c>null</c> for a candidate's email.</param>
+/// <param name="CandidateId">The candidate the email is for; <c>null</c> for an employee's email.</param>
+/// <param name="RecipientName">The recipient's full name (the employee's or the candidate's).</param>
 /// <param name="Status"><c>Pending</c> (waiting or retrying), <c>Sent</c>, <c>Failed</c> (gave up after 5 attempts) or <c>Cancelled</c> (a copied link made the email unnecessary).</param>
 /// <param name="Attempts">Failed attempts so far.</param>
 /// <param name="LastError">The exception type name or code of the last failed attempt; empty when none.</param>
@@ -19,8 +20,9 @@ namespace CoreSuite.Modules.Hr.Features.EmailOutbox;
 public sealed record EmailOutboxItemResponse(
     Guid Id,
     EmailOutboxKind Kind,
-    Guid EmployeeId,
-    string EmployeeName,
+    Guid? EmployeeId,
+    Guid? CandidateId,
+    string RecipientName,
     EmailOutboxStatus Status,
     int Attempts,
     string? LastError,
@@ -28,8 +30,8 @@ public sealed record EmailOutboxItemResponse(
     DateTimeOffset NextAttemptAt,
     DateTimeOffset? SentAt)
 {
-    internal static EmailOutboxItemResponse From(EmailOutboxItem job, string employeeName) => new(
-        job.Id, job.Kind, job.EmployeeId, employeeName, job.Status, job.Attempts, job.LastError, job.CreatedAt, job.NextAttemptAt, job.SentAt);
+    internal static EmailOutboxItemResponse From(EmailOutboxItem job, string recipientName) => new(
+        job.Id, job.Kind, job.EmployeeId, job.CandidateId, recipientName, job.Status, job.Attempts, job.LastError, job.CreatedAt, job.NextAttemptAt, job.SentAt);
 }
 
 /// <summary>One page of email jobs, newest first.</summary>
@@ -49,7 +51,7 @@ internal static class EmailOutboxErrors
     public static readonly Error NotFound = new(ErrorKind.NotFound, "email_outbox_not_found", "Email job not found.");
 
     public static readonly Error AlreadyPending = new(
-        ErrorKind.Conflict, "email_already_pending", "An email of this kind is already waiting to be sent to this employee.");
+        ErrorKind.Conflict, "email_already_pending", "An email of this kind is already waiting to be sent to this recipient.");
 
     public static readonly Error PageInvalid = new(
         ErrorKind.Validation, "page_invalid", "The page must be a whole number from 1 to 1000000.", "page");

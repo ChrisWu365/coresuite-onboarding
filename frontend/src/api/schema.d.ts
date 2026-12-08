@@ -4934,6 +4934,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/candidates/{id}/hs-acknowledgement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The candidate's signed H&amp;S acknowledgement as a PDF. `404` for an unknown candidate or one who has not signed yet. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": components["schemas"]["Stream"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/candidates/{id}/convert": {
         parameters: {
             query?: never;
@@ -6137,6 +6208,506 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/candidates/{token}/induction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Step 3: the candidate's locked H&amp;S versions in title order with their quiz questions (never which option is
+         *     correct) and where the candidate is with each. `403` with reason `no_induction` unless the candidate is in
+         *     `ContractSigned`, `expired` / `closed` as everywhere.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InductionResponse"];
+                        "application/json": components["schemas"]["InductionResponse"];
+                        "text/json": components["schemas"]["InductionResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/candidates/{token}/induction/{versionId}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The locked PDF of one H&amp;S version; the same access rules as `induction`. `404` when the version is not locked to the candidate. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                    versionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": components["schemas"]["Stream"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/candidates/{token}/induction/{versionId}/quiz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submits the answers to the quiz of one locked version; the server scores them. All correct completes the version;
+         *     otherwise the number of the wrong questions comes back (never the correct options) and the candidate may retry at once.
+         *     `400` for a missing or extra answer, an option out of range, or a version without a quiz; an already completed
+         *     version is returned as completed and nothing changes. Refusals as `induction`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                    versionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SubmitQuizRequest"];
+                    "text/json": components["schemas"]["SubmitQuizRequest"];
+                    "application/*+json": components["schemas"]["SubmitQuizRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["QuizResultResponse"];
+                        "application/json": components["schemas"]["QuizResultResponse"];
+                        "text/json": components["schemas"]["QuizResultResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/candidates/{token}/induction/{versionId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirms "I have read this document" for a locked version that has no quiz and completes it. `400` for a version
+         *     that has a quiz; an already completed version is returned as completed. Refusals as `induction`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                    versionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InductionItem"];
+                        "application/json": components["schemas"]["InductionItem"];
+                        "text/json": components["schemas"]["InductionItem"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/candidates/{token}/induction/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signs the H&amp;S declaration once every locked version is completed: the acknowledgement PDF is generated and stored,
+         *     the candidate becomes `ReadyForActivation` and the completion email is queued. `400` without the ticked
+         *     declaration, without exactly one valid signature (as the agreement) or with a version not yet completed
+         *     (`induction_incomplete`); `403` with reason `no_induction` unless the candidate is in `ContractSigned`
+         *     (so a second signing is refused), `expired` / `closed` as everywhere; a PDF failure is a 5xx and changes nothing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SignInductionRequest"];
+                    "text/json": components["schemas"]["SignInductionRequest"];
+                    "application/*+json": components["schemas"]["SignInductionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SignInductionResponse"];
+                        "application/json": components["schemas"]["SignInductionResponse"];
+                        "text/json": components["schemas"]["SignInductionResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/candidates/{token}/hs-acknowledgement/signed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed H&amp;S acknowledgement as a PDF, once the candidate has signed (`ReadyForActivation` or `Active`, until the application is closed). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": components["schemas"]["Stream"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/me": {
         parameters: {
             query?: never;
@@ -6363,6 +6934,7 @@ export interface components {
             hsDocuments: components["schemas"]["LockedHsVersion"][];
             agreement: null | components["schemas"]["CandidateAgreement"];
             signature: null | components["schemas"]["CandidateSignatureResponse"];
+            induction: null | components["schemas"]["CandidateInduction"];
         };
         /**
          * @description What the candidate sees when opening the link: who the form is for, what they entered before, the reviewer's
@@ -6395,6 +6967,35 @@ export interface components {
             actor: string;
             /** Format: date-time */
             occurredAt: string;
+        };
+        /**
+         * @description The evidence of the candidate's signed H&amp;S declaration, present once the candidate has signed. The per-version outcome
+         *     (quiz passed or read confirmed, when, attempts) is on each locked H&amp;S item of the candidate detail. Download the
+         *     acknowledgement PDF through `GET api/admin/candidates/{id}/hs-acknowledgement`.
+         */
+        CandidateInduction: {
+            /**
+             * Format: date-time
+             * @description When the declaration was signed (UTC).
+             */
+            signedAt: string;
+            /** @description The same moment in New Zealand time with its zone, e.g. `8 December 2026 14:05 NZDT`. */
+            signedAtNz: string;
+            /** @description The address the signing request came from. */
+            ipAddress: string;
+            /** @description The browser's user agent (truncated to 512 characters). */
+            userAgent: string;
+            /** @description `Drawn` or `Typed`. */
+            method: components["schemas"]["SignatureMethod"];
+            /** @description The typed signature; `null` when drawn. */
+            typedName: null | string;
+            /** @description SHA-256 (lowercase hex) of the acknowledgement PDF. */
+            pdfSha256: string;
+            /**
+             * Format: uuid
+             * @description The acknowledgement PDF document.
+             */
+            documentId: string;
         };
         /**
          * @description The only response that carries the submission link. The token in `SubmissionUrl` is not stored,
@@ -6438,7 +7039,7 @@ export interface components {
         };
         /**
          * @description Lifecycle of an onboarding candidate. Serialized by name in JSON and stored by name in the database. The candidate
-         *     enters CandidateStatus.ContractSigned by signing the agreement; induction and activation arrive in later slices.
+         *     enters `ContractSigned` by signing the agreement and `ReadyForActivation` by signing the H&amp;S declaration; activation arrives in a later slice.
          * @enum {unknown}
          */
         CandidateStatus: "Draft" | "Invited" | "DetailsSubmitted" | "PendingReview" | "ContractReady" | "ContractSigned" | "ReadyForActivation" | "Active" | "Rejected";
@@ -6466,7 +7067,8 @@ export interface components {
          * @description The read-only view of a finished candidate. It is built field by field, never from the form response, so a full
          *     IRD number, bank account or health detail cannot reach the wire: only string? CandidateSummaryResponse.IrdNumberLast3 and
          *     string? CandidateSummaryResponse.BankAccountLast4 exist. A `null` member means the candidate never provided it.
-         *     `HasSignedAgreement` tells the page to offer the signed agreement download (`agreement/signed`).
+         *     `HasSignedAgreement` tells the page to offer the signed agreement download (`agreement/signed`),
+         *     `HasSignedHsAcknowledgement` the signed H&amp;S acknowledgement download (`hs-acknowledgement/signed`).
          */
         CandidateSummaryResponse: {
             fullName: string;
@@ -6496,6 +7098,7 @@ export interface components {
             health: null | components["schemas"]["HealthSummary"];
             documents: components["schemas"]["SummaryDocument"][];
             hasSignedAgreement: boolean;
+            hasSignedHsAcknowledgement: boolean;
         };
         /** @description An employment contract with its two PDFs (download through the document content endpoint). */
         ContractResponse: {
@@ -6639,22 +7242,27 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
-        /** @description One email job. It never carries an address: only the employee's name. */
+        /** @description One email job. It never carries an address: only the recipient's name. */
         EmailOutboxItemResponse: {
             /**
              * Format: uuid
              * @description The job id.
              */
             id: string;
-            /** @description What the email is; `HsLink` is a fresh H&amp;S link. */
+            /** @description What the email is; `HsLink` is a fresh H&amp;S link, `OnboardingComplete` the completion email of a candidate. */
             kind: components["schemas"]["EmailOutboxKind"];
             /**
              * Format: uuid
-             * @description The employee the email is for.
+             * @description The employee the email is for; `null` for a candidate's email.
              */
-            employeeId: string;
-            /** @description The employee's full name. */
-            employeeName: string;
+            employeeId: null | string;
+            /**
+             * Format: uuid
+             * @description The candidate the email is for; `null` for an employee's email.
+             */
+            candidateId: null | string;
+            /** @description The recipient's full name (the employee's or the candidate's). */
+            recipientName: string;
             /** @description `Pending` (waiting or retrying), `Sent`, `Failed` (gave up after 5 attempts) or `Cancelled` (a copied link made the email unnecessary). */
             status: components["schemas"]["EmailOutboxStatus"];
             /**
@@ -6684,7 +7292,7 @@ export interface components {
          * @description What an outbox job emails. Stored by name.
          * @enum {unknown}
          */
-        EmailOutboxKind: "HsLink";
+        EmailOutboxKind: "HsLink" | "OnboardingComplete";
         /** @description One page of email jobs, newest first. */
         EmailOutboxPageResponse: {
             /** @description The jobs of this page; empty past the last page. */
@@ -6722,7 +7330,7 @@ export interface components {
          *     (`email_templates.key`).
          * @enum {unknown}
          */
-        EmailTemplateKey: "Invitation" | "ContractNotification" | "HsNotification" | "LinkResent" | "AgreementReady" | "AgreementSigned" | "Default";
+        EmailTemplateKey: "Invitation" | "ContractNotification" | "HsNotification" | "LinkResent" | "AgreementReady" | "AgreementSigned" | "OnboardingComplete" | "Default";
         /** @description An unsaved template rendered with sample data inside the default layout. */
         EmailTemplatePreviewResponse: {
             /** @description The rendered subject; `null` for the default layout. */
@@ -6906,6 +7514,8 @@ export interface components {
          * @enum {unknown}
          */
         HsAcknowledgementStatus: "Pending" | "Acknowledged";
+        /** @enum {unknown} */
+        HsCompletion: "QuizPassed" | "ReadConfirmed";
         /** @description An H&amp;S document with every version, newest first. */
         HsDocumentDetailResponse: {
             /** @description The document as listed. */
@@ -7052,6 +7662,51 @@ export interface components {
         HsSourceFormat: "Pdf" | "Word";
         /** Format: binary */
         IFormFile: string;
+        /** @description One H&amp;S document version the candidate is locked to, and where they are with it. */
+        InductionItem: {
+            /**
+             * Format: uuid
+             * @description The locked version; the id the other induction endpoints take.
+             */
+            versionId: string;
+            /** @description The document's title. */
+            title: string;
+            /**
+             * Format: int32
+             * @description The version number.
+             */
+            version: number | string;
+            /** @description `false` for a version published before quizzes: the candidate confirms reading it instead. */
+            hasQuiz: boolean;
+            /** @description The quiz questions in stored order; empty without a quiz. */
+            questions: components["schemas"]["InductionQuestion"][];
+            /** @description Whether the version is completed (quiz passed or read confirmed); completed is final. */
+            completed: boolean;
+            /**
+             * Format: date-time
+             * @description When it was completed (UTC); `null` until then.
+             */
+            completedAt: null | string;
+            /**
+             * Format: int32
+             * @description Quiz attempts so far.
+             */
+            attempts: number | string;
+        };
+        /** @description One quiz question as the candidate sees it. The correct option is never part of it. */
+        InductionQuestion: {
+            /** @description The question. */
+            text: string;
+            /** @description The answer options in stored order; an answer is the index into this list. */
+            options: string[];
+        };
+        /** @description Step 3 of the portal: every locked version in title order. With no locked versions `Items` is empty and `AllCompleted` is `true`. */
+        InductionResponse: {
+            /** @description The locked versions, ordered by title. */
+            items: components["schemas"]["InductionItem"][];
+            /** @description Whether the declaration may be signed. */
+            allCompleted: boolean;
+        };
         /** @enum {unknown} */
         KiwiSaverStatus: "Enrolled" | "OptOut" | "SavingsSuspension" | "NotEligible";
         /**
@@ -7074,6 +7729,22 @@ export interface components {
              * @description The locked version number.
              */
             version: number | string;
+            /**
+             * Format: uuid
+             * @description The locked version's id.
+             */
+            hsDocumentVersionId: string;
+            completion: null | components["schemas"]["HsCompletion"];
+            /**
+             * Format: date-time
+             * @description When the version was completed (UTC); `null` until then.
+             */
+            completedAt: null | string;
+            /**
+             * Format: int32
+             * @description Quiz attempts so far (0 for a version without a quiz).
+             */
+            quizAttempts: number | string;
         };
         /** @description The contract template version a candidate is locked to. */
         LockedTemplate: {
@@ -7143,6 +7814,28 @@ export interface components {
             status?: null | number | string;
             detail?: null | string;
             instance?: null | string;
+        };
+        /** @description The server's score of a quiz answer. Never says which option is correct. */
+        QuizResultResponse: {
+            /** @description `true` when every answer was right; the version is then completed. */
+            passed: boolean;
+            /**
+             * Format: int32
+             * @description How many answers were right.
+             */
+            correctCount: number | string;
+            /**
+             * Format: int32
+             * @description How many questions the quiz has.
+             */
+            questionCount: number | string;
+            /** @description The numbers (from 1) of the questions answered wrongly; empty when passed. */
+            wrongQuestionNumbers: (number | string)[];
+            /**
+             * Format: int32
+             * @description Attempts so far, this one included; an answer to an already completed version changes nothing.
+             */
+            attempts: number | string;
         };
         RegenerateLinkRequest: {
             /** @default false */
@@ -7268,6 +7961,26 @@ export interface components {
          * @enum {unknown}
          */
         SignatureMethod: "Drawn" | "Typed";
+        /**
+         * @description The candidate's declaration and signature on the H&amp;S induction. Exactly one of string? SignInductionRequest.DrawnSignaturePng and
+         *     string? SignInductionRequest.TypedSignature is given, as for the agreement.
+         */
+        SignInductionRequest: {
+            /** @description The ticked declaration; `false` is refused. */
+            declarationAccepted: boolean;
+            /** @description The drawn signature as a base64 PNG (at most 1 MB request); `null` when typed. */
+            drawnSignaturePng: null | string;
+            /** @description The typed signature; it must equal the candidate's legal name (ignoring case and extra spaces); `null` when drawn. */
+            typedSignature: null | string;
+        };
+        /** @description The declaration was signed; the candidate is now `ReadyForActivation`. */
+        SignInductionResponse: {
+            /**
+             * Format: date-time
+             * @description When the declaration was signed (UTC).
+             */
+            signedAt: string;
+        };
         SiteAssignmentResponse: {
             /** Format: uuid */
             id: string;
@@ -7313,6 +8026,11 @@ export interface components {
         };
         /** Format: binary */
         Stream: string;
+        /** @description A quiz answer: one chosen option index per question, in question order. */
+        SubmitQuizRequest: {
+            /** @description Exactly one option index per question, each within that question's options. */
+            answers: (number | string)[];
+        };
         /** @description A document the candidate uploaded: its name and date only. */
         SummaryDocument: {
             documentTypeCode: string;

@@ -106,6 +106,17 @@ internal static class EmailTemplateCatalog
                 ["Name"] = "Alex Taylor",
             }),
         new EmailTemplateDefinition(
+            EmailTemplateKey.OnboardingComplete,
+            "Onboarding complete",
+            "Your onboarding is complete",
+            "Thank you for completing your onboarding. Your signed employment agreement, your signed Health and Safety acknowledgement and the Health and Safety documents you read are attached for your records.",
+            ["Name"],
+            [],
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Alex Taylor",
+            }),
+        new EmailTemplateDefinition(
             EmailTemplateKey.Default,
             "Default",
             null,

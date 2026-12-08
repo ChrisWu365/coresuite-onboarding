@@ -15,7 +15,8 @@ public sealed record SummaryDocument(string DocumentTypeCode, string OriginalFil
 /// The read-only view of a finished candidate. It is built field by field, never from the form response, so a full
 /// IRD number, bank account or health detail cannot reach the wire: only <see cref="IrdNumberLast3"/> and
 /// <see cref="BankAccountLast4"/> exist. A <c>null</c> member means the candidate never provided it.
-/// <c>HasSignedAgreement</c> tells the page to offer the signed agreement download (<c>agreement/signed</c>).
+/// <c>HasSignedAgreement</c> tells the page to offer the signed agreement download (<c>agreement/signed</c>),
+/// <c>HasSignedHsAcknowledgement</c> the signed H&amp;S acknowledgement download (<c>hs-acknowledgement/signed</c>).
 /// </summary>
 public sealed record CandidateSummaryResponse(
     string FullName,
@@ -40,10 +41,12 @@ public sealed record CandidateSummaryResponse(
     string? BankAccountLast4,
     HealthSummary? Health,
     IReadOnlyList<SummaryDocument> Documents,
-    bool HasSignedAgreement)
+    bool HasSignedAgreement,
+    bool HasSignedHsAcknowledgement)
 {
     internal static CandidateSummaryResponse From(
-        Candidate candidate, IReadOnlyList<DocumentResponse> documents, bool hasSignedAgreement = false) => new(
+        Candidate candidate, IReadOnlyList<DocumentResponse> documents, bool hasSignedAgreement = false,
+        bool hasSignedHsAcknowledgement = false) => new(
         candidate.FullName,
         candidate.PositionTitle,
         candidate.Status,
@@ -70,7 +73,8 @@ public sealed record CandidateSummaryResponse(
         [.. documents
             .Where(document => DocumentTypeIds.AllowedForCandidates.Contains(document.DocumentTypeId))
             .Select(document => new SummaryDocument(document.DocumentTypeCode, document.OriginalFileName, document.CreatedAt))],
-        hasSignedAgreement);
+        hasSignedAgreement,
+        hasSignedHsAcknowledgement);
 
     /// <summary>The last <paramref name="count"/> digits of a stored number (separators ignored), or null when none is stored.</summary>
     internal static string? LastDigits(string? value, int count)

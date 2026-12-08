@@ -55,16 +55,18 @@ describe('AgreementViewer', () => {
 
   describe('with IntersectionObserver', () => {
     type Callback = (entries: { isIntersecting: boolean; target: Element }[]) => void
-    let callback: Callback
+    let callback: Callback | undefined
     const observed: Element[] = []
 
     beforeEach(() => {
       observed.length = 0
+      callback = undefined
       vi.stubGlobal(
         'IntersectionObserver',
         class {
           constructor(cb: Callback) {
-            callback = cb
+            // The first observer draws pages; the second one watches the end sentinel (AC-16.1).
+            callback ??= cb
           }
           observe = (element: Element) => void observed.push(element)
           unobserve = vi.fn()
@@ -79,13 +81,13 @@ describe('AgreementViewer', () => {
       reply(200, 'pdf')
       render(<AgreementViewer token="t" onBlock={vi.fn()} />)
       await screen.findByLabelText('Agreement page 2 of 2')
-      await waitFor(() => expect(observed).toHaveLength(2))
+      await waitFor(() => expect(observed).toHaveLength(3))
       expect(renderPage).not.toHaveBeenCalled()
 
-      callback([{ isIntersecting: false, target: observed[1]! }])
+      callback?.([{ isIntersecting: false, target: observed[1]! }])
       expect(renderPage).not.toHaveBeenCalled()
-      callback([{ isIntersecting: true, target: observed[1]! }])
-      callback([{ isIntersecting: true, target: observed[1]! }])
+      callback?.([{ isIntersecting: true, target: observed[1]! }])
+      callback?.([{ isIntersecting: true, target: observed[1]! }])
 
       await waitFor(() => expect(renderPage).toHaveBeenCalledTimes(1))
       expect(renderPage.mock.calls[0]![0]).toBe(2)

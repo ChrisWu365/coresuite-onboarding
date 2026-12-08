@@ -20,7 +20,7 @@ const lockedGet = () => ({ status: 403, body: { title: 'x', reason: 'locked' } }
 const ready = { status: 200, body: { ...portalSummary, status: 'ContractReady' } }
 const signButton = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Sign Agreement' })
 const consent = () => screen.getByLabelText<HTMLInputElement>(consentText)
-const base = { get: lockedGet, summary: () => ready, agreement: () => ({ status: 200, body: portalAgreement }), pdf: () => ({ status: 200, body: 'pdf' }) }
+const base = { get: lockedGet, summary: () => ready, agreement: () => ({ status: 200, body: portalAgreement }), pdf: () => ({ status: 200, body: 'pdf' }), induction: () => ({ status: 200, body: { items: [], allCompleted: true } }) }
 
 async function open(sign?: Parameters<typeof servePortal>[0]['sign'], extra: Parameters<typeof servePortal>[0] = {}) {
   const calls = servePortal({ ...base, sign, ...extra })
@@ -60,7 +60,7 @@ describe('step 2, signing', () => {
     expect(signButton().disabled).toBe(true)
   })
 
-  it('AC-14.2 sends the drawn signature as raw base64 and shows the signed page', async () => {
+  it('AC-14.2 sends the drawn signature as raw base64 and continues at step 3 with the signed page', async () => {
     const calls = await open(() => ({ status: 200, body: { signedAt: '2026-12-08T01:00:00Z', emailSent: true } }))
     fireEvent.click(consent())
     draw()
@@ -160,7 +160,7 @@ describe('step 2, signing', () => {
 
 describe('the summary of a signed candidate', () => {
   it('AC-14.9 offers the signed download when hasSignedAgreement is true', async () => {
-    servePortal({ get: lockedGet, summary: () => ({ status: 200, body: { ...portalSummary, status: 'ContractSigned', hasSignedAgreement: true } }) })
+    servePortal({ get: lockedGet, summary: () => ({ status: 200, body: { ...portalSummary, status: 'Active', hasSignedAgreement: true } }) })
     renderApp(`/apply/${token}`)
 
     expect(await screen.findByRole('heading', { name: 'Your agreement is signed' })).toBeTruthy()

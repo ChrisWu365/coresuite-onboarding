@@ -2,6 +2,7 @@ using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.CandidatePortal;
 using CoreSuite.SharedKernel;
 using static CoreSuite.UnitTests.CandidateTransitionTests;
+using static CoreSuite.UnitTests.CandidateTransitionKit;
 
 namespace CoreSuite.UnitTests;
 

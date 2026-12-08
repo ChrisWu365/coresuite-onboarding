@@ -29,6 +29,13 @@ internal static class CandidateLocks
     public static Task<Candidate?> LockCandidateByIdAsync(this HrDbContext db, Guid id, CancellationToken ct) =>
         SingleAsync(db.Candidates.FromSql($"SELECT * FROM hr.candidates WHERE id = {id} FOR UPDATE"), ct);
 
+    /// <summary>
+    /// Share-locks a candidate (<c>FOR SHARE</c>) for the email sender: a conversion or a link change that needs the row
+    /// waits until the send's transaction ends, so the candidate cannot leave the eligible statuses mid-send. Null when gone.
+    /// </summary>
+    public static Task<Candidate?> LockCandidateForUseAsync(this HrDbContext db, Guid id, CancellationToken ct) =>
+        SingleAsync(db.Candidates.FromSql($"SELECT * FROM hr.candidates WHERE id = {id} FOR SHARE"), ct);
+
     // Materialized before SingleOrDefault so the statement runs as written: composing over it would wrap it in a
     // subquery.
     private static async Task<Candidate?> SingleAsync(IQueryable<Candidate> locked, CancellationToken ct) =>

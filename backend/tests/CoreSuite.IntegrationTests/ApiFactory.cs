@@ -76,7 +76,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     }
 }
 
-public sealed record SentEmail(string To, string Subject, string Body, EmailAttachment? Attachment = null);
+public sealed record SentEmail(string To, string Subject, string Body, IReadOnlyList<EmailAttachment>? Attachments = null)
+{
+    /// <summary>The only attachment of a one-attachment email (every email before the completion email has at most one).</summary>
+    public EmailAttachment? Attachment => Attachments?.SingleOrDefault();
+}
 
 public sealed class RecordingEmailSender : IEmailSender
 {
@@ -96,7 +100,7 @@ public sealed class RecordingEmailSender : IEmailSender
     /// Shared by every test of the collection, so it is safe only because the shared collection runs its tests serially.</summary>
     public Func<Task>? BeforeSend { get; set; }
 
-    public async Task SendAsync(string to, string subject, string body, CancellationToken ct, EmailAttachment? attachment = null)
+    public async Task SendAsync(string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null)
     {
         Interlocked.Increment(ref _attempts);
         if (BeforeSend is { } hook)
@@ -109,7 +113,7 @@ public sealed class RecordingEmailSender : IEmailSender
             throw new InvalidOperationException("The mail server refused the message.");
         }
 
-        _sent.Enqueue(new SentEmail(to, subject, body, attachment));
+        _sent.Enqueue(new SentEmail(to, subject, body, attachments));
     }
 
     /// <summary>Number of batch requests, including the ones that fail.</summary>

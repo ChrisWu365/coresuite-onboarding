@@ -5,6 +5,7 @@ import { CandidateApiError } from '@/api/candidate-api-error'
 import { LoadError } from '@/features/hr/shared/load-error'
 import { CandidateActions } from './candidate-actions'
 import { CandidateAgreementCard } from './candidate-agreement-card'
+import { CandidateInductionCard } from './candidate-induction-card'
 import { CandidateSignatureCard } from './candidate-signature-card'
 import { CandidateDetailsCard } from './candidate-details-card'
 import { CandidateDocuments } from './candidate-documents'
@@ -40,6 +41,7 @@ export function CandidateDetailPage({ candidateId }: Readonly<{ candidateId: str
           <CandidateDetailsCard candidate={candidate.data} />
           <CandidateAgreementCard candidate={candidate.data} />
           <CandidateSignatureCard candidate={candidate.data} />
+          <CandidateInductionCard candidate={candidate.data} />
           <CandidateOnboarding candidate={candidate.data} />
           <CandidateActions candidate={candidate.data} />
           <CandidateDocuments candidate={candidate.data} />

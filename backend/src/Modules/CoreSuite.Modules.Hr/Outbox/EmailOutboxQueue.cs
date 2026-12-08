@@ -20,7 +20,7 @@ internal static class EmailOutboxQueue
 
         var jobs = employeeIds.Select(id => EmailOutboxItem.Create(EmailOutboxKind.HsLink, id, now)).ToList();
         var ids = jobs.Select(job => job.Id).ToArray();
-        var employees = jobs.Select(job => job.EmployeeId).ToArray();
+        var employees = jobs.Select(job => job.EmployeeId!.Value).ToArray();
         var first = jobs[0];
         return await db.Database.ExecuteSqlAsync($"""
             INSERT INTO hr.email_outbox (id, kind, employee_id, status, attempts, next_attempt_at, created_at)
@@ -31,6 +31,13 @@ internal static class EmailOutboxQueue
     }
 
     /// <summary>
+    /// Queues the completion email of a candidate in the caller's transaction (saved with its change). The partial unique
+    /// index allows one pending job per candidate; the sign handler queues it once, under the candidate's row lock.
+    /// </summary>
+    public static void QueueOnboardingComplete(this HrDbContext db, Guid candidateId, DateTimeOffset now) =>
+        db.EmailOutbox.Add(EmailOutboxItem.CreateForCandidate(EmailOutboxKind.OnboardingComplete, candidateId, now));
+
+    /// <summary>
     /// Queues one <c>HsLink</c> job for an employee, or returns the id of the one already pending. A single upsert, so a
     /// sender that is just finishing the pending job is waited for and the answer is never a job that is already <c>Sent</c>.
     /// </summary>
@@ -39,7 +46,7 @@ internal static class EmailOutboxQueue
         var job = EmailOutboxItem.Create(EmailOutboxKind.HsLink, employeeId, now);
         var rows = await db.Database.SqlQuery<Guid>($"""
             INSERT INTO hr.email_outbox (id, kind, employee_id, status, attempts, next_attempt_at, created_at)
-            VALUES ({job.Id}, {job.Kind.ToString()}, {job.EmployeeId}, {job.Status.ToString()}, 0, {job.NextAttemptAt}, {job.CreatedAt})
+            VALUES ({job.Id}, {job.Kind.ToString()}, {employeeId}, {job.Status.ToString()}, 0, {job.NextAttemptAt}, {job.CreatedAt})
             ON CONFLICT (kind, employee_id) WHERE status = 'Pending' DO UPDATE SET kind = EXCLUDED.kind
             RETURNING id AS "Value"
             """).ToListAsync(ct);

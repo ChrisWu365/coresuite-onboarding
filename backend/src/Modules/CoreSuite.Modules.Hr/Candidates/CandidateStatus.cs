@@ -4,7 +4,7 @@ namespace CoreSuite.Modules.Hr.Candidates;
 
 /// <summary>
 /// Lifecycle of an onboarding candidate. Serialized by name in JSON and stored by name in the database. The candidate
-/// enters <see cref="ContractSigned"/> by signing the agreement; induction and activation arrive in later slices.
+/// enters <c>ContractSigned</c> by signing the agreement and <c>ReadyForActivation</c> by signing the H&amp;S declaration; activation arrives in a later slice.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<CandidateStatus>))]
 public enum CandidateStatus
@@ -33,4 +33,5 @@ public enum CandidateTrigger
     ResendLink,
     Convert,
     SignAgreement,
+    CompleteInduction,
 }

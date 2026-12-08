@@ -53,6 +53,7 @@ export const portalSummary: PortalSummary = {
   kiwiSaverRate: 3.5,
   bankAccountLast4: '0000',
   hasSignedAgreement: false,
+  hasSignedHsAcknowledgement: false,
   health: { communicableIllness: false, skinCondition: false, allergies: true, chillerFitness: true, manualLifting: false },
   documents: [{ documentTypeCode: 'RightToWork', originalFileName: 'visa.pdf', uploadedAt: '2026-12-02T00:00:00Z' }],
 }
@@ -71,7 +72,7 @@ export type PortalCall = { method: string; path: string; headers: Headers; body:
 type Reply = { status: number; body?: unknown }
 
 /** Answers the public endpoints (`step` is any of the four PUTs); any other request gets a 500, which the tests then notice. */
-export function servePortal(handlers: { get?: () => Reply; step?: (body: unknown, path: string) => Reply; submit?: (body: unknown) => Reply; upload?: () => Reply; summary?: () => Reply; agreement?: () => Reply; pdf?: () => Reply; sign?: (body: unknown, headers: Headers) => Reply; signed?: () => Reply; resend?: () => Reply | Promise<Reply> }) {
+export function servePortal(handlers: { get?: () => Reply; step?: (body: unknown, path: string) => Reply; submit?: (body: unknown) => Reply; upload?: () => Reply; summary?: () => Reply; agreement?: () => Reply; pdf?: () => Reply; sign?: (body: unknown, headers: Headers) => Reply; signed?: () => Reply; resend?: () => Reply | Promise<Reply>; induction?: () => Reply; inductionPdf?: (versionId: string) => Reply; quiz?: (body: unknown, versionId: string) => Reply; read?: (versionId: string) => Reply; inductionSign?: (body: unknown) => Reply; ack?: () => Reply }) {
   const calls: PortalCall[] = []
   vi.mocked(fetch).mockImplementation(async (input) => {
     const request = input as Request
@@ -89,6 +90,14 @@ export function servePortal(handlers: { get?: () => Reply; step?: (body: unknown
     if (path === `/api/public/candidates/${token}/agreement/pdf`) reply = handlers.pdf?.() ?? reply
     if (path === `/api/public/candidates/${token}/agreement/sign`) reply = handlers.sign?.(body, request.headers) ?? reply
     if (path === `/api/public/candidates/${token}/agreement/signed`) reply = handlers.signed?.() ?? reply
+    const induction = `/api/public/candidates/${token}/induction`
+    if (path === induction) reply = handlers.induction?.() ?? reply
+    if (path === `${induction}/sign`) reply = handlers.inductionSign?.(body) ?? reply
+    const version = new RegExp(`^${induction}/([^/]+)/(pdf|quiz|read)$`).exec(path)
+    if (version?.[2] === 'pdf') reply = handlers.inductionPdf?.(version[1]!) ?? reply
+    if (version?.[2] === 'quiz') reply = handlers.quiz?.(body, version[1]!) ?? reply
+    if (version?.[2] === 'read') reply = handlers.read?.(version[1]!) ?? reply
+    if (path === `/api/public/candidates/${token}/hs-acknowledgement/signed`) reply = handlers.ack?.() ?? reply
     if (path === `/api/public/candidates/${token}/resend-link`) reply = (await handlers.resend?.()) ?? reply
     return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
       status: reply.status,

@@ -98,6 +98,7 @@ export function detailOf(over: Partial<CandidateDetail> = {}): CandidateDetail {
     hsDocuments: [],
     agreement: null,
     signature: null,
+    induction: null,
     ...over,
   }
 }

@@ -27,6 +27,9 @@ public enum EmailTemplateKey
     /// <summary>The confirmation sent to a candidate after signing the agreement, with the sealed copy attached.</summary>
     AgreementSigned,
 
+    /// <summary>The email sent to a candidate after the signed H&amp;S induction, with the signed documents attached.</summary>
+    OnboardingComplete,
+
     /// <summary>The layout around every email: the greeting and signature lines, with the email's own text as <c>{{Content}}</c>. Has no subject.</summary>
     Default,
 }
