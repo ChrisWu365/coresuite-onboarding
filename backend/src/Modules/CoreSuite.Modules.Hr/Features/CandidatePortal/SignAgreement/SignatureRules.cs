@@ -57,7 +57,7 @@ internal static class SignatureRules
             return Result.Failure<AcceptedSignature>(SignatureRequired);
         }
 
-        return drawn ? ValidateDrawn(drawnPng!) : ValidateTyped(typedSignature ?? string.Empty, legalFullName);
+        return typedSignature is { } typed ? ValidateTyped(typed, legalFullName) : ValidateDrawn(drawnPng!);
     }
 
     /// <summary>Case and runs of whitespace do not matter: "  jane   DOE " equals "Jane Doe".</summary>

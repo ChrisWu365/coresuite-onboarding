@@ -225,6 +225,58 @@ public class PublicRateLimitTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, write.StatusCode);
     }
 
+    // In-journey reads of a valid link (one candidate makes dozens during the induction) use the write budget, so a site's
+    // shared Wi-Fi is not locked out by the 30-a-minute lookup limit. One host for all routes: every extra host adds an
+    // EF service provider, and more than twenty in the test process trips ManyServiceProvidersCreatedWarning.
+    private static readonly string[] InJourneyReads =
+    [
+        "agreement",
+        "agreement/pdf",
+        "agreement/signed",
+        "induction",
+        "induction/3f2c1a9e-7b5d-4c8a-9e1f-0a2b3c4d5e6f/pdf",
+        "hs-acknowledgement/signed",
+    ];
+
+    [Fact]
+    [Trait("AC", "AC-02.38")]
+    public async Task In_journey_reads_use_the_write_budget_while_the_entry_lookup_keeps_the_lookup_budget()
+    {
+        await using var host = SmallLimits();
+        for (var r = 0; r < InJourneyReads.Length; r++)
+        {
+            var route = InJourneyReads[r];
+            using var client = ClientFrom(host, $"198.51.100.{60 + r}");
+            for (var i = 0; i < Writes; i++)
+            {
+                using var response = await client.GetAsync($"{PortalUrl}/unknown-token/{route}");
+                Assert.True(response.StatusCode == HttpStatusCode.NotFound, $"{route}: request {i + 1} of {Writes} got {response.StatusCode}, expected 404 (write budget)");
+            }
+
+            using var limited = await client.GetAsync($"{PortalUrl}/unknown-token/{route}");
+            Assert.True(limited.StatusCode == HttpStatusCode.TooManyRequests, $"{route}: request {Writes + 1} got {limited.StatusCode}, expected 429");
+        }
+
+        using var entryClient = ClientFrom(host, "198.51.100.70");
+        for (var i = 0; i < Lookups; i++)
+        {
+            using var read = await entryClient.GetAsync($"{PortalUrl}/unknown-token/induction");
+            Assert.Equal(HttpStatusCode.NotFound, read.StatusCode);
+        }
+
+        var entry = new List<HttpStatusCode>();
+        for (var i = 0; i < Lookups; i++)
+        {
+            using var allowed = await entryClient.GetAsync($"{PortalUrl}/unknown-token");
+            entry.Add(allowed.StatusCode);
+        }
+
+        using var entryLimited = await entryClient.GetAsync($"{PortalUrl}/unknown-token");
+
+        Assert.Equal(Enumerable.Repeat(HttpStatusCode.NotFound, Lookups), entry);
+        Assert.Equal(HttpStatusCode.TooManyRequests, entryLimited.StatusCode);
+    }
+
     [Fact]
     [Trait("AC", "AC-02.38")]
     public async Task Admin_endpoints_are_not_limited()

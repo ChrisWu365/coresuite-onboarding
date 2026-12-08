@@ -12,7 +12,9 @@ namespace CoreSuite.SharedKernel;
 /// Throttles the public (candidate portal) endpoints per client IP. The secret in the link makes guessing
 /// infeasible; this stops invalid-token probing and repeated 10 MB uploads against a valid link. Saving the wizard
 /// steps has its own, larger budget: one candidate makes about seven requests, and workers on one site's Wi-Fi or a
-/// carrier NAT share an address, so the stricter lookup limit would lock them out of their own forms.
+/// carrier NAT share an address, so the stricter lookup limit would lock them out of their own forms. The same budget
+/// covers the candidate portal's in-journey reads (agreement, induction and the signed PDFs): they need a valid link,
+/// and the induction makes many of them per candidate. The entry lookup, summary and resend stay on the lookup budget.
 /// Administrator endpoints are authenticated and are not limited.
 /// </summary>
 public static class PublicRateLimiting
@@ -21,7 +23,10 @@ public static class PublicRateLimiting
 
     public const string UploadPolicy = "public-upload";
 
-    /// <summary>The wizard step saves and the submission: authenticated by a valid link, so the budget is larger.</summary>
+    /// <summary>
+    /// The wizard step saves, the submission and the candidate portal's in-journey reads (agreement, induction, signed PDFs):
+    /// all need a valid link, so the budget is larger; guessing a token stays infeasible with its 256 bits of entropy.
+    /// </summary>
     public const string WritePolicy = "public-write";
 
     public const int DefaultLookupsPerMinute = 30;
