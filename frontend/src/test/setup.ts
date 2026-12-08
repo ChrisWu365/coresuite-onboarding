@@ -14,6 +14,16 @@ vi.stubGlobal('Request', BrowserLikeRequest)
 // before any test imports it. Each test sets the response it needs with vi.mocked(fetch).
 vi.stubGlobal('fetch', vi.fn())
 
+// jsdom has no ResizeObserver; Radix form controls (the Switch inside a form) measure themselves with it.
+vi.stubGlobal(
+  'ResizeObserver',
+  class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  },
+)
+
 // jsdom has no scrolling; the router restores scroll on navigation and would log "Not implemented".
 window.scrollTo = () => {}
 

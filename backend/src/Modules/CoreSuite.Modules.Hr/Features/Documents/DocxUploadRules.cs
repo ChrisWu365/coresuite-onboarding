@@ -1,11 +1,10 @@
 using System.IO.Compression;
 using System.Xml;
 using System.Xml.Linq;
-using CoreSuite.Modules.Hr.Features.Documents;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 
-namespace CoreSuite.Modules.Hr.Features.ContractTemplates;
+namespace CoreSuite.Modules.Hr.Features.Documents;
 
 /// <summary>What an uploaded contract template must look like as a file (AC-12.8); the tags inside are checked separately.</summary>
 internal static class DocxUploadRules
@@ -169,6 +168,9 @@ internal static class DocxUploadRules
 
         return total;
     }
+
+    /// <summary>Whether the name, the declared type and the first bytes say Word (<c>.docx</c>); the package is checked separately.</summary>
+    public static bool LooksLikeDocx(IFormFile file) => HasDocxNameAndType(file) && HasZipSignature(file);
 
     private static bool HasDocxNameAndType(IFormFile file) =>
         PdfUploadRules.DisplayName(file).EndsWith(".docx", StringComparison.OrdinalIgnoreCase)

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using CoreSuite.Modules.Hr.Documents;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -29,6 +30,8 @@ internal sealed class HsDocumentConfiguration : IEntityTypeConfiguration<HsDocum
 
 internal sealed class HsDocumentVersionConfiguration : IEntityTypeConfiguration<HsDocumentVersion>
 {
+    private static readonly JsonSerializerOptions QuizJson = new(JsonSerializerDefaults.Web);
+
     public const string UniqueVersionIndex = "ux_hs_document_versions_hs_document_id_version";
 
     public void Configure(EntityTypeBuilder<HsDocumentVersion> builder)
@@ -40,6 +43,12 @@ internal sealed class HsDocumentVersionConfiguration : IEntityTypeConfiguration<
         builder.Property(version => version.Version).HasColumnName("version");
         builder.Property(version => version.DocumentId).HasColumnName("document_id");
         builder.Property(version => version.PublishedAt).HasColumnName("published_at");
+        builder.Property(version => version.SourceFormat).HasColumnName("source_format").HasConversion<string>().HasMaxLength(10).HasDefaultValue(HsSourceFormat.Pdf);
+        // The questions as a JSON array; NULL means no quiz. Rows are insert-only, so reference equality is enough.
+        builder.Property(version => version.Quiz).HasColumnName("quiz_questions").HasColumnType("jsonb")
+            .HasConversion(
+                quiz => JsonSerializer.Serialize(quiz!.Questions, QuizJson),
+                json => HsQuiz.Restore(JsonSerializer.Deserialize<List<HsQuizQuestion>>(json, QuizJson)!));
 
         builder.HasOne<HsDocument>().WithMany().HasForeignKey(version => version.HsDocumentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Document>().WithMany().HasForeignKey(version => version.DocumentId).OnDelete(DeleteBehavior.Restrict);

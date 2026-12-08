@@ -33,7 +33,7 @@ internal static class HsDocumentQueries
         var counts = (await db.CountCurrentVersionAsync([document], ct))[document.Id];
         return new HsDocumentDetailResponse(
             HsDocumentResponse.From(document, files[document.CurrentDocumentId], counts.Pending, counts.Acknowledged),
-            versions.Select(version => new HsDocumentVersionResponse(version.Version, files[version.DocumentId], version.PublishedAt)).ToList());
+            versions.Select(version => HsDocumentVersionResponse.From(version, files[version.DocumentId])).ToList());
     }
 
     private static async Task<Dictionary<Guid, DocumentResponse>> LoadDocumentResponsesAsync(

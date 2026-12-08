@@ -91,8 +91,8 @@ public class HsDocumentUploadTests(ApiFactory factory)
 
         await AssertFieldErrorAsync(blank, HttpStatusCode.BadRequest, "title", "Title is required.");
         await AssertFieldErrorAsync(noFlag, HttpStatusCode.BadRequest, "isMandatory", "IsMandatory is required.");
-        await AssertFieldErrorAsync(notPdf, HttpStatusCode.BadRequest, "file", "File must be a PDF.");
-        await AssertFieldErrorAsync(wrongType, HttpStatusCode.BadRequest, "file", "File must be a PDF.");
+        await AssertFieldErrorAsync(notPdf, HttpStatusCode.BadRequest, "file", "File must be a PDF or a Word document (.docx).");
+        await AssertFieldErrorAsync(wrongType, HttpStatusCode.BadRequest, "file", "File must be a PDF or a Word document (.docx).");
         await AssertFieldErrorAsync(oversized, HttpStatusCode.BadRequest, "file", "File must be at most 10 MB.");
         await AssertFieldErrorAsync(noFile, HttpStatusCode.BadRequest, "file", "File is required.");
         Assert.Equal(before, await factory.HsDocumentCountAsync());

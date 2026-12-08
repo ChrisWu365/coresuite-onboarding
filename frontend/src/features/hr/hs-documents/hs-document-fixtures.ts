@@ -30,8 +30,8 @@ export function hsDetailOf(over: Partial<HsDocument> = {}): HsDocumentDetail {
   return {
     document: hsDocumentOf(over),
     versions: [
-      { version: 2, document: pdfDocument('d-2', 'fire-v2.pdf'), publishedAt: '2026-12-03T01:00:00Z' },
-      { version: 1, document: pdfDocument('d-1', 'fire-v1.pdf'), publishedAt: '2026-12-01T01:00:00Z' },
+      { version: 2, document: pdfDocument('d-2', 'fire-v2.pdf'), publishedAt: '2026-12-03T01:00:00Z', sourceFormat: 'Pdf', quiz: null },
+      { version: 1, document: pdfDocument('d-1', 'fire-v1.pdf'), publishedAt: '2026-12-01T01:00:00Z', sourceFormat: 'Pdf', quiz: null },
     ],
   }
 }
@@ -50,3 +50,6 @@ export function acknowledgementOf(over: Partial<EmployeeHsAcknowledgement> = {})
     ...over,
   }
 }
+
+export const quizOf = (): NonNullable<HsDocumentDetail['versions'][number]['quiz']> =>
+  [1, 2, 3].map((n) => ({ text: `Question ${n}?`, options: [`Right ${n}`, `Wrong ${n}`], correctOptionIndex: 0 }))

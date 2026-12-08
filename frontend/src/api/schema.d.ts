@@ -750,6 +750,10 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
+            /**
+             * @description Optional quiz as a JSON array of 3 to 5 questions: `[{"text":"...","options":["..."],"correctOptionIndex":0}]`.
+             *     Required for a mandatory document; the item shape is `HsQuizQuestionResponse`.
+             */
             requestBody: {
                 content: {
                     "multipart/form-data": {
@@ -757,6 +761,7 @@ export interface paths {
                         description?: string;
                         isMandatory?: boolean;
                         file?: components["schemas"]["IFormFile"];
+                        quiz?: string;
                     };
                 };
             };
@@ -796,6 +801,17 @@ export interface paths {
                 };
                 /** @description Forbidden */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -903,10 +919,15 @@ export interface paths {
                 };
                 cookie?: never;
             };
+            /**
+             * @description Optional quiz as a JSON array of 3 to 5 questions: `[{"text":"...","options":["..."],"correctOptionIndex":0}]`.
+             *     Required for a mandatory document; the item shape is `HsQuizQuestionResponse`.
+             */
             requestBody: {
                 content: {
                     "multipart/form-data": {
                         file?: components["schemas"]["IFormFile"];
+                        quiz?: string;
                     };
                 };
             };
@@ -975,6 +996,17 @@ export interface paths {
                         "text/plain": components["schemas"]["ValidationProblemDetails"];
                         "application/json": components["schemas"]["ValidationProblemDetails"];
                         "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -6933,6 +6965,10 @@ export interface components {
              * @description When the version was published (UTC).
              */
             publishedAt: string;
+            /** @description The format of the uploaded file; a Word upload is stored as a PDF. */
+            sourceFormat: components["schemas"]["HsSourceFormat"];
+            /** @description The questions of this version, or null when it has no quiz. */
+            quiz: null | components["schemas"]["HsQuizQuestionResponse"][];
         };
         /** @description The queued email job. */
         HsLinkEmailQueuedResponse: {
@@ -6997,6 +7033,23 @@ export interface components {
             /** @description Pending items not replaced by a newer version, and every acknowledged item; same order as the admin's employee view. */
             items: components["schemas"]["HsPortalItemResponse"][];
         };
+        /** @description One multiple-choice question of a quiz. Also the shape of each item of the `quiz` form field of an upload. */
+        HsQuizQuestionResponse: {
+            /** @description The question, 1-500 characters. */
+            text: string;
+            /** @description 2-5 answers of 1-200 characters, distinct ignoring case. */
+            options: string[];
+            /**
+             * Format: int32
+             * @description Zero-based index in `Options` of the one correct answer.
+             */
+            correctOptionIndex: number | string;
+        };
+        /**
+         * @description Whether the uploaded source of a version was a PDF or a Word document (only the PDF is stored).
+         * @enum {unknown}
+         */
+        HsSourceFormat: "Pdf" | "Word";
         /** Format: binary */
         IFormFile: string;
         /** @enum {unknown} */

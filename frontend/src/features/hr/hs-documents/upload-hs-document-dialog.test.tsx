@@ -3,8 +3,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hsDocumentsQueryKey } from '@/api/query-keys'
 import { getAccessToken } from '@/auth/userManager'
+import { fillQuiz } from '@/test/hs-quiz'
 import { mockApi } from '@/test/render-app'
-import { hsDocumentOf } from './hs-document-fixtures'
+import { hsDocumentOf, quizOf } from './hs-document-fixtures'
 import { UploadHsDocumentDialog } from './upload-hs-document-dialog'
 
 vi.mock('@/auth/userManager')
@@ -36,7 +37,7 @@ function setup(reply: Reply = { status: 201, body: hsDocumentOf() }) {
 
 const dialog = () => within(screen.getByRole('dialog', { name: 'Upload H&S document' }))
 const title = (value: string) => fireEvent.change(dialog().getByLabelText('Title'), { target: { value } })
-const choose = (file: File) => fireEvent.change(dialog().getByLabelText('PDF file'), { target: { files: [file] } })
+const choose = (file: File) => fireEvent.change(dialog().getByLabelText('File (PDF or Word)'), { target: { files: [file] } })
 const submit = () => fireEvent.click(dialog().getByRole('button', { name: 'Upload' }))
 const pdf = (name = 'fire.pdf', size = 1024) => {
   const file = new File(['%PDF-1.4'], name, { type: 'application/pdf' })
@@ -61,6 +62,7 @@ describe('AC-05.1 upload an H&S document', () => {
     expect(append).toHaveBeenCalledWith('description', 'Drills')
     expect(append).toHaveBeenCalledWith('isMandatory', 'false')
     expect(append).toHaveBeenCalledWith('file', file, 'fire.pdf')
+    expect(append.mock.calls.some(([name]) => name === 'quiz')).toBe(false)
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toContainEqual(hsDocumentsQueryKey)
   })
 
@@ -69,10 +71,94 @@ describe('AC-05.1 upload an H&S document', () => {
     const { onClose } = setup()
     title('x'.repeat(200))
     choose(pdf())
+    fillQuiz(dialog())
     submit()
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(append).toHaveBeenCalledWith('isMandatory', 'true')
+  })
+})
+
+const docx = (name = 'fire.docx') => new File(['PK'], name)
+
+describe('AC-15.1 upload a Word document with a quiz', () => {
+  it('AC-15.11 accepts a .docx and sends the quiz as a JSON array, trimmed', async () => {
+    const append = vi.spyOn(FormData.prototype, 'append')
+    const { posts, onClose } = setup()
+    const file = docx()
+    title('Fire safety')
+    choose(file)
+    fillQuiz(dialog())
+    fireEvent.change(dialog().getByLabelText('Question 1 text'), { target: { value: '  Question 1?  ' } })
+    submit()
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(posts).toHaveLength(1)
+    expect(append).toHaveBeenCalledWith('file', file, 'fire.docx')
+    expect(append).toHaveBeenCalledWith('quiz', JSON.stringify(quizOf()))
+  })
+
+  it('shows a friendly message when the Word converter fails (502)', async () => {
+    const { onClose } = setup({ status: 502, body: { title: 'Bad Gateway', detail: 'raw converter text' } })
+    title('Fire safety')
+    choose(docx())
+    fillQuiz(dialog())
+    submit()
+
+    expect(await dialog().findByText(/Word converter is unavailable/)).toBeTruthy()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+})
+
+describe('AC-15.7 quiz is required for a mandatory document only', () => {
+  it('AC-15.11 blocks a mandatory document without a valid quiz', async () => {
+    const { posts } = setup()
+    title('Fire safety')
+    choose(pdf())
+    submit()
+
+    expect(await dialog().findByText('Question 1: the text must be 1 to 500 characters.')).toBeTruthy()
+    expect(posts).toHaveLength(0)
+  })
+
+  it('offers an "Add quiz" switch for a non-mandatory document and sends no quiz while it is off', async () => {
+    const append = vi.spyOn(FormData.prototype, 'append')
+    const { onClose } = setup()
+    expect(dialog().queryByLabelText('Add quiz')).toBeNull()
+    fireEvent.click(dialog().getByLabelText('Mandatory: employees must acknowledge it'))
+    expect(dialog().queryByLabelText('Question 1 text')).toBeNull()
+    title('Fire safety')
+    choose(pdf())
+    submit()
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(append.mock.calls.some(([name]) => name === 'quiz')).toBe(false)
+  })
+
+  it('sends the quiz of a non-mandatory document once "Add quiz" is on', async () => {
+    const append = vi.spyOn(FormData.prototype, 'append')
+    const { onClose } = setup()
+    fireEvent.click(dialog().getByLabelText('Mandatory: employees must acknowledge it'))
+    fireEvent.click(dialog().getByRole('switch', { name: 'Add quiz' }))
+    fillQuiz(dialog())
+    title('Fire safety')
+    choose(pdf())
+    submit()
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(append).toHaveBeenCalledWith('quiz', JSON.stringify(quizOf()))
+  })
+
+  it('shows the server message about the quiz under the editor', async () => {
+    const { onClose } = setup({ status: 400, body: { title: 'Bad', errors: { quiz: ['Question 2: mark one correct option.'] } } })
+    title('Fire safety')
+    choose(pdf())
+    fillQuiz(dialog())
+    submit()
+
+    expect(await dialog().findByText('Question 2: mark one correct option.')).toBeTruthy()
+    expect(dialog().queryByText('The action failed. Please try again.')).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
   })
 })
 
@@ -83,7 +169,7 @@ describe('AC-05.3 upload validation', () => {
     submit()
 
     expect(await dialog().findByText('Title is required.')).toBeTruthy()
-    expect(dialog().getByText('Choose a PDF file.')).toBeTruthy()
+    expect(dialog().getByText('Choose a PDF or Word (.docx) file.')).toBeTruthy()
     expect(posts).toHaveLength(0)
   })
 
@@ -104,7 +190,7 @@ describe('AC-05.3 upload validation', () => {
     title('Fire safety')
     choose(new File(['hi'], 'notes.txt', { type: 'text/plain' }))
     submit()
-    expect(await dialog().findByText('Only PDF files are accepted.')).toBeTruthy()
+    expect(await dialog().findByText('Only PDF and Word (.docx) files are accepted.')).toBeTruthy()
 
     choose(pdf('big.pdf', 10 * 1024 * 1024 + 1))
     submit()
@@ -127,6 +213,7 @@ describe('AC-05.3 upload validation', () => {
     })
     title('Fire safety')
     choose(pdf())
+    fillQuiz(dialog())
     submit()
 
     expect(await dialog().findByText('Title is taken.')).toBeTruthy()
@@ -140,6 +227,7 @@ describe('AC-05.3 upload validation', () => {
     setup({ status: 500, body: { title: 'Boom' } })
     title('Fire safety')
     choose(pdf())
+    fillQuiz(dialog())
     submit()
 
     expect(await dialog().findByText('The action failed. Please try again.')).toBeTruthy()

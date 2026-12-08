@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Features.HsDocuments.CreateHsDocument;
 
-/// <summary>The multipart form of a new H&amp;S document: the text fields and the PDF in the <c>file</c> part.</summary>
+/// <summary>The multipart form of a new H&amp;S document: the text fields and the PDF or Word document (.docx, converted to PDF) in the <c>file</c> part.</summary>
 public sealed class CreateHsDocumentRequest
 {
     [FromForm(Name = "title")]
@@ -24,6 +24,13 @@ public sealed class CreateHsDocumentRequest
 
     [FromForm(Name = "file")]
     public IFormFile? File { get; init; }
+
+    /// <summary>
+    /// Optional quiz as a JSON array of 3 to 5 questions: <c>[{"text":"...","options":["..."],"correctOptionIndex":0}]</c>.
+    /// Required for a mandatory document; the item shape is <c>HsQuizQuestionResponse</c>.
+    /// </summary>
+    [FromForm(Name = "quiz")]
+    public string? Quiz { get; init; }
 }
 
 public sealed class CreateHsDocumentValidator : AbstractValidator<CreateHsDocumentRequest>
@@ -38,11 +45,11 @@ public sealed class CreateHsDocumentValidator : AbstractValidator<CreateHsDocume
             .Must(description => description is null || description.Trim().Length <= HsDocument.DescriptionMaxLength)
             .WithMessage(HsDocument.DescriptionTooLong.Message);
         RuleFor(request => request.IsMandatory).NotNull().WithMessage("IsMandatory is required.");
-        RuleFor(request => request.File).PdfFile();
+        HsUploadFile.HsFile(RuleFor(request => request.File));
     }
 }
 
-public sealed class CreateHsDocumentHandler(HrDbContext db, ICurrentUser currentUser, IFileStorageService storage)
+public sealed class CreateHsDocumentHandler(HrDbContext db, ICurrentUser currentUser, IFileStorageService storage, IPdfConverter converter)
 {
     private readonly DocumentFileCommit _commit = new(storage);
 
@@ -54,13 +61,38 @@ public sealed class CreateHsDocumentHandler(HrDbContext db, ICurrentUser current
         var actor = currentUser.RequireUserId();
         var now = DateTimeOffset.UtcNow;
 
+        // Everything that can refuse the request runs before the file is converted or stored: nothing is left behind.
+        var parsed = HsQuizJson.Parse(request.Quiz);
+        if (parsed.IsFailure)
+        {
+            return Result.Failure<HsDocumentResponse>(parsed.Error);
+        }
+
+        var quiz = parsed.Value;
+        try
+        {
+            HsDocument.EnsureQuizFor(request.IsMandatory!.Value, quiz);
+        }
+        catch (DomainException exception)
+        {
+            return Result.Failure<HsDocumentResponse>(exception.Error);
+        }
+
+        // A Word file is converted before the transaction opens (AC-15.1, AC-15.4).
+        var prepared = await HsUploadFile.PrepareAsync(file, converter, ct);
+        if (prepared.IsFailure)
+        {
+            return Result.Failure<HsDocumentResponse>(prepared.Error);
+        }
+
+        await using var upload = prepared.Value;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var type = await db.DocumentTypes.SingleAsync(row => row.Id == DocumentTypeIds.HsDocs, ct);
-        var saved = await _commit.StoreAndCommitAsync(transaction, file, async storageKey =>
+        var saved = await _commit.StoreAndCommitAsync(transaction, upload.Pdf, async storageKey =>
         {
-            var pdf = Document.ForHsDocument(PdfUploadRules.DisplayName(file), PdfUploadRules.ContentType, file.Length, storageKey);
+            var pdf = Document.ForHsDocument(PdfUploadRules.DisplayName(upload.Pdf), PdfUploadRules.ContentType, upload.Pdf.Length, storageKey);
             db.Documents.Add(pdf);
-            var (document, version) = HsDocument.Create(request.Title, request.Description, request.IsMandatory!.Value, pdf.Id, now);
+            var (document, version) = HsDocument.Create(request.Title, request.Description, request.IsMandatory!.Value, pdf.Id, quiz, upload.Format, now);
             db.HsDocuments.Add(document);
             db.HsDocumentVersions.Add(version);
             db.AddHsDocumentAction(document.Id, HsDocumentAuditActions.Published, actor, now, version.Version.ToString(System.Globalization.CultureInfo.InvariantCulture));

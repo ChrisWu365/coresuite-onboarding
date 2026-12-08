@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { fillQuiz } from './support/hs-quiz'
 import { completeAndSubmit, fillNewCandidate, approveAndGenerate, publishContractTemplate } from './support/candidate'
 
 const email = process.env.ADMIN_EMAIL
@@ -49,7 +50,8 @@ test('the employee acknowledges an H&S document through the link and the admin s
   await page.getByRole('banner').getByRole('button', { name: 'Upload H&S document' }).click()
   const uploadDialog = page.getByRole('dialog', { name: 'Upload H&S document' })
   await uploadDialog.getByLabel('Title').fill(title)
-  await uploadDialog.getByLabel('PDF file').setInputFiles({ name: 'fire.pdf', mimeType: 'application/pdf', buffer: pdfBytes })
+  await uploadDialog.getByLabel('File (PDF or Word)').setInputFiles({ name: 'fire.pdf', mimeType: 'application/pdf', buffer: pdfBytes })
+  await fillQuiz(uploadDialog) // a mandatory document needs a quiz (AC-15.7)
   await uploadDialog.getByRole('button', { name: 'Upload', exact: true }).click()
   await expect(uploadDialog).toBeHidden()
 

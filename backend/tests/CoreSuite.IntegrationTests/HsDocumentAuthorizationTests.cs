@@ -8,6 +8,7 @@ namespace CoreSuite.IntegrationTests;
 /// <summary>The H&amp;S document endpoints are for administrators only, and a refused request changes nothing.</summary>
 [Collection(SharedApiDefinition.Name)]
 [Trait("AC", "AC-05.16")]
+[Trait("AC", "AC-15.13")]
 public class HsDocumentAuthorizationTests(ApiFactory factory)
 {
     private async Task AssertRefusedAsync(HttpClient client, HttpStatusCode expected)

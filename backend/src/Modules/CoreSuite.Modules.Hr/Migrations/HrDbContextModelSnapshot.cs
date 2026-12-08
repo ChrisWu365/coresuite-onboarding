@@ -1069,6 +1069,18 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("published_at");
 
+                    b.Property<string>("Quiz")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("quiz_questions");
+
+                    b.Property<string>("SourceFormat")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("Pdf")
+                        .HasColumnName("source_format");
+
                     b.Property<int>("Version")
                         .HasColumnType("integer")
                         .HasColumnName("version");
