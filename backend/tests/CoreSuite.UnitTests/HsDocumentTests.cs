@@ -7,8 +7,11 @@ public class HsDocumentTests
 {
     private static readonly DateTimeOffset Now = new(2027, 6, 15, 12, 30, 0, TimeSpan.Zero);
 
+    private static readonly HsQuiz Quiz = HsQuiz.Create(
+        Enumerable.Range(1, 3).Select(number => new HsQuizQuestion($"Question {number}?", ["Yes", "No"], 0)).ToList()).Value;
+
     private static HsDocument NewDocument(string? title = "Fire safety", string? description = null) =>
-        HsDocument.Create(title, description, true, Guid.NewGuid(), Now).Document;
+        HsDocument.Create(title, description, true, Guid.NewGuid(), Quiz, HsSourceFormat.Pdf, Now).Document;
 
     [Fact]
     [Trait("AC", "AC-05.1")]
@@ -16,7 +19,7 @@ public class HsDocumentTests
     {
         var documentId = Guid.NewGuid();
 
-        var (document, version) = HsDocument.Create("  Fire safety  ", "  Evacuation  ", true, documentId, Now);
+        var (document, version) = HsDocument.Create("  Fire safety  ", "  Evacuation  ", true, documentId, Quiz, HsSourceFormat.Pdf, Now);
 
         Assert.NotEqual(Guid.Empty, document.Id);
         Assert.Equal("Fire safety", document.Title);
@@ -79,8 +82,8 @@ public class HsDocumentTests
         var second = Guid.NewGuid();
         var third = Guid.NewGuid();
 
-        var v2 = document.PublishVersion(second, Now.AddDays(1));
-        var v3 = document.PublishVersion(third, Now.AddDays(2));
+        var v2 = document.PublishVersion(second, Quiz, HsSourceFormat.Pdf, Now.AddDays(1));
+        var v3 = document.PublishVersion(third, Quiz, HsSourceFormat.Pdf, Now.AddDays(2));
 
         Assert.Equal((2, second), (v2.Version, v2.DocumentId));
         Assert.Equal((3, third), (v3.Version, v3.DocumentId));
@@ -98,8 +101,8 @@ public class HsDocumentTests
         var current = document.CurrentDocumentId;
         document.Deactivate();
 
-        var exception = Assert.Throws<DomainException>(() => document.PublishVersion(Guid.NewGuid(), Now));
-        var check = Assert.Throws<DomainException>(document.EnsureCanPublish);
+        var exception = Assert.Throws<DomainException>(() => document.PublishVersion(Guid.NewGuid(), Quiz, HsSourceFormat.Pdf, Now));
+        var check = Assert.Throws<DomainException>(() => document.EnsureCanPublish(Quiz));
 
         Assert.Equal(HsDocument.Inactive, exception.Error);
         Assert.Equal(HsDocument.Inactive, check.Error);
@@ -118,7 +121,7 @@ public class HsDocumentTests
         document.Reactivate();
 
         Assert.True(document.IsActive);
-        Assert.Equal(2, document.PublishVersion(Guid.NewGuid(), Now).Version);
+        Assert.Equal(2, document.PublishVersion(Guid.NewGuid(), Quiz, HsSourceFormat.Pdf, Now).Version);
     }
 
     [Fact]
@@ -127,8 +130,8 @@ public class HsDocumentTests
     {
         var document = NewDocument();
 
-        Assert.Throws<ArgumentException>(() => document.PublishVersion(Guid.Empty, Now));
-        Assert.Throws<ArgumentException>(() => HsDocument.Create("Title", null, false, Guid.Empty, Now));
+        Assert.Throws<ArgumentException>(() => document.PublishVersion(Guid.Empty, Quiz, HsSourceFormat.Pdf, Now));
+        Assert.Throws<ArgumentException>(() => HsDocument.Create("Title", null, false, Guid.Empty, null, HsSourceFormat.Pdf, Now));
         Assert.Equal(1, document.CurrentVersion);
     }
 }

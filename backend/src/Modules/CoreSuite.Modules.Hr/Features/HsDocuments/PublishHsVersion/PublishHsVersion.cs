@@ -12,19 +12,26 @@ using Npgsql;
 
 namespace CoreSuite.Modules.Hr.Features.HsDocuments.PublishHsVersion;
 
-/// <summary>The multipart form of a new version: the PDF in the <c>file</c> part.</summary>
+/// <summary>The multipart form of a new version: the PDF or Word document (.docx, converted to PDF) in the <c>file</c> part.</summary>
 public sealed class PublishHsVersionRequest
 {
     [FromForm(Name = "file")]
     public IFormFile? File { get; init; }
+
+    /// <summary>
+    /// Optional quiz as a JSON array of 3 to 5 questions: <c>[{"text":"...","options":["..."],"correctOptionIndex":0}]</c>.
+    /// Required for a mandatory document; the item shape is <c>HsQuizQuestionResponse</c>.
+    /// </summary>
+    [FromForm(Name = "quiz")]
+    public string? Quiz { get; init; }
 }
 
 public sealed class PublishHsVersionValidator : AbstractValidator<PublishHsVersionRequest>
 {
-    public PublishHsVersionValidator() => RuleFor(request => request.File).PdfFile();
+    public PublishHsVersionValidator() => HsUploadFile.HsFile(RuleFor(request => request.File));
 }
 
-public sealed class PublishHsVersionHandler(HrDbContext db, ICurrentUser currentUser, IFileStorageService storage)
+public sealed class PublishHsVersionHandler(HrDbContext db, ICurrentUser currentUser, IFileStorageService storage, IPdfConverter converter)
 {
     private readonly DocumentFileCommit _commit = new(storage);
 
@@ -34,6 +41,39 @@ public sealed class PublishHsVersionHandler(HrDbContext db, ICurrentUser current
         ArgumentNullException.ThrowIfNull(request.File);
         var file = request.File;
         var actor = currentUser.RequireUserId();
+
+        var parsed = HsQuizJson.Parse(request.Quiz);
+        if (parsed.IsFailure)
+        {
+            return Result.Failure<HsDocumentResponse>(parsed.Error);
+        }
+
+        var quiz = parsed.Value;
+
+        // An unlocked look first, so a request the locked check below would refuse never costs the converter a conversion.
+        // It can be stale; the locked re-check stays authoritative.
+        if (await db.HsDocuments.AsNoTracking().SingleOrDefaultAsync(row => row.Id == id, ct) is not { } unlocked)
+        {
+            return Result.Failure<HsDocumentResponse>(HsDocumentErrors.NotFound);
+        }
+
+        try
+        {
+            unlocked.EnsureCanPublish(quiz);
+        }
+        catch (DomainException exception)
+        {
+            return Result.Failure<HsDocumentResponse>(exception.Error);
+        }
+
+        // A Word file is converted before the transaction opens, so the document row is not locked while the converter works.
+        var prepared = await HsUploadFile.PrepareAsync(file, converter, ct);
+        if (prepared.IsFailure)
+        {
+            return Result.Failure<HsDocumentResponse>(prepared.Error);
+        }
+
+        await using var upload = prepared.Value;
 
         // The document row is locked until commit: two publishes run in turn and get versions n + 1 and n + 2.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -45,7 +85,7 @@ public sealed class PublishHsVersionHandler(HrDbContext db, ICurrentUser current
         try
         {
             // Checked before the PDF is stored, so a refused request leaves no file behind.
-            document.EnsureCanPublish();
+            document.EnsureCanPublish(quiz);
         }
         catch (DomainException exception)
         {
@@ -56,11 +96,11 @@ public sealed class PublishHsVersionHandler(HrDbContext db, ICurrentUser current
         var now = DateTimeOffset.UtcNow;
         try
         {
-            var pdf = await _commit.StoreAndCommitAsync(transaction, file, async storageKey =>
+            var pdf = await _commit.StoreAndCommitAsync(transaction, upload.Pdf, async storageKey =>
             {
-                var stored = Document.ForHsDocument(PdfUploadRules.DisplayName(file), PdfUploadRules.ContentType, file.Length, storageKey);
+                var stored = Document.ForHsDocument(PdfUploadRules.DisplayName(upload.Pdf), PdfUploadRules.ContentType, upload.Pdf.Length, storageKey);
                 db.Documents.Add(stored);
-                var version = document.PublishVersion(stored.Id, now);
+                var version = document.PublishVersion(stored.Id, quiz, upload.Format, now);
                 db.HsDocumentVersions.Add(version);
                 db.AddHsDocumentAction(
                     document.Id, HsDocumentAuditActions.Published, actor, now, version.Version.ToString(CultureInfo.InvariantCulture));

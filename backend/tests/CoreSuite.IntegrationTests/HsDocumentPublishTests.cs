@@ -51,7 +51,7 @@ public class HsDocumentPublishTests(ApiFactory factory)
         using var oversized = await PublishAsync(admin, created.Id, Pdf((10 * 1024 * 1024) + 1));
         using var noFile = await PublishAsync(admin, created.Id, null);
 
-        await AssertFieldErrorAsync(notPdf, HttpStatusCode.BadRequest, "file", "File must be a PDF.");
+        await AssertFieldErrorAsync(notPdf, HttpStatusCode.BadRequest, "file", "File must be a PDF or a Word document (.docx).");
         await AssertFieldErrorAsync(oversized, HttpStatusCode.BadRequest, "file", "File must be at most 10 MB.");
         Assert.Equal(HttpStatusCode.BadRequest, noFile.StatusCode);
         Assert.Equal(1, (await factory.HsRowAsync(created.Id)).CurrentVersion);

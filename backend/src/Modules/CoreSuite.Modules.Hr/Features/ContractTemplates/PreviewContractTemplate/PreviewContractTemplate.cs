@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.ContractTemplates;
+using CoreSuite.Modules.Hr.Features.Documents;
 using CoreSuite.SharedKernel;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;

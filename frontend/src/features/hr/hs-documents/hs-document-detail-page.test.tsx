@@ -2,8 +2,9 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import * as saveBlob from '@/features/hr/shared/save-blob'
+import { fillQuiz } from '@/test/hs-quiz'
 import { mockApi, renderApp } from '@/test/render-app'
-import { hsDetailOf } from './hs-document-fixtures'
+import { hsDetailOf, quizOf } from './hs-document-fixtures'
 
 vi.mock('@/auth/userManager')
 
@@ -36,6 +37,29 @@ describe('AC-05.2 H&S document detail and version history', () => {
     const rows = within(screen.getByRole('region', { name: 'Version history' })).getAllByRole('row')
     expect(rows.map((row) => row.textContent?.slice(0, 2))).toEqual(['Ve', 'v2', 'v1'])
     expect(screen.getByText('3 Dec 2026, 2:00 pm')).toBeTruthy()
+  })
+
+  it('AC-15.9 / AC-15.10 shows the source badge and the quiz of each version, or "No quiz"', async () => {
+    const base = hsDetailOf()
+    const [v2, v1] = base.versions
+    serve(() => ({ status: 200, body: { ...base, versions: [{ ...v2!, sourceFormat: 'Word', quiz: quizOf() }, v1!] } }))
+    renderApp('/hs-documents/h-1')
+
+    const history = within(await screen.findByRole('region', { name: 'Version history' }))
+    expect(history.getByText('Word')).toBeTruthy()
+    expect(history.getByText('PDF')).toBeTruthy()
+    expect(history.getByText('1. Question 1?')).toBeTruthy()
+    expect(history.getAllByText('No quiz')).toHaveLength(1)
+  })
+
+  it('AC-15.8 publishes from a copy of the current version quiz', async () => {
+    const base = hsDetailOf()
+    serve(() => ({ status: 200, body: { ...base, versions: [{ ...base.versions[0]!, quiz: quizOf() }, base.versions[1]!] } }))
+    renderApp('/hs-documents/h-1')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish new version' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Publish new version' }))
+    expect(dialog.getByLabelText<HTMLInputElement>('Question 1 text').value).toBe('Question 1?')
   })
 
   it('shows "Not provided" for a missing description and "No" for a non-mandatory document', async () => {
@@ -166,7 +190,8 @@ describe('AC-05.2 publish from the detail page', () => {
     const dialog = within(await screen.findByRole('dialog', { name: 'Publish new version' }))
     expect(dialog.getByText(/This becomes version 3/)).toBeTruthy()
     const file = new File(['%PDF-1.4'], 'fire-v3.pdf', { type: 'application/pdf' })
-    fireEvent.change(dialog.getByLabelText('PDF file'), { target: { files: [file] } })
+    fireEvent.change(dialog.getByLabelText('File (PDF or Word)'), { target: { files: [file] } })
+    fillQuiz(dialog)
     fireEvent.click(dialog.getByRole('button', { name: 'Publish' }))
 
     expect(await screen.findByText('v3')).toBeTruthy()

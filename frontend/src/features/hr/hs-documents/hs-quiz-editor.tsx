@@ -1,0 +1,104 @@
+import { Plus, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { emptyQuestion, newOption, maxOptions, maxQuestions, minOptions, minQuestions, type QuizDraft } from './hs-quiz-rules'
+
+type Props = Readonly<{ value: readonly QuizDraft[]; onChange: (next: QuizDraft[]) => void; disabled?: boolean }>
+
+/** Edits 3-5 multiple-choice questions with 2-5 options each and one correct option (radio). */
+export function HsQuizEditor({ value, onChange, disabled }: Props) {
+  const update = (index: number, change: Partial<QuizDraft>) =>
+    onChange(value.map((question, i) => (i === index ? { ...question, ...change } : question)))
+
+  const removeOption = (index: number, optionIndex: number) => {
+    const question = value[index]!
+    const correct = question.correctOptionIndex
+    // Keep the same option marked correct; removing the marked one moves the mark to the first.
+    const next = optionIndex < correct ? correct - 1 : optionIndex === correct ? 0 : correct
+    update(index, { options: question.options.filter((_, i) => i !== optionIndex), correctOptionIndex: next })
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {value.map((question, index) => {
+        const n = index + 1
+        return (
+          <fieldset key={question.id} className="flex flex-col gap-2 rounded-lg border border-slate-200/80 p-3" disabled={disabled}>
+            <legend className="px-1 text-xs font-medium text-slate-500">Question {n}</legend>
+            <div className="flex items-center gap-2">
+              <Input
+                aria-label={`Question ${n} text`}
+                placeholder="Question"
+                value={question.text}
+                onChange={(event) => update(index, { text: event.target.value })}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label={`Remove question ${n}`}
+                disabled={value.length <= minQuestions}
+                onClick={() => onChange(value.filter((_, i) => i !== index))}
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            </div>
+            {question.options.map((option, optionIndex) => (
+              <div key={option.id} className="flex items-center gap-2 pl-4">
+                <input
+                  type="radio"
+                  name={`quiz-${index}-correct`}
+                  aria-label={`Question ${n} option ${optionIndex + 1} is correct`}
+                  checked={question.correctOptionIndex === optionIndex}
+                  onChange={() => update(index, { correctOptionIndex: optionIndex })}
+                />
+                <Input
+                  aria-label={`Question ${n} option ${optionIndex + 1}`}
+                  placeholder={`Option ${optionIndex + 1}`}
+                  value={option.text}
+                  onChange={(event) =>
+                    update(index, { options: question.options.map((o, i) => (i === optionIndex ? { ...o, text: event.target.value } : o)) })
+                  }
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Remove question ${n} option ${optionIndex + 1}`}
+                  disabled={question.options.length <= minOptions}
+                  onClick={() => removeOption(index, optionIndex)}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
+            ))}
+            <div className="pl-4">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={question.options.length >= maxOptions}
+                onClick={() => update(index, { options: [...question.options, newOption()] })}
+              >
+                <Plus className="size-4" />
+                Add option to question {n}
+              </Button>
+            </div>
+          </fieldset>
+        )
+      })}
+      <div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={disabled || value.length >= maxQuestions}
+          onClick={() => onChange([...value, emptyQuestion()])}
+        >
+          <Plus className="size-4" />
+          Add question
+        </Button>
+      </div>
+    </div>
+  )
+}

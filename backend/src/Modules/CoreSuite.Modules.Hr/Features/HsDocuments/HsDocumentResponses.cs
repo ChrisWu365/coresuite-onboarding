@@ -44,7 +44,31 @@ public sealed record HsDocumentResponse(
 /// <param name="Version">The version number.</param>
 /// <param name="Document">The PDF of this version; it stays downloadable after newer versions are published.</param>
 /// <param name="PublishedAt">When the version was published (UTC).</param>
-public sealed record HsDocumentVersionResponse(int Version, DocumentResponse Document, DateTimeOffset PublishedAt);
+/// <param name="SourceFormat">The format of the uploaded file; a Word upload is stored as a PDF.</param>
+/// <param name="Quiz">The questions of this version, or null when it has no quiz.</param>
+public sealed record HsDocumentVersionResponse(
+    int Version,
+    DocumentResponse Document,
+    DateTimeOffset PublishedAt,
+    HsSourceFormat SourceFormat,
+    IReadOnlyList<HsQuizQuestionResponse>? Quiz)
+{
+    internal static HsDocumentVersionResponse From(HsDocumentVersion version, DocumentResponse document) => new(
+        version.Version,
+        document,
+        version.PublishedAt,
+        version.SourceFormat,
+        version.Quiz?.Questions.Select(HsQuizQuestionResponse.From).ToList());
+}
+
+/// <summary>One multiple-choice question of a quiz. Also the shape of each item of the <c>quiz</c> form field of an upload.</summary>
+/// <param name="Text">The question, 1-500 characters.</param>
+/// <param name="Options">2-5 answers of 1-200 characters, distinct ignoring case.</param>
+/// <param name="CorrectOptionIndex">Zero-based index in <c>Options</c> of the one correct answer.</param>
+public sealed record HsQuizQuestionResponse(string Text, IReadOnlyList<string> Options, int CorrectOptionIndex)
+{
+    internal static HsQuizQuestionResponse From(HsQuizQuestion question) => new(question.Text, question.Options, question.CorrectOptionIndex);
+}
 
 /// <summary>An H&amp;S document with every version, newest first.</summary>
 /// <param name="Document">The document as listed.</param>
@@ -54,6 +78,13 @@ public sealed record HsDocumentDetailResponse(HsDocumentResponse Document, IRead
 internal static class HsDocumentErrors
 {
     public static readonly Error NotFound = new(ErrorKind.NotFound, "hs_document_not_found", "H&S document not found.");
+
+    // The converter failed or answered something that is not a PDF: nothing was stored (AC-15.4).
+    public static readonly Error ConverterUnavailable = new(
+        ErrorKind.BadGateway, "hs_converter_unavailable", "The Word document could not be converted to PDF right now, so nothing was saved. Try again in a moment.");
+
+    public static readonly Error QuizMalformed = new(
+        ErrorKind.Validation, "quiz_invalid", "The quiz must be a JSON array of questions, each with text, options and correctOptionIndex.", "quiz");
 
     public static readonly Error UnknownEmployee = new(
         ErrorKind.Validation, "employee_unknown", "One or more employees do not exist.", "employeeIds");

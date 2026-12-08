@@ -39,6 +39,7 @@ public sealed class HsDocumentsController : AdminControllerBase
     [RequestFormLimits(MultipartBodyLengthLimit = PdfUploadRules.MaxRequestBytes)]
     [ProducesResponseType<HsDocumentResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway)]
     public async Task<ActionResult<HsDocumentResponse>> Create(
         [FromForm] CreateHsDocumentRequest request, [FromServices] CreateHsDocumentHandler handler, CancellationToken ct)
     {
@@ -53,6 +54,7 @@ public sealed class HsDocumentsController : AdminControllerBase
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway)]
     public async Task<ActionResult<HsDocumentResponse>> PublishVersion(
         Guid id, [FromForm] PublishHsVersionRequest request, [FromServices] PublishHsVersionHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, request, ct));

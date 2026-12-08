@@ -41,6 +41,9 @@ internal static class PdfUploadRules
     /// </summary>
     public static string DisplayName(IFormFile file) => Path.GetFileName(file.FileName.Replace('\\', '/')).Trim();
 
+    /// <summary>Whether the name, the declared type and the content all say PDF (the checks of <see cref="PdfFile{T}"/>).</summary>
+    public static bool LooksLikePdf(IFormFile file) => HasPdfNameAndType(file) && HasPdfSignature(file);
+
     private static bool HasPdfNameAndType(IFormFile file) =>
         DisplayName(file).EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)
         && string.Equals(file.ContentType, ContentType, StringComparison.OrdinalIgnoreCase);

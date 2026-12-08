@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hsDocumentDetailKey, hsDocumentsQueryKey } from '@/api/query-keys'
 import { getAccessToken } from '@/auth/userManager'
 import { mockApi } from '@/test/render-app'
-import { hsDocumentOf } from './hs-document-fixtures'
+import { hsDocumentOf, quizOf } from './hs-document-fixtures'
 import { PublishVersionDialog } from './publish-version-dialog'
 
 vi.mock('@/auth/userManager')
@@ -17,7 +17,7 @@ beforeEach(() => {
 
 type Reply = { status: number; body?: unknown }
 
-function setup(reply: Reply = { status: 200, body: hsDocumentOf({ currentVersion: 3 }) }) {
+function setup(reply: Reply = { status: 200, body: hsDocumentOf({ currentVersion: 3 }) }, isMandatory = true, currentQuiz = quizOf()) {
   const posts: string[] = []
   mockApi((_method, url) => {
     posts.push(url.pathname)
@@ -28,14 +28,14 @@ function setup(reply: Reply = { status: 200, body: hsDocumentOf({ currentVersion
   const onClose = vi.fn()
   render(
     <QueryClientProvider client={queryClient}>
-      <PublishVersionDialog hsDocumentId="h-1" nextVersion={3} onClose={onClose} />
+      <PublishVersionDialog hsDocumentId="h-1" nextVersion={3} isMandatory={isMandatory} currentQuiz={isMandatory ? currentQuiz : null} onClose={onClose} />
     </QueryClientProvider>,
   )
   return { posts, invalidate, onClose }
 }
 
 const dialog = () => within(screen.getByRole('dialog', { name: 'Publish new version' }))
-const choose = (file: File) => fireEvent.change(dialog().getByLabelText('PDF file'), { target: { files: [file] } })
+const choose = (file: File) => fireEvent.change(dialog().getByLabelText('File (PDF or Word)'), { target: { files: [file] } })
 const submit = () => fireEvent.click(dialog().getByRole('button', { name: 'Publish' }))
 const pdf = (name = 'fire-v3.pdf', size = 1024) => {
   const file = new File(['%PDF-1.4'], name, { type: 'application/pdf' })
@@ -61,15 +61,60 @@ describe('AC-05.2 publish a new version', () => {
   })
 })
 
+describe('AC-15.8 publish a version with a quiz', () => {
+  it('AC-15.11 starts from a copy of the current quiz and sends it with a .docx', async () => {
+    const append = vi.spyOn(FormData.prototype, 'append')
+    const { onClose } = setup()
+    expect(dialog().getByLabelText<HTMLInputElement>('Question 2 text').value).toBe('Question 2?')
+    fireEvent.change(dialog().getByLabelText('Question 2 text'), { target: { value: 'Changed?' } })
+    choose(new File(['PK'], 'fire-v3.docx'))
+    submit()
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    const edited = quizOf()
+    edited[1]!.text = 'Changed?'
+    expect(append).toHaveBeenCalledWith('quiz', JSON.stringify(edited))
+  })
+
+  it('blocks a mandatory document whose quiz was emptied', async () => {
+    const { posts } = setup()
+    fireEvent.click(dialog().getByLabelText('Remove question 3'))
+    fireEvent.change(dialog().getByLabelText('Question 1 text'), { target: { value: ' ' } })
+    choose(pdf())
+    submit()
+
+    expect(await dialog().findByText(/Question 1: the text must be 1 to 500 characters/)).toBeTruthy()
+    expect(posts).toHaveLength(0)
+  })
+
+  it('leaves a non-mandatory document without a quiz behind the "Add quiz" switch', async () => {
+    const append = vi.spyOn(FormData.prototype, 'append')
+    const { onClose } = setup(undefined, false)
+    expect(dialog().getByRole('switch', { name: 'Add quiz' }).getAttribute('aria-checked')).toBe('false')
+    choose(pdf())
+    submit()
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(append.mock.calls.some(([name]) => name === 'quiz')).toBe(false)
+  })
+
+  it('shows the friendly message on 502 and the server message about the quiz', async () => {
+    setup({ status: 502, body: { title: 'Bad Gateway' } })
+    choose(new File(['PK'], 'fire.docx'))
+    submit()
+    expect(await dialog().findByText(/Word converter is unavailable/)).toBeTruthy()
+  })
+})
+
 describe('AC-05.3 publish validation', () => {
   it('rejects a missing file, a non-PDF and a file over 10 MB without calling the server', async () => {
     const { posts } = setup()
     submit()
-    expect(await dialog().findByText('Choose a PDF file.')).toBeTruthy()
+    expect(await dialog().findByText('Choose a PDF or Word (.docx) file.')).toBeTruthy()
 
     choose(new File(['hi'], 'notes.txt', { type: 'text/plain' }))
     submit()
-    expect(await dialog().findByText('Only PDF files are accepted.')).toBeTruthy()
+    expect(await dialog().findByText('Only PDF and Word (.docx) files are accepted.')).toBeTruthy()
 
     choose(pdf('big.pdf', 10 * 1024 * 1024 + 1))
     submit()

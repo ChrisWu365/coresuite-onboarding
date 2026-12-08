@@ -2,6 +2,7 @@ import { ApiFieldError } from '@/api/api-field-error'
 import { api } from '@/api/client'
 import { employeesQueryKey } from '@/api/query-keys'
 import type { components } from '@/api/schema'
+import type { QuizQuestion } from './hs-quiz-rules'
 
 export type HsDocument = components['schemas']['HsDocumentResponse']
 export type HsDocumentDetail = components['schemas']['HsDocumentDetailResponse']
@@ -20,9 +21,22 @@ export async function getHsDocument(id: string): Promise<HsDocumentDetail> {
   throw new ApiFieldError(error, response.status)
 }
 
-type NewHsDocument = Readonly<{ title: string; description: string; isMandatory: boolean; file: File }>
+type NewHsDocument = Readonly<{
+  title: string
+  description: string
+  isMandatory: boolean
+  file: File
+  /** `null` = no quiz (the field is left out). */
+  quiz: readonly QuizQuestion[] | null
+}>
 
-/** 400 = field errors (`title`, `description`, `isMandatory`, `file`). */
+/** The 502 (the Word converter failed) carries its message in `detail`; map it to the `status` key the dialogs show. */
+const converterMessage = 'The Word converter is unavailable right now. Try again later, or upload a PDF.'
+function uploadError(error: ConstructorParameters<typeof ApiFieldError>[0], status: number) {
+  return status === 502 ? new ApiFieldError({ errors: { status: [converterMessage] } }, 502) : new ApiFieldError(error, status)
+}
+
+/** 400 = field errors (`title`, `description`, `isMandatory`, `file`, `quiz`), 502 = the Word converter failed. */
 export async function uploadHsDocument(input: NewHsDocument): Promise<HsDocument> {
   const { data, error, response } = await api.POST('/api/admin/hs-documents', {
     // The generated type only describes the form fields; the multipart body itself is built here.
@@ -33,15 +47,19 @@ export async function uploadHsDocument(input: NewHsDocument): Promise<HsDocument
       if (input.description) form.append('description', input.description)
       form.append('isMandatory', String(input.isMandatory))
       form.append('file', input.file, input.file.name)
+      if (input.quiz) form.append('quiz', JSON.stringify(input.quiz))
       return form
     },
   })
   if (data) return data
-  throw new ApiFieldError(error, response.status)
+  throw uploadError(error, response.status)
 }
 
-/** 400 = field error (`file`), 404 = missing, 409 = inactive or a concurrent publish. Returns the list entry, not the detail. */
-export async function publishHsVersion(id: string, file: File): Promise<HsDocument> {
+/**
+ * 400 = field errors (`file`, `quiz`), 404 = missing, 409 = inactive or a concurrent publish, 502 = the Word converter failed.
+ * Returns the list entry, not the detail.
+ */
+export async function publishHsVersion(id: string, file: File, quiz: readonly QuizQuestion[] | null): Promise<HsDocument> {
   const { data, error, response } = await api.POST('/api/admin/hs-documents/{id}/versions', {
     params: { path: { id } },
     // The generated type only describes the form field; the multipart body itself is built here.
@@ -49,11 +67,12 @@ export async function publishHsVersion(id: string, file: File): Promise<HsDocume
     bodySerializer: () => {
       const form = new FormData()
       form.append('file', file, file.name)
+      if (quiz) form.append('quiz', JSON.stringify(quiz))
       return form
     },
   })
   if (data) return data
-  throw new ApiFieldError(error, response.status)
+  throw uploadError(error, response.status)
 }
 
 /** 404 = missing. */

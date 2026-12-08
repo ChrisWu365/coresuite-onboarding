@@ -97,6 +97,8 @@ export function HsDocumentDetailPage({ hsDocumentId }: Readonly<{ hsDocumentId: 
             <PublishVersionDialog
               hsDocumentId={hsDocumentId}
               nextVersion={Number(document.currentVersion) + 1}
+              isMandatory={document.isMandatory}
+              currentQuiz={detail.data.versions[0]?.quiz ?? null}
               onClose={() => setPublishing(false)}
             />
           )}

@@ -1,5 +1,5 @@
 using System.Text;
-using CoreSuite.Modules.Hr.Features.ContractTemplates;
+using CoreSuite.Modules.Hr.Features.Documents;
 using CoreSuite.Modules.Hr.Features.ContractTemplates.PublishContractTemplateVersion;
 using Microsoft.AspNetCore.Http;
 using static CoreSuite.UnitTests.DocxFixtures;

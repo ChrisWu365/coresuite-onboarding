@@ -1154,6 +1154,7 @@
           "HsDocuments"
         ],
         "requestBody": {
+          "description": "Optional quiz as a JSON array of 3 to 5 questions: `[{\"text\":\"...\",\"options\":[\"...\"],\"correctOptionIndex\":0}]`.\r\nRequired for a mandatory document; the item shape is `HsQuizQuestionResponse`.",
           "content": {
             "multipart/form-data": {
               "schema": {
@@ -1170,6 +1171,9 @@
                   },
                   "file": {
                     "$ref": "#/components/schemas/IFormFile"
+                  },
+                  "quiz": {
+                    "type": "string"
                   }
                 }
               }
@@ -1254,6 +1258,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -1378,6 +1402,7 @@
           }
         ],
         "requestBody": {
+          "description": "Optional quiz as a JSON array of 3 to 5 questions: `[{\"text\":\"...\",\"options\":[\"...\"],\"correctOptionIndex\":0}]`.\r\nRequired for a mandatory document; the item shape is `HsQuizQuestionResponse`.",
           "content": {
             "multipart/form-data": {
               "schema": {
@@ -1385,6 +1410,9 @@
                 "properties": {
                   "file": {
                     "$ref": "#/components/schemas/IFormFile"
+                  },
+                  "quiz": {
+                    "type": "string"
                   }
                 }
               }
@@ -1509,6 +1537,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -11463,7 +11511,9 @@
         "required": [
           "version",
           "document",
-          "publishedAt"
+          "publishedAt",
+          "sourceFormat",
+          "quiz"
         ],
         "type": "object",
         "properties": {
@@ -11484,6 +11534,20 @@
             "type": "string",
             "description": "When the version was published (UTC).",
             "format": "date-time"
+          },
+          "sourceFormat": {
+            "description": "The format of the uploaded file; a Word upload is stored as a PDF.",
+            "$ref": "#/components/schemas/HsSourceFormat"
+          },
+          "quiz": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/HsQuizQuestionResponse"
+            },
+            "description": "The questions of this version, or null when it has no quiz."
           }
         },
         "description": "One published version and its PDF."
@@ -11616,6 +11680,44 @@
           }
         },
         "description": "What the employee sees when opening the link."
+      },
+      "HsQuizQuestionResponse": {
+        "required": [
+          "text",
+          "options",
+          "correctOptionIndex"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The question, 1-500 characters."
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "2-5 answers of 1-200 characters, distinct ignoring case."
+          },
+          "correctOptionIndex": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Zero-based index in `Options` of the one correct answer.",
+            "format": "int32"
+          }
+        },
+        "description": "One multiple-choice question of a quiz. Also the shape of each item of the `quiz` form field of an upload."
+      },
+      "HsSourceFormat": {
+        "enum": [
+          "Pdf",
+          "Word"
+        ],
+        "description": "Whether the uploaded source of a version was a PDF or a Word document (only the PDF is stored)."
       },
       "IFormFile": {
         "type": "string",

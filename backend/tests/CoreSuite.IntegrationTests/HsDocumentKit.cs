@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Features.HsDocuments.AssignHsDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments;
@@ -15,9 +16,23 @@ internal static class HsDocumentKit
 {
     public const string Url = "/api/admin/hs-documents";
 
+    /// <summary>Marks "send the valid default quiz"; pass null to send no <c>quiz</c> field at all.</summary>
+    public const string DefaultQuiz = "<default quiz>";
+
+    /// <summary>Three valid questions (AC-15.6), as the admin form sends them.</summary>
+    private static readonly string[] QuizOptions = ["Yes", "No", "Maybe"];
+
+    public static string QuizJson(int questions = 3) => JsonSerializer.Serialize(
+        Enumerable.Range(1, questions).Select(number => new
+        {
+            text = $"Question {number}?",
+            options = QuizOptions,
+            correctOptionIndex = number % 3,
+        }));
+
     public static MultipartFormDataContent Form(
         byte[]? content, string? title = "Fire safety", string? description = null, bool? isMandatory = true,
-        string fileName = "fire-safety.pdf", string contentType = "application/pdf")
+        string fileName = "fire-safety.pdf", string contentType = "application/pdf", string? quiz = DefaultQuiz)
     {
         var form = new MultipartFormDataContent();
         if (content is not null)
@@ -37,6 +52,11 @@ internal static class HsDocumentKit
             form.Add(new StringContent(description), "description");
         }
 
+        if (quiz is not null)
+        {
+            form.Add(new StringContent(quiz == DefaultQuiz ? QuizJson() : quiz), "quiz");
+        }
+
         if (isMandatory is { } mandatory)
         {
             form.Add(new StringContent(mandatory ? "true" : "false"), "isMandatory");
@@ -47,9 +67,9 @@ internal static class HsDocumentKit
 
     public static async Task<HttpResponseMessage> PostHsAsync(
         HttpClient client, byte[]? content, string? title = "Fire safety", string? description = null, bool? isMandatory = true,
-        string fileName = "fire-safety.pdf", string contentType = "application/pdf")
+        string fileName = "fire-safety.pdf", string contentType = "application/pdf", string? quiz = DefaultQuiz)
     {
-        using var form = Form(content, title, description, isMandatory, fileName, contentType);
+        using var form = Form(content, title, description, isMandatory, fileName, contentType, quiz);
         return await client.PostAsync(Url, form);
     }
 
@@ -61,9 +81,9 @@ internal static class HsDocumentKit
     }
 
     public static async Task<HttpResponseMessage> PublishAsync(
-        HttpClient client, Guid id, byte[]? content, string fileName = "v.pdf", string contentType = "application/pdf")
+        HttpClient client, Guid id, byte[]? content, string fileName = "v.pdf", string contentType = "application/pdf", string? quiz = DefaultQuiz)
     {
-        using var form = Form(content, title: null, isMandatory: null, fileName: fileName, contentType: contentType);
+        using var form = Form(content, title: null, isMandatory: null, fileName: fileName, contentType: contentType, quiz: quiz);
         return await client.PostAsync($"{Url}/{id}/versions", form);
     }
 
