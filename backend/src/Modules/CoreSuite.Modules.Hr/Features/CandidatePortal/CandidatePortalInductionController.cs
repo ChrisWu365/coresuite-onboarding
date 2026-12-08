@@ -28,6 +28,7 @@ public sealed class CandidatePortalInductionController : PublicControllerBase
     /// <c>ContractSigned</c>, <c>expired</c> / <c>closed</c> as everywhere.
     /// </summary>
     [HttpGet("induction")]
+    [EnableRateLimiting(PublicRateLimiting.WritePolicy)]
     [ProducesResponseType<InductionResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<InductionResponse>> GetInduction(
         string token, [FromServices] GetInductionHandler handler, CancellationToken ct) =>
@@ -35,6 +36,7 @@ public sealed class CandidatePortalInductionController : PublicControllerBase
 
     /// <summary>The locked PDF of one H&amp;S version; the same access rules as <c>induction</c>. <c>404</c> when the version is not locked to the candidate.</summary>
     [HttpGet("induction/{versionId:guid}/pdf")]
+    [EnableRateLimiting(PublicRateLimiting.WritePolicy)]
     [ProducesResponseType<Stream>(StatusCodes.Status200OK, PdfUploadRules.ContentType)]
     public async Task<ActionResult> DownloadInductionPdf(
         string token, Guid versionId, [FromServices] DownloadInductionPdfHandler handler, CancellationToken ct)
@@ -90,6 +92,7 @@ public sealed class CandidatePortalInductionController : PublicControllerBase
 
     /// <summary>The signed H&amp;S acknowledgement as a PDF, once the candidate has signed (<c>ReadyForActivation</c> or <c>Active</c>, until the application is closed).</summary>
     [HttpGet("hs-acknowledgement/signed")]
+    [EnableRateLimiting(PublicRateLimiting.WritePolicy)]
     [ProducesResponseType<Stream>(StatusCodes.Status200OK, PdfUploadRules.ContentType)]
     public async Task<ActionResult> DownloadHsAcknowledgement(
         string token, [FromServices] DownloadHsAcknowledgementHandler handler, CancellationToken ct)

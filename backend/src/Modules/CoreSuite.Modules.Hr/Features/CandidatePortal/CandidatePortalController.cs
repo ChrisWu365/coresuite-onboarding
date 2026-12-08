@@ -68,6 +68,7 @@ public sealed class CandidatePortalController : PublicControllerBase
     /// <c>ContractReady</c>, <c>expired</c> / <c>closed</c> as everywhere.
     /// </summary>
     [HttpGet("agreement")]
+    [EnableRateLimiting(PublicRateLimiting.WritePolicy)]
     [ProducesResponseType<CandidateAgreementResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<CandidateAgreementResponse>> GetAgreement(
         string token, [FromServices] GetAgreementHandler handler, CancellationToken ct) =>
@@ -75,6 +76,7 @@ public sealed class CandidatePortalController : PublicControllerBase
 
     /// <summary>The unsigned draft of the agreement as a PDF; the same access rules as <c>agreement</c>.</summary>
     [HttpGet("agreement/pdf")]
+    [EnableRateLimiting(PublicRateLimiting.WritePolicy)]
     [ProducesResponseType<Stream>(StatusCodes.Status200OK, PdfUploadRules.ContentType)]
     public async Task<ActionResult> DownloadAgreement(
         string token, [FromServices] DownloadAgreementHandler handler, CancellationToken ct)
@@ -104,6 +106,7 @@ public sealed class CandidatePortalController : PublicControllerBase
 
     /// <summary>The sealed signed agreement as a PDF, once the candidate has signed (<c>ContractSigned</c> or later, until the link expires or the application is closed).</summary>
     [HttpGet("agreement/signed")]
+    [EnableRateLimiting(PublicRateLimiting.WritePolicy)]
     [ProducesResponseType<Stream>(StatusCodes.Status200OK, PdfUploadRules.ContentType)]
     public async Task<ActionResult> DownloadSignedAgreement(
         string token, [FromServices] DownloadSignedAgreementHandler handler, CancellationToken ct)

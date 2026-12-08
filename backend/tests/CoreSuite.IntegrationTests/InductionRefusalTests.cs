@@ -101,7 +101,7 @@ public class InductionRefusalTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-16.10")]
-    public async Task Induction_writes_share_the_write_budget_and_induction_reads_the_lookup_budget()
+    public async Task Induction_reads_and_writes_share_the_write_budget_while_the_entry_lookup_keeps_the_lookup_budget()
     {
         await using var host = factory.WithWebHostBuilder(builder =>
         {
@@ -119,20 +119,24 @@ public class InductionRefusalTests(ApiFactory factory)
 
         using var quiz = await writer.PostQuizAsync("unknown-token", Guid.NewGuid(), 0);
         using var sign = await writer.PostSignInductionAsync("unknown-token", InductionKit.TypedDeclaration("Jane Doe"), "198.51.100.41");
+        // Reads from the same address are the same budget: both are refused now. The entry lookup is still its own, untouched one.
+        using var limitedRead = await writer.GetAsync(InductionKit.InductionUrl("unknown-token"));
+        using var limitedPdf = await writer.GetAsync(InductionKit.PdfUrl("unknown-token", Guid.NewGuid()));
+        using var entry = await writer.GetAsync($"{PortalUrl}/unknown-token");
+
+        // A fresh address: reads spend the write budget, so more than the lookup limit (3) pass.
         using var reader = RateLimitClient(host, "198.51.100.42");
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < 4; i++)
         {
             using var read = await reader.GetAsync(InductionKit.InductionUrl("unknown-token"));
             Assert.Equal(HttpStatusCode.NotFound, read.StatusCode);
         }
 
-        using var limitedRead = await reader.GetAsync(InductionKit.InductionUrl("unknown-token"));
-        using var limitedPdf = await reader.GetAsync(InductionKit.PdfUrl("unknown-token", Guid.NewGuid()));
-
         Assert.Equal(HttpStatusCode.TooManyRequests, quiz.StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, sign.StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, limitedRead.StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, limitedPdf.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, entry.StatusCode);
     }
 
     private static HttpClient RateLimitClient(Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> host, string ip)
