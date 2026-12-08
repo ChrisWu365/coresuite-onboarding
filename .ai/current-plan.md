@@ -33,6 +33,8 @@ Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seve
 None (no slice `IN_PROGRESS`). Phase 1 writes the approved design of the current slice here; it is cleared when the slice is `DONE`.
 
 ## Open items
+- Slice 16 (human, 2026-12-08): add an "Agent time" line to `docs/retrospectives/TEMPLATE.md` §4: agent time = the Main Session's active time + waiting on background work (from `session-usage.mjs`), summed over the slice's Main Sessions, i.e. start to merge without human time; fill it in Slice 16's retrospective.
+- Run 47969244601 (Slice 15 merge) failed: `openapi.json` stale because `OpenApiLineEndings` did not normalise request-body descriptions (CRLF from a Windows build). Fixed on `fix/15-openapi-eol`.
 - Slice 16: a candidate may be locked to a mandatory H&S version without a quiz (published before Slice 15); the induction skips the quiz for it (AC-15.9, Gate 1a). Score the quiz on the server: correct answers (`quiz_questions[].correctOptionIndex`) never reach the candidate portal.
 - Contract-freeze briefs: state that every new enum in a response carries `[JsonConverter(typeof(JsonStringEnumConverter<T>))]` (Slice 15 froze `HsSourceFormat` as a number and had to re-freeze).
 - Dialogs that hold a variable-length editor need `max-h-[90dvh] overflow-y-auto` (Slice 15: the submit button went off screen; only E2E caught it).

@@ -1154,7 +1154,7 @@
           "HsDocuments"
         ],
         "requestBody": {
-          "description": "Optional quiz as a JSON array of 3 to 5 questions: `[{\"text\":\"...\",\"options\":[\"...\"],\"correctOptionIndex\":0}]`.\r\nRequired for a mandatory document; the item shape is `HsQuizQuestionResponse`.",
+          "description": "Optional quiz as a JSON array of 3 to 5 questions: `[{\"text\":\"...\",\"options\":[\"...\"],\"correctOptionIndex\":0}]`.\nRequired for a mandatory document; the item shape is `HsQuizQuestionResponse`.",
           "content": {
             "multipart/form-data": {
               "schema": {
@@ -1402,7 +1402,7 @@
           }
         ],
         "requestBody": {
-          "description": "Optional quiz as a JSON array of 3 to 5 questions: `[{\"text\":\"...\",\"options\":[\"...\"],\"correctOptionIndex\":0}]`.\r\nRequired for a mandatory document; the item shape is `HsQuizQuestionResponse`.",
+          "description": "Optional quiz as a JSON array of 3 to 5 questions: `[{\"text\":\"...\",\"options\":[\"...\"],\"correctOptionIndex\":0}]`.\nRequired for a mandatory document; the item shape is `HsQuizQuestionResponse`.",
           "content": {
             "multipart/form-data": {
               "schema": {

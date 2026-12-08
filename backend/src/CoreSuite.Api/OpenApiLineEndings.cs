@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.OpenApi;
+using Microsoft.OpenApi;
 
 namespace CoreSuite.Api;
 
@@ -19,6 +20,17 @@ internal static class OpenApiLineEndings
         {
             operation.Summary = Lf(operation.Summary);
             operation.Description = Lf(operation.Description);
+            // A form field's XML doc becomes the request body description (Slice 15, the H&S `quiz` field).
+            if (operation.RequestBody is OpenApiRequestBody body)
+            {
+                body.Description = Lf(body.Description);
+            }
+
+            foreach (var parameter in operation.Parameters?.OfType<OpenApiParameter>() ?? [])
+            {
+                parameter.Description = Lf(parameter.Description);
+            }
+
             return Task.CompletedTask;
         });
         return options;
