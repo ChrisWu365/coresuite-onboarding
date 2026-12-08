@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { completeAndSubmit, fillNewCandidate, approveAndGenerate, publishContractTemplate } from './support/candidate'
+import { reachReadyForActivation } from './support/onboard-worker'
 
 const email = process.env.ADMIN_EMAIL
 const password = process.env.ADMIN_PASSWORD
@@ -8,10 +9,11 @@ test.beforeAll(() => {
   if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
 })
 
-test('the dashboard shows the review queue, onboarding, site headcount and recent activity', async ({ page, request }) => {
+test('the dashboard shows the review queue, activation queue, site headcount and recent activity', async ({ page, request }) => {
   // The database is shared and never reset: every run needs its own names.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const candidateName = `E2E Dashboard Worker ${suffix}`
+  const readyName = `E2E Dashboard Ready ${suffix}`
   const siteName = `E2E Dashboard Site ${suffix}`
 
   await page.goto('/')
@@ -21,10 +23,10 @@ test('the dashboard shows the review queue, onboarding, site headcount and recen
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
   const reviewQueue = page.getByRole('region', { name: 'Review queue' })
-  const onboarding = page.getByRole('region', { name: 'Onboarding' })
+  const activationQueue = page.getByRole('region', { name: 'Ready for activation' })
   const headcount = page.getByRole('region', { name: 'Site headcount' })
   const activity = page.getByRole('region', { name: 'Recent activity' })
-  for (const panel of [reviewQueue, onboarding, headcount, activity]) {
+  for (const panel of [reviewQueue, activationQueue, headcount, activity]) {
     await expect(panel).toBeVisible()
     await expect(panel.getByText('Loading…')).toBeHidden()
   }
@@ -55,21 +57,28 @@ test('the dashboard shows the review queue, onboarding, site headcount and recen
   await expect(reviewQueue.getByRole('link', { name: candidateName })).toBeVisible()
   await expect(headcount.getByRole('listitem').filter({ hasText: siteName })).toContainText('0')
 
-  // Following the link, the candidate is approved and converted: it leaves the queue and starts onboarding.
+  // Following the link, the candidate is approved: it leaves the queue (the agreement is then signed by the candidate).
   await reviewQueue.getByRole('link', { name: candidateName }).click()
   await expect(page.getByRole('heading', { name: candidateName })).toBeVisible()
   await approveAndGenerate(page)
-  await page.getByRole('button', { name: 'Convert to employee' }).click()
-  await page.getByRole('dialog', { name: 'Convert to employee' }).getByRole('button', { name: 'Convert to employee' }).click()
-  await page.getByRole('link', { name: 'View employee' }).click()
-  await expect(page.getByRole('heading', { name: candidateName })).toBeVisible()
-
   await page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click()
   await expect(reviewQueue.getByRole('link', { name: candidateName })).toBeHidden()
-  const employee = onboarding.getByRole('listitem').filter({ hasText: candidateName })
-  await expect(employee).toContainText('Contract: Sent')
-  await expect(employee).toContainText(/H&S: \d+ Pending/)
-  await expect(employee).toContainText('Sites: 0')
-  await expect(employee).not.toContainText('Ready to activate')
-  await expect(activity.getByRole('listitem').first()).toContainText('ConvertedToEmployee')
+
+  // AC-17.1: a candidate who finished the portal waits in the "Ready for activation" panel, with the induction signed date.
+  await reachReadyForActivation(page, request, { name: readyName, email: `e2e-dashboard-ready-${suffix}@example.com`, role: 'Cleaner' })
+  await page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click()
+  const waiting = activationQueue.getByRole('listitem').filter({ hasText: readyName })
+  await expect(waiting).toContainText('Signed ')
+  await expect(activationQueue.getByLabel('Candidates ready for activation')).toHaveText(/^[1-9]\d*$/)
+  await expect(page.getByRole('region', { name: 'Onboarding' })).toBeHidden() // AC-17.14
+
+  // AC-17.6: after the activation the candidate leaves the panel and the activation is the latest event of the feed.
+  await activationQueue.getByRole('link', { name: readyName }).click()
+  await page.getByRole('button', { name: 'Activate worker' }).click()
+  await page.getByRole('dialog', { name: 'Activate worker' }).getByRole('button', { name: 'Activate worker' }).click()
+  await expect(page.getByRole('heading', { name: readyName })).toBeVisible()
+  await expect(page).toHaveURL(/\/employees\//)
+  await page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click()
+  await expect(activationQueue.getByRole('link', { name: readyName })).toBeHidden()
+  await expect(activity.getByRole('listitem').first()).toContainText('Activated')
 })

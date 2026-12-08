@@ -1,5 +1,4 @@
 using CoreSuite.Modules.Hr.Candidates;
-using CoreSuite.Modules.Hr.Contracts;
 
 namespace CoreSuite.Modules.Hr.Features.Dashboard;
 
@@ -9,17 +8,11 @@ public sealed record ReviewQueueResponse(int Count, IReadOnlyList<ReviewQueueIte
 /// <summary>One candidate in the review queue; <c>Status</c> is always <c>PendingReview</c>.</summary>
 public sealed record ReviewQueueItem(Guid Id, string FullName, CandidateStatus Status);
 
-/// <summary>
-/// One employee still onboarding. <c>ReadyToActivate</c> is true when activation would need no override;
-/// <c>HsPendingCount</c> counts the pending acknowledgements of current mandatory H&amp;S documents.
-/// </summary>
-public sealed record OnboardingItem(
-    Guid Id,
-    string FullName,
-    ContractStatus? LatestContractStatus,
-    int HsPendingCount,
-    int ActiveSiteCount,
-    bool ReadyToActivate);
+/// <summary>Candidates waiting for activation: <c>Count</c> equals the number of <c>Items</c>.</summary>
+public sealed record ActivationQueueResponse(int Count, IReadOnlyList<ActivationQueueItem> Items);
+
+/// <summary>One candidate in the activation queue; <c>InductionSignedAt</c> is when they signed the H&amp;S acknowledgement, or <c>null</c> when there is no signature on record.</summary>
+public sealed record ActivationQueueItem(Guid Id, string FullName, DateTimeOffset? InductionSignedAt);
 
 /// <summary>An active site with the number of active assignments held by <c>Active</c> employees.</summary>
 public sealed record SiteHeadcountItem(Guid SiteId, string SiteName, int Headcount);

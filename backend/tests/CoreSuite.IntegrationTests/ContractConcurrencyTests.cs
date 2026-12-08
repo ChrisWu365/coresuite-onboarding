@@ -23,7 +23,7 @@ public class ContractConcurrencyTests(ApiFactory factory)
     public async Task Two_simultaneous_cancels_give_one_200_one_409_and_one_audit_row()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
 
         var responses = await Task.WhenAll(CancelAsync(admin, contract.Id), CancelAsync(admin, contract.Id));
@@ -47,7 +47,7 @@ public class ContractConcurrencyTests(ApiFactory factory)
     public async Task Cancelling_waits_for_the_row_lock_of_the_contract()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
@@ -76,7 +76,7 @@ public class ContractConcurrencyTests(ApiFactory factory)
     public async Task Uploading_the_signed_pdf_waits_for_the_row_lock_of_the_contract()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         await factory.MoveToAsync(ContractStatus.Sent, contract.Id);
         await using var scope = factory.Services.CreateAsyncScope();
@@ -106,7 +106,7 @@ public class ContractConcurrencyTests(ApiFactory factory)
     public async Task Creating_waits_for_the_row_lock_of_the_employee()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
         await using var transaction = await db.Database.BeginTransactionAsync();
@@ -133,7 +133,7 @@ public class ContractConcurrencyTests(ApiFactory factory)
     public async Task A_failing_save_removes_the_stored_file_and_leaves_no_contract_document_or_audit_row()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var filesBefore = factory.StoredFiles();
         await using var scope = factory.Services.CreateAsyncScope();
         // An actor wider than audit_logs.actor (100 characters): the database refuses the audit row after the file was stored.

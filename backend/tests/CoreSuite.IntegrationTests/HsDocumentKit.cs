@@ -148,8 +148,7 @@ internal static class HsDocumentKit
         return 0;
     });
 
-    public static Task<List<AuditLog>> HsAssignedAuditAsync(this ApiFactory factory, Guid employeeId) =>
-        factory.QueryAsync(db => db.AuditLogs.AsNoTracking()
-            .Where(log => log.EntityType == AuditLog.EmployeeEntity && log.EntityId == employeeId && log.Action == EmployeeAuditActions.HsAssigned)
-            .OrderBy(log => log.OccurredAt).ThenBy(log => log.Id).ToListAsync());
+    /// <summary>The <c>HsAssigned</c> rows an admin assignment left on the employee (not the ones its activation wrote).</summary>
+    public static async Task<List<AuditLog>> HsAssignedAuditAsync(this ApiFactory factory, Guid employeeId) =>
+        [.. (await factory.EmployeeAuditAsync(employeeId)).Where(log => log.Action == EmployeeAuditActions.HsAssigned)];
 }

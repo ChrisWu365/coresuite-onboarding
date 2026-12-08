@@ -21,6 +21,8 @@ const actionLabels: Record<string, string> = {
   Rejected: 'Rejected',
   DocumentUploaded: 'Document uploaded',
   DocumentReplaced: 'Document replaced',
+  Activated: 'Worker activated',
+  // Rows written by the removed interim conversion keep their old action name.
   ConvertedToEmployee: 'Converted to employee',
   StepSaved: 'Onboarding step saved by the candidate',
 }
@@ -34,7 +36,7 @@ const stepLabels: Record<string, string> = {
 }
 
 // What `reason` means depends on the action (see the audit log): free text for review decisions,
-// the document type code for uploads, the step name for a saved onboarding step, and the new employee id for the conversion.
+// the document type code for uploads, the step name for a saved onboarding step, and the new employee id for the activation.
 function detail(entry: CandidateHistoryEntry): string | null {
   if (!entry.reason) return null
   switch (entry.action) {
@@ -45,6 +47,7 @@ function detail(entry: CandidateHistoryEntry): string | null {
       return `Step: ${stepLabels[entry.reason] ?? entry.reason}`
     case 'EmailRetried':
       return `Job: ${entry.reason}`
+    case 'Activated':
     case 'ConvertedToEmployee':
       return `Employee ID: ${entry.reason}`
     default:

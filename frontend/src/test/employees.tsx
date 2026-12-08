@@ -66,6 +66,7 @@ export function employeeDetailOf(over: Partial<EmployeeDetail> = {}): EmployeeDe
     documents: [],
     history: [],
     assignments: [],
+    payroll: null,
     ...over,
   }
 }

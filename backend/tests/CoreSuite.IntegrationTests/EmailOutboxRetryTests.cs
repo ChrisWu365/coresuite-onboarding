@@ -18,7 +18,7 @@ public class EmailOutboxRetryTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         await factory.ClearOutboxAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var id = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Failed, DateTimeOffset.UtcNow.AddHours(-1));
 
         using var response = await admin.PostAsync(RetryUrl(id), null);
@@ -41,7 +41,7 @@ public class EmailOutboxRetryTests(ApiFactory factory)
     public async Task Retrying_a_job_that_is_not_failed_is_a_409_and_changes_nothing(EmailOutboxStatus status)
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var id = await factory.AddJobAsync(employee.Id, status, DateTimeOffset.UtcNow);
 
         using var response = await admin.PostAsync(RetryUrl(id), null);
@@ -55,7 +55,7 @@ public class EmailOutboxRetryTests(ApiFactory factory)
     public async Task Retrying_while_the_employee_has_a_pending_job_is_a_409_and_the_job_stays_failed()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var failed = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Failed, DateTimeOffset.UtcNow.AddMinutes(-5));
         await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Pending, DateTimeOffset.UtcNow);
 
@@ -82,9 +82,9 @@ public class EmailOutboxRetryTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         await factory.ClearOutboxAsync();
-        var twice = await factory.NewEmployeeAsync(admin);
-        var blocked = await factory.NewEmployeeAsync(admin);
-        var single = await factory.NewEmployeeAsync(admin);
+        var twice = await factory.NewLegacyEmployeeAsync(admin);
+        var blocked = await factory.NewLegacyEmployeeAsync(admin);
+        var single = await factory.NewLegacyEmployeeAsync(admin);
         var now = DateTimeOffset.UtcNow;
         var older = await factory.AddJobAsync(twice.Id, EmailOutboxStatus.Failed, now.AddMinutes(-30));
         var newer = await factory.AddJobAsync(twice.Id, EmailOutboxStatus.Failed, now.AddMinutes(-20));
@@ -124,7 +124,7 @@ public class EmailOutboxRetryTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         await factory.ClearOutboxAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var id = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Failed, DateTimeOffset.UtcNow);
         using var anonymous = factory.CreateClient();
         using var staff = await factory.CreateStaffClientAsync();

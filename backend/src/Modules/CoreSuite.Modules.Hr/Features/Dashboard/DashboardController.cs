@@ -1,5 +1,5 @@
 using CoreSuite.Modules.Hr.Features.Dashboard.Activity;
-using CoreSuite.Modules.Hr.Features.Dashboard.Onboarding;
+using CoreSuite.Modules.Hr.Features.Dashboard.ActivationQueue;
 using CoreSuite.Modules.Hr.Features.Dashboard.ReviewQueue;
 using CoreSuite.Modules.Hr.Features.Dashboard.SiteHeadcount;
 using CoreSuite.SharedKernel;
@@ -18,10 +18,10 @@ public sealed class DashboardController : AdminControllerBase
     public async Task<ActionResult<ReviewQueueResponse>> ReviewQueue([FromServices] ReviewQueueHandler handler, CancellationToken ct) =>
         Ok(await handler.HandleAsync(ct));
 
-    /// <summary>Employees in <c>OnboardingInProgress</c> with their contract, H&amp;S and site progress, by name.</summary>
-    [HttpGet("onboarding")]
-    [ProducesResponseType<IReadOnlyList<OnboardingItem>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<OnboardingItem>>> Onboarding([FromServices] OnboardingHandler handler, CancellationToken ct) =>
+    /// <summary>Candidates in <c>ReadyForActivation</c>, oldest induction signature first.</summary>
+    [HttpGet("activation-queue")]
+    [ProducesResponseType<ActivationQueueResponse>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<ActivationQueueResponse>> ActivationQueue([FromServices] ActivationQueueHandler handler, CancellationToken ct) =>
         Ok(await handler.HandleAsync(ct));
 
     /// <summary>Active sites by name with the number of active assignments of <c>Active</c> employees (0 included).</summary>

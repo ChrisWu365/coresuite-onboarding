@@ -75,7 +75,7 @@ public sealed class UpdateEmployeeHandler(HrDbContext db, ICurrentUser currentUs
         }
 
         // Only a real change of address needs the cross-table check and its lock; saving the form with the same
-        // email (the common case) stays lock-free. The lock comes after the employee row, as in the conversion.
+        // email (the common case) stays lock-free. The lock comes after the employee row, as in the activation.
         if (PersonEmails.Normalize(request.Email) != PersonEmails.Normalize(employee.Email)
             && await EmailInUseAsync(employee, request.Email, ct))
         {

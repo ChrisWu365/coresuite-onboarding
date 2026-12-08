@@ -95,8 +95,9 @@ export async function regenerateLink(id: string, sendEmail: boolean): Promise<Ca
   throw new CandidateApiError(error, response.status)
 }
 
-export async function convertCandidate(id: string) {
-  const { data, error, response } = await api.POST('/api/admin/candidates/{id}/convert', { params: { path: { id } } })
+/** Activate worker: 200 with the employee (also when the candidate already has one); 409 = not ready, expired visa or email taken. */
+export async function activateCandidate(id: string) {
+  const { data, error, response } = await api.POST('/api/admin/candidates/{id}/activate', { params: { path: { id } } })
   if (data) return data
   throw new CandidateApiError(error, response.status)
 }

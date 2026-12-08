@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { fillQuiz } from './support/hs-quiz'
-import { completeAndSubmit, fillNewCandidate, approveAndGenerate, publishContractTemplate } from './support/candidate'
+import { onboardWorker } from './support/onboard-worker'
 
 const email = process.env.ADMIN_EMAIL
 const password = process.env.ADMIN_PASSWORD
@@ -45,6 +45,11 @@ test('the employee acknowledges an H&S document through the link and the admin s
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/$/)
 
+  // Admin: an eligible employee exists only through the activation. The worker is onboarded before the document exists, so the
+  // document is not among the H&S results moved at activation (AC-17.4) and is still Pending for them.
+  await onboardWorker(page, request, { name: candidateName, email: `e2e-hs-${suffix}@example.com`, role: 'Site Supervisor' })
+  const employeeUrl = page.url()
+
   // Admin: upload the H&S document (version 1).
   await page.getByRole('navigation').getByRole('link', { name: 'H&S documents' }).click()
   await page.getByRole('banner').getByRole('button', { name: 'Upload H&S document' }).click()
@@ -54,29 +59,6 @@ test('the employee acknowledges an H&S document through the link and the admin s
   await fillQuiz(uploadDialog) // a mandatory document needs a quiz (AC-15.7)
   await uploadDialog.getByRole('button', { name: 'Upload', exact: true }).click()
   await expect(uploadDialog).toBeHidden()
-
-  // Admin: an eligible (OnboardingInProgress) employee is a converted candidate.
-  await publishContractTemplate(page)
-  await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click()
-  await page.getByRole('banner').getByRole('button', { name: 'New candidate' }).click()
-  const createSheet = page.getByRole('dialog', { name: 'New candidate' })
-  await fillNewCandidate(createSheet, { name: candidateName, email: `e2e-hs-${suffix}@example.com`, role: 'Site Supervisor', review: true })
-  await createSheet.getByRole('button', { name: 'Create candidate' }).click()
-  const createdSheet = page.getByRole('dialog', { name: 'Candidate created' })
-  const submissionLink = createdSheet.getByLabel('Submission link')
-  await expect(submissionLink).toBeVisible()
-  const candidateToken = new URL(await submissionLink.inputValue()).pathname.split('/').pop()!
-  await createdSheet.getByRole('button', { name: 'Done' }).click()
-  await page.getByRole('link', { name: candidateName }).click()
-  await expect(page.getByRole('heading', { name: candidateName })).toBeVisible()
-  await completeAndSubmit(request, candidateToken)
-  await page.reload()
-  await approveAndGenerate(page)
-  await page.getByRole('button', { name: 'Convert to employee' }).click()
-  await page.getByRole('dialog', { name: 'Convert to employee' }).getByRole('button', { name: 'Convert to employee' }).click()
-  await page.getByRole('link', { name: 'View employee' }).click()
-  await expect(page.getByRole('heading', { name: candidateName })).toBeVisible()
-  const employeeUrl = page.url()
 
   // Admin: assign the document to that employee.
   await page.getByRole('navigation').getByRole('link', { name: 'H&S documents' }).click()

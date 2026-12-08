@@ -1,5 +1,7 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { completeAndSubmit, fillNewCandidate, approveAndGenerate, publishContractTemplate } from './support/candidate'
+import { fillQuiz } from './support/hs-quiz'
+import { reachReadyForActivation } from './support/onboard-worker'
 
 const email = process.env.ADMIN_EMAIL
 const password = process.env.ADMIN_PASSWORD
@@ -8,10 +10,14 @@ test.beforeAll(() => {
   if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
 })
 
-test('the admin activates an employee without a signed contract by overriding the guard', async ({ page, request }) => {
+// The smallest body the server accepts as a PDF: it only checks the "%PDF-" signature.
+const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n')
+
+// AC-17.16 (with AC-17.1, AC-17.2, AC-17.15, AC-17.15a). Needs the Gotenberg converter of the E2E stack (the agreement is generated from the template).
+test('AC-17.16 the candidate completes the portal, the admin finds them in the activation queue and activates them', async ({ page, request }) => {
   // The database is shared and never reset: every run needs its own names.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
-  const candidateName = `E2E Activation Worker ${suffix}`
+  const name = `E2E Activation Worker ${suffix}`
 
   await page.goto('/')
   await page.getByLabel('Email').fill(email!)
@@ -19,41 +25,64 @@ test('the admin activates an employee without a signed contract by overriding th
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/$/)
 
-  // An employee is created by converting an approved candidate.
-  await publishContractTemplate(page)
-  await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click()
-  await page.getByRole('banner').getByRole('button', { name: 'New candidate' }).click()
-  const createSheet = page.getByRole('dialog', { name: 'New candidate' })
-  await fillNewCandidate(createSheet, { name: candidateName, email: `e2e-activation-${suffix}@example.com`, role: 'Cleaner', review: true })
-  await createSheet.getByRole('button', { name: 'Create candidate' }).click()
-  const createdSheet = page.getByRole('dialog', { name: 'Candidate created' })
-  const link = createdSheet.getByLabel('Submission link')
-  await expect(link).toBeVisible()
-  const token = new URL(await link.inputValue()).pathname.split('/').pop()!
-  await createdSheet.getByRole('button', { name: 'Done' }).click()
-  await page.getByRole('link', { name: candidateName }).click()
-  await expect(page.getByRole('heading', { name: candidateName })).toBeVisible()
-  await completeAndSubmit(request, token)
-  await page.reload()
-  await approveAndGenerate(page)
-  await page.getByRole('button', { name: 'Convert to employee' }).click()
-  await page.getByRole('dialog', { name: 'Convert to employee' }).getByRole('button', { name: 'Convert to employee' }).click()
-  await page.getByRole('link', { name: 'View employee' }).click()
-  await expect(page.getByRole('heading', { name: candidateName })).toBeVisible()
-  await expect(page.getByText('Onboarding in progress', { exact: true })).toBeVisible()
+  // A mandatory H&S document with a quiz is locked to the candidate at the invite (AC-15.7: a mandatory document needs a quiz).
+  const title = `E2E Activation Safety ${suffix}`
+  await page.getByRole('navigation').getByRole('link', { name: 'H&S documents' }).click()
+  await page.getByRole('banner').getByRole('button', { name: 'Upload H&S document' }).click()
+  const upload = page.getByRole('dialog', { name: 'Upload H&S document' })
+  await upload.getByLabel('Title').fill(title)
+  await upload.getByLabel('File (PDF or Word)').setInputFiles({ name: 'safety.pdf', mimeType: 'application/pdf', buffer: pdfBytes })
+  await fillQuiz(upload)
+  await upload.getByRole('button', { name: 'Upload', exact: true }).click()
+  await expect(upload).toBeHidden()
 
-  // Nothing is signed yet: the plain activation is blocked and the dialog says why.
-  await page.getByRole('button', { name: 'Activate', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: 'Employee is not ready to activate' })
-  await expect(dialog.getByText('No signed contract')).toBeVisible()
+  // The candidate: details, signature and induction through the public API (the portal UI has its own specs).
+  await reachReadyForActivation(page, request, { name, email: `e2e-activation-${suffix}@example.com`, role: 'Cleaner' })
 
-  // A blank reason is refused in the browser; a real one activates.
-  await dialog.getByRole('button', { name: 'Activate with override' }).click()
-  await expect(dialog.getByText('Enter a reason to activate anyway.')).toBeVisible()
-  await dialog.getByLabel('Override reason').fill('Contract arrives next week')
-  await dialog.getByRole('button', { name: 'Activate with override' }).click()
-  await expect(dialog).toBeHidden()
-  // The badge sits right after the name (the history list may also mention the status).
+  // AC-17.1: the admin finds the candidate on the dashboard.
+  await page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click()
+  const queue = page.getByRole('region', { name: 'Ready for activation' })
+  await expect(queue.getByRole('listitem').filter({ hasText: name })).toContainText('Signed ')
+  await queue.getByRole('link', { name }).click()
+
+  // AC-17.2: what HR verifies is on the page, with the signed PDFs, and the confirmation names the action.
+  await expect(page.locator('h1 + span')).toHaveText('Ready for activation')
+  await expect(page.getByText('049091850', { exact: true })).toBeVisible()
+  await expect(page.getByText('12-3456-7890123-000', { exact: true })).toBeVisible()
+  const [signedPdf] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('region', { name: 'Signature' }).getByRole('button', { name: 'Download signed agreement PDF' }).click(),
+  ])
+  expect((await readFile(await signedPdf.path())).subarray(0, 5).toString()).toBe('%PDF-')
+  const [acknowledgementPdf] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('region', { name: 'H&S induction' }).getByRole('button', { name: 'Download H&S acknowledgement PDF' }).click(),
+  ])
+  expect((await readFile(await acknowledgementPdf.path())).subarray(0, 5).toString()).toBe('%PDF-')
+  await page.getByRole('button', { name: 'Activate worker' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Activate worker' })
+  await expect(dialog).toContainText(name)
+  await dialog.getByRole('button', { name: 'Activate worker' }).click()
+
+  // AC-17.3 / AC-17.15: the employee page opens, Active, with the copied payroll details and the signed contract.
+  await expect(page).toHaveURL(/\/employees\//)
+  await expect(page.getByRole('heading', { name })).toBeVisible()
   await expect(page.locator('h1 + span')).toHaveText('Active')
-  await expect(page.getByRole('button', { name: 'Activate', exact: true })).toBeHidden()
+  const payroll = page.getByRole('region', { name: 'Payroll & right to work' })
+  await expect(payroll.getByText('New Zealand citizen')).toBeVisible()
+  await expect(payroll.getByText('049091850', { exact: true })).toBeVisible()
+  await expect(payroll.getByText('12-3456-7890123-000', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Activate/ })).toBeHidden() // AC-17.13
+  const contracts = page.getByRole('region', { name: 'Contracts' })
+  await expect(contracts.getByText('Signed', { exact: true }).first()).toBeVisible()
+
+  // AC-17.4: the onboarding H&S results are Acknowledged rows (no row stays Pending for what the candidate completed).
+  const hs = page.getByRole('region', { name: 'H&S documents' })
+  await expect(hs.getByRole('row', { name: new RegExp(`${title}.*Acknowledged`) })).toBeVisible()
+
+  // AC-17.15: the candidate page shows Activated with a link to the employee.
+  await page.getByRole('link', { name: 'View the candidate record' }).click()
+  await expect(page.getByText('Activated', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'View employee' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Activate worker' })).toBeHidden()
 })

@@ -5,6 +5,7 @@ using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateSummary;
 using CoreSuite.Modules.Hr.Features.Candidates;
+using static CoreSuite.IntegrationTests.ActivationKit;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.InductionKit;
 using static CoreSuite.IntegrationTests.PortalTestKit;
@@ -138,12 +139,14 @@ public class InductionAfterTests(ApiFactory factory) : IAsyncLifetime
 
     [Fact]
     [Trait("AC", "AC-16.15")]
-    public async Task A_candidate_ready_for_activation_converts_as_before_and_keeps_the_induction_records()
+    public async Task A_candidate_ready_for_activation_activates_and_keeps_the_induction_records()
     {
         using var admin = await AdminAsync();
+        // A mandatory document of its own, so the invite locks at least one version whatever the shared database holds.
+        await MandatoryDocumentAsync(admin, NewTitle());
         var (id, _) = await factory.InductedAsync(admin);
 
-        var employee = await ReviewTestKit.ConvertAsync(admin, id);
+        var employee = await ActivateOkAsync(admin, id);
 
         Assert.NotEqual(Guid.Empty, employee.Id);
         Assert.Equal(CandidateStatus.Active, (await factory.CandidateAsync(id)).Status);

@@ -23,6 +23,45 @@ function Group({ title, children }: Readonly<{ title: string; children: ReactNod
 
 const flagClass = 'ml-2 inline-flex rounded-full border px-2 py-0.5 text-xs font-medium'
 
+type Onboarding = OnboardingSource['onboarding']
+
+/** The right-to-work fields, shown the same way on the candidate (AC-10.16) and, read-only, on the employee (AC-17.15a). */
+export function RightToWorkGroup({
+  workRightsStatus,
+  visaExpiryDate,
+  expired = false,
+}: Readonly<{ workRightsStatus: Onboarding['workRightsStatus']; visaExpiryDate: Onboarding['visaExpiryDate']; expired?: boolean }>) {
+  return (
+    <Group title="Right to work">
+      <DetailField label="Status">{workRightsStatus ? labelOf(workRightsOptions, workRightsStatus) : null}</DetailField>
+      {(visaExpiryDate || workRightsStatus === 'WorkVisa' || workRightsStatus === 'StudentVisa') && (
+        <DetailField label="Visa expiry date">
+          {visaExpiryDate && (
+            <span className={expired ? 'font-medium text-rose-700' : undefined}>
+              {formatDate(visaExpiryDate)}
+              {expired && <span className={`${flagClass} border-rose-200 bg-rose-50 text-rose-700`}>Expired</span>}
+            </span>
+          )}
+        </DetailField>
+      )}
+    </Group>
+  )
+}
+
+type TaxAndBank = Pick<Onboarding, 'irdNumber' | 'taxCode' | 'kiwiSaverStatus' | 'kiwiSaverRate' | 'bankAccount'>
+
+export function TaxAndBankGroup({ o }: Readonly<{ o: TaxAndBank }>) {
+  return (
+    <Group title="Tax and bank">
+      <DetailField label="IRD number">{o.irdNumber}</DetailField>
+      <DetailField label="Tax code">{o.taxCode}</DetailField>
+      <DetailField label="KiwiSaver">{o.kiwiSaverStatus ? labelOf(kiwiSaverOptions, o.kiwiSaverStatus) : null}</DetailField>
+      {o.kiwiSaverRate != null && <DetailField label="KiwiSaver rate">{`${Number(o.kiwiSaverRate)} %`}</DetailField>}
+      <DetailField label="Bank account">{o.bankAccount}</DetailField>
+    </Group>
+  )
+}
+
 /**
  * Everything the candidate entered, grouped like the wizard. With `highlight` (the admin view) the health answers
  * that need a follow-up and an expired visa stand out. IRD number and bank account are shown in full: payroll needs them.
@@ -43,26 +82,8 @@ export function OnboardingSummary({ source: s, highlight = false }: Readonly<{ s
         <DetailField label="Emergency contact relationship">{s.emergencyContactRelationship}</DetailField>
         <DetailField label="Emergency contact phone">{s.emergencyContactPhone}</DetailField>
       </Group>
-      <Group title="Right to work">
-        <DetailField label="Status">{o.workRightsStatus ? labelOf(workRightsOptions, o.workRightsStatus) : null}</DetailField>
-        {(o.visaExpiryDate || o.workRightsStatus === 'WorkVisa' || o.workRightsStatus === 'StudentVisa') && (
-          <DetailField label="Visa expiry date">
-            {o.visaExpiryDate && (
-              <span className={expired ? 'font-medium text-rose-700' : undefined}>
-                {formatDate(o.visaExpiryDate)}
-                {expired && <span className={`${flagClass} border-rose-200 bg-rose-50 text-rose-700`}>Expired</span>}
-              </span>
-            )}
-          </DetailField>
-        )}
-      </Group>
-      <Group title="Tax and bank">
-        <DetailField label="IRD number">{o.irdNumber}</DetailField>
-        <DetailField label="Tax code">{o.taxCode}</DetailField>
-        <DetailField label="KiwiSaver">{o.kiwiSaverStatus ? labelOf(kiwiSaverOptions, o.kiwiSaverStatus) : null}</DetailField>
-        {o.kiwiSaverRate != null && <DetailField label="KiwiSaver rate">{`${Number(o.kiwiSaverRate)} %`}</DetailField>}
-        <DetailField label="Bank account">{o.bankAccount}</DetailField>
-      </Group>
+      <RightToWorkGroup workRightsStatus={o.workRightsStatus} visaExpiryDate={o.visaExpiryDate} expired={expired} />
+      <TaxAndBankGroup o={o} />
       <Group title="Health declarations">
         {healthQuestions.map(({ key, label }) => {
           const answer = o.health?.[key]

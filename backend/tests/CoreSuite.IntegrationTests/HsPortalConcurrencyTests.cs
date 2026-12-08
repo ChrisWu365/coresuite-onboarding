@@ -1,5 +1,6 @@
 using System.Net;
 using CoreSuite.Modules.Hr;
+using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.HsDocuments;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,8 +16,9 @@ public class HsPortalConcurrencyTests(ApiFactory factory)
     private async Task<(Guid DocumentId, Guid EmployeeId, Guid AckId, string Token)> SetUpAsync()
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
-        var document = await CreateHsOkAsync(admin);
+        // The employee first: a document that existed at the activation is acknowledged or pending from the start.
         var employee = await factory.NewEmployeeAsync(admin);
+        var document = await CreateHsOkAsync(admin);
         await AssignHsOkAsync(admin, document.Id, employee.Id);
         return (document.Id, employee.Id, await factory.AckIdAsync(document.Id, employee.Id, 1), await LinkTokenAsync(admin, employee.Id));
     }
@@ -83,7 +85,8 @@ public class HsPortalConcurrencyTests(ApiFactory factory)
         Assert.All(responses, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
         Assert.Equal(HsAcknowledgementStatus.Acknowledged, (await factory.AcksOfAsync(documentId, employeeId)).Single().Status);
         Assert.Single(await factory.QueryAsync(db => db.AuditLogs.AsNoTracking()
-            .Where(log => log.EntityId == employeeId && log.Action == "HsAcknowledged").ToListAsync()));
+            .Where(log => log.EntityId == employeeId && log.Action == "HsAcknowledged"
+            && log.Actor == AuditLog.EmployeeLinkActor).ToListAsync()));
         foreach (var response in responses)
         {
             response.Dispose();

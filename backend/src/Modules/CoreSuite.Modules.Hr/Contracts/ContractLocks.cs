@@ -15,7 +15,7 @@ internal static class ContractLocks
         (await db.Contracts.FromSql($"SELECT * FROM hr.contracts WHERE id = {id} AND employee_id IS NOT NULL FOR UPDATE").ToListAsync(ct)).SingleOrDefault();
 
     /// <summary>
-    /// The agreements of a candidate that no employee holds yet, locked for the conversion. Lock order: candidate,
+    /// The agreements of a candidate that no employee holds yet, locked for the activation. Lock order: candidate,
     /// then contract. Call inside a transaction, after the candidate row is locked.
     /// </summary>
     public static async Task<List<Contract>> LockUnassignedContractsOfCandidateAsync(this HrDbContext db, Guid candidateId, CancellationToken ct) =>

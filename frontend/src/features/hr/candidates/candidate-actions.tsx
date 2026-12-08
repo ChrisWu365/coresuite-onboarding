@@ -1,14 +1,15 @@
 import type { QueryKey } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { employeesQueryKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { useCandidateAction } from '@/features/hr/shared/use-candidate-action'
 import { ConfirmDialog } from '@/features/hr/shared/confirm-dialog'
 import { ApproveDialog } from './approve-dialog'
-import { canConvert, canDecide, canRegenerate } from './candidate-rules'
+import { canActivate, canDecide, canRegenerate } from './candidate-rules'
 import {
+  activateCandidate,
   approveCandidate,
-  convertCandidate,
   decideCandidate,
   regenerateLink,
   type ApproveBody,
@@ -19,7 +20,7 @@ import {
 import { ReasonDialog } from './reason-dialog'
 import { RegenerateLinkDialog } from './regenerate-link-dialog'
 
-type DialogName = 'approve' | 'request-changes' | 'reject' | 'regenerate' | 'convert'
+type DialogName = 'approve' | 'request-changes' | 'reject' | 'regenerate' | 'activate'
 
 const reasonDialogs = {
   'request-changes': {
@@ -40,6 +41,7 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
   const [dialog, setDialog] = useState<DialogName>()
   const [link, setLink] = useState<CandidateLink>()
   const [approved, setApproved] = useState<ApproveResult>()
+  const navigate = useNavigate()
   const id = candidate.id
 
   const actions = [
@@ -47,7 +49,7 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
     canDecide(candidate) && { label: 'Request changes', onClick: () => open('request-changes') },
     canDecide(candidate) && { label: 'Reject', onClick: () => open('reject') },
     canRegenerate(candidate) && { label: 'Regenerate link', onClick: () => open('regenerate') },
-    canConvert(candidate) && { label: 'Convert to employee', onClick: () => open('convert') },
+    canActivate(candidate) && { label: 'Activate worker', onClick: () => open('activate') },
   ].filter((action) => action !== false)
 
   function open(name: DialogName) {
@@ -69,6 +71,13 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
   async function approve(body: ApproveBody) {
     const result = await run(() => approveCandidate(id, body))
     if (result) setApproved(result)
+  }
+
+  async function activate() {
+    const employee = await run(() => activateCandidate(id), [employeesQueryKey])
+    if (!employee) return
+    close()
+    await navigate({ to: '/employees/$employeeId', params: { employeeId: employee.id } })
   }
 
   async function regenerate(sendEmail: boolean) {
@@ -122,15 +131,15 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
       {dialog === 'regenerate' && (
         <RegenerateLinkDialog link={link} pending={pending} error={error} onClose={close} onConfirm={(send) => void regenerate(send)} />
       )}
-      {dialog === 'convert' && (
+      {dialog === 'activate' && (
         <ConfirmDialog
-          title="Convert to employee"
-          description={`This creates an employee record for ${candidate.fullName}. It cannot be undone, and the candidate's documents can no longer be changed.`}
-          confirmLabel="Convert to employee"
+          title="Activate worker"
+          description={`This creates ${candidate.fullName} as an active employee and moves their documents, signed agreement and H&S results to the employee. It cannot be undone, and the candidate's documents can no longer be changed.`}
+          confirmLabel="Activate worker"
           pending={pending}
           error={error}
           onClose={close}
-          onConfirm={() => void finish(() => convertCandidate(id), [employeesQueryKey])}
+          onConfirm={() => void activate()}
         />
       )}
     </section>

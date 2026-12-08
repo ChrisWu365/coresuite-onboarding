@@ -17,7 +17,7 @@ public class EmailOutboxWorkerTests(ApiFactory factory)
     {
         var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var document = await CreateHsOkAsync(admin);
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         await AssignHsOkAsync(admin, document.Id, employee.Id);
         return (admin, employee.Id);
     }

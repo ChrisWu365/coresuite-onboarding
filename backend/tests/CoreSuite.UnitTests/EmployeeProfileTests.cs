@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.SharedKernel;
@@ -45,11 +46,11 @@ public class EmployeeProfileTests
     }
 
     [Fact]
-    public void Converting_a_candidate_copies_its_six_personal_fields_and_leaves_the_start_date_empty()
+    public void Activating_a_candidate_copies_its_six_personal_fields_and_its_start_date()
     {
         var candidate = InStatus(CandidateStatus.ReadyForActivation);
 
-        var employee = candidate.ConvertToEmployee();
+        var employee = candidate.Activate(WorkCalendar.Today(CandidateTransitionTests.Now));
 
         Assert.Equal(candidate.DateOfBirth, employee.DateOfBirth);
         Assert.Equal(candidate.Phone, employee.Phone);
@@ -58,7 +59,7 @@ public class EmployeeProfileTests
         Assert.Equal(candidate.EmergencyContactPhone, employee.EmergencyContactPhone);
         Assert.Equal(candidate.EmergencyContactRelationship, employee.EmergencyContactRelationship);
         Assert.NotNull(employee.DateOfBirth);
-        Assert.Null(employee.StartDate);
+        Assert.Equal(new DateOnly(2026, 12, 20), employee.StartDate);
     }
 
     [Fact]

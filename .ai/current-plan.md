@@ -24,7 +24,9 @@ Status: `TODO` / `IN_PROGRESS` / `DONE`. The next session continues the `IN_PROG
 - [x] 14 CCLA e-signature — `DONE` ([retro](../docs/retrospectives/14-ccla-e-signature.md))
 - [x] 15 H&S templates and quiz — `DONE` ([retro](../docs/retrospectives/15-hs-templates-and-quiz.md))
 - [x] 16 H&S induction — `DONE` ([retro](../docs/retrospectives/16-hs-induction.md))
-- [ ] 17 Activation queue — `TODO`
+- [x] 17 Activation queue — `DONE` ([retro](../docs/retrospectives/17-activation-queue.md))
+
+No `TODO` slice is left: the next session asks the human which work comes next.
 
 Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seven decisions (2026-12-07) are binding for all of them. Order constraints: 12 before 13, 15 before 16, 13 before 14 and 16, 17 last.
 
@@ -33,12 +35,13 @@ Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seve
 None (no slice `IN_PROGRESS`). Phase 1 writes the approved design of the current slice here; it is cleared when the slice is `DONE`.
 
 ## Open items
-- Slice 17: H&S records (induction, acknowledgement PDF, per-version outcomes) stay with the candidate on the interim Convert (AC-16.15); "Activate Worker" decides what moves to the employee, so the employee H&S link flow does not ask again for versions already acknowledged.
+- Check the Slice 17 merge run on `main` (`gh run list --branch main --limit 1`); fix on a new branch if it failed.
+- Ask the human (raised at Slice 17 Gate 2, not yet decided): an activated worker carries the candidate's future start date; site assignments cannot start before it and cannot end in the future, so a wrong assignment before day one cannot be ended until the start date passes. Proposed: a small slice that allows ending / removing an assignment that has not started.
+- Slice 17 debt: about 50 contract / outbox tests use `NewLegacyEmployeeAsync` (`OnboardingInProgress`, no H&S rows) while real employees are always `Active`; move some to `NewActiveEmployeeAsync` when contract or outbox rules start depending on lifecycle status. Integration suite now ~16.6 min locally (real-flow kits); gate 2 needs a background run or a timeout above 10 min. `Candidate.Activation.cs:28` still says "converted to an employee" (pinned by two tests).
+- Tests: every `WithWebHostBuilder` host builds an EF service provider; more than 20 in one test process fail with `ManyServiceProvidersCreatedWarning`. New tests reuse one host (`fix/16-portal-rate-limit`, run 47999896570 green 2026-12-08).
 - Phase 3 briefs: `backend-dev` skipped test-first in Slice 16 (handlers before tests); ask for the failing run in its report. A freeze that seeds a lookup row: grep the tests for the old count (Slice 16 gate 2 caught `DocumentStorageTests` / `MigrationDataCleanupTests`). Sub-agents writing files on Windows may leave CRLF: check before the commit.
 - Contract-freeze briefs: state that every new enum in a response carries `[JsonConverter(typeof(JsonStringEnumConverter<T>))]` (Slice 15 froze `HsSourceFormat` as a number and had to re-freeze).
 - Dialogs that hold a variable-length editor need `max-h-[90dvh] overflow-y-auto` (Slice 15: the submit button went off screen; only E2E caught it).
-- Slice 17: test kits (`PortalTestKit.cs`, `UnitTests/CandidateTransitionKit.cs`) still set `Active` through the private `Status` setter by reflection (Slice 13 audit, deferred); `ReadyForActivation` uses the real induction since Slice 16. Slice 17 replaces the `Active` one.
-- Slice 17: Convert is interim (AC-13.23: from `ContractReady`, `ContractSigned` (AC-14.11, agreement moves as `Signed`) or `ReadyForActivation`, candidate -> `Active`, agreement moves to the employee as `Sent` with `candidate_id` kept). "Activate Worker" replaces it and must handle candidates already converted this way (unsigned agreement on the employee, H&S through the employee link flow).
 - Several audit rows of one entity in one transaction are spaced one microsecond apart (`AgreementGenerator`, `SubmitCandidate`, `ConvertCandidateHandler`); history and the activity feed order by time and v7 ids made in one millisecond do not order. New multi-row handlers do the same.
 - Audit history keeps legacy candidate names (`Submitted`, `ChangesRequested`, `Approved`, `ReviewStarted`): keep them in `candidate-history.tsx`.
 - Local stack: after `scripts/e2e.mjs` restarts it, the `gotenberg` container does not exist until `docker compose up -d --build`; previews 502 until then.
@@ -78,3 +81,4 @@ None (no slice `IN_PROGRESS`). Phase 1 writes the approved design of the current
 - **H&S induction** (Slice 16): public routes in `CandidatePortalInductionController` (`induction`, `induction/{versionId}/pdf|quiz|read`, `induction/sign`, `hs-acknowledgement/signed`); per-version progress on `hr.candidate_hs_versions` (`quiz_attempts`, `completed_at`, `completion`, changed only by `RecordQuizAttempt` / `ConfirmRead`; completed is final); `hr.hs_inductions` (one per candidate); scoring in `Features/CandidatePortal/Induction/QuizScoring.cs`; PDF `SignInduction/HsAcknowledgementPdf.cs`; `SignatureRules.Validate` serves both signing requests. `ContractSigned` allows link regenerate / resend.
 - **Candidate email jobs** (Slice 16): `hr.email_outbox` has `employee_id` XOR `candidate_id`; `OnboardingComplete` jobs are sent one by one with attachments (`Outbox/OnboardingCompleteSender.cs`, 35 MB cap), `HsLink` jobs stay batched; `IEmailSender.SendAsync` takes `IReadOnlyList<EmailAttachment>?`; admin retry writes `EmailRetried` on the candidate history.
 - `pdfjs-dist` 6.5.438 (exact) renders PDFs in the portal (`features/hr/portal/pdf-render.ts`, lazily loaded chunk; DPR capped at 2, pages drawn on intersection); unit tests mock `pdf-render` globally in `src/test/setup.ts`.
+- **Activation** (Slice 17): `POST /api/admin/candidates/{id}/activate` (`Features/Candidates/Activate/`, `Candidate.Activation.cs`) is the only path to an employee: created `Active` (through its machine), payroll fields encrypted like the candidate's (`Employee.Payroll.cs`), documents / agreement moved, completed H&S versions -> `Acknowledged` rows, newer versions -> Pending + link email; repeat -> 200, nothing written. Slice 06 employee activation and Convert are gone; `OnboardingInProgress` remains only as the machine's initial state and for legacy rows. Dashboard `activation-queue` (`InductionSignedAt` null for migrated candidates). Test kits: `ActivationKit.ActivateWorkerAsync` / `NewActiveEmployeeAsync` (real flow), `NewLegacyEmployeeAsync`; E2E `e2e/support/onboard-worker.ts`.

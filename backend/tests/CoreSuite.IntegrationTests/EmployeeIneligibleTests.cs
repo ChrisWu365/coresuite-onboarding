@@ -83,13 +83,15 @@ public class EmployeeIneligibleTests(ApiFactory factory)
         var employee = await factory.NewInactiveEmployeeAsync(admin);
         var jobId = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Pending, DateTimeOffset.UtcNow.AddMinutes(-1));
         var attempts = factory.EmailSender.Attempts;
+        // The candidate's completion email went to the same address when it was activated: only new mail counts.
+        var sentBefore = factory.SentTo(employee.Email).Count();
 
         await factory.DrainOutboxAsync();
 
         var job = await factory.JobAsync(jobId);
         Assert.Equal((EmailOutboxStatus.Pending, 1, EmailOutboxProcessor.NotEligibleCode), (job.Status, job.Attempts, job.LastError));
         Assert.Equal(attempts, factory.EmailSender.Attempts);
-        Assert.Empty(factory.SentTo(employee.Email));
+        Assert.Equal(sentBefore, factory.SentTo(employee.Email).Count());
         Assert.Null(await factory.HsLinkOfAsync(employee.Id));
     }
 
@@ -101,6 +103,7 @@ public class EmployeeIneligibleTests(ApiFactory factory)
         await factory.ClearOutboxAsync();
         var employee = await factory.NewActiveEmployeeAsync(admin);
         var jobId = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Pending, DateTimeOffset.UtcNow.AddMinutes(-1));
+        var sentBefore = factory.SentTo(employee.Email).Count();
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
         await using var transaction = await db.Database.BeginTransactionAsync();
@@ -123,7 +126,7 @@ public class EmployeeIneligibleTests(ApiFactory factory)
         await run.WaitAsync(TimeSpan.FromSeconds(30));
         var job = await factory.JobAsync(jobId);
         Assert.Equal((1, EmailOutboxProcessor.NotEligibleCode), (job.Attempts, job.LastError));
-        Assert.Empty(factory.SentTo(employee.Email));
+        Assert.Equal(sentBefore, factory.SentTo(employee.Email).Count());
         Assert.Null(await factory.HsLinkOfAsync(employee.Id));
         await factory.DrainOutboxAsync();
     }
@@ -133,8 +136,9 @@ public class EmployeeIneligibleTests(ApiFactory factory)
     public async Task A_link_of_an_employee_who_became_ineligible_returns_403_locked_on_every_public_endpoint()
     {
         using var admin = await AdminAsync();
-        var document = await CreateHsOkAsync(admin);
+        // The document comes after the employee: one that existed at the activation is acknowledged or pending from the start.
         var employee = await factory.NewEmployeeAsync(admin);
+        var document = await CreateHsOkAsync(admin);
         await AssignHsOkAsync(admin, document.Id, employee.Id);
         var ackId = await factory.AckIdAsync(document.Id, employee.Id, 1);
         var token = await LinkTokenAsync(admin, employee.Id);

@@ -1,17 +1,16 @@
-using System.Net;
 using System.Net.Http.Json;
 using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
-using CoreSuite.Modules.Hr.Features.Employees;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using static CoreSuite.IntegrationTests.ActivationKit;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 
 namespace CoreSuite.IntegrationTests;
 
-/// <summary>Shared steps of the admin review tests: the three review decisions, the admin upload for a candidate and the conversion.</summary>
+/// <summary>Shared steps of the admin review tests: the three review decisions, the admin upload for a candidate and the lookup of its employees.</summary>
 internal static class ReviewTestKit
 {
     public const string RequestChanges = "request-changes";
@@ -56,19 +55,14 @@ internal static class ReviewTestKit
             await factory.CompleteDetailsAsync(created.Candidate.Id);
         }
 
-        await factory.MoveToAsync(created.Candidate.Id, status);
+        // Active has no shortcut: the candidate is made ready and then activated through the endpoint.
+        await factory.MoveToAsync(created.Candidate.Id, status == CandidateStatus.Active ? CandidateStatus.ReadyForActivation : status);
+        if (status == CandidateStatus.Active)
+        {
+            await ActivateOkAsync(admin, created.Candidate.Id);
+        }
+
         return (created.Candidate.Id, TokenOf(created));
-    }
-
-    public static Task<HttpResponseMessage> PostConvertAsync(HttpClient client, Guid id) =>
-        client.PostAsync($"{CandidatesUrl}/{id}/convert", null);
-
-    /// <summary>Converts an approved candidate through the endpoint and returns the employee it created.</summary>
-    public static async Task<EmployeeResponse> ConvertAsync(HttpClient client, Guid id)
-    {
-        using var response = await PostConvertAsync(client, id);
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<EmployeeResponse>())!;
     }
 
     public static Task<List<Employee>> EmployeesOfAsync(this ApiFactory factory, Guid candidateId) =>

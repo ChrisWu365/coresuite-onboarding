@@ -118,7 +118,7 @@ type ContentProps = Readonly<{
 const emptyStates = {
   site: { title: 'No employees at this site', hint: 'Choose another status or site, or "All", to see more employees.' },
   status: { title: 'No employees with this status', hint: 'Choose another status or site, or "All", to see more employees.' },
-  none: { title: 'No employees yet', hint: 'Employees appear here when you convert an approved candidate.' },
+  none: { title: 'No employees yet', hint: 'Employees appear here when you activate a worker.' },
 } as const
 
 function EmployeesContent({ loading, failed, onRetry, total, visible, filtered }: ContentProps) {

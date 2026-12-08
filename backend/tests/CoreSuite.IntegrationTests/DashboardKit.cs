@@ -14,13 +14,13 @@ internal static class DashboardKit
 {
     public const string ReviewQueueUrl = "/api/admin/dashboard/review-queue";
 
-    public const string OnboardingUrl = "/api/admin/dashboard/onboarding";
+    public const string ActivationQueueUrl = "/api/admin/dashboard/activation-queue";
 
     public const string SiteHeadcountUrl = "/api/admin/dashboard/site-headcount";
 
     public const string ActivityUrl = "/api/admin/dashboard/activity";
 
-    public static string[] AllUrls => [ReviewQueueUrl, OnboardingUrl, SiteHeadcountUrl, ActivityUrl];
+    public static string[] AllUrls => [ReviewQueueUrl, ActivationQueueUrl, SiteHeadcountUrl, ActivityUrl];
 
     public static async Task<T> GetOkAsync<T>(HttpClient client, string url)
     {
@@ -31,7 +31,7 @@ internal static class DashboardKit
 
     public static Task<ReviewQueueResponse> ReviewQueueAsync(HttpClient client) => GetOkAsync<ReviewQueueResponse>(client, ReviewQueueUrl);
 
-    public static Task<List<OnboardingItem>> OnboardingAsync(HttpClient client) => GetOkAsync<List<OnboardingItem>>(client, OnboardingUrl);
+    public static Task<ActivationQueueResponse> ActivationQueueAsync(HttpClient client) => GetOkAsync<ActivationQueueResponse>(client, ActivationQueueUrl);
 
     public static Task<List<SiteHeadcountItem>> HeadcountAsync(HttpClient client) => GetOkAsync<List<SiteHeadcountItem>>(client, SiteHeadcountUrl);
 

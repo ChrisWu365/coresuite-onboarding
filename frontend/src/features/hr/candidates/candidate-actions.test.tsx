@@ -3,7 +3,8 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { click, open } from '@/test/candidate-detail'
-import { detailId, detailOf } from '@/test/candidates'
+import { detailId, detailOf, serveDetail } from '@/test/candidates'
+import { renderApp } from '@/test/render-app'
 import type { CandidateStatus } from './candidates-api'
 
 vi.mock('@/auth/userManager')
@@ -127,52 +128,92 @@ describe('regenerate link', () => {
   })
 })
 
-describe('convert', () => {
-  it.each<[CandidateStatus]>([['ContractReady'], ['ReadyForActivation']])('AC-13.23 asks for confirmation, converts from %s and shows the candidate Active', async (status) => {
-    const api = await open(status, () => {
-      api.set(detailOf({ status: 'Active', convertedEmployeeId: 'emp-9' }))
-      return { status: 201, body: { id: 'emp-9' } }
-    })
+describe('activate worker', () => {
+  async function openReady() {
+    const api = serveDetail(detailOf({ status: 'ReadyForActivation' }), () => ({ status: 200, body: { id: 'emp-9' } }))
+    const router = renderApp(`/candidates/${detailId}`)
+    await screen.findByRole('heading', { name: 'Ada Lovelace' })
+    return { api, router }
+  }
 
-    click('Convert to employee')
-    const dialog = within(await screen.findByRole('dialog', { name: 'Convert to employee' }))
+  it('AC-17.2 AC-17.3 asks for confirmation, activates and opens the new employee', async () => {
+    const { api, router } = await openReady()
+
+    click('Activate worker')
+    const dialog = within(await screen.findByRole('dialog', { name: 'Activate worker' }))
     expect(api.writes()).toHaveLength(0)
-    fireEvent.click(dialog.getByRole('button', { name: 'Convert to employee' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Activate worker' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/employees/emp-9'))
+    expect(api.writes()).toHaveLength(1)
+    expect(api.writes()[0]!.path).toBe(`/api/admin/candidates/${detailId}/activate`)
+  })
+
+  it('Cancel closes the dialog without activating', async () => {
+    const { api } = await openReady()
+
+    click('Activate worker')
+    const dialog = within(await screen.findByRole('dialog', { name: 'Activate worker' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(await screen.findByText(/This candidate is now an employee/)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'View employee' }).getAttribute('href')).toBe('/employees/emp-9')
-    expect(screen.getByText('Active')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Convert to employee' })).toBeNull()
-    expect(api.writes()[0]!.path).toBe(`/api/admin/candidates/${detailId}/convert`)
+    expect(api.writes()).toHaveLength(0)
   })
 
-  it('shows the 409 message inside the dialog', async () => {
-    await open('ReadyForActivation', () => ({
-      status: 409,
-      body: { title: 'Conflict', errors: { status: ['The candidate has already been converted to an employee.'] } },
-    }))
+  it.each([
+    ['AC-17.9', 'The visa has expired, so the worker cannot be activated.'],
+    ['AC-17.10', 'An employee with this email already exists.'],
+    ['AC-17.8', 'The candidate is not ready for activation.'],
+  ])('%s shows the 409 message inside the dialog and stays on the page', async (_ac, message) => {
+    serveDetail(detailOf({ status: 'ReadyForActivation' }), () => ({ status: 409, body: { title: 'Conflict', errors: { status: [message] } } }))
+    const router = renderApp(`/candidates/${detailId}`)
+    await screen.findByRole('heading', { name: 'Ada Lovelace' })
 
-    click('Convert to employee')
-    const dialog = within(await screen.findByRole('dialog'))
-    fireEvent.click(dialog.getByRole('button', { name: 'Convert to employee' }))
+    click('Activate worker')
+    const dialog = within(await screen.findByRole('dialog', { name: 'Activate worker' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Activate worker' }))
 
-    expect((await dialog.findByRole('alert')).textContent).toBe('The candidate has already been converted to an employee.')
+    expect((await dialog.findByRole('alert')).textContent).toBe(message)
+    expect(router.state.location.pathname).toBe(`/candidates/${detailId}`)
   })
-})
 
-describe('convert refreshes the employee list', () => {
-  it('invalidates the employees queries as well as the candidates', async () => {
+  it('shows a generic message when the failure has no server text', async () => {
+    serveDetail(detailOf({ status: 'ReadyForActivation' }), () => ({ status: 500 }))
+    renderApp(`/candidates/${detailId}`)
+    await screen.findByRole('heading', { name: 'Ada Lovelace' })
+
+    click('Activate worker')
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Activate worker' })).getByRole('button', { name: 'Activate worker' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe('The action failed. Please try again.')
+  })
+
+  it('refreshes the employee list as well as the candidates', async () => {
     const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
-    const api = await open('ReadyForActivation', () => {
-      api.set(detailOf({ status: 'ReadyForActivation', convertedEmployeeId: 'emp-9' }))
-      return { status: 201, body: { id: 'emp-9' } }
-    })
+    await openReady()
 
-    click('Convert to employee')
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Convert to employee' })).getByRole('button', { name: 'Convert to employee' }))
+    click('Activate worker')
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Activate worker' })).getByRole('button', { name: 'Activate worker' }))
 
     await waitFor(() => expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toContainEqual(['employees']))
     invalidate.mockRestore()
+  })
+
+  it.each<CandidateStatus>(['Invited', 'PendingReview', 'ContractReady', 'ContractSigned', 'Rejected'])('AC-17.2 does not offer it for %s', async (status) => {
+    await open(status)
+
+    expect(screen.queryByRole('button', { name: 'Activate worker' })).toBeNull()
+  })
+
+  it('AC-17.12 offers no Convert action any more', async () => {
+    await open('ReadyForActivation')
+
+    expect(screen.queryByRole('button', { name: /Convert/ })).toBeNull()
+  })
+
+  it('AC-17.15 does not offer it again once the candidate has an employee', async () => {
+    await open('ReadyForActivation', undefined, 'emp-9')
+
+    expect(screen.queryByRole('button', { name: 'Activate worker' })).toBeNull()
   })
 })

@@ -41,8 +41,8 @@ public class HsAssignConcurrencyTests(ApiFactory factory)
     public async Task Assigning_waits_for_the_row_lock_of_the_document()
     {
         using var admin = await AdminAsync();
-        var document = await CreateHsOkAsync(admin);
         var employee = await factory.NewEmployeeAsync(admin);
+        var document = await CreateHsOkAsync(admin);
 
         // NO KEY UPDATE conflicts with the handler's FOR UPDATE but not with the key-share lock the insert's foreign key takes.
         await AssertWaitsAsync(
@@ -57,8 +57,8 @@ public class HsAssignConcurrencyTests(ApiFactory factory)
     public async Task Assigning_waits_for_a_change_of_the_employee()
     {
         using var admin = await AdminAsync();
-        var document = await CreateHsOkAsync(admin);
         var employee = await factory.NewEmployeeAsync(admin);
+        var document = await CreateHsOkAsync(admin);
 
         // NO KEY UPDATE conflicts with FOR SHARE but not with the foreign key's key share, so only the handler's lock waits.
         await AssertWaitsAsync(
@@ -73,8 +73,8 @@ public class HsAssignConcurrencyTests(ApiFactory factory)
     public async Task Publishing_waits_for_a_change_of_an_employee_it_retargets()
     {
         using var admin = await AdminAsync();
-        var document = await CreateHsOkAsync(admin);
         var employee = await factory.NewEmployeeAsync(admin);
+        var document = await CreateHsOkAsync(admin);
         await AssignHsOkAsync(admin, document.Id, employee.Id);
 
         await AssertWaitsAsync(
@@ -89,9 +89,9 @@ public class HsAssignConcurrencyTests(ApiFactory factory)
     public async Task An_assign_racing_a_publish_never_misses_the_new_version()
     {
         using var admin = await AdminAsync();
-        var document = await CreateHsOkAsync(admin);
         var early = await factory.NewEmployeeAsync(admin);
         var racing = await factory.NewEmployeeAsync(admin);
+        var document = await CreateHsOkAsync(admin);
         await AssignHsOkAsync(admin, document.Id, early.Id);
 
         var responses = await Task.WhenAll(
@@ -116,8 +116,8 @@ public class HsAssignConcurrencyTests(ApiFactory factory)
     public async Task A_new_version_row_written_behind_the_publishs_back_is_answered_with_409_and_leaves_nothing_behind()
     {
         using var admin = await AdminAsync();
-        var document = await CreateHsOkAsync(admin);
         var employee = await factory.NewEmployeeAsync(admin);
+        var document = await CreateHsOkAsync(admin);
         await AssignHsOkAsync(admin, document.Id, employee.Id);
         var files = factory.StoredFiles();
         await using var scope = factory.Services.CreateAsyncScope();

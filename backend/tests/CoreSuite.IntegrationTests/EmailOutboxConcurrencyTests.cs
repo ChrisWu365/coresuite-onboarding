@@ -47,7 +47,7 @@ public class EmailOutboxConcurrencyTests(ApiFactory factory)
         var document = await CreateHsOkAsync(admin);
         // Earlier tests leave their jobs due; send them first so the next job handled is this one.
         await factory.DrainOutboxAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         await AssignHsOkAsync(admin, document.Id, employee.Id);
         return (admin, employee);
     }
@@ -103,7 +103,7 @@ public class EmailOutboxConcurrencyTests(ApiFactory factory)
     public async Task Regenerating_a_link_waits_for_a_change_of_the_employee()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
 
         using var response = await AssertWaitsAsync(
             $"SELECT id FROM hr.employees WHERE id = '{employee.Id}' FOR NO KEY UPDATE",
@@ -119,7 +119,7 @@ public class EmailOutboxConcurrencyTests(ApiFactory factory)
     public async Task Queuing_an_email_waits_for_a_change_of_the_employee()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
 
         using var response = await AssertWaitsAsync(
             $"SELECT id FROM hr.employees WHERE id = '{employee.Id}' FOR NO KEY UPDATE",

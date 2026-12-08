@@ -4,7 +4,7 @@ import { getAccessToken } from '@/auth/userManager'
 import { detailId, detailOf, issuedLink } from '@/test/candidates'
 import { mockApiResponse } from '@/test/render-app'
 import {
-  convertCandidate,
+  activateCandidate,
   decideCandidate,
   getCandidate,
   regenerateLink,
@@ -104,19 +104,20 @@ describe('regenerateLink', () => {
   })
 })
 
-describe('convertCandidate', () => {
-  it('posts to convert and returns the employee', async () => {
+describe('activateCandidate', () => {
+  it('AC-17.3 posts to activate and returns the employee', async () => {
     const employee = { id: 'emp-1', candidateId: detailId }
-    mockApiResponse(201, employee)
+    mockApiResponse(200, employee)
 
-    expect(await convertCandidate(detailId)).toEqual(employee)
-    expect(lastPath()).toBe(`/api/admin/candidates/${detailId}/convert`)
+    expect(await activateCandidate(detailId)).toEqual(employee)
+    expect(lastPath()).toBe(`/api/admin/candidates/${detailId}/activate`)
+    expect(lastRequest().method).toBe('POST')
   })
 
-  it('throws on a conflict', async () => {
+  it('AC-17.8 AC-17.9 AC-17.10 throws on a conflict', async () => {
     mockApiResponse(409, conflict)
 
-    await failure(convertCandidate(detailId))
+    await failure(activateCandidate(detailId))
   })
 })
 

@@ -26,7 +26,8 @@ public class HsEmployeeAcknowledgementsTests(ApiFactory factory)
     public async Task An_employee_without_rows_gets_an_empty_list()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        // An activated worker always has the onboarding H&S rows; only a row from before Slice 17 has none.
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
 
         Assert.Empty(await ListAsync(admin, employee.Id));
     }
@@ -38,11 +39,11 @@ public class HsEmployeeAcknowledgementsTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var suffix = Guid.NewGuid().ToString("N")[..8];
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
+        var other = await factory.NewLegacyEmployeeAsync(admin);
         var alpha = await CreateHsOkAsync(admin, $"Alpha {suffix}");
         var beta = await CreateHsOkAsync(admin, $"Beta {suffix}");
         var gamma = await CreateHsOkAsync(admin, $"Gamma {suffix}");
-        var employee = await factory.NewEmployeeAsync(admin);
-        var other = await factory.NewEmployeeAsync(admin);
         await AssignHsOkAsync(admin, alpha.Id, employee.Id, other.Id);
         await AssignHsOkAsync(admin, beta.Id, employee.Id);
         await AssignHsOkAsync(admin, gamma.Id, employee.Id);
@@ -76,9 +77,9 @@ public class HsEmployeeAcknowledgementsTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var title = $"Same {Guid.NewGuid():N}"[..13];
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var first = await CreateHsOkAsync(admin, title);
         var second = await CreateHsOkAsync(admin, title);
-        var employee = await factory.NewEmployeeAsync(admin);
         await AssignHsOkAsync(admin, first.Id, employee.Id);
         await AssignHsOkAsync(admin, second.Id, employee.Id);
         await PublishOkAsync(admin, first.Id);
@@ -98,8 +99,8 @@ public class HsEmployeeAcknowledgementsTests(ApiFactory factory)
     public async Task The_status_is_written_by_name()
     {
         using var admin = await AdminAsync();
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var document = await CreateHsOkAsync(admin);
-        var employee = await factory.NewEmployeeAsync(admin);
         await AssignHsOkAsync(admin, document.Id, employee.Id);
 
         var json = await admin.GetStringAsync(UrlOf(employee.Id));

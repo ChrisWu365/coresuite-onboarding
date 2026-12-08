@@ -26,8 +26,8 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(employee => employee.EndDate).HasColumnName("end_date").HasColumnType("date");
         builder.Property(employee => employee.LifecycleStatus).HasColumnName("lifecycle_status").HasConversion<string>().HasMaxLength(30);
 
-        // One employee per candidate. The unique index is what finally refuses a second conversion of the same
-        // candidate; a converted candidate cannot be deleted from under its employee.
+        // One employee per candidate. The unique index is what finally refuses a second activation of the same
+        // candidate; an activated candidate cannot be deleted from under its employee.
         builder.Property(employee => employee.CandidateId).HasColumnName("candidate_id");
         builder.HasOne<Candidate>()
             .WithOne()
@@ -46,6 +46,13 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Ignore(employee => employee.EmergencyContactPhone);
         builder.Ignore(employee => employee.EmergencyContactRelationship);
         builder.Ignore(employee => employee.OffboardingNotes);
+        builder.Ignore(employee => employee.IrdNumber);
+        builder.Ignore(employee => employee.BankAccount);
+        builder.Ignore(employee => employee.TaxCode);
+        builder.Ignore(employee => employee.KiwiSaverStatus);
+        builder.Ignore(employee => employee.KiwiSaverRate);
+        builder.Ignore(employee => employee.WorkRightsStatus);
+        builder.Ignore(employee => employee.VisaExpiryDate);
         foreach (var field in Employee.ProtectedFields)
         {
             // Ciphertext is longer than the plain text and its length varies, so the column is unbounded text.

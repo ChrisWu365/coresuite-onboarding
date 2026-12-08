@@ -15,7 +15,7 @@ type Props = Readonly<{
 export function ConfirmDialog({ title, description, confirmLabel, pending, error, onConfirm, onClose }: Props) {
   return (
     <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

@@ -1666,106 +1666,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/employees/{id}/activate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["ActivateEmployeeRequest"];
-                    "text/json": components["schemas"]["ActivateEmployeeRequest"];
-                    "application/*+json": components["schemas"]["ActivateEmployeeRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["EmployeeDetail"];
-                        "application/json": components["schemas"]["EmployeeDetail"];
-                        "text/json": components["schemas"]["EmployeeDetail"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ValidationProblemDetails"];
-                        "application/json": components["schemas"]["ValidationProblemDetails"];
-                        "text/json": components["schemas"]["ValidationProblemDetails"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ValidationProblemDetails"];
-                        "application/json": components["schemas"]["ValidationProblemDetails"];
-                        "text/json": components["schemas"]["ValidationProblemDetails"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/employees/{id}/offboarding": {
         parameters: {
             query?: never;
@@ -3091,14 +2991,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/dashboard/onboarding": {
+    "/api/admin/dashboard/activation-queue": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Employees in `OnboardingInProgress` with their contract, H&amp;S and site progress, by name. */
+        /** Candidates in `ReadyForActivation`, oldest induction signature first. */
         get: {
             parameters: {
                 query?: never;
@@ -3114,9 +3014,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["OnboardingItem"][];
-                        "application/json": components["schemas"]["OnboardingItem"][];
-                        "text/json": components["schemas"]["OnboardingItem"][];
+                        "text/plain": components["schemas"]["ActivationQueueResponse"];
+                        "application/json": components["schemas"]["ActivationQueueResponse"];
+                        "text/json": components["schemas"]["ActivationQueueResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -5005,7 +4905,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/candidates/{id}/convert": {
+    "/api/admin/candidates/{id}/activate": {
         parameters: {
             query?: never;
             header?: never;
@@ -5014,6 +4914,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Activates a `ReadyForActivation` candidate: creates the employee as `Active`, moves documents and contracts and
+         *     records the onboarding H&amp;S results. `200` with the employee, also for a candidate that already has one (nothing is
+         *     written then); `409` in any other status, for an expired visa (`right_to_work_expired`) or a taken email.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -5025,8 +4930,8 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Created */
-                201: {
+                /** @description OK */
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6772,12 +6677,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /**
-         * @description Activates an employee. OverrideReason (1 to 500 characters, not blank) lets the admin activate
-         *     although items are unmet; leave it out for a plain activation.
-         */
-        ActivateEmployeeRequest: {
-            overrideReason: null | string;
+        /** @description One candidate in the activation queue; `InductionSignedAt` is when they signed the H&amp;S acknowledgement, or `null` when there is no signature on record. */
+        ActivationQueueItem: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+            /** Format: date-time */
+            inductionSignedAt: null | string;
+        };
+        /** @description Candidates waiting for activation: `Count` equals the number of `Items`. */
+        ActivationQueueResponse: {
+            /** Format: int32 */
+            count: number | string;
+            items: components["schemas"]["ActivationQueueItem"][];
         };
         /** @description A site where the employee currently has an active assignment. */
         ActiveSiteResponse: {
@@ -7039,7 +6951,7 @@ export interface components {
         };
         /**
          * @description Lifecycle of an onboarding candidate. Serialized by name in JSON and stored by name in the database. The candidate
-         *     enters `ContractSigned` by signing the agreement and `ReadyForActivation` by signing the H&amp;S declaration; activation arrives in a later slice.
+         *     enters `ContractSigned` by signing the agreement and `ReadyForActivation` by signing the H&amp;S declaration; `ReadyForActivation` becomes `Active` when HR activates the worker.
          * @enum {unknown}
          */
         CandidateStatus: "Draft" | "Invited" | "DetailsSubmitted" | "PendingReview" | "ContractReady" | "ContractSigned" | "ReadyForActivation" | "Active" | "Rejected";
@@ -7140,7 +7052,11 @@ export interface components {
              */
             createdAt: string;
         };
-        /** @enum {unknown} */
+        /**
+         * @description Lifecycle of an employment contract. Serialized by name in JSON and stored by name in the database.
+         *     `Draft` exists for completeness: a contract is created directly in `ReadyToSend`.
+         * @enum {unknown}
+         */
         ContractStatus: "Draft" | "ReadyToSend" | "Sent" | "Signed" | "Cancelled" | "Expired";
         /** @description A contract template with every version, newest first. */
         ContractTemplateDetailResponse: {
@@ -7395,6 +7311,7 @@ export interface components {
             documents: components["schemas"]["DocumentResponse"][];
             history: components["schemas"]["EmployeeHistoryEntry"][];
             assignments: components["schemas"]["EmployeeSiteResponse"][];
+            payroll: null | components["schemas"]["EmployeePayrollResponse"];
         };
         EmployeeHistoryEntry: {
             action: string;
@@ -7438,6 +7355,23 @@ export interface components {
              * @description When the employee acknowledged it (UTC); empty while pending.
              */
             acknowledgedAt: null | string;
+        };
+        /**
+         * @description The payroll and right-to-work details copied from the candidate when the worker was activated; read-only.
+         *     The whole object is `null` for an employee that has none of them. `VisaExpired` is true when the visa
+         *     expiry date is before today in New Zealand (the same rule as the candidate's `visaExpired`).
+         */
+        EmployeePayrollResponse: {
+            irdNumber: null | string;
+            taxCode: null | string;
+            kiwiSaverStatus: null | components["schemas"]["KiwiSaverStatus"];
+            /** Format: double */
+            kiwiSaverRate: null | number | string;
+            bankAccount: null | string;
+            workRightsStatus: null | components["schemas"]["WorkRightsStatus"];
+            /** Format: date */
+            visaExpiryDate: null | string;
+            visaExpired: boolean;
         };
         EmployeeResponse: {
             /** Format: uuid */
@@ -7786,21 +7720,6 @@ export interface components {
             kiwiSaverRate: null | number | string;
             bankAccount: null | string;
             health: null | components["schemas"]["HealthDetail"];
-        };
-        /**
-         * @description One employee still onboarding. `ReadyToActivate` is true when activation would need no override;
-         *     `HsPendingCount` counts the pending acknowledgements of current mandatory H&amp;S documents.
-         */
-        OnboardingItem: {
-            /** Format: uuid */
-            id: string;
-            fullName: string;
-            latestContractStatus: null | components["schemas"]["ContractStatus"];
-            /** Format: int32 */
-            hsPendingCount: number | string;
-            /** Format: int32 */
-            activeSiteCount: number | string;
-            readyToActivate: boolean;
         };
         /**
          * @description The four saved steps of the candidate wizard; the fifth step, review, only submits.

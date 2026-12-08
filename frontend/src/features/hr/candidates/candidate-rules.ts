@@ -9,5 +9,5 @@ const uploadStatuses = new Set(['DetailsSubmitted', 'PendingReview', 'ContractRe
 export const canDecide = (c: Subject) => c.status === 'PendingReview'
 export const canRegenerate = (c: Subject) => c.status === 'Invited' || c.status === 'ContractReady'
 export const canUpload = (c: Subject) => uploadStatuses.has(c.status) && !c.convertedEmployeeId
-// Interim (AC-13.23): a candidate with a generated agreement may be converted until Slice 17 replaces it with the activation.
-export const canConvert = (c: Subject) => (c.status === 'ContractReady' || c.status === 'ContractSigned' || c.status === 'ReadyForActivation') && !c.convertedEmployeeId
+// AC-17.2: only a finished onboarding (signed agreement and induction) is activated; a candidate with an employee is not offered it again.
+export const canActivate = (c: Subject) => c.status === 'ReadyForActivation' && !c.convertedEmployeeId

@@ -12,7 +12,7 @@ using CoreSuite.Modules.Hr.Features.Contracts.ListContracts;
 using CoreSuite.Modules.Hr.Features.Contracts.SendContract;
 using CoreSuite.Modules.Hr.Features.Contracts.SignContract;
 using CoreSuite.Modules.Hr.Features.Dashboard.Activity;
-using CoreSuite.Modules.Hr.Features.Dashboard.Onboarding;
+using CoreSuite.Modules.Hr.Features.Dashboard.ActivationQueue;
 using CoreSuite.Modules.Hr.Features.Dashboard.ReviewQueue;
 using CoreSuite.Modules.Hr.Features.Dashboard.SiteHeadcount;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.ListEmailOutbox;
@@ -25,7 +25,6 @@ using CoreSuite.Modules.Hr.Features.EmailTemplates.PreviewEmailTemplate;
 using CoreSuite.Modules.Hr.Features.EmailTemplates.ResetEmailTemplate;
 using CoreSuite.Modules.Hr.Features.EmailTemplates.SendTestEmail;
 using CoreSuite.Modules.Hr.Features.EmailTemplates.UpdateEmailTemplate;
-using CoreSuite.Modules.Hr.Features.Employees.ActivateEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.Offboarding;
 using CoreSuite.Modules.Hr.Features.Employees.AssignSite;
 using CoreSuite.Modules.Hr.Features.Employees.EndAssignment;
@@ -102,15 +101,13 @@ public static partial class DependencyInjection
         services.AddSingleton<IValidator<EndAssignmentRequest>, EndAssignmentValidator>();
         services.AddScoped<AssignSiteHandler>();
         services.AddScoped<EndAssignmentHandler>();
-        services.AddSingleton<IValidator<ActivateEmployeeRequest>, ActivateEmployeeValidator>();
-        services.AddScoped<ActivateEmployeeHandler>();
         services.AddSingleton<IValidator<StartOffboardingRequest>, StartOffboardingValidator>();
         services.AddScoped<StartOffboardingHandler>();
         services.AddScoped<CompleteOffboardingHandler>();
 
         // Dashboard slices (read only).
         services.AddScoped<ReviewQueueHandler>();
-        services.AddScoped<OnboardingHandler>();
+        services.AddScoped<ActivationQueueHandler>();
         services.AddScoped<SiteHeadcountHandler>();
         services.AddScoped<RecentActivityHandler>();
 

@@ -22,7 +22,7 @@ public class ContractCreateTests(ApiFactory factory)
     public async Task A_valid_upload_creates_a_ready_to_send_contract_with_an_employee_document_and_an_audit_row()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var pdf = Pdf();
 
         using var response = await PostContractAsync(admin, employee.Id, pdf, "  Employment agreement  ", @"C:\hr\Jane agreement.PDF");
@@ -77,7 +77,7 @@ public class ContractCreateTests(ApiFactory factory)
     public async Task An_invalid_upload_returns_400_with_a_field_error_and_creates_nothing(string kind, string field)
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var filesBefore = factory.StoredFiles();
 
         using var response = kind switch
@@ -104,7 +104,7 @@ public class ContractCreateTests(ApiFactory factory)
     public async Task A_title_of_200_characters_is_accepted()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
 
         var contract = await CreateContractOkAsync(admin, employee.Id, new string('t', 200));
 
@@ -117,7 +117,7 @@ public class ContractCreateTests(ApiFactory factory)
     public async Task A_second_contract_is_kept_next_to_the_first_and_the_list_is_newest_first()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var first = await CreateContractOkAsync(admin, employee.Id, "Initial agreement");
         var second = await CreateContractOkAsync(admin, employee.Id, "Renewal");
 
@@ -135,7 +135,7 @@ public class ContractCreateTests(ApiFactory factory)
     public async Task An_employee_without_contracts_gets_an_empty_list()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
 
         using var response = await admin.GetAsync(ContractsUrl(employee.Id));
 
@@ -148,8 +148,8 @@ public class ContractCreateTests(ApiFactory factory)
     public async Task Another_employees_contracts_are_not_listed()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
-        var other = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
+        var other = await factory.NewLegacyEmployeeAsync(admin);
         await CreateContractOkAsync(admin, other.Id);
 
         var listed = (await admin.GetFromJsonAsync<List<ContractResponse>>(ContractsUrl(employee.Id)))!;

@@ -20,7 +20,7 @@ using CoreSuite.Modules.Hr.Features.CandidatePortal.SaveTaxAndBank;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.SubmitCandidate;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.UploadCandidateDocument;
 using CoreSuite.Modules.Hr.Features.Candidates;
-using CoreSuite.Modules.Hr.Features.Candidates.ConvertToEmployee;
+using CoreSuite.Modules.Hr.Features.Candidates.Activate;
 using CoreSuite.Modules.Hr.Features.Candidates.CreateCandidate;
 using CoreSuite.Modules.Hr.Features.Candidates.GetCandidate;
 using CoreSuite.Modules.Hr.Features.Candidates.ListCandidates;
@@ -59,7 +59,7 @@ public static partial class DependencyInjection
         services.AddScoped<ApproveHandler>();
         services.AddScoped<RejectHandler>();
         services.AddScoped<AdminUploadDocumentHandler>();
-        services.AddScoped<ConvertCandidateHandler>();
+        services.AddScoped<ActivateCandidateHandler>();
 
         // Public candidate portal (secret link) and document slices.
         services.AddSingleton<IValidator<UploadCandidateDocumentRequest>, UploadCandidateDocumentValidator>();

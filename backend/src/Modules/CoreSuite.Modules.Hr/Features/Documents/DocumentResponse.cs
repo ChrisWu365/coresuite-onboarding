@@ -40,7 +40,7 @@ internal static class DocumentQueries
                 document.UpdatedAt))
             .ToListAsync(ct);
 
-    /// <summary>The documents of one employee, handed over at conversion or uploaded later, in the order of the types, then oldest first.</summary>
+    /// <summary>The documents of one employee, handed over at activation or uploaded later, in the order of the types, then oldest first.</summary>
     public static async Task<IReadOnlyList<DocumentResponse>> ListEmployeeDocumentsAsync(this HrDbContext db, Guid employeeId, CancellationToken ct) =>
         await db.Documents.AsNoTracking()
             .Where(document => document.EmployeeId == employeeId)

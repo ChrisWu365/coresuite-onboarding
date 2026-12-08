@@ -94,7 +94,7 @@ describe('employee list', () => {
     renderApp('/employees')
 
     expect(await screen.findByText('No employees yet')).toBeTruthy()
-    expect(screen.getByText('Employees appear here when you convert an approved candidate.')).toBeTruthy()
+    expect(screen.getByText('Employees appear here when you activate a worker.')).toBeTruthy()
   })
 
   it('explains an empty filtered list', async () => {

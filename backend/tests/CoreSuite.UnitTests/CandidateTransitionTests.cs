@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.SharedKernel;
 using static CoreSuite.UnitTests.CandidateTransitionKit;
@@ -24,19 +25,17 @@ public class CandidateTransitionTests
         [(CandidateStatus.PendingReview, CandidateTrigger.Reject)] = CandidateStatus.Rejected,
         [(CandidateStatus.ContractReady, CandidateTrigger.RegenerateLink)] = CandidateStatus.ContractReady,
         [(CandidateStatus.ContractReady, CandidateTrigger.ResendLink)] = CandidateStatus.ContractReady,
-        [(CandidateStatus.ContractReady, CandidateTrigger.Convert)] = CandidateStatus.Active,
         [(CandidateStatus.ContractReady, CandidateTrigger.SignAgreement)] = CandidateStatus.ContractSigned,
-        [(CandidateStatus.ContractSigned, CandidateTrigger.Convert)] = CandidateStatus.Active,
         [(CandidateStatus.ContractSigned, CandidateTrigger.RegenerateLink)] = CandidateStatus.ContractSigned,
         [(CandidateStatus.ContractSigned, CandidateTrigger.ResendLink)] = CandidateStatus.ContractSigned,
         [(CandidateStatus.ContractSigned, CandidateTrigger.CompleteInduction)] = CandidateStatus.ReadyForActivation,
-        [(CandidateStatus.ReadyForActivation, CandidateTrigger.Convert)] = CandidateStatus.Active,
+        [(CandidateStatus.ReadyForActivation, CandidateTrigger.Activate)] = CandidateStatus.Active,
     };
 
     private static readonly CandidateTrigger[] FireableTriggers =
     [
         CandidateTrigger.Submit, CandidateTrigger.GenerateAgreement, CandidateTrigger.RequestChanges, CandidateTrigger.Reject,
-        CandidateTrigger.RegenerateLink, CandidateTrigger.ResendLink, CandidateTrigger.Convert, CandidateTrigger.SignAgreement, CandidateTrigger.CompleteInduction,
+        CandidateTrigger.RegenerateLink, CandidateTrigger.ResendLink, CandidateTrigger.Activate, CandidateTrigger.SignAgreement, CandidateTrigger.CompleteInduction,
     ];
 
     public static TheoryData<CandidateStatus, CandidateTrigger, CandidateStatus> LegalTransitions()
@@ -55,7 +54,9 @@ public class CandidateTransitionTests
         var data = new TheoryData<CandidateStatus, CandidateTrigger>();
         foreach (var status in Enum.GetValues<CandidateStatus>())
         {
-            foreach (var trigger in FireableTriggers.Where(trigger => !Legal.ContainsKey((status, trigger))))
+            // An activated candidate refuses a second activation as "already converted", not as a transition: CandidateActivationTests.
+            foreach (var trigger in FireableTriggers.Where(trigger =>
+                !Legal.ContainsKey((status, trigger)) && (status, trigger) != (CandidateStatus.Active, CandidateTrigger.Activate)))
             {
                 data.Add(status, trigger);
             }
@@ -100,8 +101,8 @@ public class CandidateTransitionTests
                 // Far enough ahead that the link has expired in every status the walk above can reach.
                 candidate.ResendExpiredLink(DateTimeOffset.UtcNow.AddDays(30));
                 break;
-            case CandidateTrigger.Convert:
-                candidate.ConvertToEmployee();
+            case CandidateTrigger.Activate:
+                candidate.Activate(WorkCalendar.Today(Now));
                 break;
             case CandidateTrigger.SignAgreement:
                 candidate.SignAgreement();
@@ -117,9 +118,9 @@ public class CandidateTransitionTests
     [Fact]
     public void The_table_covers_every_status_and_trigger()
     {
-        // 9 x 9 = 81 pairs: 16 legal, 65 refused.
-        Assert.Equal(16, LegalTransitions().Count);
-        Assert.Equal(65, IllegalTransitions().Count);
+        // 9 x 9 = 81 pairs: 14 legal, 66 refused here, and Active + Activate (refused as already converted) in CandidateActivationTests.
+        Assert.Equal(14, LegalTransitions().Count);
+        Assert.Equal(66, IllegalTransitions().Count);
     }
 
     [Fact]
@@ -135,6 +136,9 @@ public class CandidateTransitionTests
     }
 
     [Trait("AC", "AC-13.23")]
+    [Trait("AC", "AC-17.3")]
+    [Trait("AC", "AC-17.8")]
+    [Trait("AC", "AC-17.12")]
     [Theory]
     [MemberData(nameof(LegalTransitions))]
     public void A_legal_transition_moves_to_the_expected_status(CandidateStatus from, CandidateTrigger trigger, CandidateStatus to)
@@ -148,6 +152,8 @@ public class CandidateTransitionTests
 
     [Trait("AC", "AC-13.23")]
     [Trait("AC", "AC-13.7")]
+    [Trait("AC", "AC-17.8")]
+    [Trait("AC", "AC-17.12")]
     [Theory]
     [MemberData(nameof(IllegalTransitions))]
     public void An_illegal_transition_throws_and_changes_nothing(CandidateStatus from, CandidateTrigger trigger)
