@@ -23,9 +23,9 @@ public class HsAssignTests(ApiFactory factory)
     public async Task Assigning_creates_one_pending_row_per_employee_for_the_current_version_and_audits_each()
     {
         using var admin = await AdminAsync();
-        var document = await CreateHsOkAsync(admin);
         var first = await factory.NewEmployeeAsync(admin);
         var second = await factory.NewEmployeeAsync(admin);
+        var document = await CreateHsOkAsync(admin);
         var before = DateTimeOffset.UtcNow.AddSeconds(-5);
 
         var result = await AssignHsOkAsync(admin, document.Id, first.Id, second.Id);
@@ -54,9 +54,9 @@ public class HsAssignTests(ApiFactory factory)
     public async Task Assigning_again_creates_no_duplicate_and_counts_the_existing_rows()
     {
         using var admin = await AdminAsync();
-        var document = await CreateHsOkAsync(admin);
         var first = await factory.NewEmployeeAsync(admin);
         var second = await factory.NewEmployeeAsync(admin);
+        var document = await CreateHsOkAsync(admin);
         await AssignHsOkAsync(admin, document.Id, first.Id);
 
         var result = await AssignHsOkAsync(admin, document.Id, first.Id, second.Id);
@@ -72,8 +72,8 @@ public class HsAssignTests(ApiFactory factory)
     public async Task Duplicate_ids_in_one_request_are_assigned_once()
     {
         using var admin = await AdminAsync();
-        var document = await CreateHsOkAsync(admin);
         var employee = await factory.NewEmployeeAsync(admin);
+        var document = await CreateHsOkAsync(admin);
 
         var result = await AssignHsOkAsync(admin, document.Id, employee.Id, employee.Id);
 
@@ -86,9 +86,9 @@ public class HsAssignTests(ApiFactory factory)
     public async Task Assign_all_gives_every_eligible_employee_a_row()
     {
         using var admin = await AdminAsync();
-        var document = await CreateHsOkAsync(admin);
         var first = await factory.NewEmployeeAsync(admin);
         var second = await factory.NewEmployeeAsync(admin);
+        var document = await CreateHsOkAsync(admin);
         await AssignHsOkAsync(admin, document.Id, first.Id);
         var everyone = await factory.QueryAsync(db => db.Employees.AsNoTracking().Select(employee => employee.Id).ToListAsync());
 
@@ -108,8 +108,8 @@ public class HsAssignTests(ApiFactory factory)
     public async Task An_inactive_document_cannot_be_assigned_until_it_is_reactivated()
     {
         using var admin = await AdminAsync();
-        var document = await CreateHsOkAsync(admin);
         var employee = await factory.NewEmployeeAsync(admin);
+        var document = await CreateHsOkAsync(admin);
         using (await SetActiveAsync(admin, document.Id, false))
         {
         }
@@ -145,8 +145,8 @@ public class HsAssignTests(ApiFactory factory)
     public async Task An_unknown_employee_rejects_the_whole_request_with_400()
     {
         using var admin = await AdminAsync();
-        var document = await CreateHsOkAsync(admin);
         var employee = await factory.NewEmployeeAsync(admin);
+        var document = await CreateHsOkAsync(admin);
 
         using var response = await AssignHsAsync(admin, document.Id, new { employeeIds = new[] { employee.Id, Guid.NewGuid() } });
 
@@ -188,8 +188,8 @@ public class HsAssignTests(ApiFactory factory)
     public async Task A_duplicate_row_written_behind_the_handlers_back_is_answered_with_409()
     {
         using var admin = await AdminAsync();
-        var document = await CreateHsOkAsync(admin);
         var employee = await factory.NewEmployeeAsync(admin);
+        var document = await CreateHsOkAsync(admin);
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
         await using var transaction = await db.Database.BeginTransactionAsync();

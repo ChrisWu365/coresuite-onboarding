@@ -6,6 +6,7 @@ using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Features.Candidates;
 using CoreSuite.Modules.Hr.Features.Documents;
+using static CoreSuite.IntegrationTests.ActivationKit;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.PortalTestKit;
 using static CoreSuite.IntegrationTests.ReviewTestKit;
@@ -104,21 +105,21 @@ public class CandidateAdminUploadTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Upload_for_a_converted_candidate_returns_409()
+    public async Task Upload_for_an_activated_candidate_returns_409()
     {
         using var admin = await AdminAsync();
         var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
-        await ConvertAsync(admin, id);
+        await ActivateOkAsync(admin, id);
         var filesBefore = factory.StoredFiles();
 
         using var response = await PostAdminUploadAsync(admin, id, Pdf(), DocumentTypeIds.SignedContracts);
 
         await AssertFieldErrorAsync(
             response, HttpStatusCode.Conflict, "status", "The candidate has been converted to an employee; documents can no longer be added here.");
-        // Nothing but the conversion itself is on record: no document row, no file, no upload entry.
+        // Nothing but the activation itself is on record: no document row, no file, no upload entry.
         Assert.Empty(await factory.DocumentsOfAsync(id));
         Assert.Equal(filesBefore, factory.StoredFiles());
-        Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.ConvertedToEmployee], await factory.AuditActionsAsync(id));
+        Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.Activated], await factory.AuditActionsAsync(id));
     }
 
     [Fact]

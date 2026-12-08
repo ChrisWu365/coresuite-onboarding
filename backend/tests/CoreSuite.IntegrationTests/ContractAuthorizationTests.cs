@@ -11,7 +11,7 @@ public class ContractAuthorizationTests(ApiFactory factory)
     private async Task AssertRefusedAsync(HttpClient client, HttpStatusCode expected)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         var filesBefore = factory.StoredFiles();
 

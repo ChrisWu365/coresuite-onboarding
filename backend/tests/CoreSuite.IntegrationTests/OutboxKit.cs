@@ -64,7 +64,7 @@ internal static partial class OutboxKit
 
     public static async Task<EmployeeResponse> NewUndeliverableEmployeeAsync(this ApiFactory factory, HttpClient admin)
     {
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         await SetEmailAsync(admin, employee.Id, $"{RecordingEmailSender.FailingRecipientMarker}-{Guid.NewGuid():N}@example.com");
         return employee with { Email = (await GetDetailAsync(admin, employee.Id)).Email };
     }

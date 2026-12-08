@@ -58,6 +58,20 @@ describe('candidate detail', () => {
     expect(texts[5]).toMatch(/^Onboarding step saved by the candidateStep: Tax and bank3 Dec 2026, 2:00\spm$/)
   })
 
+  it('AC-17.6 labels the Activated history row and names the employee', async () => {
+    serveDetail(
+      detailOf({
+        status: 'Active',
+        convertedEmployeeId: 'emp-123',
+        history: [{ action: 'Activated', fromStatus: 'ReadyForActivation', toStatus: 'Active', reason: 'emp-123', actor: 'admin', occurredAt: '2026-12-03T00:00:00Z' }],
+      }),
+    )
+    renderApp(`/candidates/${detailId}`)
+
+    expect(await screen.findByText('Worker activated')).toBeTruthy()
+    expect(screen.getByText('Employee ID: emp-123')).toBeTruthy()
+  })
+
   it('marks a missing personal field as not provided and an empty history', async () => {
     serveDetail(detailOf({ status: 'Invited', dateOfBirth: null, phone: null, address: null }))
     renderApp(`/candidates/${detailId}`)
@@ -68,13 +82,13 @@ describe('candidate detail', () => {
     expect(screen.getByText('No documents uploaded.')).toBeTruthy()
   })
 
-  it('shows the converted state with no action left', async () => {
+  it('AC-17.15 shows the activated state with a link to the employee and no action left', async () => {
     serveDetail(detailOf({ status: 'Active', convertedEmployeeId: 'emp-123' }))
     renderApp(`/candidates/${detailId}`)
 
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
-    expect(screen.getByText('Converted to employee')).toBeTruthy()
-    expect(screen.getByText(/This candidate is now an employee\./)).toBeTruthy()
+    expect(screen.getByText('Activated')).toBeTruthy()
+    expect(screen.getByText(/This worker was activated and is now an employee\./)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'View employee' }).getAttribute('href')).toBe('/employees/emp-123')
     expect(actionNames()).toEqual([])
     expect(screen.queryByRole('button', { name: 'Upload' })).toBeNull()
@@ -84,10 +98,10 @@ describe('candidate detail', () => {
     ['Invited', ['Regenerate link']],
     ['DetailsSubmitted', ['Upload']],
     ['PendingReview', ['Approve & Generate Contract', 'Request changes', 'Reject', 'Upload']],
-    ['ContractReady', ['Regenerate link', 'Convert to employee', 'Upload']],
-    ['ReadyForActivation', ['Convert to employee', 'Upload']],
+    ['ContractReady', ['Regenerate link', 'Upload']],
+    ['ReadyForActivation', ['Activate worker', 'Upload']],
     ['Rejected', ['Upload']],
-  ])('AC-13.5 AC-13.23 offers only the legal actions for %s', async (status, expected) => {
+  ])('AC-13.5 AC-17.2 offers only the legal actions for %s', async (status, expected) => {
     serveDetail(detailOf({ status }))
     renderApp(`/candidates/${detailId}`)
 

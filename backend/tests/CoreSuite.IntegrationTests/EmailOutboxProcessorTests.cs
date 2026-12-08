@@ -21,7 +21,7 @@ public class EmailOutboxProcessorTests(ApiFactory factory)
     {
         var admin = await AdminAsync();
         var document = await CreateHsOkAsync(admin);
-        var employee = undeliverable ? await factory.NewUndeliverableEmployeeAsync(admin) : await factory.NewEmployeeAsync(admin);
+        var employee = undeliverable ? await factory.NewUndeliverableEmployeeAsync(admin) : await factory.NewLegacyEmployeeAsync(admin);
         await AssignHsOkAsync(admin, document.Id, employee.Id);
         await factory.DrainOutboxAsync();
         return (admin, employee);
@@ -33,7 +33,7 @@ public class EmailOutboxProcessorTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var document = await CreateHsOkAsync(admin);
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         await AssignHsOkAsync(admin, document.Id, employee.Id);
 
         await factory.DrainOutboxAsync();
@@ -76,7 +76,7 @@ public class EmailOutboxProcessorTests(ApiFactory factory)
     public async Task A_failed_send_counts_the_attempt_backs_off_and_keeps_the_old_link()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var oldUrl = (await RegenerateOkAsync(admin, employee.Id)).Url;
         await SetEmailAsync(admin, employee.Id, $"{RecordingEmailSender.FailingRecipientMarker}-{Guid.NewGuid():N}@example.com");
         using var queued = await admin.PostAsync(EmailUrl(employee.Id), null);

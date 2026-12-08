@@ -1,12 +1,13 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
 using Microsoft.EntityFrameworkCore;
+using static CoreSuite.IntegrationTests.ActivationKit;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.PortalTestKit;
-using static CoreSuite.IntegrationTests.ReviewTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -96,7 +97,8 @@ public class CandidateDuplicateEmailTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-02.37")]
-    public async Task Converting_a_candidate_whose_email_belongs_to_an_employee_returns_409_under_status_and_creates_no_employee()
+    [Trait("AC", "AC-17.10")]
+    public async Task Activating_a_candidate_whose_email_belongs_to_an_employee_returns_409_under_status_and_creates_no_employee()
     {
         using var admin = await AdminAsync();
         var candidate = await CreateAsync(admin);
@@ -115,9 +117,13 @@ public class CandidateDuplicateEmailTests(ApiFactory factory)
             return await db.SaveChangesAsync();
         });
 
-        using var response = await PostConvertAsync(admin, candidate.Candidate.Id);
+        var auditBefore = await factory.AuditActionsAsync(candidate.Candidate.Id);
+
+        using var response = await PostActivateAsync(admin, candidate.Candidate.Id);
 
         await AssertFieldErrorAsync(response, HttpStatusCode.Conflict, "status", "An employee with this email already exists.");
+        Assert.Equal(auditBefore, await factory.AuditActionsAsync(candidate.Candidate.Id));
+        Assert.DoesNotContain(CandidateAuditActions.Activated, await factory.AuditActionsAsync(candidate.Candidate.Id));
         Assert.Empty(await factory.EmployeesOfAsync(candidate.Candidate.Id));
         Assert.Null((await factory.CandidateAsync(candidate.Candidate.Id)).ConvertedEmployeeId);
         Assert.Equal(CandidateStatus.ReadyForActivation, (await factory.CandidateAsync(candidate.Candidate.Id)).Status);

@@ -43,7 +43,7 @@ public class EmailOutboxAdminConcurrencyTests(ApiFactory factory)
     public async Task Retrying_a_job_waits_for_the_row_lock_of_the_job()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var id = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Failed, DateTimeOffset.UtcNow);
 
         // KEY SHARE conflicts only with the handler's FOR UPDATE, not with its own UPDATE of the status column.
@@ -62,7 +62,7 @@ public class EmailOutboxAdminConcurrencyTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         await factory.ClearOutboxAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var id = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Failed, DateTimeOffset.UtcNow);
 
         using var response = await AssertWaitsAsync(
@@ -104,7 +104,7 @@ public class EmailOutboxAdminConcurrencyTests(ApiFactory factory)
     public async Task A_pending_job_queued_after_the_check_makes_a_retry_a_409_not_a_500()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var id = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Failed, DateTimeOffset.UtcNow.AddMinutes(-1));
 
         using var response = await SendWhilePendingJobIsBeingQueuedAsync(employee.Id, () => admin.PostAsync(RetryUrl(id), null));
@@ -120,8 +120,8 @@ public class EmailOutboxAdminConcurrencyTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         await factory.ClearOutboxAsync();
-        var raced = await factory.NewEmployeeAsync(admin);
-        var other = await factory.NewEmployeeAsync(admin);
+        var raced = await factory.NewLegacyEmployeeAsync(admin);
+        var other = await factory.NewLegacyEmployeeAsync(admin);
         var now = DateTimeOffset.UtcNow;
         var racedJob = await factory.AddJobAsync(raced.Id, EmailOutboxStatus.Failed, now.AddMinutes(-2));
         var otherJob = await factory.AddJobAsync(other.Id, EmailOutboxStatus.Failed, now.AddMinutes(-1));
@@ -140,7 +140,7 @@ public class EmailOutboxAdminConcurrencyTests(ApiFactory factory)
     public async Task Copying_a_link_waits_for_the_row_lock_of_a_job_it_cancels()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var id = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Pending, DateTimeOffset.UtcNow);
 
         // KEY SHARE conflicts only with the handler's FOR UPDATE, not with its own UPDATE of the status column.
@@ -158,7 +158,7 @@ public class EmailOutboxAdminConcurrencyTests(ApiFactory factory)
     public async Task A_job_the_sender_marks_sent_while_the_copy_waits_is_not_cancelled()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var id = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Pending, DateTimeOffset.UtcNow);
 
         // The sender's side: it holds the job's row (its UPDATE) until it commits Sent.

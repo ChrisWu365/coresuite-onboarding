@@ -2,10 +2,10 @@ using System.Globalization;
 using System.Net.Http.Json;
 using System.Net;
 using CoreSuite.Modules.Hr.Candidates;
+using static CoreSuite.IntegrationTests.ActivationKit;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.EmployeeTestKit;
 using static CoreSuite.IntegrationTests.PortalTestKit;
-using static CoreSuite.IntegrationTests.ReviewTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -69,7 +69,7 @@ public class EmployeeEmailUpdateTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var (candidateId, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
         var sourceEmail = (await factory.CandidateAsync(candidateId)).Email;
-        var employee = await ConvertAsync(admin, candidateId);
+        var employee = await ActivateOkAsync(admin, candidateId);
 
         using var away = await PutEmailAsync(admin, employee.Id, $"moved-{Guid.NewGuid():N}@example.com");
         // The approved source candidate still carries the old address, which is this employee's own history.

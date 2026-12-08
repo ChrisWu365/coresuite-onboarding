@@ -14,7 +14,7 @@ public class EmailOutboxBatchTests(ApiFactory factory)
     /// <summary>An eligible employee with a working link the admin holds, and a due job.</summary>
     private async Task<(EmployeeResponse Employee, string OldHash, Guid JobId)> EmployeeWithLinkAndJobAsync(HttpClient admin, bool undeliverable = false)
     {
-        var employee = undeliverable ? await factory.NewUndeliverableEmployeeAsync(admin) : await factory.NewEmployeeAsync(admin);
+        var employee = undeliverable ? await factory.NewUndeliverableEmployeeAsync(admin) : await factory.NewLegacyEmployeeAsync(admin);
         var oldHash = HashOfUrl((await RegenerateOkAsync(admin, employee.Id)).Url);
         var jobId = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Pending, DateTimeOffset.UtcNow.AddMinutes(-1));
         return (employee, oldHash, jobId);
@@ -60,7 +60,7 @@ public class EmailOutboxBatchTests(ApiFactory factory)
         var jobIds = new List<Guid>();
         for (var i = 0; i < 101; i++)
         {
-            var employee = await factory.NewEmployeeAsync(admin);
+            var employee = await factory.NewLegacyEmployeeAsync(admin);
             jobIds.Add(await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Pending, DateTimeOffset.UtcNow.AddMinutes(-1)));
         }
 
@@ -104,11 +104,12 @@ public class EmailOutboxBatchTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         await factory.ClearOutboxAsync();
+        // The leaving employee is made first: creating an activated worker sends whatever is queued, which must not be the jobs below.
+        var leaving = await factory.NewInactiveEmployeeAsync(admin);
         var first = await EmployeeWithLinkAndJobAsync(admin);
         var second = await EmployeeWithLinkAndJobAsync(admin);
-        var leaving = await factory.NewInactiveEmployeeAsync(admin);
         var ineligibleJob = await factory.AddJobAsync(leaving.Id, EmailOutboxStatus.Pending, DateTimeOffset.UtcNow.AddMinutes(-1));
-        var cancelled = await factory.NewEmployeeAsync(admin);
+        var cancelled = await factory.NewLegacyEmployeeAsync(admin);
         var cancelledJob = await factory.AddJobAsync(cancelled.Id, EmailOutboxStatus.Cancelled, DateTimeOffset.UtcNow.AddMinutes(-1));
         factory.EmailSender.BeforeSendBatch = () => throw new HttpRequestException("The provider answered 503.");
         try

@@ -45,7 +45,7 @@ public class EmployeesUpdateTests(ApiFactory factory)
             Assert.Equal("Sibling", shown.EmergencyContactRelationship);
         }
 
-        Assert.Equal("ProfileUpdated", Assert.Single(body.History).Action);
+        Assert.Single(body.History, entry => entry.Action == "ProfileUpdated");
     }
 
     [Fact]

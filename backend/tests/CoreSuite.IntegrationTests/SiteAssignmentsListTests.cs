@@ -96,15 +96,18 @@ public class SiteAssignmentsListTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var site = await admin.NewSiteAsync();
-        var inside = await factory.NewEmployeeAsync(admin);
-        var outside = await factory.NewEmployeeAsync(admin);
+        // Rows from before Slice 17 are the onboarding ones: nothing creates an employee in that status any more.
+        var inside = await factory.NewLegacyEmployeeAsync(admin);
+        var outside = await factory.NewLegacyEmployeeAsync(admin);
         await AssignOkAsync(admin, inside.Id, site.Id);
 
         var bySite = await EmployeesAsync(admin, $"?siteId={site.Id}");
         var combined = await EmployeesAsync(admin, $"?siteId={site.Id}&lifecycleStatus=OnboardingInProgress");
+        var otherStatus = await EmployeesAsync(admin, $"?siteId={site.Id}&lifecycleStatus=Active");
 
         Assert.Equal([inside.Id], bySite.Select(row => row.Id));
         Assert.Equal([inside.Id], combined.Select(row => row.Id));
+        Assert.Empty(otherStatus);
         Assert.DoesNotContain(bySite, row => row.Id == outside.Id);
     }
 

@@ -19,8 +19,8 @@ public class EmailOutboxQueueTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var document = await CreateHsOkAsync(admin);
-        var first = await factory.NewEmployeeAsync(admin);
-        var second = await factory.NewEmployeeAsync(admin);
+        var first = await factory.NewLegacyEmployeeAsync(admin);
+        var second = await factory.NewLegacyEmployeeAsync(admin);
         var before = DateTimeOffset.UtcNow.AddSeconds(-5);
 
         var result = await AssignHsOkAsync(admin, document.Id, first.Id, second.Id);
@@ -43,7 +43,7 @@ public class EmailOutboxQueueTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var first = await CreateHsOkAsync(admin, "Fire safety");
         var second = await CreateHsOkAsync(admin, "Manual handling");
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
 
         var one = await AssignHsOkAsync(admin, first.Id, employee.Id);
         var two = await AssignHsOkAsync(admin, second.Id, employee.Id);
@@ -60,10 +60,10 @@ public class EmailOutboxQueueTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var document = await CreateHsOkAsync(admin);
-        var early = await factory.NewEmployeeAsync(admin);
+        var early = await factory.NewLegacyEmployeeAsync(admin);
         await AssignHsOkAsync(admin, document.Id, early.Id);
 
-        var fresh = await factory.NewEmployeeAsync(admin);
+        var fresh = await factory.NewLegacyEmployeeAsync(admin);
 
         using var response = await AssignHsAsync(admin, document.Id, new { all = true });
         var result = (await response.Content.ReadFromJsonAsync<AssignHsDocumentResponse>())!;
@@ -80,8 +80,8 @@ public class EmailOutboxQueueTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var document = await CreateHsOkAsync(admin);
-        var waiting = await factory.NewEmployeeAsync(admin);
-        var sentAlready = await factory.NewEmployeeAsync(admin);
+        var waiting = await factory.NewLegacyEmployeeAsync(admin);
+        var sentAlready = await factory.NewLegacyEmployeeAsync(admin);
         await AssignHsOkAsync(admin, document.Id, waiting.Id, sentAlready.Id);
         await factory.DrainOutboxAsync();
         // Only "waiting" gets a fresh pending job (another document's assignment); "sentAlready" has none waiting.
@@ -103,7 +103,7 @@ public class EmailOutboxQueueTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var document = await CreateHsOkAsync(admin);
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         using (await SetActiveAsync(admin, document.Id, false))
         {
         }

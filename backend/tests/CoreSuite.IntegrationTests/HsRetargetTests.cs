@@ -17,10 +17,10 @@ public class HsRetargetTests(ApiFactory factory)
     public async Task Publishing_v2_keeps_the_acknowledged_v1_row_and_adds_a_pending_v2_row_for_each_assignee_only()
     {
         using var admin = await AdminAsync();
-        var document = await CreateHsOkAsync(admin);
         var acknowledged = await factory.NewEmployeeAsync(admin);
         var pending = await factory.NewEmployeeAsync(admin);
         var outsider = await factory.NewEmployeeAsync(admin);
+        var document = await CreateHsOkAsync(admin);
         await AssignHsOkAsync(admin, document.Id, acknowledged.Id, pending.Id);
         var v1 = (await factory.AcksOfAsync(document.Id, acknowledged.Id)).Single();
         await factory.AcknowledgeAsync(v1.Id);
@@ -60,8 +60,8 @@ public class HsRetargetTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var created = await CreateHsOkAsync(admin);
         Assert.Equal((0, 0), (created.PendingCount, created.AcknowledgedCount));
-        var first = await factory.NewEmployeeAsync(admin);
-        var second = await factory.NewEmployeeAsync(admin);
+        var first = await factory.NewLegacyEmployeeAsync(admin);
+        var second = await factory.NewLegacyEmployeeAsync(admin);
         await AssignHsOkAsync(admin, created.Id, first.Id, second.Id);
         await factory.AcknowledgeAsync((await factory.AcksOfAsync(created.Id, first.Id)).Single().Id);
 

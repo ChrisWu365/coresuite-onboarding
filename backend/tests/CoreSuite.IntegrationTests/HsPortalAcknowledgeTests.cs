@@ -16,13 +16,15 @@ public class HsPortalAcknowledgeTests(ApiFactory factory)
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
 
     private Task<List<AuditLog>> AcknowledgedAuditAsync(Guid employeeId) => factory.QueryAsync(db => db.AuditLogs.AsNoTracking()
-        .Where(log => log.EntityId == employeeId && log.Action == EmployeeAuditActions.HsAcknowledged).ToListAsync());
+        .Where(log => log.EntityId == employeeId && log.Action == EmployeeAuditActions.HsAcknowledged
+            && log.Actor == AuditLog.EmployeeLinkActor).ToListAsync());
 
     private async Task<(HttpClient Admin, Guid DocumentId, Guid EmployeeId, Guid AckId, string Token)> SetUpAsync()
     {
         var admin = await AdminAsync();
-        var document = await CreateHsOkAsync(admin);
+        // The employee first: a document that existed at the activation is acknowledged or pending from the start.
         var employee = await factory.NewEmployeeAsync(admin);
+        var document = await CreateHsOkAsync(admin);
         await AssignHsOkAsync(admin, document.Id, employee.Id);
         return (admin, document.Id, employee.Id, await factory.AckIdAsync(document.Id, employee.Id, 1), await LinkTokenAsync(admin, employee.Id));
     }
@@ -95,7 +97,7 @@ public class HsPortalAcknowledgeTests(ApiFactory factory)
     {
         var (admin, documentId, _, _, token) = await SetUpAsync();
         using var _ = admin;
-        var other = await factory.NewEmployeeAsync(admin);
+        var other = await factory.NewLegacyEmployeeAsync(admin);
         await AssignHsOkAsync(admin, documentId, other.Id);
         var foreignId = await factory.AckIdAsync(documentId, other.Id, 1);
         using var client = factory.CreateClient();

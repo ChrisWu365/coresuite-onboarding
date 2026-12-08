@@ -1,6 +1,5 @@
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Features.Documents;
-using CoreSuite.Modules.Hr.Features.Employees.ActivateEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.AssignSite;
 using CoreSuite.Modules.Hr.Features.Employees.EndAssignment;
 using CoreSuite.Modules.Hr.Features.Employees.GetEmployee;
@@ -41,15 +40,6 @@ public sealed class EmployeesController : AdminControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EmployeeDetail>> Update(
         Guid id, UpdateEmployeeRequest request, [FromServices] UpdateEmployeeHandler handler, CancellationToken ct) =>
-        ToActionResult(await handler.HandleAsync(id, request, ct));
-
-    [HttpPost("{id:guid}/activate")]
-    [ProducesResponseType<EmployeeDetail>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<EmployeeDetail>> Activate(
-        Guid id, ActivateEmployeeRequest request, [FromServices] ActivateEmployeeHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, request, ct));
 
     [HttpPost("{id:guid}/offboarding")]

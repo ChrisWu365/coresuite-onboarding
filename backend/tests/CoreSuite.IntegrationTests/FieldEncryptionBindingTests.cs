@@ -177,8 +177,9 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
         var encrypted = properties.Where(property => property.Shadow && property.Name != "email_fingerprint").ToList();
         Assert.Equal(
             [
-                "address", "date_of_birth", "email", "emergency_contact_name", "emergency_contact_phone",
-                "emergency_contact_relationship", "offboarding_notes", "phone",
+                "address", "bank_account", "date_of_birth", "email", "emergency_contact_name", "emergency_contact_phone",
+                "emergency_contact_relationship", "ird_number", "kiwisaver_rate", "kiwisaver_status", "offboarding_notes", "phone",
+                "tax_code", "visa_expiry_date", "work_rights_status",
             ],
             encrypted.Select(property => property.Column).Order(StringComparer.Ordinal));
 

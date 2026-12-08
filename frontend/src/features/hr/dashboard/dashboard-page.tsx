@@ -1,5 +1,5 @@
+import { ActivationQueuePanel } from './activation-queue-panel'
 import { ActivityPanel } from './activity-panel'
-import { OnboardingPanel } from './onboarding-panel'
 import { ReviewQueuePanel } from './review-queue-panel'
 import { SiteHeadcountPanel } from './site-headcount-panel'
 
@@ -10,7 +10,7 @@ export function DashboardPage() {
       <h1 className="text-xl font-semibold">Dashboard</h1>
       <div className="grid gap-6 md:grid-cols-2">
         <ReviewQueuePanel />
-        <OnboardingPanel />
+        <ActivationQueuePanel />
         <SiteHeadcountPanel />
         <ActivityPanel />
       </div>

@@ -38,23 +38,19 @@ public sealed partial class Candidate
             .Permit(CandidateTrigger.GenerateAgreement, CandidateStatus.ContractReady)
             .Permit(CandidateTrigger.RequestChanges, CandidateStatus.Invited)
             .Permit(CandidateTrigger.Reject, CandidateStatus.Rejected);
-        // Slice 13 stand-in for the activation (slice 17): HR converts a candidate whose agreement is out, or a migrated
-        // one that is ready for activation, and the candidate is done.
         machine.Configure(CandidateStatus.ContractReady)
-            .Permit(CandidateTrigger.Convert, CandidateStatus.Active)
             .Permit(CandidateTrigger.SignAgreement, CandidateStatus.ContractSigned)
             .InternalTransition(CandidateTrigger.RegenerateLink, () => { })
             .InternalTransition(CandidateTrigger.ResendLink, () => { });
-        // Slice 14: a signed candidate can still be converted until the activation (slice 17) replaces it.
         // Slice 16: the signed induction makes the candidate ready; a signed candidate's expired link can still be replaced
         // (the induction is step 3 and needs a working link).
         machine.Configure(CandidateStatus.ContractSigned)
-            .Permit(CandidateTrigger.Convert, CandidateStatus.Active)
             .Permit(CandidateTrigger.CompleteInduction, CandidateStatus.ReadyForActivation)
             .InternalTransition(CandidateTrigger.RegenerateLink, () => { })
             .InternalTransition(CandidateTrigger.ResendLink, () => { });
+        // Slice 17: HR's activation is the only way to an employee.
         machine.Configure(CandidateStatus.ReadyForActivation)
-            .Permit(CandidateTrigger.Convert, CandidateStatus.Active);
+            .Permit(CandidateTrigger.Activate, CandidateStatus.Active);
         // Active and Rejected are final.
 
         return machine;

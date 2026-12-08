@@ -5,7 +5,6 @@ using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Features.Employees;
 using static CoreSuite.IntegrationTests.ContractKit;
-using static CoreSuite.IntegrationTests.EmployeeActivationKit;
 using static CoreSuite.IntegrationTests.EmployeeOffboardingKit;
 using static CoreSuite.IntegrationTests.EmployeeSiteKit;
 using static CoreSuite.IntegrationTests.EmployeeTestKit;
@@ -88,12 +87,11 @@ public class EmployeeOffboardingCompleteTests(ApiFactory factory)
     public async Task After_completion_every_record_is_still_queryable_and_the_employee_is_listed_as_inactive()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewSignedEmployeeAsync(admin);
+        var employee = await factory.NewActiveEmployeeAsync(admin);
         var document = await CreateHsOkAsync(admin);
         await AssignHsOkAsync(admin, document.Id, employee.Id);
         var site = await admin.NewSiteAsync();
         await AssignOkAsync(admin, employee.Id, site.Id);
-        await ActivateOkAsync(admin, employee.Id, new { overrideReason = "Verbal agreement on file" });
         await StartOffboardingOkAsync(admin, employee.Id);
 
         await CompleteOffboardingOkAsync(admin, employee.Id);

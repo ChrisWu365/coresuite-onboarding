@@ -1,5 +1,6 @@
 using CoreSuite.SharedKernel;
 using CoreSuite.Modules.Hr.Auditing;
+using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Features.Documents;
 using Microsoft.EntityFrameworkCore;
@@ -58,7 +59,8 @@ public sealed record EmployeeDetail(
     string? OffboardingNotes,
     IReadOnlyList<DocumentResponse> Documents,
     IReadOnlyList<EmployeeHistoryEntry> History,
-    IReadOnlyList<EmployeeSiteResponse> Assignments)
+    IReadOnlyList<EmployeeSiteResponse> Assignments,
+    EmployeePayrollResponse? Payroll)
 {
     internal static EmployeeDetail From(
         Employee employee,
@@ -85,7 +87,33 @@ public sealed record EmployeeDetail(
         employee.OffboardingNotes,
         documents,
         [.. history.Select(EmployeeHistoryEntry.From)],
-        assignments);
+        assignments,
+        EmployeePayrollResponse.From(employee, DateTimeOffset.UtcNow));
+}
+
+/// <summary>
+/// The payroll and right-to-work details copied from the candidate when the worker was activated; read-only.
+/// The whole object is <c>null</c> for an employee that has none of them. <c>VisaExpired</c> is true when the visa
+/// expiry date is before today in New Zealand (the same rule as the candidate's <c>visaExpired</c>).
+/// </summary>
+public sealed record EmployeePayrollResponse(
+    string? IrdNumber,
+    string? TaxCode,
+    KiwiSaverStatus? KiwiSaverStatus,
+    decimal? KiwiSaverRate,
+    string? BankAccount,
+    WorkRightsStatus? WorkRightsStatus,
+    DateOnly? VisaExpiryDate,
+    bool VisaExpired)
+{
+    internal static EmployeePayrollResponse? From(Employee employee, DateTimeOffset now) =>
+        employee.IrdNumber is null && employee.TaxCode is null && employee.KiwiSaverStatus is null && employee.BankAccount is null
+            && employee.WorkRightsStatus is null
+            ? null
+            : new(
+                employee.IrdNumber, employee.TaxCode, employee.KiwiSaverStatus, employee.KiwiSaverRate, employee.BankAccount,
+                employee.WorkRightsStatus, employee.VisaExpiryDate,
+                employee.VisaExpiryDate is { } expiry && expiry < WorkCalendar.Today(now));
 }
 
 /// <summary>Expected business failures of the employee slices; the controller maps each to its HTTP status.</summary>

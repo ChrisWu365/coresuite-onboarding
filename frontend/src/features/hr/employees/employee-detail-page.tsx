@@ -7,6 +7,7 @@ import { employeeDetailKey } from '@/api/query-keys'
 import { LoadError } from '@/features/hr/shared/load-error'
 import { EmployeeDetailsCard } from './employee-details-card'
 import { EmployeeDocuments } from './employee-documents'
+import { EmployeePayrollCard } from './employee-payroll-card'
 import { EmployeeFormSheet } from './employee-form-sheet'
 import { EmployeeHistory } from './employee-history'
 import { getEmployee, type EmployeeDetail } from './employees-api'
@@ -47,6 +48,7 @@ export function EmployeeDetailPage({ employeeId, assignments, contracts, hsDocum
       {employee.data && (
         <>
           <EmployeeDetailsCard employee={employee.data} onEdit={() => setEditing(true)} />
+          <EmployeePayrollCard employee={employee.data} />
           {assignments(employee.data)}
           {contracts(employee.data)}
           {hsDocuments(employee.data)}

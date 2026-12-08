@@ -18,7 +18,7 @@ public class EmailOutboxCancelTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         await factory.ClearOutboxAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var now = DateTimeOffset.UtcNow;
         var failed = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Failed, now.AddMinutes(-2));
         var pending = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Pending, now.AddMinutes(-1));
@@ -44,8 +44,8 @@ public class EmailOutboxCancelTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         await factory.ClearOutboxAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
-        var other = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
+        var other = await factory.NewLegacyEmployeeAsync(admin);
         var now = DateTimeOffset.UtcNow;
         var sent = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Sent, now.AddMinutes(-3));
         var otherFailed = await factory.AddJobAsync(other.Id, EmailOutboxStatus.Failed, now.AddMinutes(-2));
@@ -64,7 +64,7 @@ public class EmailOutboxCancelTests(ApiFactory factory)
     public async Task Copying_a_link_without_jobs_writes_no_cancel_audit()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
 
         await RegenerateOkAsync(admin, employee.Id);
 
@@ -76,7 +76,7 @@ public class EmailOutboxCancelTests(ApiFactory factory)
     public async Task A_refused_copy_cancels_nothing()
     {
         using var admin = await AdminAsync();
-        var job = await factory.AddJobAsync((await factory.NewEmployeeAsync(admin)).Id, EmailOutboxStatus.Pending, DateTimeOffset.UtcNow);
+        var job = await factory.AddJobAsync((await factory.NewLegacyEmployeeAsync(admin)).Id, EmailOutboxStatus.Pending, DateTimeOffset.UtcNow);
         using var unknown = await admin.PostAsync(LinkUrl(Guid.NewGuid()), null);
         using var staff = await factory.CreateStaffClientAsync();
         var employeeId = (await factory.JobAsync(job)).EmployeeId!.Value;
@@ -104,7 +104,7 @@ public class EmailOutboxCancelTests(ApiFactory factory)
     public async Task Retrying_a_cancelled_job_is_a_409_and_it_stays_cancelled()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var id = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Cancelled, DateTimeOffset.UtcNow);
 
         using var response = await admin.PostAsync(RetryUrl(id), null);
@@ -120,7 +120,7 @@ public class EmailOutboxCancelTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         await factory.ClearOutboxAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var now = DateTimeOffset.UtcNow;
         var cancelled = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Cancelled, now.AddMinutes(-1));
         var failed = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Failed, now.AddMinutes(-2));
@@ -139,7 +139,7 @@ public class EmailOutboxCancelTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         await factory.ClearOutboxAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var now = DateTimeOffset.UtcNow;
         await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Sent, now.AddMinutes(-3));
         await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Failed, now.AddMinutes(-2));

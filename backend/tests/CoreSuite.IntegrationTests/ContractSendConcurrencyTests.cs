@@ -33,7 +33,7 @@ public class ContractSendConcurrencyTests(ApiFactory factory)
     public async Task A_cancel_arriving_during_a_send_waits_for_it_then_cancels_the_sent_contract()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         var emailsBefore = factory.EmailSender.Attempts;
         var gate = new EmailGate();
@@ -72,7 +72,7 @@ public class ContractSendConcurrencyTests(ApiFactory factory)
     public async Task Two_simultaneous_sends_give_one_200_one_409_and_one_email()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         var emailsBefore = factory.EmailSender.Attempts;
         var gate = new EmailGate();

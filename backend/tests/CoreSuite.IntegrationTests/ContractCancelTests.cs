@@ -19,7 +19,7 @@ public class ContractCancelTests(ApiFactory factory)
     public async Task Cancelling_a_ready_to_send_contract_sets_cancelled_audits_it_and_keeps_the_pdf_downloadable()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var pdf = Pdf();
         var contract = await CreateContractOkAsync(admin, employee.Id, pdf: pdf);
 
@@ -44,7 +44,7 @@ public class ContractCancelTests(ApiFactory factory)
     public async Task Cancelling_a_sent_contract_is_allowed()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         // No endpoint sends a contract yet (a later cycle adds it), so the stored status is the test's input.
         await factory.MoveToAsync(ContractStatus.Sent, contract.Id);
@@ -66,7 +66,7 @@ public class ContractCancelTests(ApiFactory factory)
     public async Task Cancelling_a_contract_in_a_final_status_returns_409_and_changes_nothing(ContractStatus status)
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         await factory.MoveToAsync(status, contract.Id);
 
@@ -83,7 +83,7 @@ public class ContractCancelTests(ApiFactory factory)
     public async Task Cancelling_twice_returns_409_the_second_time_with_one_audit_row()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         using var first = await CancelAsync(admin, contract.Id);
 
@@ -110,7 +110,7 @@ public class ContractCancelTests(ApiFactory factory)
     public async Task Both_contract_pdfs_stream_through_the_document_endpoint_as_attachments()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var unsigned = Pdf(2000);
         var contract = await CreateContractOkAsync(admin, employee.Id, pdf: unsigned);
         // No endpoint signs a contract yet: the domain transition gives the contract a real SignedContracts document.

@@ -2,8 +2,8 @@ using System.Net;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Employees;
+using static CoreSuite.IntegrationTests.ActivationKit;
 using static CoreSuite.IntegrationTests.ContractKit;
-using static CoreSuite.IntegrationTests.EmployeeActivationKit;
 using static CoreSuite.IntegrationTests.EmployeeOffboardingKit;
 using static CoreSuite.IntegrationTests.EmployeeTestKit;
 using static CoreSuite.IntegrationTests.PortalTestKit;
@@ -88,10 +88,10 @@ public class EmployeeOffboardingStartTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-06.7")]
-    public async Task An_onboarding_employee_can_start_offboarding_without_the_guards_and_contracts_are_left_alone()
+    public async Task A_legacy_onboarding_employee_can_still_start_offboarding_and_contracts_are_left_alone()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
 
         var detail = await StartOffboardingOkAsync(admin, employee.Id);
@@ -134,31 +134,20 @@ public class EmployeeOffboardingStartTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-06.11")]
-    public async Task An_inactive_employee_cannot_be_reactivated_or_offboarded_again()
+    public async Task An_inactive_employee_cannot_be_offboarded_again_and_its_candidate_is_not_activated_twice()
     {
         using var admin = await AdminAsync();
         var employee = await factory.NewInactiveEmployeeAsync(admin);
 
-        using var activate = await ActivateAsync(admin, employee.Id, new { overrideReason = "Rehired" });
+        // Activating the candidate again answers with the employee and changes nothing: there is no way back to Active.
+        var repeat = await ActivateOkAsync(admin, employee.CandidateId);
         using var start = await StartOffboardingAsync(admin, employee.Id);
         using var complete = await CompleteOffboardingAsync(admin, employee.Id);
 
-        Assert.All([activate, start, complete], response => Assert.Equal(HttpStatusCode.Conflict, response.StatusCode));
+        Assert.Equal(employee.Id, repeat.Id);
+        Assert.All([start, complete], response => Assert.Equal(HttpStatusCode.Conflict, response.StatusCode));
         Assert.Equal(LifecycleStatus.Inactive, (await factory.EmployeeAsync(employee.Id)).LifecycleStatus);
         Assert.Single(await factory.AuditOfAsync(employee.Id, EmployeeAuditActions.OffboardingCompleted));
-    }
-
-    [Fact]
-    [Trait("AC", "AC-06.11")]
-    public async Task An_employee_in_offboarding_cannot_be_activated()
-    {
-        using var admin = await AdminAsync();
-        var employee = await factory.NewOffboardingEmployeeAsync(admin);
-
-        using var response = await ActivateAsync(admin, employee.Id);
-
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal(LifecycleStatus.OffboardingInProgress, (await factory.EmployeeAsync(employee.Id)).LifecycleStatus);
     }
 
     [Fact]

@@ -16,7 +16,7 @@ public class EmailOutboxListTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         await factory.ClearOutboxAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var now = DateTimeOffset.UtcNow;
         var oldest = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Sent, now.AddMinutes(-3));
         var middle = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Failed, now.AddMinutes(-2));
@@ -41,7 +41,7 @@ public class EmailOutboxListTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         await factory.ClearOutboxAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var now = DateTimeOffset.UtcNow;
         await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Sent, now.AddMinutes(-3));
         var failed = await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Failed, now.AddMinutes(-2));
@@ -58,7 +58,7 @@ public class EmailOutboxListTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         await factory.ClearOutboxAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var now = DateTimeOffset.UtcNow;
         for (var index = 0; index < 51; index++)
         {

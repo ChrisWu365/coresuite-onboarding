@@ -134,14 +134,9 @@ internal static partial class PortalTestKit
                     candidate.CompleteInduction();
                     break;
                 case CandidateStatus.Active:
-                    candidate.SetStatus(status);
-                    break;
+                    throw new ArgumentException("An activated candidate is made through the activation endpoint (NewCandidateInAsync).", nameof(status));
             }
         });
-
-    /// <summary>Sets the status of a candidate that has no way to it yet; see <see cref="MoveToAsync"/>.</summary>
-    public static void SetStatus(this Candidate candidate, CandidateStatus status) =>
-        typeof(Candidate).GetProperty(nameof(Candidate.Status))!.SetValue(candidate, status);
 
     /// <summary>A signed-in user who exists but does not have the Admin role.</summary>
     public static async Task<HttpClient> CreateStaffClientAsync(this ApiFactory factory)

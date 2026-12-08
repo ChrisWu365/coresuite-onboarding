@@ -12,14 +12,14 @@ export function CandidateDetailsCard({ candidate: c }: Readonly<{ candidate: Can
         <CandidateStatusBadge status={c.status} />
         {c.convertedEmployeeId && (
           <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-            Converted to employee
+            Activated
           </span>
         )}
       </div>
 
       {c.convertedEmployeeId && (
         <p className="text-sm text-slate-600">
-          This candidate is now an employee. Their record can no longer be changed here.{' '}
+          This worker was activated and is now an employee. The candidate record can no longer be changed here.{' '}
           <Link to="/employees/$employeeId" params={{ employeeId: c.convertedEmployeeId }} className="text-indigo-600">
             View employee
           </Link>

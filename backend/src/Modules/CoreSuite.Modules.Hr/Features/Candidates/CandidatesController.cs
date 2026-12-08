@@ -1,5 +1,5 @@
 using CoreSuite.Modules.Hr.Candidates;
-using CoreSuite.Modules.Hr.Features.Candidates.ConvertToEmployee;
+using CoreSuite.Modules.Hr.Features.Candidates.Activate;
 using CoreSuite.Modules.Hr.Features.Candidates.CreateCandidate;
 using CoreSuite.Modules.Hr.Features.Candidates.DownloadHsAcknowledgement;
 using CoreSuite.Modules.Hr.Features.Candidates.GetCandidate;
@@ -118,13 +118,16 @@ public sealed class CandidatesController : AdminControllerBase
             : ToProblem(result.Error);
     }
 
-    [HttpPost("{id:guid}/convert")]
-    [ProducesResponseType<EmployeeResponse>(StatusCodes.Status201Created)]
+    /// <summary>
+    /// Activates a <c>ReadyForActivation</c> candidate: creates the employee as <c>Active</c>, moves documents and contracts and
+    /// records the onboarding H&amp;S results. <c>200</c> with the employee, also for a candidate that already has one (nothing is
+    /// written then); <c>409</c> in any other status, for an expired visa (<c>right_to_work_expired</c>) or a taken email.
+    /// </summary>
+    [HttpPost("{id:guid}/activate")]
+    [ProducesResponseType<EmployeeResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<EmployeeResponse>> ConvertToEmployee(
-        Guid id, [FromServices] ConvertCandidateHandler handler, CancellationToken ct)
-    {
-        return ToCreatedResult(await handler.HandleAsync(id, ct));
-    }
+    public async Task<ActionResult<EmployeeResponse>> Activate(
+        Guid id, [FromServices] ActivateCandidateHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(id, ct));
 }

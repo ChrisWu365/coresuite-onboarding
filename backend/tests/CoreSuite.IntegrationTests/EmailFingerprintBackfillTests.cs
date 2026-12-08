@@ -3,8 +3,8 @@ using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using static CoreSuite.IntegrationTests.ActivationKit;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
-using static CoreSuite.IntegrationTests.ReviewTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -27,7 +27,7 @@ public class EmailFingerprintBackfillTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var (candidateId, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
-        var employee = await ConvertAsync(admin, candidateId);
+        var employee = await ActivateOkAsync(admin, candidateId);
         var email = (await factory.CandidateAsync(candidateId)).Email;
         await factory.QueryAsync(db => db.Database.ExecuteSqlAsync(
             $"UPDATE hr.candidates SET email_fingerprint = NULL WHERE id = {candidateId}; UPDATE hr.employees SET email_fingerprint = NULL WHERE id = {employee.Id}"));

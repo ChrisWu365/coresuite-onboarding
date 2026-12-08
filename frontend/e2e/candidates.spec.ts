@@ -88,17 +88,12 @@ test('the admin takes a candidate from the invite through review to a generated 
   ])
   expect(download.suggestedFilename()).toBe('certificate.pdf')
 
-  // Convert from Contract ready (interim, AC-13.23): confirmation first, then the converted, active state with nothing left to do.
-  await page.getByRole('button', { name: 'Convert to employee' }).click()
-  await page.getByRole('dialog', { name: 'Convert to employee' }).getByRole('button', { name: 'Convert to employee' }).click()
-  await expect(page.getByText('This candidate is now an employee')).toBeVisible()
-  await expect(page.locator('h1 + span')).toHaveText('Active')
-  await expect(page.getByRole('button', { name: 'Convert to employee' })).toBeHidden()
-  await expect(page.getByRole('button', { name: 'Upload' })).toBeHidden()
+  // AC-17.2 / AC-17.12: a candidate in Contract ready offers neither the removed Convert nor an activation (only a finished onboarding does).
+  await expect(page.getByRole('button', { name: /Convert|Activate/ })).toBeHidden()
 
   // The history lists every step, oldest first.
   const steps = page.getByRole('list', { name: 'History' }).getByRole('listitem')
-  await expect(steps).toHaveCount(14)
+  await expect(steps).toHaveCount(13)
   // The candidate's four wizard step saves each write a history row (step name only).
   const expectedSteps = [
     'Candidate created',
@@ -114,7 +109,6 @@ test('the admin takes a candidate from the invite through review to a generated 
     'Sent to HR for review',
     'Approved',
     'Document uploaded',
-    'Converted to employee',
   ]
   for (const [index, title] of expectedSteps.entries()) {
     await expect(steps.nth(index)).toContainText(title)

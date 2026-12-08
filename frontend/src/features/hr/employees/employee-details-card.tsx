@@ -3,7 +3,6 @@ import { Pencil } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { formatDate, formatDateTime } from '@/features/hr/shared/format-date-time'
-import { ActivateEmployee } from './activate-employee'
 import { OffboardingActions } from './offboarding-actions'
 import { LifecycleStatusBadge } from './lifecycle-status-badge'
 import type { EmployeeDetail } from './employees-api'
@@ -32,7 +31,6 @@ export function EmployeeDetailsCard({ employee: e, onEdit }: Props) {
         <h1 className="text-lg font-semibold">{e.fullName}</h1>
         <LifecycleStatusBadge status={e.lifecycleStatus} />
         <div className="ml-auto flex items-center gap-2">
-          <ActivateEmployee employee={e} />
           <OffboardingActions employee={e} />
           <Button variant="outline" size="sm" onClick={onEdit}>
             <Pencil className="size-4" />

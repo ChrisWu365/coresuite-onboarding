@@ -1,12 +1,9 @@
-using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Employees;
-using CoreSuite.SharedKernel;
-using static CoreSuite.UnitTests.CandidateTransitionKit;
 
 namespace CoreSuite.UnitTests;
 
-/// <summary>The entity rules of the conversion: the candidate's guard, the employee it creates, the document hand-over.</summary>
+/// <summary>The entity rules of the employee a candidate becomes: what it is created from, and the document hand-over.</summary>
 public class EmployeeConversionTests
 {
     private static Document NewDocument(Guid? candidateId) => new()
@@ -18,70 +15,6 @@ public class EmployeeConversionTests
         SizeBytes = 10,
         StorageKey = "2026/12/key",
     };
-
-    [Theory]
-    [InlineData(CandidateStatus.ContractReady)]
-    [InlineData(CandidateStatus.ContractSigned)]
-    [InlineData(CandidateStatus.ReadyForActivation)]
-    [Trait("AC", "AC-13.23")]
-    [Trait("AC", "AC-14.11")]
-    public void Converting_a_candidate_creates_an_onboarding_employee_with_its_identity_and_activates_the_candidate(CandidateStatus status)
-    {
-        var candidate = InStatus(status);
-
-        var employee = candidate.ConvertToEmployee();
-
-        Assert.Equal(7, employee.Id.Version);
-        Assert.Equal(candidate.Id, employee.CandidateId);
-        Assert.Equal("Jane Doe", employee.FullName);
-        Assert.Equal("jane@example.com", employee.Email);
-        Assert.Equal("Site Manager", employee.PositionTitle);
-        Assert.Equal(LifecycleStatus.OnboardingInProgress, employee.LifecycleStatus);
-        Assert.Equal(employee.Id, candidate.ConvertedEmployeeId);
-        Assert.Equal(CandidateStatus.Active, candidate.Status);
-    }
-
-    [Theory]
-    [InlineData(CandidateStatus.Invited)]
-    [InlineData(CandidateStatus.DetailsSubmitted)]
-    [InlineData(CandidateStatus.PendingReview)]
-    [InlineData(CandidateStatus.Active)]
-    [InlineData(CandidateStatus.Rejected)]
-    [Trait("AC", "AC-13.23")]
-    public void A_candidate_with_no_agreement_out_and_not_ready_for_activation_cannot_be_converted(CandidateStatus status)
-    {
-        var candidate = InStatus(status);
-
-        var exception = Assert.Throws<DomainException>(() => candidate.ConvertToEmployee());
-
-        Assert.Equal($"'Convert' is not allowed while the candidate is {status}.", exception.Message);
-        Assert.Null(candidate.ConvertedEmployeeId);
-        Assert.Equal(status, candidate.Status);
-    }
-
-    [Fact]
-    [Trait("AC", "AC-13.23")]
-    public void A_candidate_is_converted_only_once()
-    {
-        var candidate = InStatus(CandidateStatus.ReadyForActivation);
-        var employee = candidate.ConvertToEmployee();
-
-        var exception = Assert.Throws<DomainException>(() => candidate.ConvertToEmployee());
-
-        Assert.Equal("The candidate has already been converted to an employee.", exception.Message);
-        Assert.Equal(employee.Id, candidate.ConvertedEmployeeId);
-    }
-
-    [Fact]
-    public void A_converted_candidate_no_longer_accepts_admin_documents()
-    {
-        var candidate = InStatus(CandidateStatus.ReadyForActivation);
-        candidate.ConvertToEmployee();
-
-        var exception = Assert.Throws<DomainException>(candidate.EnsureAcceptsAdminDocuments);
-
-        Assert.Equal("The candidate has been converted to an employee; documents can no longer be added here.", exception.Message);
-    }
 
     [Fact]
     public void Creating_an_employee_trims_its_values()

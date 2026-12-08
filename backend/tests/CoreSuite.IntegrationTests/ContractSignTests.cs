@@ -19,7 +19,7 @@ public class ContractSignTests(ApiFactory factory)
     private async Task<(HttpClient Admin, Guid EmployeeId, Guid ContractId)> SentContractAsync()
     {
         var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         await factory.MoveToAsync(ContractStatus.Sent, contract.Id);
         return (admin, employee.Id, contract.Id);
@@ -78,7 +78,7 @@ public class ContractSignTests(ApiFactory factory)
     public async Task Signing_a_contract_that_is_not_sent_returns_409_and_stores_nothing(ContractStatus status)
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         if (status != ContractStatus.ReadyToSend)
         {
@@ -104,7 +104,7 @@ public class ContractSignTests(ApiFactory factory)
     public async Task Signing_a_lapsed_sent_contract_records_the_expiry_returns_409_and_stores_nothing()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         await factory.MoveToLapsedSentAsync(contract.Id);
         var documentsBefore = (await factory.EmployeeDocumentsAsync(employee.Id)).Count;

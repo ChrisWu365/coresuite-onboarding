@@ -31,7 +31,8 @@ public static class CandidateAuditActions
 
     public const string DocumentReplaced = "DocumentReplaced";
 
-    public const string ConvertedToEmployee = "ConvertedToEmployee";
+    /// <summary>HR activated the worker (<c>ReadyForActivation</c> to <c>Active</c>); the detail is the id of the employee created.</summary>
+    public const string Activated = "Activated";
 
     /// <summary>The candidate signed the agreement electronically (<c>ContractReady</c> to <c>ContractSigned</c>).</summary>
     public const string AgreementSigned = "AgreementSigned";
@@ -79,7 +80,7 @@ public static class EmployeeAuditActions
     /// <summary>A copied H&amp;S link cancelled a waiting or failed link email; the detail is the job id.</summary>
     public const string HsLinkEmailCancelled = "HsLinkEmailCancelled";
 
-    /// <summary>The employee became <c>Active</c>; with an override the detail holds the reason and the unmet items.</summary>
+    /// <summary>The employee was created <c>Active</c> by the activation of its candidate.</summary>
     public const string Activated = "EmployeeActivated";
 
     /// <summary>Offboarding started; the detail is the offboarding date (ISO), never the notes.</summary>

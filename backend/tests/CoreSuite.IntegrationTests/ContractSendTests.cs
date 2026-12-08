@@ -21,7 +21,7 @@ public class ContractSendTests(ApiFactory factory)
     public async Task Sending_emails_the_unsigned_pdf_once_and_marks_the_contract_sent_with_its_sign_by_date()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var pdf = Pdf(1200);
         var contract = await CreateContractOkAsync(admin, employee.Id, pdf: pdf);
         var before = factory.EmailSender.Sent.Count;
@@ -55,7 +55,7 @@ public class ContractSendTests(ApiFactory factory)
     public async Task Sending_without_a_sign_by_date_stores_none()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
 
         using var response = await SendAsync(admin, contract.Id);
@@ -72,7 +72,7 @@ public class ContractSendTests(ApiFactory factory)
     public async Task A_sign_by_date_that_is_not_after_today_returns_400_and_sends_nothing(int daysFromToday)
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         var before = factory.EmailSender.Attempts;
 
@@ -89,7 +89,7 @@ public class ContractSendTests(ApiFactory factory)
     public async Task A_failing_mail_server_returns_502_and_changes_nothing()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         factory.EmailSender.BeforeSend = () => throw new InvalidOperationException("mail server down");
         HttpResponseMessage response;
@@ -130,7 +130,7 @@ public class ContractSendTests(ApiFactory factory)
     public async Task Sending_a_contract_that_is_not_ready_returns_409_and_emails_nobody(ContractStatus status)
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         await factory.MoveToAsync(status, contract.Id);
         var before = factory.EmailSender.Attempts;
@@ -149,7 +149,7 @@ public class ContractSendTests(ApiFactory factory)
     public async Task Sending_a_lapsed_sent_contract_records_the_expiry_and_returns_409()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         await factory.MoveToLapsedSentAsync(contract.Id);
         var before = factory.EmailSender.Attempts;
@@ -165,7 +165,7 @@ public class ContractSendTests(ApiFactory factory)
     public async Task Cancelling_a_lapsed_sent_contract_records_the_expiry_and_returns_409()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         await factory.MoveToLapsedSentAsync(contract.Id);
         var before = factory.EmailSender.Attempts;
@@ -216,7 +216,7 @@ public class ContractSendTests(ApiFactory factory)
     public async Task A_user_without_the_admin_role_cannot_send_and_the_contract_stays_ready()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         using var staff = await factory.CreateStaffClientAsync();
         var before = factory.EmailSender.Attempts;

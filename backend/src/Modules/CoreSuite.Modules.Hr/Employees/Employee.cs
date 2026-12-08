@@ -1,12 +1,13 @@
 using System.Globalization;
+using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Encryption;
 using CoreSuite.SharedKernel;
 
 namespace CoreSuite.Modules.Hr.Employees;
 
 /// <summary>
-/// A person who has been hired. An employee is created only by converting an approved candidate
-/// (<see cref="Candidates.Candidate.ConvertToEmployee"/>) and there is at most one per candidate.
+/// A person who has been hired. An employee is created only by activating a candidate that is ready
+/// (<see cref="Candidates.Candidate.Activate"/>) and there is at most one per candidate.
 /// </summary>
 public sealed partial class Employee : AuditableEntity
 {
@@ -18,6 +19,9 @@ public sealed partial class Employee : AuditableEntity
     public const int RelationshipMaxLength = 100;
 
     private const string IsoDate = "yyyy-MM-dd";
+
+    /// <summary>The state every new employee starts in, before the activation that follows at once.</summary>
+    public const LifecycleStatus InitialLifecycleStatus = LifecycleStatus.OnboardingInProgress;
 
     /// <summary>
     /// The personal information that is encrypted at rest. The property is not mapped by EF Core: the column
@@ -41,6 +45,17 @@ public sealed partial class Employee : AuditableEntity
             employee => employee.EmergencyContactRelationship, (employee, value) => employee.EmergencyContactRelationship = value),
         // Free text the admin writes when offboarding starts; it may name health or family circumstances.
         new("offboarding_notes", Required: false, employee => employee.OffboardingNotes, (employee, value) => employee.OffboardingNotes = value),
+        new("ird_number", Required: false, employee => employee.IrdNumber, (employee, value) => employee.IrdNumber = value),
+        new("bank_account", Required: false, employee => employee.BankAccount, (employee, value) => employee.BankAccount = value),
+        new("tax_code", Required: false, employee => employee.TaxCode, (employee, value) => employee.TaxCode = value),
+        new("kiwisaver_status", Required: false, employee => employee.KiwiSaverStatus?.ToString(),
+            (employee, value) => employee.KiwiSaverStatus = value is null ? null : Enum.Parse<KiwiSaverStatus>(value)),
+        new("kiwisaver_rate", Required: false, employee => employee.KiwiSaverRate?.ToString(CultureInfo.InvariantCulture),
+            (employee, value) => employee.KiwiSaverRate = value is null ? null : decimal.Parse(value, CultureInfo.InvariantCulture)),
+        new("work_rights_status", Required: false, employee => employee.WorkRightsStatus?.ToString(),
+            (employee, value) => employee.WorkRightsStatus = value is null ? null : Enum.Parse<WorkRightsStatus>(value)),
+        new("visa_expiry_date", Required: false, employee => employee.VisaExpiryDate?.ToString(IsoDate, CultureInfo.InvariantCulture),
+            (employee, value) => employee.VisaExpiryDate = value is null ? null : DateOnly.ParseExact(value, IsoDate, CultureInfo.InvariantCulture)),
     ];
 
     // Used by EF Core when it materializes a row.
@@ -50,7 +65,7 @@ public sealed partial class Employee : AuditableEntity
 
     public Guid Id { get; private set; }
 
-    /// <summary>The candidate this employee was converted from.</summary>
+    /// <summary>The candidate this employee was activated from.</summary>
     public Guid CandidateId { get; private set; }
 
     public string FullName { get; private set; } = string.Empty;
@@ -60,7 +75,7 @@ public sealed partial class Employee : AuditableEntity
     public string PositionTitle { get; private set; } = string.Empty;
 
     /// <summary>Changes only through the state machine of <c>Employee.Lifecycle.cs</c>, never by assignment.</summary>
-    public LifecycleStatus LifecycleStatus { get; private set; } = LifecycleStatus.OnboardingInProgress;
+    public LifecycleStatus LifecycleStatus { get; private set; } = InitialLifecycleStatus;
 
     public DateOnly? DateOfBirth { get; private set; }
 
@@ -86,8 +101,12 @@ public sealed partial class Employee : AuditableEntity
     /// <summary>Optional notes of the offboarding (at most 2000 characters); encrypted at rest, never written to the audit log.</summary>
     public string? OffboardingNotes { get; private set; }
 
-    /// <summary>Creates the employee of a candidate, starting its onboarding, with the profile it brings along (if any).</summary>
-    public static Employee Create(Guid candidateId, string fullName, string email, string positionTitle, EmployeeProfile? profile = null)
+    /// <summary>
+    /// Creates the employee of a candidate, starting its onboarding, with the profile and the payroll details it brings
+    /// along (if any). The caller activates it (<see cref="Activate"/>) before it is saved.
+    /// </summary>
+    public static Employee Create(
+        Guid candidateId, string fullName, string email, string positionTitle, EmployeeProfile? profile = null, EmployeePayroll? payroll = null)
     {
         if (candidateId == Guid.Empty)
         {
@@ -96,6 +115,7 @@ public sealed partial class Employee : AuditableEntity
 
         var employee = new Employee { Id = Guid.CreateVersion7(), CandidateId = candidateId };
         employee.UpdateProfile(fullName, email, positionTitle, profile ?? new EmployeeProfile(null, null, null, null, null, null, null));
+        employee.ApplyPayroll(payroll);
         return employee;
     }
 

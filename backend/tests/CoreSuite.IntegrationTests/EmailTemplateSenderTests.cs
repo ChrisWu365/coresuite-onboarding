@@ -42,7 +42,7 @@ public class EmailTemplateSenderTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         await ResetAllAsync(admin);
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var pdf = PortalTestKit.Pdf(900);
         var contract = await CreateContractOkAsync(admin, employee.Id, "Agreement 7", pdf);
         var deadline = EmployeeSiteKit.NzToday().AddDays(10);
@@ -65,7 +65,7 @@ public class EmailTemplateSenderTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         await ResetAllAsync(admin);
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id, "Agreement 8");
 
         using var response = await SendAsync(admin, contract.Id);
@@ -102,7 +102,7 @@ public class EmailTemplateSenderTests(ApiFactory factory)
         {
             await SaveOkAsync(admin, EmailTemplateKey.ContractNotification, "Sign: {{ContractTitle}}", "Contract for {{Name}} attached. {{Deadline}}");
             await SaveOkAsync(admin, EmailTemplateKey.Default, null, "Dear {{Name}}\n{{Content}}\n-- HR");
-            var employee = await factory.NewEmployeeAsync(admin);
+            var employee = await factory.NewLegacyEmployeeAsync(admin);
             var contract = await CreateContractOkAsync(admin, employee.Id, "Agreement 9");
 
             using var response = await SendAsync(admin, contract.Id);
@@ -162,7 +162,7 @@ public class EmailTemplateSenderTests(ApiFactory factory)
     private async Task<(Modules.Hr.Features.Employees.EmployeeResponse Employee, string Body, string Subject)> SendHsLinkEmailAsync(HttpClient admin)
     {
         var document = await CreateHsOkAsync(admin);
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         await AssignHsOkAsync(admin, document.Id, employee.Id);
         await factory.DrainOutboxAsync();
         var mail = Assert.Single(factory.SentTo(employee.Email));

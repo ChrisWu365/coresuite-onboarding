@@ -20,11 +20,11 @@ public class HsPortalReadTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var suffix = Guid.NewGuid().ToString("N")[..8];
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
+        var other = await factory.NewLegacyEmployeeAsync(admin);
         var alpha = await CreateHsOkAsync(admin, $"Alpha {suffix}");
         var beta = await CreateHsOkAsync(admin, $"Beta {suffix}");
         var gamma = await CreateHsOkAsync(admin, $"Gamma {suffix}");
-        var employee = await factory.NewEmployeeAsync(admin);
-        var other = await factory.NewEmployeeAsync(admin);
         await AssignHsOkAsync(admin, alpha.Id, employee.Id, other.Id);
         await AssignHsOkAsync(admin, beta.Id, employee.Id);
         await AssignHsOkAsync(admin, gamma.Id, other.Id);
@@ -53,7 +53,7 @@ public class HsPortalReadTests(ApiFactory factory)
         using var admin = await AdminAsync();
         using var created = await PostHsAsync(admin, Pdf(), $"Described {Guid.NewGuid():N}", "Read before the first shift.");
         var document = await created.Content.ReadFromJsonAsync<CoreSuite.Modules.Hr.Features.HsDocuments.HsDocumentResponse>();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         await AssignHsOkAsync(admin, document!.Id, employee.Id);
         using var client = factory.CreateClient();
 
@@ -67,7 +67,8 @@ public class HsPortalReadTests(ApiFactory factory)
     public async Task An_employee_without_rows_gets_an_empty_list()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        // An activated worker always has the onboarding H&S rows; only a row from before Slice 17 has none.
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         using var client = factory.CreateClient();
 
         Assert.Empty((await GetPortalOkAsync(client, await LinkTokenAsync(admin, employee.Id))).Items);
@@ -80,8 +81,8 @@ public class HsPortalReadTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var version1 = Pdf();
         var version2 = Pdf();
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var document = await CreateHsOkAsync(admin, pdf: version1);
-        var employee = await factory.NewEmployeeAsync(admin);
         await AssignHsOkAsync(admin, document.Id, employee.Id);
         await factory.AcknowledgeAsync(await factory.AckIdAsync(document.Id, employee.Id, 1));
         await PublishOkAsync(admin, document.Id, version2);
@@ -103,9 +104,9 @@ public class HsPortalReadTests(ApiFactory factory)
     public async Task Content_of_a_superseded_or_foreign_row_is_404()
     {
         using var admin = await AdminAsync();
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
+        var other = await factory.NewLegacyEmployeeAsync(admin);
         var document = await CreateHsOkAsync(admin);
-        var employee = await factory.NewEmployeeAsync(admin);
-        var other = await factory.NewEmployeeAsync(admin);
         await AssignHsOkAsync(admin, document.Id, employee.Id, other.Id);
         var supersededId = await factory.AckIdAsync(document.Id, employee.Id, 1);
         var foreignId = await factory.AckIdAsync(document.Id, other.Id, 1);
@@ -145,7 +146,7 @@ public class HsPortalReadTests(ApiFactory factory)
     public async Task A_replaced_link_returns_404_and_the_new_one_works()
     {
         using var admin = await AdminAsync();
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var oldToken = await LinkTokenAsync(admin, employee.Id);
         var newToken = await LinkTokenAsync(admin, employee.Id);
         using var client = factory.CreateClient();
@@ -161,8 +162,8 @@ public class HsPortalReadTests(ApiFactory factory)
     public async Task An_expired_link_returns_403_with_reason_expired_on_every_public_endpoint()
     {
         using var admin = await AdminAsync();
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         var document = await CreateHsOkAsync(admin);
-        var employee = await factory.NewEmployeeAsync(admin);
         await AssignHsOkAsync(admin, document.Id, employee.Id);
         var ackId = await factory.AckIdAsync(document.Id, employee.Id, 1);
         var token = await LinkTokenAsync(admin, employee.Id);

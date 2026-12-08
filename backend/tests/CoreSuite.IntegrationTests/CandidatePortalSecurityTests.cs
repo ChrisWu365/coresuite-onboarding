@@ -5,6 +5,7 @@ using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Documents;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using static CoreSuite.IntegrationTests.ActivationKit;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.PortalTestKit;
 
@@ -106,7 +107,16 @@ public class CandidatePortalSecurityTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var created = await CreateAsync(admin);
         var token = TokenOf(created);
-        await factory.MoveToAsync(created.Candidate.Id, status);
+        if (status == CandidateStatus.Active)
+        {
+            await factory.MoveToAsync(created.Candidate.Id, CandidateStatus.ReadyForActivation);
+            await ActivateOkAsync(admin, created.Candidate.Id);
+        }
+        else
+        {
+            await factory.MoveToAsync(created.Candidate.Id, status);
+        }
+
         var before = await factory.CandidateAsync(created.Candidate.Id);
         using var client = factory.CreateClient();
         var filesBefore = factory.StoredFiles();
@@ -140,7 +150,9 @@ public class CandidatePortalSecurityTests(ApiFactory factory)
         Assert.NotEqual("Changed", after.LegalFirstName);
         Assert.Empty(await factory.DocumentsOfAsync(created.Candidate.Id));
         Assert.Equal(filesBefore, factory.StoredFiles());
-        Assert.Equal([CandidateAuditActions.Created], await factory.AuditActionsAsync(created.Candidate.Id));
+        Assert.Equal(
+            status == CandidateStatus.Active ? [CandidateAuditActions.Created, CandidateAuditActions.Activated] : [CandidateAuditActions.Created],
+            await factory.AuditActionsAsync(created.Candidate.Id));
     }
 
     [Fact]

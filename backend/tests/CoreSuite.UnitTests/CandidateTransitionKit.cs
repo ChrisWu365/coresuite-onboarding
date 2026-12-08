@@ -1,13 +1,14 @@
-using System.Reflection;
 using CoreSuite.Modules.Hr.Candidates;
+using System.Reflection;
+using CoreSuite.Modules.Hr;
 
 namespace CoreSuite.UnitTests;
 
 public static class CandidateTransitionKit
 {
     /// <summary>
-    /// Walks a new candidate to the given status through the public methods. <c>Draft</c> (never stored),
-    /// <c>Active</c> has no way in yet (slice 17); it is set the way the data migration leaves such rows, through the private setter.
+    /// Walks a new candidate to the given status through the public methods; <c>Active</c> is reached by the real activation.
+    /// Only <c>Draft</c> (never stored, no method leads to it) is set through the private setter.
     /// </summary>
     public static Candidate InStatus(CandidateStatus status)
     {
@@ -39,8 +40,16 @@ public static class CandidateTransitionKit
                 candidate.FillAndSubmit(CandidateTransitionTests.Now);
                 candidate.Reject("Not suitable.");
                 break;
+            case CandidateStatus.Active:
+                candidate.FillAndSubmit(CandidateTransitionTests.Now);
+                candidate.AgreementGeneratedOnSubmit();
+                candidate.SignAgreement();
+                candidate.CompleteInduction();
+                candidate.Activate(WorkCalendar.Today(CandidateTransitionTests.Now));
+                break;
             default:
-                candidate.Fill(CandidateTransitionTests.Now);
+                // Draft exists only while the entity is being created (Create fires Invite at once), so no method leads back to it.
+                Assert.Equal(CandidateStatus.Draft, status);
                 typeof(Candidate).GetProperty(nameof(Candidate.Status), BindingFlags.Public | BindingFlags.Instance)!.SetValue(candidate, status);
                 break;
         }

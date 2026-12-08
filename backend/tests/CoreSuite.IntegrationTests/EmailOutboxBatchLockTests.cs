@@ -11,7 +11,7 @@ public class EmailOutboxBatchLockTests(ApiFactory factory)
 {
     private async Task<(Guid EmployeeId, Guid JobId)> EmployeeWithJobAsync(HttpClient admin)
     {
-        var employee = await factory.NewEmployeeAsync(admin);
+        var employee = await factory.NewLegacyEmployeeAsync(admin);
         return (employee.Id, await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Pending, DateTimeOffset.UtcNow.AddMinutes(-1)));
     }
 

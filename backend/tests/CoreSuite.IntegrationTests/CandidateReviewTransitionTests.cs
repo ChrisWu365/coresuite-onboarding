@@ -104,7 +104,9 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
         var row = await factory.CandidateAsync(id);
         Assert.Equal(from, row.Status);
         Assert.Equal(noteBefore, row.ReviewNote);
-        Assert.Equal([CandidateAuditActions.Created], await factory.AuditActionsAsync(id));
+        // An activated candidate's history ends with its activation; the refused decision added nothing to it.
+        Assert.Equal(from == CandidateStatus.Active ? [CandidateAuditActions.Created, CandidateAuditActions.Activated] : [CandidateAuditActions.Created],
+            await factory.AuditActionsAsync(id));
     }
 
     [Theory]

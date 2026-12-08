@@ -6,13 +6,14 @@ using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.GetAgreement;
 using CoreSuite.Modules.Hr.Features.Candidates;
+using static CoreSuite.IntegrationTests.ActivationKit;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.PortalTestKit;
 using static CoreSuite.IntegrationTests.ReviewTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
-/// <summary>The whole candidate journey through the HTTP API only, from the invitation to the agreement at step 2.</summary>
+/// <summary>The whole candidate journey through the HTTP API only, from the invitation through review and signing to the activation.</summary>
 [Collection(SharedApiDefinition.Name)]
 public class CandidateFullFlowTests(ApiFactory factory)
 {
@@ -41,6 +42,8 @@ public class CandidateFullFlowTests(ApiFactory factory)
     [Trait("AC", "AC-13.12")]
     [Trait("AC", "AC-13.14")]
     [Trait("AC", "AC-13.23")]
+    [Trait("AC", "AC-17.3")]
+    [Trait("AC", "AC-17.7")]
     public async Task A_candidate_goes_from_invitation_through_review_with_changes_to_the_agreement()
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
@@ -102,12 +105,18 @@ public class CandidateFullFlowTests(ApiFactory factory)
         await OkAsync(PostReviewAsync(admin, id, Reject, new { reason = Reason }), HttpStatusCode.Conflict);
         Assert.Equal(expected.Length, (await factory.AuditActionsAsync(id)).Count);
 
-        // HR converts it (AC-13.23): the agreement moves to the employee, the candidate is Active, a second try is refused.
-        var employee = await ConvertAsync(admin, id);
+        // The candidate signs the agreement and the induction (Slice 14, 16); HR then activates the worker (AC-17.3).
+        (await factory.SignOkAsync(newToken, await factory.LegalNameAsync(id))).Dispose();
+        (await factory.SignInductionOkAsync(newToken, id)).Dispose();
+        var employee = await ActivateOkAsync(admin, id);
         Assert.Equal(CandidateStatus.Active, (await factory.CandidateAsync(id)).Status);
         Assert.Equal(employee.Id, Assert.Single(await factory.ContractsOfCandidateAsync(id)).EmployeeId);
-        await OkAsync(PostConvertAsync(admin, id), HttpStatusCode.Conflict);
-        Assert.Equal(CandidateAuditActions.ConvertedToEmployee, (await factory.AuditActionsAsync(id))[^1]);
-        Assert.Equal(expected.Length + 1, (await factory.AuditActionsAsync(id)).Count);
+
+        // A second activation answers with the same employee and writes nothing (AC-17.7).
+        var auditBefore = (await factory.AuditActionsAsync(id)).Count;
+        Assert.Equal(employee.Id, (await ActivateOkAsync(admin, id)).Id);
+        var after = await factory.AuditActionsAsync(id);
+        Assert.Equal(CandidateAuditActions.Activated, after[^1]);
+        Assert.Equal(auditBefore, after.Count);
     }
 }

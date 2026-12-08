@@ -2570,166 +2570,6 @@
         }
       }
     },
-    "/api/admin/employees/{id}/activate": {
-      "post": {
-        "tags": [
-          "Employees"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ActivateEmployeeRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ActivateEmployeeRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/ActivateEmployeeRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/EmployeeDetail"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EmployeeDetail"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EmployeeDetail"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/admin/employees/{id}/offboarding": {
       "post": {
         "tags": [
@@ -4717,12 +4557,12 @@
         }
       }
     },
-    "/api/admin/dashboard/onboarding": {
+    "/api/admin/dashboard/activation-queue": {
       "get": {
         "tags": [
           "Dashboard"
         ],
-        "summary": "Employees in `OnboardingInProgress` with their contract, H&amp;S and site progress, by name.",
+        "summary": "Candidates in `ReadyForActivation`, oldest induction signature first.",
         "responses": {
           "401": {
             "description": "Unauthorized",
@@ -4769,26 +4609,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/OnboardingItem"
-                  }
+                  "$ref": "#/components/schemas/ActivationQueueResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/OnboardingItem"
-                  }
+                  "$ref": "#/components/schemas/ActivationQueueResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/OnboardingItem"
-                  }
+                  "$ref": "#/components/schemas/ActivationQueueResponse"
                 }
               }
             }
@@ -7658,11 +7489,12 @@
         }
       }
     },
-    "/api/admin/candidates/{id}/convert": {
+    "/api/admin/candidates/{id}/activate": {
       "post": {
         "tags": [
           "Candidates"
         ],
+        "summary": "Activates a `ReadyForActivation` candidate: creates the employee as `Active`, moves documents and contracts and\nrecords the onboarding H&amp;S results. `200` with the employee, also for a candidate that already has one (nothing is\nwritten then); `409` in any other status, for an expired visa (`right_to_work_expired`) or a taken email.",
         "parameters": [
           {
             "name": "id",
@@ -7715,8 +7547,8 @@
               }
             }
           },
-          "201": {
-            "description": "Created",
+          "200": {
+            "description": "OK",
             "content": {
               "text/plain": {
                 "schema": {
@@ -10177,20 +10009,54 @@
   },
   "components": {
     "schemas": {
-      "ActivateEmployeeRequest": {
+      "ActivationQueueItem": {
         "required": [
-          "overrideReason"
+          "id",
+          "fullName",
+          "inductionSignedAt"
         ],
         "type": "object",
         "properties": {
-          "overrideReason": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "inductionSignedAt": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "format": "date-time"
           }
         },
-        "description": "Activates an employee. OverrideReason (1 to 500 characters, not blank) lets the admin activate\nalthough items are unmet; leave it out for a plain activation."
+        "description": "One candidate in the activation queue; `InductionSignedAt` is when they signed the H&amp;S acknowledgement, or `null` when there is no signature on record."
+      },
+      "ActivationQueueResponse": {
+        "required": [
+          "count",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivationQueueItem"
+            }
+          }
+        },
+        "description": "Candidates waiting for activation: `Count` equals the number of `Items`."
       },
       "ActiveSiteResponse": {
         "required": [
@@ -10958,7 +10824,7 @@
           "Active",
           "Rejected"
         ],
-        "description": "Lifecycle of an onboarding candidate. Serialized by name in JSON and stored by name in the database. The candidate\nenters `ContractSigned` by signing the agreement and `ReadyForActivation` by signing the H&amp;S declaration; activation arrives in a later slice."
+        "description": "Lifecycle of an onboarding candidate. Serialized by name in JSON and stored by name in the database. The candidate\nenters `ContractSigned` by signing the agreement and `ReadyForActivation` by signing the H&amp;S declaration; `ReadyForActivation` becomes `Active` when HR activates the worker."
       },
       "CandidateSubmittedResponse": {
         "required": [
@@ -11290,7 +11156,8 @@
           "Signed",
           "Cancelled",
           "Expired"
-        ]
+        ],
+        "description": "Lifecycle of an employment contract. Serialized by name in JSON and stored by name in the database.\n`Draft` exists for completeness: a contract is created directly in `ReadyToSend`."
       },
       "ContractTemplateDetailResponse": {
         "required": [
@@ -11822,7 +11689,8 @@
           "offboardingNotes",
           "documents",
           "history",
-          "assignments"
+          "assignments",
+          "payroll"
         ],
         "type": "object",
         "properties": {
@@ -11935,6 +11803,16 @@
             "items": {
               "$ref": "#/components/schemas/EmployeeSiteResponse"
             }
+          },
+          "payroll": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EmployeePayrollResponse"
+              }
+            ]
           }
         }
       },
@@ -12038,6 +11916,79 @@
           }
         },
         "description": "One H&amp;S document version an employee has to acknowledge, or has acknowledged."
+      },
+      "EmployeePayrollResponse": {
+        "required": [
+          "irdNumber",
+          "taxCode",
+          "kiwiSaverStatus",
+          "kiwiSaverRate",
+          "bankAccount",
+          "workRightsStatus",
+          "visaExpiryDate",
+          "visaExpired"
+        ],
+        "type": "object",
+        "properties": {
+          "irdNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "taxCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kiwiSaverStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KiwiSaverStatus"
+              }
+            ]
+          },
+          "kiwiSaverRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "bankAccount": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "workRightsStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkRightsStatus"
+              }
+            ]
+          },
+          "visaExpiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "visaExpired": {
+            "type": "boolean"
+          }
+        },
+        "description": "The payroll and right-to-work details copied from the candidate when the worker was activated; read-only.\nThe whole object is `null` for an employee that has none of them. `VisaExpired` is true when the visa\nexpiry date is before today in New Zealand (the same rule as the candidate's `visaExpired`)."
       },
       "EmployeeResponse": {
         "required": [
@@ -12955,56 +12906,6 @@
           }
         },
         "description": "What the wizard collected beyond the personal details that were always there (date of birth, address, mobile phone\nand emergency contact stay on the parent record). Everything is null until its step is saved. Shared by the\nadministrator's candidate detail and the candidate's own form."
-      },
-      "OnboardingItem": {
-        "required": [
-          "id",
-          "fullName",
-          "latestContractStatus",
-          "hsPendingCount",
-          "activeSiteCount",
-          "readyToActivate"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "fullName": {
-            "type": "string"
-          },
-          "latestContractStatus": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ContractStatus"
-              }
-            ]
-          },
-          "hsPendingCount": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "activeSiteCount": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "readyToActivate": {
-            "type": "boolean"
-          }
-        },
-        "description": "One employee still onboarding. `ReadyToActivate` is true when activation would need no override;\n`HsPendingCount` counts the pending acknowledgements of current mandatory H&amp;S documents."
       },
       "OnboardingStep": {
         "enum": [

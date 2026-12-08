@@ -18,9 +18,9 @@ public sealed partial class Candidate : AuditableEntity
     public const int RelationshipMaxLength = 100;
     public const int ReviewNoteMaxLength = 1000;
 
-    /// <summary>Why a second conversion is refused, by the entity or, behind it, by the unique index on the employee.</summary>
+    /// <summary>Why a second activation is refused, by the entity or, behind it, by the unique index on the employee.</summary>
     public static readonly Error AlreadyConverted = new(
-        ErrorKind.Conflict, "already_converted", "The candidate has already been converted to an employee.");
+        ErrorKind.Conflict, "already_converted", "The candidate has already been activated as an employee.");
 
     public static readonly TimeSpan TokenLifetime = TimeSpan.FromDays(7);
 
@@ -85,7 +85,7 @@ public sealed partial class Candidate : AuditableEntity
 
     public DateTimeOffset? SubmittedAt { get; private set; }
 
-    /// <summary>The employee this candidate became; set once, by <see cref="ConvertToEmployee"/>.</summary>
+    /// <summary>The employee this candidate became; set once, by <see cref="Activate"/>.</summary>
     public Guid? ConvertedEmployeeId { get; private set; }
 
     /// <summary>The first working day the recruiter offered (a New Zealand date). Empty only for candidates from before the agreement flow.</summary>

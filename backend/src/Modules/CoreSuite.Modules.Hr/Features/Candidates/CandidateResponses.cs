@@ -115,7 +115,7 @@ internal static class CandidateErrors
     public static readonly Error AgreementDocumentLocked = new(
         ErrorKind.Conflict, "agreement_document_locked", "The agreement was generated for this candidate; its document cannot be replaced.");
 
-    // AC-02.37: the conversion has no email field of its own, so it is reported under "status".
+    // AC-02.37: the activation has no email field of its own, so it is reported under "status".
     public static readonly Error EmployeeEmailTaken = new(
         ErrorKind.Conflict, "employee_email_taken", "An employee with this email already exists.");
 }

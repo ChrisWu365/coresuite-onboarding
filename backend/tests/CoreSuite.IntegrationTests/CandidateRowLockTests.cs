@@ -2,6 +2,7 @@ using System.Net;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Documents;
+using static CoreSuite.IntegrationTests.ActivationKit;
 using static CoreSuite.IntegrationTests.PortalTestKit;
 using static CoreSuite.IntegrationTests.ReviewTestKit;
 
@@ -58,20 +59,22 @@ public class CandidateRowLockTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Converting_waits_for_the_row_lock_and_then_acts_on_the_committed_status()
+    [Trait("AC", "AC-17.7")]
+    public async Task Activating_waits_for_the_row_lock_and_then_acts_on_the_committed_status()
     {
         using var admin = await AdminAsync();
-        // Only a candidate ready for activation converts; that status is set inside the transaction that holds the lock.
-        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Invited);
+        // Only a candidate ready for activation activates; that status is reached inside the transaction that holds the lock
+        // (a candidate in ContractSigned completes its induction there).
+        var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ContractSigned);
 
         using var response = await factory.SendWhileRowIsLockedAsync(
-            id, candidate => candidate.SetStatus(CandidateStatus.ReadyForActivation), () => PostConvertAsync(admin, id));
+            id, candidate => candidate.CompleteInduction(), () => PostActivateAsync(admin, id));
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var employee = Assert.Single(await factory.EmployeesOfAsync(id));
         var stored = await factory.CandidateAsync(id);
         Assert.Equal(CandidateStatus.Active, stored.Status);
         Assert.Equal(employee.Id, stored.ConvertedEmployeeId);
-        Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.ConvertedToEmployee], await factory.AuditActionsAsync(id));
+        Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.Activated], await factory.AuditActionsAsync(id));
     }
 }

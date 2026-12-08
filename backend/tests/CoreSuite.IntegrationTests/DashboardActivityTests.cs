@@ -4,7 +4,6 @@ using CoreSuite.Modules.Hr.Features.Dashboard;
 using CoreSuite.Modules.Hr.Features.Dashboard.Activity;
 using Microsoft.EntityFrameworkCore;
 using static CoreSuite.IntegrationTests.DashboardKit;
-using static CoreSuite.IntegrationTests.EmployeeActivationKit;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -21,7 +20,7 @@ public class DashboardActivityTests(ApiFactory factory)
         // Enough rows that the limit applies whatever else the shared database holds.
         for (var i = 0; i < 3; i++)
         {
-            await factory.NewSignedEmployeeAsync(admin);
+            await factory.NewActiveEmployeeAsync(admin);
         }
 
         var activity = await ActivityAsync(admin);
@@ -41,22 +40,20 @@ public class DashboardActivityTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var employee = await factory.NewEmployeeAsync(admin);
-        const string secret = "Secret-override-reason-4711";
-        await ActivateOkAsync(admin, employee.Id, new { overrideReason = secret });
-        var stored = (await factory.ActivationAuditAsync(employee.Id)).Single();
-        Assert.Contains(secret, stored.Reason);
+        // The candidate's activation row keeps the employee id in its free-text reason: the feed must not show it.
+        var stored = (await factory.AuditLogsAsync(employee.CandidateId)).Last(log => log.Action == CandidateAuditActions.Activated);
+        Assert.Equal(employee.Id.ToString(), stored.Reason);
 
         using var response = await admin.GetAsync(ActivityUrl);
         var body = await response.Content.ReadAsStringAsync();
 
-        Assert.Contains(employee.Id.ToString(), body);
-        Assert.DoesNotContain(secret, body, StringComparison.Ordinal);
+        Assert.Contains(employee.CandidateId.ToString(), body);
         Assert.DoesNotContain("reason", body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("fromStatus", body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("toStatus", body, StringComparison.OrdinalIgnoreCase);
-        var item = (await response.Content.ReadFromJsonAsync<List<ActivityItem>>())!.First(row => row.EntityId == employee.Id);
-        Assert.Equal(EmployeeAuditActions.Activated, item.Action);
-        Assert.Equal(AuditLog.EmployeeEntity, item.EntityType);
+        var item = (await response.Content.ReadFromJsonAsync<List<ActivityItem>>())!.First(row => row.EntityId == employee.CandidateId);
+        Assert.Equal(CandidateAuditActions.Activated, item.Action);
+        Assert.Equal(AuditLog.CandidateEntity, item.EntityType);
         Assert.False(string.IsNullOrEmpty(item.Actor));
     }
 

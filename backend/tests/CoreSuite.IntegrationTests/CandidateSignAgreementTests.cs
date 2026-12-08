@@ -9,9 +9,9 @@ using CoreSuite.Modules.Hr.Features.Candidates;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PdfSharp.Pdf.IO;
+using static CoreSuite.IntegrationTests.ActivationKit;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.PortalTestKit;
-using static CoreSuite.IntegrationTests.ReviewTestKit;
 using static CoreSuite.IntegrationTests.SigningKit;
 
 namespace CoreSuite.IntegrationTests;
@@ -278,14 +278,16 @@ public class CandidateSignAgreementTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-14.11")]
-    public async Task Converting_a_signed_candidate_moves_the_signed_agreement_and_its_pdf_to_the_employee()
+    [Trait("AC", "AC-17.3")]
+    public async Task Activating_a_signed_candidate_moves_the_signed_agreement_and_its_pdf_to_the_employee()
     {
         using var admin = await AdminAsync();
         var (id, token) = await factory.ContractReadyAsync(admin);
         (await factory.SignOkAsync(token, await factory.LegalNameAsync(id))).Dispose();
         var signed = Assert.Single(await factory.ContractsOfCandidateAsync(id));
+        (await factory.SignInductionOkAsync(token, id)).Dispose();
 
-        var employee = await ConvertAsync(admin, id);
+        var employee = await ActivateOkAsync(admin, id);
 
         Assert.Equal(CandidateStatus.Active, (await factory.CandidateAsync(id)).Status);
         var moved = Assert.Single(await factory.ContractsOfCandidateAsync(id));

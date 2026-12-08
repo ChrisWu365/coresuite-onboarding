@@ -11,11 +11,11 @@ const siteId = '11111111-1111-4111-8111-111111111111'
 const employeeId = '55555555-5555-4555-8555-555555555555'
 
 type Reply = { status: number; body?: unknown }
-type Replies = Partial<Record<'review-queue' | 'onboarding' | 'site-headcount' | 'activity', Reply>>
+type Replies = Partial<Record<'review-queue' | 'activation-queue' | 'site-headcount' | 'activity', Reply>>
 
 const empty: Required<Replies> = {
   'review-queue': { status: 200, body: { count: 0, items: [] } },
-  onboarding: { status: 200, body: [] },
+  'activation-queue': { status: 200, body: { count: 0, items: [] } },
   'site-headcount': { status: 200, body: [] },
   activity: { status: 200, body: [] },
 }
@@ -67,45 +67,52 @@ describe('review queue panel', () => {
   })
 })
 
-describe('onboarding panel', () => {
-  it('AC-06.14: lists each employee with badges for the missing items', async () => {
+describe('activation queue panel', () => {
+  it('AC-17.1: shows the count and links each candidate in the server order with the induction signed date', async () => {
     serve({
-      onboarding: {
+      'activation-queue': {
         status: 200,
-        body: [
-          { id: employeeId, fullName: 'Ada Lovelace', latestContractStatus: 'Sent', hsPendingCount: 2, activeSiteCount: 0, readyToActivate: false },
-          { id: grace, fullName: 'Grace Hopper', latestContractStatus: null, hsPendingCount: 0, activeSiteCount: 1, readyToActivate: false },
-        ],
+        body: {
+          count: 2,
+          items: [
+            { id: ada, fullName: 'Ada Lovelace', inductionSignedAt: '2026-12-02T23:30:00Z' },
+            { id: grace, fullName: 'Grace Hopper', inductionSignedAt: '2026-12-05T01:00:00Z' },
+          ],
+        },
       },
     })
     renderApp('/')
 
-    const onboarding = (await panel('Onboarding'))
-    expect((await onboarding.findByRole('link', { name: 'Ada Lovelace' })).getAttribute('href')).toBe(`/employees/${employeeId}`)
-    expect(onboarding.getByText('Contract: Sent')).toBeTruthy()
-    expect(onboarding.getByText('H&S: 2 Pending')).toBeTruthy()
-    expect(onboarding.getByText('Sites: 0')).toBeTruthy()
-    expect(onboarding.getByText('Contract: None')).toBeTruthy()
-    expect(onboarding.queryByText('Ready to activate')).toBeNull()
+    const queue = await panel('Ready for activation')
+    expect((await queue.findByLabelText('Candidates ready for activation')).textContent).toBe('2')
+    expect(queue.getAllByRole('link').map((link) => link.textContent)).toEqual(['Ada Lovelace', 'Grace Hopper'])
+    expect(queue.getByRole('link', { name: 'Ada Lovelace' }).getAttribute('href')).toBe(`/candidates/${ada}`)
+    expect(queue.getAllByRole('listitem')[0]!.textContent).toMatch(/Signed 3 Dec 2026, 12:30\spm$/)
   })
 
-  it('AC-06.14: marks a fully ready employee "Ready to activate"', async () => {
-    serve({
-      onboarding: {
-        status: 200,
-        body: [{ id: employeeId, fullName: 'Ada Lovelace', latestContractStatus: 'Signed', hsPendingCount: 0, activeSiteCount: 1, readyToActivate: true }],
-      },
-    })
+  it('AC-17.1: shows no signed date for a candidate without an induction (moved by a migration)', async () => {
+    serve({ 'activation-queue': { status: 200, body: { count: 1, items: [{ id: ada, fullName: 'Ada Lovelace', inductionSignedAt: null }] } } })
     renderApp('/')
 
-    expect(await (await panel('Onboarding')).findByText('Ready to activate')).toBeTruthy()
+    const queue = await panel('Ready for activation')
+    expect((await queue.findByRole('link', { name: 'Ada Lovelace' })).textContent).toBe('Ada Lovelace')
+    expect(queue.getAllByRole('listitem')[0]!.textContent).toBe('Ada Lovelace')
   })
 
-  it('AC-06.14: shows an empty state', async () => {
+  it('AC-17.1: shows an empty state when no candidate is ready', async () => {
     serve()
     renderApp('/')
 
-    expect(await (await panel('Onboarding')).findByText('No employees are onboarding.')).toBeTruthy()
+    expect(await (await panel('Ready for activation')).findByText('No candidates are ready for activation.')).toBeTruthy()
+  })
+
+  it('AC-17.14: the onboarding panel is gone and its endpoint is not called', async () => {
+    const calls = serve()
+    renderApp('/')
+
+    await panel('Ready for activation')
+    expect(screen.queryByRole('region', { name: 'Onboarding' })).toBeNull()
+    expect(calls).not.toContain('/api/admin/dashboard/onboarding')
   })
 })
 
@@ -170,18 +177,18 @@ describe('panel states', () => {
     vi.mocked(fetch).mockImplementation(() => new Promise(() => {}))
     renderApp('/')
 
-    for (const name of ['Review queue', 'Onboarding', 'Site headcount', 'Recent activity']) {
+    for (const name of ['Review queue', 'Ready for activation', 'Site headcount', 'Recent activity']) {
       expect((await screen.findByRole('region', { name })).textContent).toContain('Loading…')
     }
   })
 
   it('AC-06.17: a failing panel shows an error and Retry while the others stay filled', async () => {
-    serve({ onboarding: { status: 500 }, 'site-headcount': { status: 200, body: [{ siteId, siteName: 'Auckland Depot', headcount: 1 }] } })
+    serve({ 'activation-queue': { status: 500 }, 'site-headcount': { status: 200, body: [{ siteId, siteName: 'Auckland Depot', headcount: 1 }] } })
     renderApp('/')
 
-    const onboarding = (await panel('Onboarding'))
-    expect((await onboarding.findByRole('alert')).textContent).toBe('Could not load onboarding.')
-    expect(onboarding.getByRole('button', { name: 'Retry' })).toBeTruthy()
+    const queue = await panel('Ready for activation')
+    expect((await queue.findByRole('alert')).textContent).toBe('Could not load ready for activation.')
+    expect(queue.getByRole('button', { name: 'Retry' })).toBeTruthy()
     expect(await (await panel('Site headcount')).findByText('Auckland Depot')).toBeTruthy()
     expect(await (await panel('Review queue')).findByText('No candidates awaiting review.')).toBeTruthy()
     expect(await (await panel('Recent activity')).findByText('No recent activity.')).toBeTruthy()
@@ -192,21 +199,21 @@ describe('panel states', () => {
     const calls: string[] = []
     mockApi((_method, url) => {
       calls.push(url.pathname)
-      if (url.pathname.endsWith('/onboarding')) {
-        return failing ? { status: 500 } : { status: 200, body: [] }
+      if (url.pathname.endsWith('/activation-queue')) {
+        return failing ? { status: 500 } : { status: 200, body: { count: 0, items: [] } }
       }
       return empty[url.pathname.replace('/api/admin/dashboard/', '') as keyof Replies] ?? { status: 404 }
     })
     renderApp('/')
-    const onboarding = (await panel('Onboarding'))
-    await onboarding.findByRole('alert')
+    const queue = await panel('Ready for activation')
+    await queue.findByRole('alert')
     await (await panel('Recent activity')).findByText('No recent activity.')
     calls.length = 0
     failing = false
 
-    fireEvent.click(onboarding.getByRole('button', { name: 'Retry' }))
+    fireEvent.click(queue.getByRole('button', { name: 'Retry' }))
 
-    expect(await onboarding.findByText('No employees are onboarding.')).toBeTruthy()
-    expect(calls).toEqual(['/api/admin/dashboard/onboarding'])
+    expect(await queue.findByText('No candidates are ready for activation.')).toBeTruthy()
+    expect(calls).toEqual(['/api/admin/dashboard/activation-queue'])
   })
 })

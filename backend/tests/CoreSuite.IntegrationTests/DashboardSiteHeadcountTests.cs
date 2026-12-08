@@ -39,7 +39,7 @@ public class DashboardSiteHeadcountTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var site = await admin.NewSiteAsync();
         var active = await factory.NewActiveEmployeeAsync(admin);
-        var onboarding = await factory.NewEmployeeAsync(admin);
+        var onboarding = await factory.NewLegacyEmployeeAsync(admin);
         var offboarding = await factory.NewOffboardingEmployeeAsync(admin);
         var leaver = await factory.NewActiveEmployeeAsync(admin);
         await AssignOkAsync(admin, active.Id, site.Id);

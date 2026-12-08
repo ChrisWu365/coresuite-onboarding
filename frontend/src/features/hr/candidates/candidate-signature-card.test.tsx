@@ -59,10 +59,11 @@ describe('the signature card', () => {
     expect(screen.queryByRole('region', { name: 'Signature' })).toBeNull()
   })
 
-  it('AC-14.11 offers Convert for a ContractSigned candidate', async () => {
+  it('AC-17.2 offers no activation for a ContractSigned candidate (the induction is still open)', async () => {
     serveDetail(detailOf({ status: 'ContractSigned' }))
     renderApp(`/candidates/${detailId}`)
+    await screen.findByRole('heading', { name: 'Ada Lovelace' })
 
-    expect(await screen.findByRole('button', { name: /Convert/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Activate|Convert/ })).toBeNull()
   })
 })

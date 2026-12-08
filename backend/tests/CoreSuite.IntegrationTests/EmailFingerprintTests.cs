@@ -4,9 +4,9 @@ using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using static CoreSuite.IntegrationTests.ActivationKit;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.EmployeeTestKit;
-using static CoreSuite.IntegrationTests.ReviewTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -37,7 +37,7 @@ public class EmailFingerprintTests(ApiFactory factory)
         Assert.Equal(Expected(created.Candidate.Email), await FingerprintOfAsync(factory, "candidates", created.Candidate.Id));
 
         await factory.MoveToAsync(created.Candidate.Id, CandidateStatus.ReadyForActivation);
-        var employee = await ConvertAsync(admin, created.Candidate.Id);
+        var employee = await ActivateOkAsync(admin, created.Candidate.Id);
         Assert.Equal(Expected(created.Candidate.Email), await FingerprintOfAsync(factory, "employees", employee.Id));
 
         var changed = $"  Changed.{Guid.NewGuid():N}@Example.com ";
