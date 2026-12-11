@@ -13,7 +13,7 @@
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-export const REQUIRED = ['DOMAIN', 'POSTGRES_PASSWORD', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'DATA_ENCRYPTION_KEY'];
+export const REQUIRED = ['DOMAIN', 'POSTGRES_PASSWORD', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'DATA_ENCRYPTION_KEY', 'GRAFANA_ADMIN_PASSWORD'];
 export const OPTIONAL = ['RESEND_API_KEY', 'EMAIL_FROM'];
 // Set by the deploy job itself, not secrets.
 const IMAGE = ['IMAGE_REPO', 'IMAGE_TAG'];

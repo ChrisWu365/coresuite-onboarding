@@ -47,10 +47,17 @@ public sealed partial class LoginModel(SignInManager<IdentityUser<Guid>> signInM
             LogLockedOut();
         }
 
+        // The address only, never the email entered: it may be a real person's, and a typo of one is still personal data.
+        var clientIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        LogFailedSignIn(clientIp);
+
         // One message for every failure, so the page never reveals whether an account exists or is locked.
         ModelState.AddModelError(string.Empty, "Invalid email or password.");
         return Page();
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A sign-in failed from client {ClientIp}.")]
+    private partial void LogFailedSignIn(string clientIp);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A sign-in attempt was rejected because the account is locked out.")]
     private partial void LogLockedOut();

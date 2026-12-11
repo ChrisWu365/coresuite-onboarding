@@ -121,6 +121,7 @@ jobs:
             echo "ADMIN_EMAIL=admin@example.com"
             echo "ADMIN_PASSWORD=Aa1!$(openssl rand -hex 12)"
             echo "DATA_ENCRYPTION_KEY=$(openssl rand -base64 32)"
+            echo "GRAFANA_ADMIN_PASSWORD=$(openssl rand -hex 16)"
           } > .env
           docker compose up -d --build
           for i in $(seq 1 60); do
@@ -134,6 +135,19 @@ jobs:
         run: |
           set -a; . ../.env; set +a
           npm run e2e
+      # After the specs the api has served requests and started once: both must have reached Prometheus and Loki,
+      # queried through Grafana on the loopback address (AC-18.17).
+      - name: Check that metrics and logs arrive
+        run: |
+          set -a; . ./.env; set +a
+          # The api writes its startup entry only when it starts, and its first start raced Loki's readiness (export
+          # never waits, AC-18.10). Restarted now, Loki is certainly up, so the entry the check looks for exists.
+          docker compose restart api
+          for i in $(seq 1 60); do
+            if curl -ksf https://localhost/api/health > /dev/null; then break; fi
+            sleep 2
+          done
+          node scripts/check-observability.mjs
       - name: Container logs
         if: failure()
         run: docker compose logs --no-color --tail 200
@@ -274,6 +288,7 @@ jobs:
           DATA_ENCRYPTION_KEY: ${{ secrets.DATA_ENCRYPTION_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
           umask 077
@@ -348,6 +363,10 @@ jobs:
           ssh -i ~/.ssh/id_deploy "$VPS" 'bash ~/coresuite/apply-env.sh' < "$RUNNER_TEMP/env-payload"
           # Only after the guard passed, so a refused deploy leaves the server's compose file unchanged too.
           scp -i ~/.ssh/id_deploy docker-compose.yml "$VPS:~/coresuite/docker-compose.yml"
+          # Prometheus, Loki and Grafana config, bind-mounted by the compose file (Slice 18). Replaced as a whole, so a
+          # file deleted from the repository does not linger on the server.
+          ssh -i ~/.ssh/id_deploy "$VPS" 'rm -rf ~/coresuite/observability'
+          scp -r -i ~/.ssh/id_deploy observability "$VPS:~/coresuite/observability"
           # Token goes over stdin so it never appears in a process argument list.
           printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/id_deploy "$VPS" "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
           ssh -i ~/.ssh/id_deploy "$VPS" "
@@ -356,6 +375,9 @@ jobs:
             cd ~/coresuite
             docker compose pull
             docker compose up -d --no-build --remove-orphans
+            # Their config is bind-mounted from ./observability, which was just replaced: recreate them so they read
+            # the new files (up -d alone leaves them running on the old ones when only the config changed).
+            docker compose up -d --no-build --force-recreate prometheus loki grafana
             docker image prune -f
           "
 

@@ -1,0 +1,84 @@
+using System.Net;
+using CoreSuite.Modules.Hr.Documents;
+using Microsoft.Extensions.Logging;
+using static CoreSuite.IntegrationTests.CandidatesApiTests;
+using static CoreSuite.IntegrationTests.PortalTestKit;
+
+namespace CoreSuite.IntegrationTests;
+
+/// <summary>AC-18.9: the whole candidate journey and a failed sign-in leave no personal value in any log entry.</summary>
+[Collection(SharedApiDefinition.Name)]
+public class ObservabilityPrivacyTests(ApiFactory factory)
+{
+    [Fact]
+    [Trait("AC", "AC-18.9")]
+    public async Task No_log_entry_of_the_full_journey_holds_a_token_name_address_phone_ird_bank_account_or_health_text()
+    {
+        var email = $"privacy-{Guid.NewGuid():N}@example.com";
+        // On before the admin signs in, so the sign-in and the token exchange are captured too.
+        using var capture = factory.Logs.Start();
+        using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
+        using var browser = factory.CreateBrowser();
+
+        // Invite, wizard, submit, signing, induction and activation, all through the real endpoints.
+        var (employee, candidateId, token) = await factory.ActivateWorkerAsync(admin, email);
+        await factory.DrainOutboxAsync();
+        using var wrong = await OAuthFlow.PostLoginAsync(browser, new Uri("/account/login", UriKind.Relative), ApiFactory.AdminEmail, "Wrong-Password1!");
+        Assert.Equal(HttpStatusCode.OK, wrong.StatusCode);
+        // Portal reads with a dead link and a spent one write rejection entries, which must not echo the token either.
+        using var anonymous = factory.CreateClient();
+        using var stale = await anonymous.GetAsync($"/api/public/candidates/{token}/agreement");
+
+        // A forced error path: a stored file that fails decryption makes the exception handler log an exception, whose
+        // text (and the entry's structured values) must name no personal value either.
+        var failingEmail = $"failing-{Guid.NewGuid():N}@example.com";
+        var failing = await CreateAsync(admin, email: failingEmail);
+        var failingToken = TokenOf(failing);
+        var document = await UploadAsync(anonymous, failingToken, Pdf(), DocumentTypeIds.IdDocs);
+        var path = factory.StoredPath(Assert.Single(await factory.DocumentsOfAsync(failing.Candidate.Id)).StorageKey);
+        var bytes = await File.ReadAllBytesAsync(path);
+        bytes[^1] ^= 0xFF;
+        await File.WriteAllBytesAsync(path, bytes);
+        using var broken = await admin.GetAsync($"{DocumentsUrl}/{document.Id}/content");
+        Assert.Equal(HttpStatusCode.InternalServerError, broken.StatusCode);
+
+        var forbidden = new (string Label, string Value)[]
+        {
+            ("portal token", token),
+            ("candidate email", email),
+            ("second candidate token", failingToken),
+            ("second candidate email", failingEmail),
+            ("admin email", ApiFactory.AdminEmail),
+            ("first name", "Jane"),
+            ("middle name", "Quinn"),
+            ("last name", "Doe"),
+            ("employee name", employee.FullName),
+            ("phone", "021 555 0100"),
+            ("emergency phone", "021 555 0199"),
+            ("emergency contact", "Alex"),
+            ("address", "Queen Street"),
+            ("IRD number", "49-091-850"),
+            ("IRD digits", "49091850"),
+            ("bank account", "12-3456-7890123-00"),
+            ("bank digits", "7890123"),
+            ("health text", "Peanuts"),
+        };
+        var entries = factory.Logs.Entries.ToList();
+        Assert.NotEmpty(entries);
+        Assert.Contains(entries, entry => entry.Exception is not null);
+        foreach (var entry in entries)
+        {
+            foreach (var (label, value) in forbidden)
+            {
+                Assert.False(
+                    entry.AllText.Contains(value, StringComparison.Ordinal),
+                    $"The {label} appears in a {entry.Level} entry of {entry.Category}: {entry.Message}");
+            }
+        }
+
+        // Records are named by id only: the journey did log something about the candidate, and it carries no value above.
+        Assert.Equal(HttpStatusCode.Forbidden, stale.StatusCode);
+        Assert.Contains(entries, entry => entry.Level >= LogLevel.Warning);
+        Assert.NotEqual(Guid.Empty, candidateId);
+    }
+}

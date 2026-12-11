@@ -9,6 +9,9 @@ public sealed partial class SendTestEmailHandler(
 {
     public const string SubjectPrefix = "[Test] ";
 
+    /// <summary>Counter label of every test email: a draft is not a real delivery kind.</summary>
+    public const string TestKind = "TemplateTest";
+
     /// <summary>
     /// Sends the draft with sample data to the signed-in admin's own address only, never to anyone else, and saves nothing.
     /// </summary>
@@ -35,7 +38,7 @@ public sealed partial class SendTestEmailHandler(
         {
             // The default layout has no subject of its own: the test email carries the template's name.
             var subject = SubjectPrefix + (rendered.Subject ?? EmailTemplateCatalog.Of(parsed).Name);
-            await emailSender.SendAsync(recipient, subject, rendered.Body, ct);
+            await emailSender.SendAsync(TestKind, recipient, subject, rendered.Body, ct);
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)
         {

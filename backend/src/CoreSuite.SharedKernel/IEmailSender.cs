@@ -9,8 +9,8 @@ public sealed record EmailAttachment(string FileName, ReadOnlyMemory<byte> Conte
     public const string Pdf = "application/pdf";
 }
 
-/// <summary>One plain-text email of a batch. There is no attachment member: batches never carry attachments.</summary>
-public sealed record BatchEmail(string To, string Subject, string Body);
+/// <summary>One plain-text email of a batch. There is no attachment member: batches never carry attachments. <paramref name="Kind"/> labels the delivery counter.</summary>
+public sealed record BatchEmail(string Kind, string To, string Subject, string Body);
 
 /// <summary>The outcome of one email of a batch; <see cref="Failure"/> is an exception-type-like name, never an address or a key.</summary>
 public sealed record BatchEmailResult(string? Failure)
@@ -25,9 +25,10 @@ public interface IEmailSender
 {
     /// <summary>
     /// Throws when email is not configured or the message could not be handed to the mail server.
+    /// <paramref name="kind"/> names the sort of email (an email template key); it labels the delivery counter and is never an address or an id.
     /// <paramref name="attachments"/> is optional; without it the message is plain text only.
     /// </summary>
-    Task SendAsync(string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null);
+    Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null);
 
     /// <summary>The most emails one <see cref="SendBatchAsync"/> call takes (the Resend batch limit).</summary>
     const int MaxBatchSize = 100;

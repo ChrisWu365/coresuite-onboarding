@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace CoreSuite.Modules.Hr.Features.CandidatePortal;
 
 /// <summary>Step 3 of the candidate's link: the locked H&amp;S documents, their quizzes and the signed declaration (the induction).</summary>
+[LogPortalRejections]
 [Route(RoutePrefix + "/candidates/{token}")]
 [Tags("CandidatePortal")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]

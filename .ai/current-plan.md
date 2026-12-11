@@ -26,15 +26,21 @@ Status: `TODO` / `IN_PROGRESS` / `DONE`. The next session continues the `IN_PROG
 - [x] 16 H&S induction — `DONE` ([retro](../docs/retrospectives/16-hs-induction.md))
 - [x] 17 Activation queue — `DONE` ([retro](../docs/retrospectives/17-activation-queue.md))
 
-No `TODO` slice is left: the next session asks the human which work comes next.
+- [x] 18 Observability: metrics, logs and alerts — `DONE` ([retro](../docs/retrospectives/18-observability.md))
+
+No slice is `IN_PROGRESS`; ask the human which slice comes next.
 
 Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seven decisions (2026-12-07) are binding for all of them. Order constraints: 12 before 13, 15 before 16, 13 before 14 and 16, 17 last.
 
 ## Active design notes
 
-None (no slice `IN_PROGRESS`). Phase 1 writes the approved design of the current slice here; it is cleared when the slice is `DONE`.
+None.
 
 ## Open items
+- Before the next manual deploy, the human adds the `GRAFANA_ADMIN_PASSWORD` secret to the GitHub `production` environment (Slice 18); without it the render step fails. Grafana is reached through an SSH tunnel (`deploy/README.md`).
+- Portfolio docs: `README.md` and `docs/project/*.md` were rewritten after Slice 18 (uncommitted on `feat/18-observability`, committed separately on `docs/readme`). Screenshots are planned with Playwright after the next Azure VM deploy (made-up data only).
+- Memory budget: container limits now add up to 3.5 GB of the 4 GB VM (Slice 18); a new container needs a memory review first.
+- Slice 18 nits left as they are: `HsPortalController` imports the candidate-portal namespace for `[LogPortalRejections]`; EF `Database.Command` Information logs go to Loki (watch Loki's 256 MB limit).
 - Ask the human (raised at Slice 17 Gate 2, not yet decided): an activated worker carries the candidate's future start date; site assignments cannot start before it and cannot end in the future, so a wrong assignment before day one cannot be ended until the start date passes. Proposed: a small slice that allows ending / removing an assignment that has not started.
 - Slice 17 debt: about 50 contract / outbox tests use `NewLegacyEmployeeAsync` (`OnboardingInProgress`, no H&S rows) while real employees are always `Active`; move some to `NewActiveEmployeeAsync` when contract or outbox rules start depending on lifecycle status. Integration suite now ~16.6 min locally (real-flow kits); gate 2 needs a background run or a timeout above 10 min. `Candidate.Activation.cs:28` still says "converted to an employee" (pinned by two tests).
 - Tests: every `WithWebHostBuilder` host builds an EF service provider; more than 20 in one test process fail with `ManyServiceProvidersCreatedWarning`. New tests reuse one host (`fix/16-portal-rate-limit`, run 47999896570 green 2026-12-08).

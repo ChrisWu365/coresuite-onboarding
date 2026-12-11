@@ -64,6 +64,14 @@ public class ErrorMappingTests
     }
 
     [Fact]
+    public void NotFound_carries_its_code_in_the_reason_extension_like_a_403()
+    {
+        var result = Failed(new Error(ErrorKind.NotFound, "link_not_found", "This link is not valid."));
+
+        Assert.Equal("link_not_found", Assert.IsType<ProblemDetails>(result.Value).Extensions["reason"]);
+    }
+
+    [Fact]
     public void BadGateway_is_502_with_the_message_as_detail()
     {
         var result = Failed(new Error(ErrorKind.BadGateway, "mail_down", "The email could not be sent."));

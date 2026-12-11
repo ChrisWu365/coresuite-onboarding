@@ -1,0 +1,9 @@
+# Prometheus (Slice 18). The api pushes its metrics over OTLP (--web.enable-otlp-receiver, see docker-compose.yml);
+# nothing is scraped. Retention (15 days) is a command-line flag in docker-compose.yml.
+global:
+  evaluation_interval: 1m
+
+storage:
+  tsdb:
+    # OTLP pushes can arrive slightly out of order (batching, retries); accept them instead of dropping them.
+    out_of_order_time_window: 30m

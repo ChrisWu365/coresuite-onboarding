@@ -39,7 +39,9 @@ public static class ResendEmailRegistration
         ArgumentNullException.ThrowIfNull(settings);
         settings.Validate();
         services.AddSingleton(settings);
-        services.AddSingleton<IEmailSender, ResendEmailSender>();
+        // The counter wraps the real sender here, so every send of the application is counted whichever caller makes it.
+        services.AddSingleton<ResendEmailSender>();
+        services.AddSingleton<IEmailSender>(provider => new MeteredEmailSender(provider.GetRequiredService<ResendEmailSender>()));
         var builder = services.AddResend(options =>
         {
             options.ApiToken = settings.ApiKey;
@@ -56,7 +58,7 @@ public static class ResendEmailRegistration
 /// <summary>Sends plain-text mail through the Resend HTTPS API. No retries here: the outbox retries with back-off.</summary>
 public sealed class ResendEmailSender(IResend resend, ResendSettings settings) : IEmailSender
 {
-    public async Task SendAsync(string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null)
+    public async Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null)
     {
         EnsureConfigured();
         var message = new EmailMessage { From = settings.From, Subject = subject, TextBody = body };

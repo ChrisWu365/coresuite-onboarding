@@ -44,7 +44,7 @@ public sealed class OnboardingCompleteSender(HrDbContext db, IFileStorageService
         var email = await db.RenderEmailAsync(
             EmailTemplateKey.OnboardingComplete, new Dictionary<string, string> { ["Name"] = candidate.FullName }, ct);
         var body = omitted ? $"{email.Body}\n\n{OmittedNotice}" : email.Body;
-        await emailSender.SendAsync(candidate.Email, email.Subject!, body, ct, attachments);
+        await emailSender.SendAsync(nameof(EmailTemplateKey.OnboardingComplete), candidate.Email, email.Subject!, body, ct, attachments);
         return true;
     }
 
