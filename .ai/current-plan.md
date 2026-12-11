@@ -37,8 +37,9 @@ Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seve
 None.
 
 ## Open items
+- Check run 48766760645 (Slice 18 merge `62c8c8e` on `main`); if it failed, fix it on `fix/18-<keyword>` before any other work.
 - Before the next manual deploy, the human adds the `GRAFANA_ADMIN_PASSWORD` secret to the GitHub `production` environment (Slice 18); without it the render step fails. Grafana is reached through an SSH tunnel (`deploy/README.md`).
-- Portfolio docs: `README.md` and `docs/project/*.md` were rewritten after Slice 18 (uncommitted on `feat/18-observability`, committed separately on `docs/readme`). Screenshots are planned with Playwright after the next Azure VM deploy (made-up data only).
+- Portfolio docs: `README.md` and `docs/project/*.md` were rewritten after Slice 18 (uncommitted in the working tree after the Slice 18 merge; the human reviews them, then they are committed on a `docs/readme` branch). Screenshots are planned with Playwright after the next Azure VM deploy (made-up data only).
 - Memory budget: container limits now add up to 3.5 GB of the 4 GB VM (Slice 18); a new container needs a memory review first.
 - Slice 18 nits left as they are: `HsPortalController` imports the candidate-portal namespace for `[LogPortalRejections]`; EF `Database.Command` Information logs go to Loki (watch Loki's 256 MB limit).
 - Ask the human (raised at Slice 17 Gate 2, not yet decided): an activated worker carries the candidate's future start date; site assignments cannot start before it and cannot end in the future, so a wrong assignment before day one cannot be ended until the start date passes. Proposed: a small slice that allows ending / removing an assignment that has not started.

@@ -1,0 +1,107 @@
+# Deployment and operations
+
+The whole system runs as one Docker Compose project on one Linux host. The step-by-step server runbook is [`deploy/README.md`](../../deploy/README.md); this document explains what is deployed and what is and isn't automated.
+
+## Local development
+
+The quickest start is the whole stack: `cp .env.example .env`, fill it in, then `docker compose up -d --build`, and open `https://localhost`.
+
+To work on the code outside containers:
+
+```bash
+dotnet tool restore
+cd frontend && npm ci && npx playwright install chromium
+```
+
+- **API:** `dotnet run --project backend/src/CoreSuite.Api` serves `http://localhost:5080` in the Development environment.
+  - It needs a PostgreSQL connection string (`ConnectionStrings__Default`) and `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+  - The Compose PostgreSQL publishes no port, so run your own.
+  - Development uses a committed development-only encryption key, which the API refuses in any other environment.
+  - Agreement generation and previews need Gotenberg on `http://localhost:3000` (`docker run -p 3000:3000 gotenberg/gotenberg:8.30.0`). That port is also Grafana's, so stop the Compose stack first.
+- **Frontend:** `cd frontend && npm run dev` serves `http://localhost:5173` and proxies `/api`, `/connect`, `/account` and `/.well-known` to the API.
+- **After changing the API:** build the backend, which rewrites `backend/src/CoreSuite.Api/openapi.json`, then run `cd frontend && npm run generate-api` to regenerate the TypeScript types.
+
+## Services
+
+| Service | Image | Memory limit | Exposure |
+|---|---|---|---|
+| `web` | Caddy + built SPA | 256 MB | Ports 80/443 (the only public entry point) |
+| `api` | CoreSuite.Api (.NET 10) | 1 GB | Internal; reached through Caddy |
+| `postgres` | `postgres:16-alpine` | 1 GB | Internal only |
+| `gotenberg` | `gotenberg/gotenberg:8.30.0` | 512 MB | Internal `converter` network only |
+| `prometheus` | `prom/prometheus:v3.16.0` | 256 MB | Internal `observability` network only |
+| `loki` | `grafana/loki:3.7.11` | 256 MB | Internal `observability` network only |
+| `grafana` | `grafana/grafana:13.3.3` | 256 MB | `127.0.0.1:3000` only |
+
+- **Memory:** the limits add up to about 3.5 GB, sized for a 2 vCPU / 4 GB VM.
+- **Container logs:** every container's Docker log is capped at 3 × 10 MB.
+- **Persistent volumes:** the database, the encrypted file storage, the signing and data-protection keys, Caddy's certificates, and the Prometheus, Loki and Grafana data.
+
+## Configuration
+
+All settings come from `.env`, which is documented field by field in [`.env.example`](../../.env.example):
+- the domain;
+- the database password;
+- the first admin account;
+- the data encryption key;
+- the Grafana admin password;
+- the optional Resend email settings.
+
+Compose refuses to start if a required value is missing. In production, `.env` is not edited by hand: it is rendered from GitHub Environment secrets by the deploy job.
+
+## CI/CD
+
+GitHub Actions ([`.github/workflows/ci-cd.yml`](../../.github/workflows/ci-cd.yml)) runs on every push to `main` and on pull requests:
+
+1. **backend:** zero-warning build, a check that the committed `openapi.json` is current, tests.
+2. **frontend:** lint, type-check, unit tests, build, a check that the generated files are current.
+3. **e2e:** build and start the full stack, run Playwright, then check that telemetry arrives.
+4. **sonar:** SonarCloud analysis with coverage, and the quality gate.
+5. **deploy:** manual only (Run workflow on `main` with *deploy* ticked), and only after the other jobs pass. It:
+   - builds and pushes the images to GitHub Container Registry;
+   - renders `.env` from secrets;
+   - copies the Compose and monitoring config to the server over SSH;
+   - runs `docker compose up`;
+   - checks the public health endpoint.
+
+Deployment was made manual in December 2026, after the test VM was deleted to save cost. **No instance is running at the moment.**
+
+## Monitoring and logs
+
+- **Export:** the API exports OpenTelemetry metrics and logs over OTLP, directly to Prometheus and Loki. There is no collector, to save memory.
+- **Metrics:**
+  - HTTP request rate, latency and status codes per route;
+  - .NET runtime memory;
+  - emails sent and failed, per email template.
+- **Logs:**
+  - Structured entries with the request's trace id.
+  - A startup entry with the version, environment and configuration status (no secrets).
+  - Warnings for failed sign-ins, rate-limit rejections and invalid or expired portal links.
+- **Dashboard:** Grafana's "CoreSuite API" dashboard, provisioned from [`observability/`](../../observability/), shows request rate, 5xx ratio, p95 latency, memory, emails and logs.
+- **Alert rules:**
+  - 5xx ratio above 5% over 10 minutes;
+  - p95 latency above 2 s over 10 minutes;
+  - no metrics from the API for 5 minutes;
+  - any failed email in the last 15 minutes.
+- **Retention:** Prometheus keeps 15 days, Loki keeps 7 days.
+- **Access:** Grafana is reached through an SSH tunnel (`ssh -L 3000:127.0.0.1:3000 …`).
+- **Resilience:** if Prometheus or Loki is unavailable, requests are not slowed. Export runs on background threads with a bounded queue, and an integration test checks this.
+
+## What is automated and what is manual
+
+| Automated | Manual |
+|---|---|
+| Build, test, analysis and image publishing | Starting a deploy |
+| Database migrations at API startup | Creating the VM and installing Docker (`deploy/bootstrap-vps.sh`, run once as root) |
+| TLS certificates (Caddy) | Setting GitHub Environment secrets |
+| Writing `.env` on the server from secrets | Looking at the dashboard; alerts notify nobody |
+| Restarting crashed containers (`restart: unless-stopped`) | Backups and restores |
+
+## Limitations
+
+- **Single host:** no redundancy. A VM failure is an outage until the VM is rebuilt and the data restored.
+- **No automated backups:** PostgreSQL, the file volume and the key volume are not backed up. Losing the encryption key or the key volume makes the data unreadable.
+- **Alerts:** shown in Grafana only, with no email or chat notification channel.
+- **Startup log entry:** if Loki is still starting when the API starts, the single startup entry can be lost. Metrics are unaffected.
+- **Database migrations:** they run at startup with no separate migration step, so a long or failing migration delays or blocks the API.
+- **No traces:** distributed traces are not exported; only the trace id appears in logs.
