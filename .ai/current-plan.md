@@ -37,7 +37,8 @@ Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seve
 None.
 
 ## Open items
-- Check run 48766760645 (Slice 18 merge `62c8c8e` on `main`); if it failed, fix it on `fix/18-<keyword>` before any other work.
+- Run 48766760645 (Slice 18 merge) failed in e2e: the runner's disk was 93% full after the image builds, and Loki stops accepting writes above 90% (`-ingester.wal-disk-full-threshold`, default 0.9), so the startup entry never arrived. Fixed on `fix/18-ci-runner-disk` (the e2e job frees runner disk first; Loki config unchanged). Check the first `main` run after its merge.
+- Ask the human: on the VPS, a disk over 90% full makes Loki drop every log without an alert (the four alert rules cover metrics, 5xx, email and latency, not disk). Proposed: a disk-usage alert, which needs a host disk metric the stack does not collect yet (node_exporter would be a new container: memory review first).
 - Before the next manual deploy, the human adds the `GRAFANA_ADMIN_PASSWORD` secret to the GitHub `production` environment (Slice 18); without it the render step fails. Grafana is reached through an SSH tunnel (`deploy/README.md`).
 - Portfolio docs: `README.md` and `docs/project/*.md` were rewritten after Slice 18 (uncommitted in the working tree after the Slice 18 merge; the human reviews them, then they are committed on a `docs/readme` branch). Screenshots are planned with Playwright after the next Azure VM deploy (made-up data only).
 - Memory budget: container limits now add up to 3.5 GB of the 4 GB VM (Slice 18); a new container needs a memory review first.
