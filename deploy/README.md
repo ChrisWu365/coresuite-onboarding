@@ -1,10 +1,16 @@
 # Production deployment
 
-The VPS runs the Compose stack in `~/coresuite`. It is provisioned once with `deploy/bootstrap-vps.sh` (header of that file); every push to `main` then deploys through the `deploy` job in `.github/workflows/ci-cd.yml`.
+The VPS runs the Compose stack in `~/coresuite`. It is provisioned once with `deploy/bootstrap-vps.sh` (header of that file). Deploying is manual (since 2026-12-11, when the VM was deleted to save cost): a push to `main` runs every check but does not deploy.
+
+## Deploying
+
+GitHub → Actions → **CI/CD** → **Run workflow** → branch `main`, tick **deploy** → **Run workflow**. The run repeats every check (build, tests, E2E, Sonar); the `deploy` job runs only when all of them pass. A run started from any other branch, or without the box ticked, deploys nothing. CLI: `gh workflow run ci-cd.yml --ref main -f deploy=true`.
+
+On a new VM: run `deploy/bootstrap-vps.sh` there first, then update `VPS_HOST`, `VPS_KNOWN_HOSTS` (and `VPS_USER` / `VPS_SSH_KEY` if they changed) and `DOMAIN` in the `production` environment. A new VM has an empty database, so the encryption key and database password guards accept the current secrets.
 
 ## Secrets (GitHub environment `production`)
 
-All production settings are secrets of the GitHub environment **`production`** (Settings → Environments). Its deployment branches are limited to `main`, so only the `deploy` job of a `main` push can read them. On every deploy, `scripts/render-env.mjs` validates them on the runner, before any image is built, and `deploy/apply-env.sh` writes them to `~/coresuite/.env` (mode `600`, replaced in one step, values sent over SSH stdin). **Never edit `~/coresuite/.env` by hand**: the next deploy overwrites it. To change a value, change the secret and re-run the deploy.
+All production settings are secrets of the GitHub environment **`production`** (Settings → Environments). Its deployment branches are limited to `main`, so only the `deploy` job of a manual run on `main` can read them. On every deploy, `scripts/render-env.mjs` validates them on the runner, before any image is built, and `deploy/apply-env.sh` writes them to `~/coresuite/.env` (mode `600`, replaced in one step, values sent over SSH stdin). **Never edit `~/coresuite/.env` by hand**: the next deploy overwrites it. To change a value, change the secret and re-run the deploy.
 
 | Secret | Required | Notes |
 |---|---|---|
