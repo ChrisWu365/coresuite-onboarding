@@ -280,6 +280,11 @@ jobs:
 
       - name: Build and push api image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        # The repository is public: the build summary and build record would publish the whole push event
+        # (including the pusher's email) in the run log and as a downloadable artifact.
+        env:
+          DOCKER_BUILD_SUMMARY: false
+          DOCKER_BUILD_RECORD_UPLOAD: false
         with:
           context: backend
           file: backend/src/CoreSuite.Api/Dockerfile
@@ -293,6 +298,11 @@ jobs:
 
       - name: Build and push web image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        # The repository is public: the build summary and build record would publish the whole push event
+        # (including the pusher's email) in the run log and as a downloadable artifact.
+        env:
+          DOCKER_BUILD_SUMMARY: false
+          DOCKER_BUILD_RECORD_UPLOAD: false
         with:
           context: .
           file: frontend/Dockerfile
