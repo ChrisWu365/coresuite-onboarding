@@ -73,5 +73,14 @@ Session 4ec820f9-cdef-445b-8296-4baee1a485d5  2026-12-11 02:16Z → 2026-12-11 0
 ## 5. Diff Footprint
 
 ```text
-DIFF_SIZE_PLACEHOLDER
+Range: main...feat/18-observability
+
+| Category | Files | Lines + / − |
+|---|---|---|
+| generated | 0 | +0 / −0 |
+| tests | 10 | +889 / −14 |
+| docs | 6 | +155 / −3 |
+| production | 38 | +1119 / −25 |
+
+Hand-written production files: 38 (+1119 / −25)
 ```
