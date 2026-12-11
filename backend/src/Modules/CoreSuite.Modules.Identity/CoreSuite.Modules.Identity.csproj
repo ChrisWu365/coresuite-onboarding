@@ -6,6 +6,8 @@
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="OpenIddict.EntityFrameworkCore" />
+    <!-- Raises the transitive Microsoft.Bcl.Cryptography 10.0.2 of OpenIddict to a patched version (see Directory.Packages.props). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\CoreSuite.SharedKernel\CoreSuite.SharedKernel.csproj" />
