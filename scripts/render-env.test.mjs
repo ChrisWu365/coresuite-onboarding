@@ -69,7 +69,7 @@ describe('validateSecrets', () => {
   it('AC-09.11 rejects localhost, a reserved suffix, a URL, a port, a path, spaces or an IP address as DOMAIN, never echoing it', () => {
     const bad = [
       'localhost', 'LOCALHOST', 'intranet', 'https://hr.example.com', 'hr.example.com/', 'hr.example.com:443',
-      'hr.example.com/app', ' hr.example.com', 'hr.example.com ', 'hr example.com', '52.186.181.225', 'hr..example.com',
+      'hr.example.com/app', ' hr.example.com', 'hr.example.com ', 'hr example.com', '203.0.113.10', 'hr..example.com',
       '-hr.example.com', 'hr-.example.com', '.hr.example.com', 'hr.example.com.', `${'a'.repeat(64)}.example.com`,
       'app.localhost', 'hr.local', 'hr.internal', 'hr.test', 'hr.invalid', 'hr.example', 'HR.LOCAL',
     ];
