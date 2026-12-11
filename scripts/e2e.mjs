@@ -7,6 +7,8 @@
 // 3. Runs Playwright (`npm run e2e` in frontend/) with the stack's ADMIN_EMAIL / ADMIN_PASSWORD, taken from
 //    `docker compose config` (so .env quoting, comments and `$` interpolation resolve exactly as for the stack);
 //    the values are passed through the environment only and never printed.
+//    Then checks that the api's metrics and logs reached Prometheus and Loki (scripts/check-observability.mjs,
+//    AC-18.17) with the stack's Grafana password, resolved the same way and never printed.
 // 4. Always removes the isolated stack with its volumes and restarts the local stack if it was running.
 // Exits with Playwright's exit code, or 1 when the stack could not be started or became healthy within 180 s.
 
@@ -53,9 +55,12 @@ function readAdminAccount() {
     stdio: ['ignore', 'pipe', 'inherit'],
     maxBuffer: 16 * 1024 * 1024,
   })
-  const { ADMIN_EMAIL, ADMIN_PASSWORD } = JSON.parse(json).services.api.environment ?? {}
+  const { services } = JSON.parse(json)
+  const { ADMIN_EMAIL, ADMIN_PASSWORD } = services.api.environment ?? {}
   if (!ADMIN_EMAIL || !ADMIN_PASSWORD) throw new Error('.env must set ADMIN_EMAIL and ADMIN_PASSWORD.')
-  return { ADMIN_EMAIL, ADMIN_PASSWORD }
+  const GRAFANA_ADMIN_PASSWORD = services.grafana?.environment?.GF_SECURITY_ADMIN_PASSWORD
+  if (!GRAFANA_ADMIN_PASSWORD) throw new Error('.env must set GRAFANA_ADMIN_PASSWORD.')
+  return { ADMIN_EMAIL, ADMIN_PASSWORD, GRAFANA_ADMIN_PASSWORD }
 }
 
 // Caddy serves "localhost" with a certificate from its own internal CA, so it is not verified here (localhost only).
@@ -101,6 +106,18 @@ try {
     cwd: path.join(repoRoot, 'frontend'),
     env: { ...process.env, ADMIN_EMAIL: admin.ADMIN_EMAIL, ADMIN_PASSWORD: admin.ADMIN_PASSWORD },
   })
+  if (exitCode === 0) {
+    // The api writes its startup entry only when it starts, and its first start raced Loki's readiness (export never
+    // waits, AC-18.10). Restarted now, Loki is certainly up, so the entry the check looks for exists.
+    if (run('docker', ['compose', '-p', E2E_PROJECT, 'restart', 'api']) !== 0 || !(await waitForHealth())) {
+      exitCode = 1
+      throw new Error('The api did not come back after its restart.')
+    }
+    // The running node binary by its full path, so no PATH lookup is involved.
+    exitCode = run(process.execPath, ['scripts/check-observability.mjs'], {
+      env: { ...process.env, GRAFANA_ADMIN_PASSWORD: admin.GRAFANA_ADMIN_PASSWORD },
+    })
+  }
 } catch (error) {
   console.error(error.message)
 } finally {

@@ -1,0 +1,55 @@
+# Alert rules of AC-18.13, provisioned at startup and shown in Grafana only (no notification channel).
+# Each rule: A = PromQL, B = last value, C = threshold. "No data" counts as OK: a quiet api with no
+# requests must not fire the 5xx or latency rules (the "no metrics" rule covers a dead api).
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: CoreSuite API
+    folder: CoreSuite
+    interval: 1m
+    rules:
+      - uid: coresuite-api-silent
+        title: "API sent no metrics for 5 minutes"
+        condition: C
+        data: [{"refId": "A", "relativeTimeRange": {"from": 300, "to": 0}, "datasourceUid": "prometheus", "model": {"refId": "A", "expr": "count_over_time(dotnet_process_memory_working_set_bytes{job=\"coresuite-api\"}[5m]) or vector(0)", "instant": true, "range": false}}, {"refId": "B", "relativeTimeRange": {"from": 0, "to": 0}, "datasourceUid": "__expr__", "model": {"refId": "B", "type": "reduce", "expression": "A", "reducer": "last"}}, {"refId": "C", "relativeTimeRange": {"from": 0, "to": 0}, "datasourceUid": "__expr__", "model": {"refId": "C", "type": "threshold", "expression": "B", "conditions": [{"evaluator": {"type": "lt", "params": [1]}}]}}]
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations:
+          description: "The api has pushed no runtime metrics for 5 minutes: it is down, restarting in a loop, or cannot reach Prometheus."
+        labels:
+          service: coresuite-api
+      - uid: coresuite-api-5xx
+        title: "5xx ratio above 5% over 10 minutes"
+        condition: C
+        data: [{"refId": "A", "relativeTimeRange": {"from": 600, "to": 0}, "datasourceUid": "prometheus", "model": {"refId": "A", "expr": "(sum(increase(http_server_request_duration_seconds_count{job=\"coresuite-api\",http_response_status_code=~\"5..\"}[10m])) or vector(0)) / sum(increase(http_server_request_duration_seconds_count{job=\"coresuite-api\"}[10m])) and on() sum(increase(http_server_request_duration_seconds_count{job=\"coresuite-api\"}[10m])) >= 20", "instant": true, "range": false}}, {"refId": "B", "relativeTimeRange": {"from": 0, "to": 0}, "datasourceUid": "__expr__", "model": {"refId": "B", "type": "reduce", "expression": "A", "reducer": "last"}}, {"refId": "C", "relativeTimeRange": {"from": 0, "to": 0}, "datasourceUid": "__expr__", "model": {"refId": "C", "type": "threshold", "expression": "B", "conditions": [{"evaluator": {"type": "gt", "params": [0.05]}}]}}]
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations:
+          description: "More than 5% of at least 20 requests in the last 10 minutes failed with a server error."
+        labels:
+          service: coresuite-api
+      - uid: coresuite-email-failed
+        title: "An email failed in the last 15 minutes"
+        condition: C
+        data: [{"refId": "A", "relativeTimeRange": {"from": 900, "to": 0}, "datasourceUid": "prometheus", "model": {"refId": "A", "expr": "sum((coresuite_email_messages_total{outcome=\"failed\"} - coresuite_email_messages_total{outcome=\"failed\"} offset 15m) or (coresuite_email_messages_total{outcome=\"failed\"} unless coresuite_email_messages_total{outcome=\"failed\"} offset 15m)) or vector(0)", "instant": true, "range": false}}, {"refId": "B", "relativeTimeRange": {"from": 0, "to": 0}, "datasourceUid": "__expr__", "model": {"refId": "B", "type": "reduce", "expression": "A", "reducer": "last"}}, {"refId": "C", "relativeTimeRange": {"from": 0, "to": 0}, "datasourceUid": "__expr__", "model": {"refId": "C", "type": "threshold", "expression": "B", "conditions": [{"evaluator": {"type": "gt", "params": [0]}}]}}]
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations:
+          description: "At least one email was not sent in the last 15 minutes; the api log in Loki names the email kind and the failure."
+        labels:
+          service: coresuite-api
+      - uid: coresuite-api-slow
+        title: "p95 latency above 2 s over 10 minutes"
+        condition: C
+        data: [{"refId": "A", "relativeTimeRange": {"from": 600, "to": 0}, "datasourceUid": "prometheus", "model": {"refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job=\"coresuite-api\"}[10m])))", "instant": true, "range": false}}, {"refId": "B", "relativeTimeRange": {"from": 0, "to": 0}, "datasourceUid": "__expr__", "model": {"refId": "B", "type": "reduce", "expression": "A", "reducer": "last"}}, {"refId": "C", "relativeTimeRange": {"from": 0, "to": 0}, "datasourceUid": "__expr__", "model": {"refId": "C", "type": "threshold", "expression": "B", "conditions": [{"evaluator": {"type": "gt", "params": [2]}}]}}]
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations:
+          description: "The slowest 5% of requests took longer than 2 seconds over the last 10 minutes."
+        labels:
+          service: coresuite-api

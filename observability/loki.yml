@@ -1,0 +1,49 @@
+# Loki (Slice 18): single process, local filesystem, logs kept 7 days (AC-18.3). The api pushes its logs to
+# /otlp/v1/logs; OTLP ingestion needs the tsdb store with schema v13 and structured metadata, both set below.
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+  log_level: warn
+
+common:
+  path_prefix: /loki
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+
+schema_config:
+  configs:
+    - from: 2026-01-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  retention_period: 168h
+  allow_structured_metadata: true
+
+# Retention is applied by the compactor; without retention_enabled old logs would never be deleted.
+compactor:
+  working_directory: /loki/compactor
+  retention_enabled: true
+  delete_request_store: filesystem
+
+# A small results cache keeps the process inside its 256 MB memory limit.
+query_range:
+  results_cache:
+    cache:
+      embedded_cache:
+        enabled: true
+        max_size_mb: 32
+
+analytics:
+  reporting_enabled: false

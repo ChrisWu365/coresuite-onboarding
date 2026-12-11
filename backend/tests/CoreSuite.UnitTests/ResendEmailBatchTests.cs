@@ -33,7 +33,7 @@ public class ResendEmailBatchTests
     private static ResendSettings Configured => new("re_test_key_123", "hr@example.com");
 
     private static List<BatchEmail> Emails(int count) =>
-        Enumerable.Range(0, count).Select(i => new BatchEmail($"person{i}@example.com", $"Subject {i}", $"Body {i}")).ToList();
+        Enumerable.Range(0, count).Select(i => new BatchEmail("Test", $"person{i}@example.com", $"Subject {i}", $"Body {i}")).ToList();
 
     [Fact]
     [Trait("AC", "AC-07.7")]

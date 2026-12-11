@@ -52,7 +52,7 @@ public class ResendEmailSenderTests
         var handler = new FakeHandler();
         using var provider = Build(Configured, handler);
 
-        await provider.GetRequiredService<IEmailSender>().SendAsync("jo@example.com", "Hello", "Plain body", CancellationToken.None);
+        await provider.GetRequiredService<IEmailSender>().SendAsync("Test", "jo@example.com", "Hello", "Plain body", CancellationToken.None);
 
         var (request, body) = Assert.Single(handler.Calls);
         Assert.Equal(HttpMethod.Post, request.Method);
@@ -78,7 +78,7 @@ public class ResendEmailSenderTests
         byte[] pdf = [1, 2, 3, 250];
 
         await provider.GetRequiredService<IEmailSender>().SendAsync(
-            "jo@example.com", "Contract", "See attached", CancellationToken.None, [new EmailAttachment("contract.pdf", pdf)]);
+            "Test", "jo@example.com", "Contract", "See attached", CancellationToken.None, [new EmailAttachment("contract.pdf", pdf)]);
 
         using var json = JsonDocument.Parse(Assert.Single(handler.Calls).Body);
         var attachment = Assert.Single(json.RootElement.GetProperty("attachments").EnumerateArray());
@@ -95,7 +95,7 @@ public class ResendEmailSenderTests
         using var provider = Build(new ResendSettings(string.Empty, string.Empty), handler);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            provider.GetRequiredService<IEmailSender>().SendAsync("jo@example.com", "s", "b", CancellationToken.None));
+            provider.GetRequiredService<IEmailSender>().SendAsync("Test", "jo@example.com", "s", "b", CancellationToken.None));
 
         Assert.Contains("not configured", exception.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(handler.Calls);
@@ -135,7 +135,7 @@ public class ResendEmailSenderTests
         using var provider = Build(Configured, handler);
 
         await Assert.ThrowsAnyAsync<Exception>(() =>
-            provider.GetRequiredService<IEmailSender>().SendAsync("jo@example.com", "s", "b", CancellationToken.None));
+            provider.GetRequiredService<IEmailSender>().SendAsync("Test", "jo@example.com", "s", "b", CancellationToken.None));
 
         Assert.Single(handler.Calls);
     }
@@ -148,7 +148,7 @@ public class ResendEmailSenderTests
         using var provider = Build(Configured, handler, TimeSpan.FromMilliseconds(200));
 
         await Assert.ThrowsAnyAsync<Exception>(() =>
-            provider.GetRequiredService<IEmailSender>().SendAsync("jo@example.com", "s", "b", CancellationToken.None));
+            provider.GetRequiredService<IEmailSender>().SendAsync("Test", "jo@example.com", "s", "b", CancellationToken.None));
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public class ResendEmailSenderTests
         var builder = services.AddResendEmail(Configured).ConfigurePrimaryHttpMessageHandler(() => handler);
         using var provider = services.BuildServiceProvider();
 
-        await provider.GetRequiredService<IEmailSender>().SendAsync("jo@example.com", "s", "b", CancellationToken.None);
+        await provider.GetRequiredService<IEmailSender>().SendAsync("Test", "jo@example.com", "s", "b", CancellationToken.None);
 
         Assert.True(handler.Token.CanBeCanceled);
         // Coupling: the SDK registers its typed client (AddHttpClient<IResend, ResendClient>) under the service type name; the factory client carries the 10 s timeout.
@@ -186,11 +186,16 @@ public class ResendEmailSenderTests
 
     [Fact]
     [Trait("AC", "AC-07.6")]
-    public void AC_07_6_The_email_port_is_Resend_and_no_SMTP_library_is_referenced()
+    public async Task AC_07_6_The_email_port_is_Resend_and_no_SMTP_library_is_referenced()
     {
-        using var provider = Build(Configured, new FakeHandler());
+        var handler = new FakeHandler();
+        using var provider = Build(Configured, handler);
 
-        Assert.IsType<ResendEmailSender>(provider.GetRequiredService<IEmailSender>());
+        // Slice 18: the port is the counting decorator (AC-18.2) around the one real sender; a send through it reaches Resend's HTTP API.
+        var port = provider.GetRequiredService<IEmailSender>();
+        Assert.IsType<MeteredEmailSender>(port);
+        await port.SendAsync("Test", "jo@example.com", "Hello", "Plain body", CancellationToken.None);
+        Assert.Equal("https://api.resend.com/emails", Assert.Single(handler.Calls).Request.RequestUri!.ToString());
         var referenced = typeof(IEmailSender).Assembly.GetReferencedAssemblies().Select(a => a.Name);
         Assert.DoesNotContain(referenced, name => name is not null && (name.StartsWith("MailKit", StringComparison.Ordinal) || name.StartsWith("MimeKit", StringComparison.Ordinal)));
     }

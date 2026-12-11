@@ -3,11 +3,11 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { main, quoteEnvValue, renderPayload, validateSecrets } from './render-env.mjs';
+import { main, quoteEnvValue, renderPayload, REQUIRED, validateSecrets } from './render-env.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./render-env.mjs', import.meta.url));
 
@@ -17,6 +17,7 @@ const valid = () => ({
   ADMIN_EMAIL: 'admin@example.com',
   ADMIN_PASSWORD: 'Aa1!admin',
   DATA_ENCRYPTION_KEY: 'a2V5LWtleS1rZXkta2V5LWtleS1rZXkta2V5LWtleS0=',
+  GRAFANA_ADMIN_PASSWORD: 'grafana-secret',
   IMAGE_REPO: 'ghcr.io/owner/repo',
   IMAGE_TAG: 'abc123',
 });
@@ -24,12 +25,12 @@ const valid = () => ({
 const sha256 = (v) => createHash('sha256').update(v).digest('hex');
 
 describe('validateSecrets', () => {
-  it('AC-09.1 accepts the five required secrets without email settings', () => {
+  it('AC-09.1 AC-18.16 accepts the required secrets without email settings', () => {
     assert.deepEqual(validateSecrets(valid()), []);
   });
 
-  for (const name of ['DOMAIN', 'POSTGRES_PASSWORD', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'DATA_ENCRYPTION_KEY']) {
-    it(`AC-09.3 names ${name} when it is missing or empty, never a value`, () => {
+  for (const name of ['DOMAIN', 'POSTGRES_PASSWORD', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'DATA_ENCRYPTION_KEY', 'GRAFANA_ADMIN_PASSWORD']) {
+    it(`AC-09.3 AC-18.16 names ${name} when it is missing or empty, never a value`, () => {
       const missing = { ...valid() };
       delete missing[name];
       const empty = { ...valid(), [name]: '' };
@@ -49,7 +50,7 @@ describe('validateSecrets', () => {
   });
 
   it('AC-09.5 rejects a line break in any value', () => {
-    for (const name of ['ADMIN_PASSWORD', 'RESEND_API_KEY', 'DOMAIN']) {
+    for (const name of ['ADMIN_PASSWORD', 'RESEND_API_KEY', 'DOMAIN', 'GRAFANA_ADMIN_PASSWORD']) {
       for (const br of ['\n', '\r']) {
         const env = { ...valid(), EMAIL_FROM: 'a@b.c', [name]: `x${br}EVIL=1` };
         assert.ok(validateSecrets(env).includes(`${name} must not contain a line break.`), `${name} ${JSON.stringify(br)}`);
@@ -90,7 +91,7 @@ describe('renderPayload', () => {
     assert.equal(lines[0], sha256(env.DATA_ENCRYPTION_KEY));
     assert.equal(lines[1], sha256(env.POSTGRES_PASSWORD));
     assert.deepEqual(lines.slice(2).map((l) => l.split('=')[0]), [
-      'DOMAIN', 'POSTGRES_PASSWORD', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'DATA_ENCRYPTION_KEY',
+      'DOMAIN', 'POSTGRES_PASSWORD', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'DATA_ENCRYPTION_KEY', 'GRAFANA_ADMIN_PASSWORD',
       'RESEND_API_KEY', 'EMAIL_FROM', 'IMAGE_REPO', 'IMAGE_TAG', '',
     ]);
   });
@@ -160,5 +161,20 @@ describe('render-env.mjs command', () => {
     const code = main({ isTTY: true, write: (chunk) => { written += chunk; } });
     assert.equal(code, 2);
     assert.equal(written, '');
+  });
+});
+
+describe('documentation of the secrets', () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+
+  it('AC-18.16 .env.example, deploy/README.md and the deploy job name every required secret', () => {
+    const example = read('.env.example');
+    const readme = read('deploy/README.md');
+    const workflow = read('.github/workflows/ci-cd.yml');
+    for (const name of REQUIRED) {
+      assert.match(example, new RegExp(`^${name}=`, 'm'), `.env.example lacks ${name}`);
+      assert.ok(readme.includes(`\`${name}\``), `deploy/README.md lacks ${name}`);
+      assert.ok(workflow.includes(`${name}: \${{ secrets.${name} }}`), `the render step lacks ${name}`);
+    }
   });
 });

@@ -165,7 +165,7 @@ public sealed partial class EmailOutboxProcessor(
                 ["Link"] = link.Url,
                 ["ExpiresAt"] = link.ExpiresAt.ToString(EmailTemplateCatalog.ExpiresAtFormat, CultureInfo.InvariantCulture),
             });
-        return new BatchEmail(email, rendered.Subject!, rendered.Body);
+        return new BatchEmail(nameof(EmailTemplateKey.HsNotification), email, rendered.Subject!, rendered.Body);
     }
 
     // Only the exception type is kept and logged: Resend error responses can echo the recipient address.

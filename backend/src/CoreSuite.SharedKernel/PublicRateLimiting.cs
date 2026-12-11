@@ -2,9 +2,11 @@ using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace CoreSuite.SharedKernel;
 
@@ -17,7 +19,7 @@ namespace CoreSuite.SharedKernel;
 /// and the induction makes many of them per candidate. The entry lookup, summary and resend stay on the lookup budget.
 /// Administrator endpoints are authenticated and are not limited.
 /// </summary>
-public static class PublicRateLimiting
+public static partial class PublicRateLimiting
 {
     public const string LookupPolicy = "public-lookup";
 
@@ -98,10 +100,20 @@ public static class PublicRateLimiting
             context.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
         }
 
+        // The route template (never the raw path, which holds the portal token) says which endpoint is being hammered.
+        var endpoint = context.GetEndpoint();
+        var policy = endpoint?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName ?? "unknown";
+        var route = (endpoint as RouteEndpoint)?.RoutePattern.RawText ?? "unknown";
+        var clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        LogRejected(context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PublicRateLimiting).FullName!), policy, route, clientIp);
+
         await context.RequestServices.GetRequiredService<IProblemDetailsService>().TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = context,
             ProblemDetails = { Status = StatusCodes.Status429TooManyRequests, Detail = "Too many requests. Please wait a minute and try again." },
         });
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Rate limit {Policy} rejected a request to {Route} from client {ClientIp}.")]
+    private static partial void LogRejected(ILogger logger, string policy, string route, string clientIp);
 }

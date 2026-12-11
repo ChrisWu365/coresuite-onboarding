@@ -130,7 +130,7 @@ public sealed partial class SignAgreementHandler(
             var email = await db.RenderEmailAsync(
                 EmailTemplateKey.AgreementSigned, new Dictionary<string, string> { ["Name"] = candidate.FullName }, CancellationToken.None);
             await emailSender.SendAsync(
-                candidate.Email, email.Subject!, email.Body, CancellationToken.None, [new EmailAttachment($"{title} (signed).pdf", sealedPdf)]);
+                nameof(EmailTemplateKey.AgreementSigned), candidate.Email, email.Subject!, email.Body, CancellationToken.None, [new EmailAttachment($"{title} (signed).pdf", sealedPdf)]);
             return true;
         }
         catch (Exception exception)

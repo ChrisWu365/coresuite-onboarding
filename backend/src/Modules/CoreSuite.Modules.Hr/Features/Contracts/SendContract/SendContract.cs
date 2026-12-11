@@ -54,7 +54,7 @@ public sealed partial class SendContractHandler(
         try
         {
             await emailSender.SendAsync(
-                recipient.Email, email.Subject!, email.Body, ct,
+                nameof(EmailTemplateKey.ContractNotification), recipient.Email, email.Subject!, email.Body, ct,
                 [new EmailAttachment(document.OriginalFileName, buffer.ToArray())]);
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)

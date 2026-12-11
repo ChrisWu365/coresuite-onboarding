@@ -1,0 +1,124 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using CoreSuite.Modules.Hr.Outbox;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using static CoreSuite.IntegrationTests.PortalTestKit;
+
+namespace CoreSuite.IntegrationTests;
+
+/// <summary>
+/// A host whose Prometheus and Loki endpoints point at a closed port (AC-18.10). It also has small public limits, so the 429 entry
+/// (AC-18.7) is tested on the same host: every <c>WithWebHostBuilder</c> host builds an EF service provider and more than 20 per
+/// process fail, so one host serves both.
+/// </summary>
+[Collection(SharedApiDefinition.Name)]
+public class ObservabilityExportTests(ApiFactory factory)
+{
+    private const int Lookups = 3;
+
+    private static WebApplicationFactory<Program>? _host;
+
+    private static readonly Lock HostLock = new();
+
+    private WebApplicationFactory<Program> DeadExportHost()
+    {
+        lock (HostLock)
+        {
+            return _host ??= factory.WithWebHostBuilder(builder =>
+            {
+                var closed = ClosedPort();
+                builder.UseSetting("OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", $"http://127.0.0.1:{closed}/api/v1/otlp/v1/metrics");
+                builder.UseSetting("OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", $"http://127.0.0.1:{closed}/otlp/v1/logs");
+                builder.UseSetting("OTEL_METRIC_EXPORT_INTERVAL", "200");
+                builder.UseSetting("RateLimiting:LookupsPerMinute", Lookups.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            });
+        }
+    }
+
+    private static int ClosedPort()
+    {
+        using var probe = new TcpListener(IPAddress.Loopback, 0);
+        probe.Start();
+        return ((IPEndPoint)probe.LocalEndpoint).Port;
+    }
+
+    [Fact]
+    [Trait("AC", "AC-18.10")]
+    public async Task Requests_and_logging_stay_fast_when_prometheus_and_loki_are_unreachable()
+    {
+        var host = DeadExportHost();
+        using var client = host.CreateClient();
+        var logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("ExportFlood");
+
+        var watch = Stopwatch.StartNew();
+        for (var i = 0; i < 100; i++)
+        {
+            using var health = await client.GetAsync("/api/health");
+            Assert.Equal(HttpStatusCode.OK, health.StatusCode);
+        }
+
+        // More than the 2,048-entry queue: the surplus is dropped, never awaited.
+        for (var i = 0; i < 5000; i++)
+        {
+            logger.Log(LogLevel.Warning, default, $"Flood entry {i}", null, static (state, _) => state);
+        }
+
+        watch.Stop();
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), $"Took {watch.Elapsed}.");
+
+        // The exporter had time to try (interval 200 ms) and the host still answers.
+        await Task.Delay(TimeSpan.FromSeconds(1));
+        using var after = await client.GetAsync("/api/health");
+        Assert.Equal(HttpStatusCode.OK, after.StatusCode);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-18.10")]
+    public async Task The_email_outbox_sends_its_jobs_promptly_while_the_exporters_are_dead()
+    {
+        var host = DeadExportHost();
+        var email = $"outbox-{Guid.NewGuid():N}@example.com";
+        using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
+        // The activation queues the candidate's completion email; the dead-export host's processor then sends it.
+        await factory.ActivateWorkerAsync(admin, email);
+
+        var watch = Stopwatch.StartNew();
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var handled = await scope.ServiceProvider.GetRequiredService<EmailOutboxProcessor>().ProcessDueAsync(DateTimeOffset.UtcNow, CancellationToken.None);
+            Assert.True(handled >= 1);
+        }
+
+        watch.Stop();
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), $"Took {watch.Elapsed}.");
+        Assert.Contains(factory.EmailSender.Sent, mail => mail.To == email && mail.Kind == "OnboardingComplete");
+    }
+
+    [Fact]
+    [Trait("AC", "AC-18.7")]
+    public async Task A_request_over_the_rate_limit_writes_one_warning_with_policy_route_template_and_client_ip()
+    {
+        var host = DeadExportHost();
+        using var client = host.CreateClient();
+        client.DefaultRequestHeaders.Add(ClientAddressFilter.RemoteIpHeader, "198.51.100.88");
+        var token = $"limited-{Guid.NewGuid():N}";
+        for (var i = 0; i < Lookups; i++)
+        {
+            using var allowed = await client.GetAsync($"{PortalUrl}/{token}");
+            Assert.Equal(HttpStatusCode.NotFound, allowed.StatusCode);
+        }
+
+        using var capture = factory.Logs.Start();
+        using var limited = await client.GetAsync($"{PortalUrl}/{token}");
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        var entry = Assert.Single(factory.Logs.Entries, entry => entry.Level == LogLevel.Warning && entry.Values.ContainsKey("Policy"));
+        Assert.Equal("public-lookup", entry.Values["Policy"]);
+        Assert.Equal("api/public/candidates/{token}", entry.Values["Route"]);
+        Assert.Equal("198.51.100.88", entry.Values["ClientIp"]);
+        Assert.DoesNotContain(factory.Logs.Entries, item => item.AllText.Contains(token, StringComparison.Ordinal));
+    }
+}

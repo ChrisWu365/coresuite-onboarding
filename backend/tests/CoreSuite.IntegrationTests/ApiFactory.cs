@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Testcontainers.PostgreSql;
 
 namespace CoreSuite.IntegrationTests;
@@ -30,6 +31,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public string DataEncryptionKey { get; } = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
     public ClientAddressFilter ClientAddress { get; } = new();
+
+    /// <summary>Records log entries while a test has it switched on (Slice 18 security-entry and privacy tests).</summary>
+    public LogCapture Logs { get; } = new();
 
     /// <summary>Stands in for Resend: records every message instead of sending it.</summary>
     public RecordingEmailSender EmailSender { get; } = new();
@@ -68,6 +72,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IStartupFilter>(ClientAddress);
+            services.AddSingleton<ILoggerProvider>(Logs);
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(EmailSender);
             services.RemoveAll<IPdfConverter>();
@@ -76,7 +81,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     }
 }
 
-public sealed record SentEmail(string To, string Subject, string Body, IReadOnlyList<EmailAttachment>? Attachments = null)
+// Kind is what the sender was told the email is (the delivery counter's label).
+public sealed record SentEmail(string To, string Subject, string Body, IReadOnlyList<EmailAttachment>? Attachments = null, string Kind = "")
 {
     /// <summary>The only attachment of a one-attachment email (every email before the completion email has at most one).</summary>
     public EmailAttachment? Attachment => Attachments?.SingleOrDefault();
@@ -100,7 +106,7 @@ public sealed class RecordingEmailSender : IEmailSender
     /// Shared by every test of the collection, so it is safe only because the shared collection runs its tests serially.</summary>
     public Func<Task>? BeforeSend { get; set; }
 
-    public async Task SendAsync(string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null)
+    public async Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null)
     {
         Interlocked.Increment(ref _attempts);
         if (BeforeSend is { } hook)
@@ -113,7 +119,7 @@ public sealed class RecordingEmailSender : IEmailSender
             throw new InvalidOperationException("The mail server refused the message.");
         }
 
-        _sent.Enqueue(new SentEmail(to, subject, body, attachments));
+        _sent.Enqueue(new SentEmail(to, subject, body, attachments, kind));
     }
 
     /// <summary>Number of batch requests, including the ones that fail.</summary>
@@ -147,7 +153,7 @@ public sealed class RecordingEmailSender : IEmailSender
                 continue;
             }
 
-            _sent.Enqueue(new SentEmail(message.To, message.Subject, message.Body));
+            _sent.Enqueue(new SentEmail(message.To, message.Subject, message.Body, null, message.Kind));
             results.Add(BatchEmailResult.Ok);
         }
 

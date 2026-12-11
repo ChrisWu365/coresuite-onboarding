@@ -2,6 +2,13 @@
 # Local build:  docker compose up -d --build
 # Production:   IMAGE_REPO and IMAGE_TAG are supplied by the deploy job; images are pulled from GHCR.
 
+# Every service caps its Docker log (json-file, 10 MB x 3 files) so container logs cannot fill the disk (AC-18.15).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -18,6 +25,7 @@ services:
       timeout: 5s
       retries: 5
     mem_limit: 1g
+    logging: *default-logging
 
   # Word-to-PDF converter for the contract template preview (LibreOffice behind an HTTP API). No published ports:
   # only the api reaches it, over the internal `converter` network. Webhooks (outbound calls to a caller-given URL) and the
@@ -32,6 +40,7 @@ services:
       - --webhook-disable
       - --chromium-disable-routes
     mem_limit: 512m
+    logging: *default-logging
     # Internal network only: no route out (LibreOffice could otherwise fetch links from a document), and
     # postgres and web are on another network.
     networks:
@@ -64,13 +73,23 @@ services:
       Resend__From: ${EMAIL_FROM:-}
       # Not a secret: the converter is only reachable inside the Compose network.
       Gotenberg__Url: http://gotenberg:3000
+      # Shown in the startup log entry (AC-18.5): the deployed image tag, "dev" for a local build.
+      App__Version: ${IMAGE_TAG:-dev}
+      # Metrics and logs go over OTLP straight to Prometheus and Loki (Slice 18; no Collector). The api does not wait
+      # for either: export runs in the background and a stopped backend only drops data (AC-18.10).
+      OTEL_SERVICE_NAME: coresuite-api
+      OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: http://prometheus:9090/api/v1/otlp/v1/metrics
+      OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: http://loki:3100/otlp/v1/logs
+      OTEL_METRIC_EXPORT_INTERVAL: "15000"
     networks:
       - default
       - converter
+      - observability
     volumes:
       - storage:/app/storage
       - keys:/app/keys
     mem_limit: 1g
+    logging: *default-logging
 
   web:
     image: ${IMAGE_REPO:-coresuite}/web:${IMAGE_TAG:-latest}
@@ -90,10 +109,78 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     mem_limit: 256m
+    logging: *default-logging
+
+  # Observability (Slice 18, PRD §8). Prometheus and Loki publish no port and sit only on the internal
+  # `observability` network: the api pushes to them, Grafana reads from them. Config is bind-mounted read-only from
+  # ./observability, which the deploy job copies next to this file.
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      # Accepts the api's OTLP metrics push at /api/v1/otlp/v1/metrics.
+      - --web.enable-otlp-receiver
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - observability
+    mem_limit: 256m
+    logging: *default-logging
+
+  loki:
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    command:
+      - -config.file=/etc/loki/loki.yml
+    volumes:
+      - ./observability/loki.yml:/etc/loki/loki.yml:ro
+      - loki_data:/loki
+    networks:
+      - observability
+    mem_limit: 256m
+    logging: *default-logging
+
+  # Reached only through an SSH tunnel (AC-18.14): the port is published on the server's loopback address, and
+  # Caddy has no route to it. `grafana_ui` is a separate, non-internal network because a container that is only on
+  # an internal network cannot publish a port; Grafana is not on `default`, so it never reaches postgres or the api.
+  grafana:
+    image: grafana/grafana:13.3.3
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+      - loki
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      # No calls home: no usage reporting, update checks or news feed.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    networks:
+      - observability
+      - grafana_ui
+    mem_limit: 256m
+    logging: *default-logging
 
 networks:
   converter:
     internal: true
+  observability:
+    internal: true
+  grafana_ui:
 
 volumes:
   pgdata:
@@ -101,3 +188,6 @@ volumes:
   keys:
   caddy_data:
   caddy_config:
+  prometheus_data:
+  loki_data:
+  grafana_data:

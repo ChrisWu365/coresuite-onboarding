@@ -24,6 +24,7 @@ namespace CoreSuite.Modules.Hr.Features.CandidatePortal;
 /// the right to work and other documents, and submit; once the agreement is generated they read its terms and download
 /// the unsigned draft. That draft is the only file content served here; every other file goes to administrators only.
 /// </summary>
+[LogPortalRejections]
 [Route(RoutePrefix + "/candidates/{token}")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

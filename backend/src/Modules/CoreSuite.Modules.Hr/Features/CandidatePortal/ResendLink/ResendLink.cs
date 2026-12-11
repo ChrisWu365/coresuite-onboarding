@@ -55,7 +55,7 @@ public sealed partial class ResendLinkHandler(
                 ct);
             // Sent under the row lock: the new link exists only if the mail went out, and a concurrent request waits
             // for the lock and then finds the old token gone. A failure leaves the old token (the button works again later).
-            await emailSender.SendAsync(candidate.Email, email.Subject!, email.Body, ct);
+            await emailSender.SendAsync(nameof(EmailTemplateKey.LinkResent), candidate.Email, email.Subject!, email.Body, ct);
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)
         {

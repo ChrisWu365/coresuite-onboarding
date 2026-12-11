@@ -9,7 +9,7 @@ namespace CoreSuite.SharedKernel;
 /// </summary>
 public abstract class ResultControllerBase : ControllerBase
 {
-    /// <summary>Name of the <c>ProblemDetails</c> extension that carries <see cref="Error.Code"/> of a 403.</summary>
+    /// <summary>Name of the <c>ProblemDetails</c> extension that carries <see cref="Error.Code"/> of a 403 or a 404.</summary>
     public const string ReasonExtension = "reason";
 
     /// <summary>The key a 409 is reported under when the error names no field.</summary>
@@ -32,7 +32,11 @@ public abstract class ResultControllerBase : ControllerBase
         switch (error.Kind)
         {
             case ErrorKind.NotFound:
-                return Problem(detail: error.Message, statusCode: StatusCodes.Status404NotFound);
+                // The code lets a filter (the portal rejection log) recognise the failure without comparing message text.
+                return Problem(
+                    detail: error.Message,
+                    statusCode: StatusCodes.Status404NotFound,
+                    extensions: new Dictionary<string, object?> { [ReasonExtension] = error.Code });
             case ErrorKind.Forbidden:
                 // Machine-readable, so a client can show the right message without parsing the text.
                 return Problem(

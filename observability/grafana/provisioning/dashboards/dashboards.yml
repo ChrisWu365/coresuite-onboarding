@@ -1,0 +1,12 @@
+# Loads the dashboards in /var/lib/grafana/dashboards (observability/grafana/dashboards in the repository).
+# Changes made in the UI are not kept: the files are the source of truth (AC-18.11).
+apiVersion: 1
+
+providers:
+  - name: CoreSuite
+    folder: CoreSuite
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

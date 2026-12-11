@@ -8,6 +8,20 @@ GitHub → Actions → **CI/CD** → **Run workflow** → branch `main`, tick **
 
 On a new VM: run `deploy/bootstrap-vps.sh` there first, then update `VPS_HOST`, `VPS_KNOWN_HOSTS` (and `VPS_USER` / `VPS_SSH_KEY` if they changed) and `DOMAIN` in the `production` environment. A new VM has an empty database, so the encryption key and database password guards accept the current secrets.
 
+## Metrics, logs and alerts (Grafana)
+
+The stack includes Prometheus (metrics, kept 15 days), Loki (the api's logs, kept 7 days) and Grafana (dashboard **CoreSuite API**, log search under *Explore → Loki*, and alert rules shown under *Alerting*; nothing is emailed). Their configuration lives in `observability/` and is copied to `~/coresuite/observability` on every deploy.
+
+Grafana is not on the internet: it listens on the server's loopback address only, and Caddy has no route to it. Open it through an SSH tunnel:
+
+```bash
+ssh -L 3000:127.0.0.1:3000 <VPS_USER>@<VPS_HOST>
+```
+
+then browse to `http://localhost:3000` and sign in as `admin` with `GRAFANA_ADMIN_PASSWORD`. The same works for a local stack without the tunnel.
+
+Logs never contain tokens, names, email addresses, IRD or bank numbers or health text, only ids (Slice 18, AC-18.9). Every container's Docker log is capped at 10 MB × 3 files.
+
 ## Secrets (GitHub environment `production`)
 
 All production settings are secrets of the GitHub environment **`production`** (Settings → Environments). Its deployment branches are limited to `main`, so only the `deploy` job of a manual run on `main` can read them. On every deploy, `scripts/render-env.mjs` validates them on the runner, before any image is built, and `deploy/apply-env.sh` writes them to `~/coresuite/.env` (mode `600`, replaced in one step, values sent over SSH stdin). **Never edit `~/coresuite/.env` by hand**: the next deploy overwrites it. To change a value, change the secret and re-run the deploy.
@@ -18,6 +32,7 @@ All production settings are secrets of the GitHub environment **`production`** (
 | `POSTGRES_PASSWORD` | yes | No `;`; avoid leading or trailing spaces and a leading quote (the api's connection string would read it differently). **Cannot be changed by a redeploy**: Postgres applies it only when the database is first created; the deploy stops if it differs from the running database's. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | yes | Only create the first admin account on first start. Changing them later changes no existing account; admins change their password in the app. |
 | `DATA_ENCRYPTION_KEY` | yes | `openssl rand -base64 32`. **Never change it once data exists**: the deploy stops if it differs from the running api's key. Keep an offline backup: GitHub secrets cannot be read back. |
+| `GRAFANA_ADMIN_PASSWORD` | yes | Password of Grafana's `admin` user (`openssl rand -base64 24`). Grafana applies it only when its data volume is first created; after that, change it in Grafana itself. |
 | `RESEND_API_KEY` | no | Sending-only key; without it email is off. |
 | `EMAIL_FROM` | with `RESEND_API_KEY` | An address on a domain verified in Resend. |
 | `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` | yes | SSH access of the deploy job. |

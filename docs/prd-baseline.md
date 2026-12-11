@@ -60,3 +60,12 @@ Decisions (human, 2026-12-07; they amend §1-§3 where they conflict):
 7. **Retention**: nothing is hard-deleted, which meets the ERA 6-year minimum; no purge job.
 
 Delivered as slices 10-17 (`docs/slices/10-*.md` ... `17-*.md`).
+
+---
+
+## 8. Observability: Metrics, Logs and Alerts (added 2026-12-11)
+The operator can see how the running system behaves without logging on to the server: request rates, errors and response times, .NET runtime health and email delivery as metrics; the API's logs in one searchable place; and alerts when the API goes silent or starts failing. The stack is OpenTelemetry in the API (the vendor-neutral standard; the built-in `ILogger` stays, no Serilog), Prometheus for metrics, Loki for logs and Grafana for dashboards, log search and alerts, all self-hosted in the same Compose stack (no managed cloud service, no Redis). Traces (Tempo) are out of scope. Logs carry ids only, never tokens or personal information (Privacy Act 2020, as §7). Every container's Docker log is size-capped so logs cannot fill the disk.
+
+Decisions (human, 2026-12-11): one slice delivers metrics and logs together (they share the OpenTelemetry setup, Grafana and the Compose changes); Loki through OpenTelemetry, no Serilog.
+
+Delivered as slice 18 (`docs/slices/18-observability.md`).

@@ -1,11 +1,13 @@
 using System.Security.Cryptography;
 using CoreSuite.Api;
 using CoreSuite.Api.Auth;
+using CoreSuite.Api.Observability;
 using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Identity;
 using CoreSuite.SharedKernel;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddCoreSuiteObservability();
 
 // Request rules live in FluentValidation validators only. Without this, MVC would also reject an empty
 // non-nullable string itself, with a different message and a differently cased field key.
@@ -44,6 +46,7 @@ if (!AuthSetup.IsOpenApiBuild)
 {
     await app.Services.InitializeIdentityModuleAsync();
     await app.Services.InitializeHrModuleAsync();
+    StartupSummary.Write(app);
 }
 
 // First in the pipeline: behind Caddy the request must look like https://<DOMAIN> to everything after it

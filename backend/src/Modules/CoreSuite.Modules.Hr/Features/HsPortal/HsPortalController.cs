@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Features.Documents;
+using CoreSuite.Modules.Hr.Features.CandidatePortal;
 using CoreSuite.Modules.Hr.Features.HsPortal.AcknowledgeHsPortalItem;
 using CoreSuite.Modules.Hr.Features.HsPortal.DownloadHsPortalContent;
 using CoreSuite.Modules.Hr.Features.HsPortal.GetHsPortal;
@@ -12,6 +13,7 @@ namespace CoreSuite.Modules.Hr.Features.HsPortal;
 /// What an employee can do with their emailed H&amp;S link: see their own documents, read each exact version and
 /// acknowledge it. The link is the only credential; every query is scoped by the employee it resolves to.
 /// </summary>
+[LogPortalRejections]
 [Route(RoutePrefix + "/hs/{token}")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

@@ -51,7 +51,7 @@ public sealed partial class CandidateLinkService(
                     ["ExpiresAt"] = expires,
                 },
                 ct);
-            await emailSender.SendAsync(candidate.Email, email.Subject!, email.Body, ct);
+            await emailSender.SendAsync(key.ToString(), candidate.Email, email.Subject!, email.Body, ct);
             return true;
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)

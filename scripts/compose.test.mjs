@@ -33,3 +33,57 @@ test('AC-12.17 the converter is a pinned sidecar on an internal network, reachab
   assert.match(api, /- converter/);
   assert.match(api, /- default/);
 });
+
+const services = () => block(compose, 0, 'services');
+const serviceNames = () => [...services().matchAll(/^ {2}([a-z_]+):\s*$/gm)].map((m) => m[1]);
+const networksOf = (service) => [...block(service, 4, 'networks').matchAll(/^\s+- (\S+)/gm)].map((m) => m[1]);
+
+test('AC-18.15 every service caps its Docker log at 10 MB x 3 json-file files', () => {
+  assert.match(compose, /^x-logging: &default-logging\n {2}driver: json-file\n {2}options:\n {4}max-size: "10m"\n {4}max-file: "3"$/m);
+  const names = serviceNames();
+  assert.deepEqual(names, ['postgres', 'gotenberg', 'api', 'web', 'prometheus', 'loki', 'grafana']);
+  for (const name of names) {
+    assert.match(block(services(), 2, name), /^ {4}logging: \*default-logging$/m, `${name} has no log cap`);
+  }
+});
+
+test('AC-18.15 Prometheus, Loki and Grafana are pinned, limited, restarted and on the internal observability network', () => {
+  const images = { prometheus: 'prom/prometheus', loki: 'grafana/loki', grafana: 'grafana/grafana' };
+  for (const [name, image] of Object.entries(images)) {
+    const service = block(services(), 2, name);
+    const tag = new RegExp(`image:\\s*${image}:(\\S+)`).exec(service)?.[1];
+    assert.ok(tag && /^v?\d+\.\d+\.\d+$/.test(tag), `${name} image tag must be a pinned version`);
+    assert.match(service, /mem_limit:\s*256m/);
+    assert.match(service, /restart:\s*unless-stopped/);
+    assert.ok(networksOf(service).includes('observability'), `${name} is not on observability`);
+  }
+  assert.match(block(compose, 0, 'networks'), /observability:\s*\n\s+internal:\s*true/);
+  assert.ok(networksOf(block(services(), 2, 'api')).includes('observability'));
+});
+
+test('AC-18.14 Prometheus and Loki publish no port; Grafana only on the loopback address and is not on default', () => {
+  for (const name of ['prometheus', 'loki']) {
+    const service = block(services(), 2, name);
+    assert.doesNotMatch(service, /^\s*ports:/m, `${name} publishes a port`);
+    assert.deepEqual(networksOf(service), ['observability']);
+  }
+  const grafana = block(services(), 2, 'grafana');
+  const ports = [...block(grafana, 4, 'ports').matchAll(/^\s+- "?([^"\s]+)"?/gm)].map((m) => m[1]);
+  assert.deepEqual(ports, ['127.0.0.1:3000:3000']);
+  assert.deepEqual(networksOf(grafana), ['observability', 'grafana_ui']);
+  assert.doesNotMatch(readFileSync(new URL('../Caddyfile', import.meta.url), 'utf8'), /grafana|:3000/);
+});
+
+test('AC-18.12 Grafana takes its admin password from GRAFANA_ADMIN_PASSWORD, with anonymous access and sign-up off', () => {
+  const grafana = block(services(), 2, 'grafana');
+  assert.match(grafana, /GF_SECURITY_ADMIN_PASSWORD:\s*\$\{GRAFANA_ADMIN_PASSWORD:\?/);
+  assert.match(grafana, /GF_AUTH_ANONYMOUS_ENABLED:\s*"false"/);
+  assert.match(grafana, /GF_USERS_ALLOW_SIGN_UP:\s*"false"/);
+});
+
+test('AC-18.3 Prometheus keeps 15 days and Loki 7 days', () => {
+  assert.match(block(services(), 2, 'prometheus'), /--storage\.tsdb\.retention\.time=15d/);
+  const loki = readFileSync(new URL('../observability/loki.yml', import.meta.url), 'utf8');
+  assert.match(loki, /retention_period:\s*168h/);
+  assert.match(loki, /retention_enabled:\s*true/);
+});
