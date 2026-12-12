@@ -102,7 +102,7 @@ describe('activate and deactivate', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Deactivate Auckland Depot' }))
 
-    await waitFor(() => expect(api.calls.filter((call) => call.method === 'GET')).toHaveLength(2))
+    await waitFor(() => expect(api.calls.filter((call) => call.method === 'GET' && call.path === '/api/admin/sites')).toHaveLength(2))
     expect(api.writes()).toEqual([
       { method: 'PUT', path: `/api/admin/sites/${depot.id}/active`, query: '', body: { isActive: false, endActiveAssignments: false } },
     ])
@@ -184,7 +184,7 @@ describe('activate and deactivate', () => {
         { isActive: false, endActiveAssignments: true },
       ])
       expect(api.writes().every((call) => call.path === path)).toBe(true)
-      await waitFor(() => expect(api.calls.filter((call) => call.method === 'GET').length).toBeGreaterThan(1))
+      await waitFor(() => expect(api.calls.filter((call) => call.method === 'GET' && call.path === '/api/admin/sites').length).toBeGreaterThan(1))
     })
 
     it('reports a failed confirmed deactivation instead of reopening the dialog', async () => {

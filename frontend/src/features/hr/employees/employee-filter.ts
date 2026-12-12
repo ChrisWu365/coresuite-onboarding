@@ -1,10 +1,8 @@
 import type { Employee, LifecycleStatus } from '@/api/employees-list-api'
+import { notAssignedSite } from '@/features/hr/shared/not-assigned-site'
 
 /** "Current" is every employee who is not Inactive; the other tabs are one lifecycle status each. */
 export type EmployeeTab = 'Current' | LifecycleStatus
-
-/** The site filter value for employees without an active site assignment (never a site id). */
-export const notAssignedSite = 'not-assigned'
 
 type Criteria = Readonly<{ tab: EmployeeTab; search: string; siteId: string }>
 

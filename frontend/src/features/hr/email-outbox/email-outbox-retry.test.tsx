@@ -22,9 +22,14 @@ const failed = outboxItemOf({
 type Reply = { status: number; body?: unknown }
 
 function serve(post: (path: string) => Reply) {
-  const calls = { lists: 0, posts: [] as string[] }
+  const calls = { lists: 0, counts: 0, posts: [] as string[] }
   mockApi((method, url) => {
     if (method === 'GET') {
+      // The shell's sidebar badges ask for the attention counts on every page.
+      if (url.pathname.endsWith('/attention-counts')) {
+        calls.counts += 1
+        return { status: 200, body: { candidatesToReview: 0, failedEmails: 1 } }
+      }
       calls.lists += 1
       return { status: 200, body: outboxPageOf([failed]) }
     }
@@ -51,6 +56,8 @@ describe('AC-05.21 retry one failed email', () => {
 
     await waitFor(() => expect(calls.lists).toBe(2))
     expect(calls.posts).toEqual(['/api/admin/email-outbox/o-2/retry'])
+    // AC-23.10: the sidebar's failed-email count is refreshed too.
+    await waitFor(() => expect(calls.counts).toBe(2))
   })
 
   it('shows the server message of a 409 and refreshes the list', async () => {

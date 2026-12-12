@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ApiFieldError, errorMessage } from '@/api/api-field-error'
+import { dashboardQueryKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { emailOutboxPrefix, retryAllFailedEmails, type RetryAllResult } from './email-outbox-api'
@@ -11,7 +12,8 @@ export function RetryAllFailedDialog({ onClose }: Readonly<{ onClose: () => void
   const [running, setRunning] = useState(false)
   const [error, setError] = useState<string>()
   const [result, setResult] = useState<RetryAllResult>()
-  const refresh = () => queryClient.invalidateQueries({ queryKey: emailOutboxPrefix })
+  // The sidebar's failed-email count lives under the dashboard key.
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: emailOutboxPrefix }), queryClient.invalidateQueries({ queryKey: dashboardQueryKey })])
 
   const run = async () => {
     setRunning(true)

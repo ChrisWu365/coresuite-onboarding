@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { UserCheck } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { employeeListKey, listEmployees, type Employee, type LifecycleStatus } from '@/api/employees-list-api'
+import { listSites, siteListKey } from '@/api/sites-list-api'
 import { PageHeader } from '@/components/layout/page-header'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -9,7 +10,8 @@ import { Input } from '@/components/ui/input'
 import { LoadError } from '@/components/ui/load-error'
 import { Loading } from '@/components/ui/loading'
 import { StatusTabs, type StatusTab } from '@/components/ui/status-tabs'
-import { filterEmployees, notAssignedSite, type EmployeeTab } from './employee-filter'
+import { notAssignedSite } from '@/features/hr/shared/not-assigned-site'
+import { filterEmployees, type EmployeeTab } from './employee-filter'
 import { EmployeeSiteFilter } from './employee-site-filter'
 import { EmployeesTable } from './employees-table'
 import { lifecycleStatuses } from './employees-api'
@@ -30,16 +32,21 @@ type Props = Readonly<{
   /** The selected tab from the URL; undefined = Current, the default. */
   status: LifecycleStatus | undefined
   onStatusChange: (status: LifecycleStatus | undefined) => void
+  /** The site filter from the URL: '' = all sites, `notAssignedSite` or a site id. */
+  site: string
+  onSiteChange: (site: string) => void
 }>
 
-export function EmployeesPage({ status, onStatusChange }: Props) {
-  const [siteId, setSiteId] = useState('')
+export function EmployeesPage({ status, onStatusChange, site, onSiteChange }: Props) {
   const [search, setSearch] = useState('')
   const tab: EmployeeTab = status ?? 'Current'
 
   // One unfiltered query (the key the assignment dialog shares): tabs, search and site are applied below, so switching never refetches.
   const employees = useQuery({ queryKey: employeeListKey(), queryFn: () => listEmployees() })
   const all = employees.data ?? noEmployees
+  // A site id the active-site list does not know (a stale link) falls back to all sites; the list is the select's own query.
+  const sites = useQuery({ queryKey: siteListKey(false), queryFn: () => listSites(false) })
+  const siteId = site === '' || site === notAssignedSite || !sites.data || sites.data.some((s) => s.id === site) ? site : ''
   const { rows, counts } = useMemo(() => filterEmployees(all, { tab, search, siteId }), [all, tab, search, siteId])
 
   const tabs: StatusTab[] = tabKeys.map((key) => ({ key, label: tabLabels[key], count: employees.data ? counts[key] : undefined }))
@@ -60,7 +67,7 @@ export function EmployeesPage({ status, onStatusChange }: Props) {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
-            <EmployeeSiteFilter value={siteId} onChange={setSiteId} />
+            <EmployeeSiteFilter value={siteId} onChange={onSiteChange} />
           </div>
         </div>
 

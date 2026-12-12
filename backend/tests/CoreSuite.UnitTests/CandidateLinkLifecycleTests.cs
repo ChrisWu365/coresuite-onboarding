@@ -33,6 +33,17 @@ public class CandidateLinkLifecycleTests
     }
 
     [Fact]
+    [Trait("AC", "AC-23.3")]
+    public void The_statuses_allowing_a_link_resend_are_pinned()
+    {
+        // The dashboard's expired-link task filters by this set, derived by probing the machine on a default instance: the probe
+        // is only right while ResendLink has no guard on candidate state, so a change to the machine shows up here.
+        Assert.Equal(
+            [CandidateStatus.Invited, CandidateStatus.ContractReady, CandidateStatus.ContractSigned],
+            Candidate.StatusesAllowingLinkResend);
+    }
+
+    [Fact]
     [Trait("AC", "AC-11.4")]
     public void A_link_that_still_works_is_never_replaced()
     {

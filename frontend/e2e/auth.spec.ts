@@ -33,7 +33,7 @@ test('the admin signs in, sees the shell with their identity, and signs out', as
   // Code + PKCE exchange happens in the SPA callback, then the guard lets the shell render.
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Sites' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Sites' })).toBeVisible()
   // The email comes from GET /api/admin/me, so this also proves the bearer token is attached and accepted.
   await expect(page.getByText(email!)).toBeVisible()
   await expect(page.getByText('Admin', { exact: true })).toBeVisible()

@@ -4547,12 +4547,12 @@
         }
       }
     },
-    "/api/admin/dashboard/review-queue": {
+    "/api/admin/dashboard/overview": {
       "get": {
         "tags": [
           "Dashboard"
         ],
-        "summary": "Candidates in `PendingReview`, oldest submission first.",
+        "summary": "The whole dashboard: workforce counts, onboarding and compliance tasks, site allocation and people without a site.",
         "responses": {
           "401": {
             "description": "Unauthorized",
@@ -4599,17 +4599,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReviewQueueResponse"
+                  "$ref": "#/components/schemas/DashboardOverviewResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReviewQueueResponse"
+                  "$ref": "#/components/schemas/DashboardOverviewResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReviewQueueResponse"
+                  "$ref": "#/components/schemas/DashboardOverviewResponse"
                 }
               }
             }
@@ -4617,12 +4617,12 @@
         }
       }
     },
-    "/api/admin/dashboard/activation-queue": {
+    "/api/admin/dashboard/attention-counts": {
       "get": {
         "tags": [
           "Dashboard"
         ],
-        "summary": "Candidates in `ReadyForActivation`, oldest induction signature first.",
+        "summary": "The counts behind the sidebar badges: candidates to review and failed emails.",
         "responses": {
           "401": {
             "description": "Unauthorized",
@@ -4669,96 +4669,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/ActivationQueueResponse"
+                  "$ref": "#/components/schemas/AttentionCountsResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ActivationQueueResponse"
+                  "$ref": "#/components/schemas/AttentionCountsResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ActivationQueueResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/dashboard/site-headcount": {
-      "get": {
-        "tags": [
-          "Dashboard"
-        ],
-        "summary": "Active sites by name with the number of active assignments of `Active` employees (0 included).",
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/SiteHeadcountItem"
-                  }
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/SiteHeadcountItem"
-                  }
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/SiteHeadcountItem"
-                  }
+                  "$ref": "#/components/schemas/AttentionCountsResponse"
                 }
               }
             }
@@ -4771,7 +4692,7 @@
         "tags": [
           "Dashboard"
         ],
-        "summary": "The latest 20 audit rows, newest first, without their reason text.",
+        "summary": "The latest 5 audit rows, newest first, without wizard step saves or reason text; each with the subject's name when it is a candidate, an employee or a contract (the contract's employee).",
         "responses": {
           "401": {
             "description": "Unauthorized",
@@ -10129,55 +10050,6 @@
   },
   "components": {
     "schemas": {
-      "ActivationQueueItem": {
-        "required": [
-          "id",
-          "fullName",
-          "inductionSignedAt"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "fullName": {
-            "type": "string"
-          },
-          "inductionSignedAt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
-          }
-        },
-        "description": "One candidate in the activation queue; `InductionSignedAt` is when they signed the H&amp;S acknowledgement, or `null` when there is no signature on record."
-      },
-      "ActivationQueueResponse": {
-        "required": [
-          "count",
-          "items"
-        ],
-        "type": "object",
-        "properties": {
-          "count": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ActivationQueueItem"
-            }
-          }
-        },
-        "description": "Candidates waiting for activation: `Count` equals the number of `Items`."
-      },
       "ActiveSiteResponse": {
         "required": [
           "siteId",
@@ -10201,26 +10073,39 @@
           "actor",
           "action",
           "entityType",
-          "entityId"
+          "entityId",
+          "subjectName"
         ],
         "type": "object",
         "properties": {
           "occurredAt": {
             "type": "string",
+            "description": "When the action happened.",
             "format": "date-time"
           },
           "actor": {
-            "type": "string"
+            "type": "string",
+            "description": "Who did it."
           },
           "action": {
-            "type": "string"
+            "type": "string",
+            "description": "The audit action name."
           },
           "entityType": {
-            "type": "string"
+            "type": "string",
+            "description": "The kind of record it touched."
           },
           "entityId": {
             "type": "string",
+            "description": "The record it touched.",
             "format": "uuid"
+          },
+          "subjectName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The candidate, employee or site the row is about, or `null` when there is none."
           }
         },
         "description": "One audit row without personal data: no reason text and no status values."
@@ -10375,6 +10260,34 @@
             "format": "date"
           }
         }
+      },
+      "AttentionCountsResponse": {
+        "required": [
+          "candidatesToReview",
+          "failedEmails"
+        ],
+        "type": "object",
+        "properties": {
+          "candidatesToReview": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Candidates in `PendingReview`.",
+            "format": "int32"
+          },
+          "failedEmails": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Emails that failed to send.",
+            "format": "int32"
+          }
+        },
+        "description": "The numbers behind the sidebar badges."
       },
       "CandidateAgreement": {
         "required": [
@@ -11460,6 +11373,125 @@
             "type": "string"
           }
         }
+      },
+      "DashboardOverviewResponse": {
+        "required": [
+          "workforce",
+          "onboarding",
+          "compliance",
+          "sites",
+          "unassigned"
+        ],
+        "type": "object",
+        "properties": {
+          "workforce": {
+            "description": "The headline counts.",
+            "$ref": "#/components/schemas/WorkforceSummary"
+          },
+          "onboarding": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardTask"
+            },
+            "description": "Tasks about people joining, overdue first; zero counts are omitted."
+          },
+          "compliance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardTask"
+            },
+            "description": "Tasks about compliance and delivery, overdue first; zero counts are omitted."
+          },
+          "sites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteAllocationItem"
+            },
+            "description": "Active sites by headcount (highest first), then name."
+          },
+          "unassigned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnassignedPerson"
+            },
+            "description": "Active employees with no current site assignment."
+          }
+        },
+        "description": "The dashboard in one read: the workforce row, the two task lists, the site allocation and the people without a site."
+      },
+      "DashboardTask": {
+        "required": [
+          "kind",
+          "overdue",
+          "count",
+          "names",
+          "subjectId",
+          "since",
+          "detail"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "What needs attention.",
+            "$ref": "#/components/schemas/DashboardTaskKind"
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "Whether the task is past its time limit (listed first)."
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many people or items are affected (always above zero).",
+            "format": "int32"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to three names, oldest first."
+          },
+          "subjectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The candidate or employee, only when `Count` is 1.",
+            "format": "uuid"
+          },
+          "since": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the oldest item started waiting, when that is known.",
+            "format": "date-time"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Short extra wording for the row, when the kind has any."
+          }
+        },
+        "description": "One task row: `Count` subjects need attention for `Kind`."
+      },
+      "DashboardTaskKind": {
+        "enum": [
+          "LinkExpired",
+          "ToReview",
+          "ReadyToActivate",
+          "VisaExpired",
+          "EmailFailed",
+          "ContractsAwaitingSignature",
+          "HsOutstanding"
+        ],
+        "description": "The kinds of dashboard task."
       },
       "DocumentResponse": {
         "required": [
@@ -13189,51 +13221,6 @@
         },
         "description": "The outcome of \"retry all failed\"."
       },
-      "ReviewQueueItem": {
-        "required": [
-          "id",
-          "fullName",
-          "status"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "fullName": {
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/components/schemas/CandidateStatus"
-          }
-        },
-        "description": "One candidate in the review queue; `Status` is always `PendingReview`."
-      },
-      "ReviewQueueResponse": {
-        "required": [
-          "count",
-          "items"
-        ],
-        "type": "object",
-        "properties": {
-          "count": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReviewQueueItem"
-            }
-          }
-        },
-        "description": "Candidates waiting for an admin decision: `Count` equals the number of `Items`."
-      },
       "SaveHealthRequest": {
         "required": [
           "communicableIllness",
@@ -13553,6 +13540,32 @@
         },
         "description": "The declaration was signed; the candidate is now `ReadyForActivation`."
       },
+      "SiteAllocationItem": {
+        "required": [
+          "siteId",
+          "siteName",
+          "headcount"
+        ],
+        "type": "object",
+        "properties": {
+          "siteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "siteName": {
+            "type": "string"
+          },
+          "headcount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "An active site with the number of active assignments held by `Active` employees."
+      },
       "SiteAssignmentResponse": {
         "required": [
           "id",
@@ -13598,32 +13611,6 @@
             "type": "boolean"
           }
         }
-      },
-      "SiteHeadcountItem": {
-        "required": [
-          "siteId",
-          "siteName",
-          "headcount"
-        ],
-        "type": "object",
-        "properties": {
-          "siteId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "siteName": {
-            "type": "string"
-          },
-          "headcount": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          }
-        },
-        "description": "An active site with the number of active assignments held by `Active` employees."
       },
       "SiteResponse": {
         "required": [
@@ -13752,6 +13739,23 @@
           }
         },
         "description": "Where the test email went."
+      },
+      "UnassignedPerson": {
+        "required": [
+          "id",
+          "fullName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          }
+        },
+        "description": "An active employee with no current site assignment."
       },
       "UpdateEmailTemplateRequest": {
         "required": [
@@ -13916,6 +13920,99 @@
             }
           }
         }
+      },
+      "WorkforceSummary": {
+        "required": [
+          "active",
+          "activeSites",
+          "onboarding",
+          "onboardingFirstStart",
+          "onboardingLastStart",
+          "offboarding",
+          "nextOffboardingName",
+          "nextOffboardingDate",
+          "notAssigned"
+        ],
+        "type": "object",
+        "properties": {
+          "active": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Employees in `Active` status.",
+            "format": "int32"
+          },
+          "activeSites": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Active sites.",
+            "format": "int32"
+          },
+          "onboarding": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Candidates still moving through onboarding.",
+            "format": "int32"
+          },
+          "onboardingFirstStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Earliest start date among them.",
+            "format": "date"
+          },
+          "onboardingLastStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Latest start date among them.",
+            "format": "date"
+          },
+          "offboarding": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Employees being offboarded.",
+            "format": "int32"
+          },
+          "nextOffboardingName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name of the employee leaving next."
+          },
+          "nextOffboardingDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Last day of the employee leaving next.",
+            "format": "date"
+          },
+          "notAssigned": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Active employees with no current site assignment.",
+            "format": "int32"
+          }
+        },
+        "description": "The workforce counts; the optional dates and name are `null` when there is nobody to describe."
       },
       "WorkRightsStatus": {
         "enum": [

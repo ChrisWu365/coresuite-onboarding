@@ -2,218 +2,238 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { mockApi, renderApp } from '@/test/render-app'
+import type { DashboardOverview } from './dashboard-api'
 
 vi.mock('@/auth/userManager')
 
-const ada = '33333333-3333-4333-8333-333333333333'
-const grace = '44444444-4444-4444-8444-444444444444'
-const siteId = '11111111-1111-4111-8111-111111111111'
+const candidateId = '33333333-3333-4333-8333-333333333333'
 const employeeId = '55555555-5555-4555-8555-555555555555'
+const siteId = '11111111-1111-4111-8111-111111111111'
 
-type Reply = { status: number; body?: unknown }
-type Replies = Partial<Record<'review-queue' | 'activation-queue' | 'site-headcount' | 'activity', Reply>>
-
-const empty: Required<Replies> = {
-  'review-queue': { status: 200, body: { count: 0, items: [] } },
-  'activation-queue': { status: 200, body: { count: 0, items: [] } },
-  'site-headcount': { status: 200, body: [] },
-  activity: { status: 200, body: [] },
+const emptyOverview: DashboardOverview = {
+  workforce: { active: 0, activeSites: 0, onboarding: 0, onboardingFirstStart: null, onboardingLastStart: null, offboarding: 0, nextOffboardingName: null, nextOffboardingDate: null, notAssigned: 0 },
+  onboarding: [],
+  compliance: [],
+  sites: [],
+  unassigned: [],
 }
 
-/** Serves the four dashboard endpoints (defaults: empty); returns the paths called, in order. */
-function serve(replies: Replies = {}) {
+type Reply = { status: number; body?: unknown }
+
+/** Serves the dashboard endpoints (defaults: empty); returns the paths called, in order. */
+function serve(replies: { overview?: Reply; activity?: Reply } = {}) {
   const calls: string[] = []
   mockApi((_method, url) => {
     calls.push(url.pathname)
-    const name = url.pathname.replace('/api/admin/dashboard/', '') as keyof Replies
-    return replies[name] ?? empty[name] ?? { status: 404 }
+    if (url.pathname.endsWith('/overview')) return replies.overview ?? { status: 200, body: emptyOverview }
+    if (url.pathname.endsWith('/activity')) return replies.activity ?? { status: 200, body: [] }
+    if (url.pathname.endsWith('/attention-counts')) return { status: 200, body: { candidatesToReview: 0, failedEmails: 0 } }
+    return { status: 404 }
   })
   return calls
 }
 
-const panel = async (name: string) => within(await screen.findByRole('region', { name }))
+const region = async (name: string) => within(await screen.findByRole('region', { name }))
+const hours = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
 
 beforeEach(() => {
   vi.mocked(getAccessToken).mockResolvedValue('token-123')
 })
 
-describe('review queue panel', () => {
-  it('AC-06.13: shows the count and links each candidate', async () => {
+describe('workforce row', () => {
+  const workforce = { active: 16, activeSites: 4, onboarding: 3, onboardingFirstStart: '2026-12-15', onboardingLastStart: '2026-12-16', offboarding: 1, nextOffboardingName: 'Mere Tipene', nextOffboardingDate: '2026-12-19', notAssigned: 2 }
+
+  const tiles = async () => (await region('Workforce')).getAllByRole('link').filter((link) => link.textContent !== 'All employees').map((link) => link.textContent)
+
+  it('AC-23.1 shows the four tiles with their sub-lines', async () => {
+    serve({ overview: { status: 200, body: { ...emptyOverview, workforce } } })
+    renderApp('/')
+
+    expect(await tiles()).toEqual(['Active16Across 4 sites', 'Onboarding3Start 15–16 Dec', 'Offboarding1Mere Tipene · last day 19 Dec', 'Not assigned to a site2Needs a site'])
+  })
+
+  it('AC-23.1 says None and "Everyone has a site" at zero', async () => {
+    serve({ overview: { status: 200, body: { ...emptyOverview, workforce: { ...workforce, onboarding: 0, offboarding: 0, notAssigned: 0, activeSites: 1 } } } })
+    renderApp('/')
+
+    expect(await tiles()).toEqual(['Active16Across 1 site', 'Onboarding0None', 'Offboarding0None', 'Not assigned to a site0Everyone has a site'])
+  })
+
+  it('AC-23.2 links each tile to the list where those people are', async () => {
+    serve({ overview: { status: 200, body: { ...emptyOverview, workforce } } })
+    renderApp('/')
+
+    const row = await region('Workforce')
+    const href = (name: RegExp) => row.getByRole('link', { name }).getAttribute('href')
+    expect(href(/^Active/)).toBe('/employees?status=Active')
+    expect(href(/^Onboarding/)).toBe('/candidates')
+    expect(href(/^Offboarding/)).toBe('/employees?status=OffboardingInProgress')
+    expect(href(/^Not assigned/)).toBe('/employees?site=none')
+  })
+})
+
+describe('task lists', () => {
+  const onboarding = [
+    { kind: 'LinkExpired', overdue: true, count: 1, names: ['Tama Rewi'], subjectId: candidateId, since: new Date(Date.now() - 2 * 86_400_000).toISOString(), detail: null },
+    { kind: 'ToReview', overdue: false, count: 5, names: ['Jack O’Brien', 'Ella Hart', 'Kiri Moana'], subjectId: null, since: new Date(Date.now() - 4 * 86_400_000).toISOString(), detail: null },
+    { kind: 'ReadyToActivate', overdue: false, count: 2, names: ['Zoe Clarke', 'Leo Fraser'], subjectId: null, since: null, detail: null },
+  ]
+  const compliance = [
+    { kind: 'VisaExpired', overdue: true, count: 1, names: ['Sam Patel'], subjectId: employeeId, since: null, detail: '2026-12-02' },
+    { kind: 'EmailFailed', overdue: true, count: 2, names: ['Daniel Kim', 'Ana Lemalu'], subjectId: null, since: null, detail: 'HsLink' },
+    { kind: 'ContractsAwaitingSignature', overdue: false, count: 1, names: ['Priya Sharma'], subjectId: employeeId, since: new Date(Date.now() - 6 * 86_400_000).toISOString(), detail: null },
+    { kind: 'HsOutstanding', overdue: false, count: 4, names: ['Aroha Ngata'], subjectId: null, since: null, detail: 'Site induction v3' },
+  ]
+
+  it('AC-23.3 AC-23.5 AC-23.6 shows each onboarding item with its count, names, note, tag and link, in the order received', async () => {
+    serve({ overview: { status: 200, body: { ...emptyOverview, onboarding } } })
+    renderApp('/')
+
+    const list = await region('Onboarding')
+    const items = list.getAllByRole('link')
+    expect(items.map((item) => item.getAttribute('href'))).toEqual([`/candidates/${candidateId}`, '/candidates?status=PendingReview', '/candidates?status=ReadyForActivation'])
+    expect(items[0]!.textContent).toBe('1Onboarding link expiredTama Rewi · expired 2 days agoOverdue')
+    expect(items[1]!.textContent).toBe('5Candidates to reviewJack O’Brien, Ella Hart, Kiri Moana and 2 more · oldest 4 days')
+    expect(items[2]!.textContent).toBe('2Ready to activateZoe Clarke, Leo Fraser')
+    expect(list.getByText('8 open')).toBeTruthy()
+    expect(list.getAllByText('Overdue')).toHaveLength(1)
+  })
+
+  it('AC-23.4 shows each compliance item and links it', async () => {
+    serve({ overview: { status: 200, body: { ...emptyOverview, compliance } } })
+    renderApp('/')
+
+    const list = await region('Contracts & compliance')
+    const items = list.getAllByRole('link')
+    expect(items.map((item) => item.getAttribute('href'))).toEqual([`/employees/${employeeId}`, '/email-outbox?status=Failed', '/contracts', '/hs-documents'])
+    expect(items[0]!.textContent).toContain('Sam Patel · expired 2 Dec 2026')
+    expect(items[1]!.textContent).toContain('Daniel Kim, Ana Lemalu · H&S link')
+    expect(items[2]!.textContent).toContain('Priya Sharma · sent 6 days ago')
+    expect(items[3]!.textContent).toContain('Aroha Ngata and 3 more · Site induction v3')
+    expect(list.getByText('8 open')).toBeTruthy()
+  })
+
+  it('AC-23.3 AC-23.4 link several expired links or visas to the lists, not to one record', async () => {
+    const many = [{ ...onboarding[0]!, count: 3, subjectId: null }]
+    const visas = [{ ...compliance[0]!, count: 2, subjectId: null, detail: null }]
+    serve({ overview: { status: 200, body: { ...emptyOverview, onboarding: many, compliance: visas } } })
+    renderApp('/')
+
+    expect((await (await region('Onboarding')).findByRole('link')).getAttribute('href')).toBe('/candidates')
+    expect((await region('Contracts & compliance')).getByRole('link').getAttribute('href')).toBe('/employees')
+  })
+
+  it('AC-23.7 shows "Nothing to do here" in an empty list and no "N open"', async () => {
+    serve()
+    renderApp('/')
+
+    for (const name of ['Onboarding', 'Contracts & compliance']) {
+      const list = await region(name)
+      expect(list.getByText('Nothing to do here')).toBeTruthy()
+      expect(list.queryByText(/open$/)).toBeNull()
+    }
+  })
+})
+
+describe('site allocation', () => {
+  it('AC-23.8 lists sites with their headcount, the unassigned people by name and a link to Sites', async () => {
     serve({
-      'review-queue': {
+      overview: {
         status: 200,
         body: {
-          count: 2,
-          items: [
-            { id: ada, fullName: 'Ada Lovelace', status: 'Submitted' },
-            { id: grace, fullName: 'Grace Hopper', status: 'PendingReview' },
-          ],
+          ...emptyOverview,
+          sites: [{ siteId, siteName: 'Penrose', headcount: 6 }, { siteId: 'x', siteName: 'Head office', headcount: 0 }],
+          unassigned: [{ id: 'a', fullName: 'Daniel Kim' }, { id: 'b', fullName: 'Ana Lemalu' }, { id: 'c', fullName: 'Lucas Nguyen' }, { id: 'd', fullName: 'Fourth One' }],
         },
       },
     })
     renderApp('/')
 
-    const queue = (await panel('Review queue'))
-    expect((await queue.findByLabelText('Candidates awaiting review')).textContent).toBe('2')
-    expect(queue.getByRole('link', { name: 'Ada Lovelace' }).getAttribute('href')).toBe(`/candidates/${ada}`)
-    expect(queue.getByRole('link', { name: 'Grace Hopper' }).getAttribute('href')).toBe(`/candidates/${grace}`)
+    const card = await region('Site allocation')
+    expect(card.getByRole('link', { name: 'Penrose' }).getAttribute('href')).toBe(`/sites/${siteId}`)
+    expect(card.getByRole('link', { name: 'Sites' }).getAttribute('href')).toBe('/sites')
+    const rows = card.getAllByRole('listitem').map((row) => row.textContent)
+    expect(rows).toEqual(['Penrose6', 'Head office0', 'Not assignedDaniel Kim, Ana Lemalu, Lucas Nguyen and 1 more4'])
   })
 
-  it('AC-06.13: says so when no candidate awaits review', async () => {
+  it('AC-23.13 shows the sites empty state', async () => {
     serve()
     renderApp('/')
 
-    expect(await (await panel('Review queue')).findByText('No candidates awaiting review.')).toBeTruthy()
+    expect((await region('Site allocation')).getByText('No active sites')).toBeTruthy()
   })
 })
 
-describe('activation queue panel', () => {
-  it('AC-17.1: shows the count and links each candidate in the server order with the induction signed date', async () => {
-    serve({
-      'activation-queue': {
-        status: 200,
-        body: {
-          count: 2,
-          items: [
-            { id: ada, fullName: 'Ada Lovelace', inductionSignedAt: '2026-12-02T23:30:00Z' },
-            { id: grace, fullName: 'Grace Hopper', inductionSignedAt: '2026-12-05T01:00:00Z' },
-          ],
-        },
-      },
-    })
-    renderApp('/')
-
-    const queue = await panel('Ready for activation')
-    expect((await queue.findByLabelText('Candidates ready for activation')).textContent).toBe('2')
-    expect(queue.getAllByRole('link').map((link) => link.textContent)).toEqual(['Ada Lovelace', 'Grace Hopper'])
-    expect(queue.getByRole('link', { name: 'Ada Lovelace' }).getAttribute('href')).toBe(`/candidates/${ada}`)
-    expect(queue.getAllByRole('listitem')[0]!.textContent).toMatch(/Signed 3 Dec 2026, 12:30\spm$/)
-  })
-
-  it('AC-17.1: shows no signed date for a candidate without an induction (moved by a migration)', async () => {
-    serve({ 'activation-queue': { status: 200, body: { count: 1, items: [{ id: ada, fullName: 'Ada Lovelace', inductionSignedAt: null }] } } })
-    renderApp('/')
-
-    const queue = await panel('Ready for activation')
-    expect((await queue.findByRole('link', { name: 'Ada Lovelace' })).textContent).toBe('Ada Lovelace')
-    expect(queue.getAllByRole('listitem')[0]!.textContent).toBe('Ada Lovelace')
-  })
-
-  it('AC-17.1: shows an empty state when no candidate is ready', async () => {
-    serve()
-    renderApp('/')
-
-    expect(await (await panel('Ready for activation')).findByText('No candidates are ready for activation.')).toBeTruthy()
-  })
-
-  it('AC-17.14: the onboarding panel is gone and its endpoint is not called', async () => {
-    const calls = serve()
-    renderApp('/')
-
-    await panel('Ready for activation')
-    expect(screen.queryByRole('region', { name: 'Onboarding' })).toBeNull()
-    expect(calls).not.toContain('/api/admin/dashboard/onboarding')
-  })
-})
-
-describe('site headcount panel', () => {
-  it('AC-06.15: shows the headcount per site, including 0', async () => {
-    serve({
-      'site-headcount': {
-        status: 200,
-        body: [
-          { siteId, siteName: 'Auckland Depot', headcount: 3 },
-          { siteId: grace, siteName: 'Empty Yard', headcount: 0 },
-        ],
-      },
-    })
-    renderApp('/')
-
-    const headcount = (await panel('Site headcount'))
-    const depot = (await headcount.findByRole('link', { name: 'Auckland Depot' })).closest('li')!
-    expect(within(depot).getByText('3')).toBeTruthy()
-    expect(within(headcount.getByRole('link', { name: 'Empty Yard' }).closest('li')!).getByText('0')).toBeTruthy()
-  })
-
-  it('AC-06.15: shows an empty state without active sites', async () => {
-    serve()
-    renderApp('/')
-
-    expect(await (await panel('Site headcount')).findByText('No active sites.')).toBeTruthy()
-  })
-})
-
-describe('activity panel', () => {
-  it('AC-06.16: shows actor, action and NZ time in the server order, and no entity id', async () => {
+describe('recent activity', () => {
+  it('AC-23.9 shows sentences with names and relative times, and the fallback for an unknown action', async () => {
     serve({
       activity: {
         status: 200,
         body: [
-          { occurredAt: '2026-12-03T23:30:00Z', actor: 'admin@example.com', action: 'EmployeeActivated', entityType: 'Employee', entityId: employeeId },
-          { occurredAt: '2026-12-01T00:00:00Z', actor: 'system', action: 'CandidateCreated', entityType: 'Candidate', entityId: ada },
+          { occurredAt: hours(2), actor: 'candidate', action: 'Submitted', entityType: 'Candidate', entityId: candidateId, subjectName: 'Priya Sharma' },
+          { occurredAt: hours(30), actor: 'admin@example.com', action: 'SomethingNew', entityType: 'Employee', entityId: employeeId, subjectName: 'Liam Chen' },
+          { occurredAt: hours(3), actor: 'admin@example.com', action: 'ContractCreated', entityType: 'Contract', entityId: employeeId, subjectName: 'Maya Patel' },
+          { occurredAt: hours(4), actor: 'admin@example.com', action: 'ContractCreated', entityType: 'Contract', entityId: employeeId, subjectName: null },
         ],
       },
     })
     renderApp('/')
 
-    const activity = (await panel('Recent activity'))
-    await activity.findByText('EmployeeActivated', { exact: false })
-    const rows = activity.getAllByRole('listitem').map((row) => row.textContent)
-    expect(rows[0]).toMatch(/^admin@example\.com EmployeeActivated4 Dec 2026, 12:30\spm$/)
-    expect(rows[1]).toContain('CandidateCreated')
-    expect(activity.queryByText(employeeId, { exact: false })).toBeNull()
+    const feed = await region('Recent activity')
+    const rows = (await feed.findAllByRole('listitem')).map((row) => row.textContent)
+    expect(rows).toEqual([
+      'PSPriya Sharma submitted onboarding details2h',
+      'LCLiam Chen: SomethingNew1d',
+      'MPMaya Patel had a contract created3h',
+      'Aadmin@example.com: Contract created4h',
+    ])
+    expect(feed.queryByText('View all')).toBeNull()
   })
 
-  it('AC-06.16: shows an empty state', async () => {
+  it('AC-23.13 shows "No activity yet"', async () => {
     serve()
     renderApp('/')
 
-    expect(await (await panel('Recent activity')).findByText('No recent activity.')).toBeTruthy()
+    expect(await (await region('Recent activity')).findByText('No activity yet')).toBeTruthy()
+  })
+
+  it('shows its own error with Retry without blanking the overview', async () => {
+    const calls = serve({ activity: { status: 500 } })
+    renderApp('/')
+
+    const feed = await region('Recent activity')
+    expect(await feed.findByText('Could not load recent activity.')).toBeTruthy()
+    expect(await region('Workforce')).toBeTruthy()
+    const before = calls.filter((path) => path.endsWith('/overview')).length
+
+    fireEvent.click(feed.getByRole('button', { name: 'Retry' }))
+    await vi.waitFor(() => expect(calls.filter((path) => path.endsWith('/activity')).length).toBeGreaterThan(1))
+    expect(calls.filter((path) => path.endsWith('/overview')).length).toBe(before)
   })
 })
 
-describe('panel states', () => {
-  it('AC-06.17: each panel shows Loading until its own data arrives', async () => {
-    vi.mocked(fetch).mockImplementation(() => new Promise(() => {}))
-    renderApp('/')
-
-    for (const name of ['Review queue', 'Ready for activation', 'Site headcount', 'Recent activity']) {
-      expect((await screen.findByRole('region', { name })).textContent).toContain('Loading…')
-    }
-  })
-
-  it('AC-06.17: a failing panel shows an error and Retry while the others stay filled', async () => {
-    serve({ 'activation-queue': { status: 500 }, 'site-headcount': { status: 200, body: [{ siteId, siteName: 'Auckland Depot', headcount: 1 }] } })
-    renderApp('/')
-
-    const queue = await panel('Ready for activation')
-    expect((await queue.findByRole('alert')).textContent).toBe('Could not load ready for activation.')
-    expect(queue.getByRole('button', { name: 'Retry' })).toBeTruthy()
-    expect(await (await panel('Site headcount')).findByText('Auckland Depot')).toBeTruthy()
-    expect(await (await panel('Review queue')).findByText('No candidates awaiting review.')).toBeTruthy()
-    expect(await (await panel('Recent activity')).findByText('No recent activity.')).toBeTruthy()
-  })
-
-  it('AC-06.17: Retry refetches only the failed panel', async () => {
+describe('dashboard errors', () => {
+  it('AC-23.11 shows the shared load error with Retry, and recovers', async () => {
     let failing = true
-    const calls: string[] = []
     mockApi((_method, url) => {
-      calls.push(url.pathname)
-      if (url.pathname.endsWith('/activation-queue')) {
-        return failing ? { status: 500 } : { status: 200, body: { count: 0, items: [] } }
-      }
-      return empty[url.pathname.replace('/api/admin/dashboard/', '') as keyof Replies] ?? { status: 404 }
+      if (url.pathname.endsWith('/overview')) return failing ? { status: 500 } : { status: 200, body: emptyOverview }
+      return url.pathname.endsWith('/activity') ? { status: 200, body: [] } : { status: 500 }
     })
     renderApp('/')
-    const queue = await panel('Ready for activation')
-    await queue.findByRole('alert')
-    await (await panel('Recent activity')).findByText('No recent activity.')
-    calls.length = 0
+
+    expect(await screen.findByText('Could not load the dashboard.')).toBeTruthy()
     failing = false
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
-    fireEvent.click(queue.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByRole('region', { name: 'Workforce' })).toBeTruthy()
+  })
 
-    expect(await queue.findByText('No candidates are ready for activation.')).toBeTruthy()
-    expect(calls).toEqual(['/api/admin/dashboard/activation-queue'])
+  it('AC-23.13 shows zero tiles and the empty lists when there is nothing', async () => {
+    serve()
+    renderApp('/')
+
+    const row = await region('Workforce')
+    expect(row.getAllByRole('link').filter((link) => /^(Active|Onboarding|Offboarding|Not assigned)/.test(link.textContent ?? '')).every((link) => /0/.test(link.textContent ?? ''))).toBe(true)
+    expect((await region('Onboarding')).getByText('Nothing to do here')).toBeTruthy()
   })
 })

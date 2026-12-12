@@ -1,32 +1,21 @@
 import { api } from '@/api/client'
 import { DashboardApiError } from '@/api/dashboard-api-error'
+import { dashboardQueryKey } from '@/api/query-keys'
 import type { components } from '@/api/schema'
 
-export type ReviewQueue = components['schemas']['ReviewQueueResponse']
-export type ActivationQueue = components['schemas']['ActivationQueueResponse']
-export type SiteHeadcountItem = components['schemas']['SiteHeadcountItem']
+export type DashboardOverview = components['schemas']['DashboardOverviewResponse']
+export type WorkforceSummary = components['schemas']['WorkforceSummary']
+export type DashboardTask = components['schemas']['DashboardTask']
 export type ActivityItem = components['schemas']['ActivityItem']
+export type EmailOutboxKind = components['schemas']['EmailOutboxKind']
+export type DashboardTaskKind = components['schemas']['DashboardTaskKind']
 
-// One key per panel: a Retry refetches only its own panel.
-export const reviewQueueKey = ['dashboard', 'review-queue'] as const
-export const activationQueueKey = ['dashboard', 'activation-queue'] as const
-export const siteHeadcountKey = ['dashboard', 'site-headcount'] as const
-export const activityKey = ['dashboard', 'activity'] as const
+// The page has two independent queries: a failing activity request never blanks the overview, and Retry refetches only its own.
+export const overviewKey = [...dashboardQueryKey, 'overview'] as const
+export const activityKey = [...dashboardQueryKey, 'activity'] as const
 
-export async function getReviewQueue(): Promise<ReviewQueue> {
-  const { data, error, response } = await api.GET('/api/admin/dashboard/review-queue')
-  if (data) return data
-  throw new DashboardApiError(error, response.status)
-}
-
-export async function getActivationQueue(): Promise<ActivationQueue> {
-  const { data, error, response } = await api.GET('/api/admin/dashboard/activation-queue')
-  if (data) return data
-  throw new DashboardApiError(error, response.status)
-}
-
-export async function getSiteHeadcount(): Promise<SiteHeadcountItem[]> {
-  const { data, error, response } = await api.GET('/api/admin/dashboard/site-headcount')
+export async function getOverview(): Promise<DashboardOverview> {
+  const { data, error, response } = await api.GET('/api/admin/dashboard/overview')
   if (data) return data
   throw new DashboardApiError(error, response.status)
 }

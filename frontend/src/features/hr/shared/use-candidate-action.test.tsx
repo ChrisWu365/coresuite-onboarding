@@ -18,7 +18,7 @@ describe('useCandidateAction', () => {
 
     await act(() => result.current.run(() => Promise.resolve(1), [['employees']]))
 
-    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([['candidates'], ['employees']])
+    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([['candidates'], ['dashboard'], ['employees']])
   })
 
   it('refreshes only the candidate queries by default', async () => {
@@ -26,7 +26,7 @@ describe('useCandidateAction', () => {
 
     await act(() => result.current.run(() => Promise.resolve(1)))
 
-    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([['candidates']])
+    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([['candidates'], ['dashboard']])
   })
 })
 

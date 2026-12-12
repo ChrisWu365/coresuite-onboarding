@@ -43,7 +43,11 @@ const navGroups: { title: string; items: NavItem[] }[] = [
   { title: 'Organisation', items: [{ label: 'Sites', icon: Building2, to: '/sites' }] },
 ]
 
+/** Pending-work counts by route; a missing or zero entry shows no badge. */
+export type NavCounts = Readonly<Partial<Record<NavItem['to'], number>>>
+
 type Props = Readonly<{
+  counts?: NavCounts
   /** The 64 px icon rail (desktop only). */
   collapsed?: boolean
   /** Shows the collapse button; omitted in the drawer. */
@@ -53,7 +57,7 @@ type Props = Readonly<{
 }>
 
 /** One navigation list for the full sidebar, the icon rail and the drawer. */
-export function Sidebar({ collapsed = false, onToggle, onNavigate }: Props) {
+export function Sidebar({ counts, collapsed = false, onToggle, onNavigate }: Props) {
   return (
     <>
       <div className={cn('flex h-[60px] items-center gap-2.5', collapsed ? 'justify-center' : 'pr-3 pl-5')}>
@@ -82,7 +86,7 @@ export function Sidebar({ collapsed = false, onToggle, onNavigate }: Props) {
           <div key={group.title} className="flex flex-col gap-0.5">
             {!collapsed && <p className="px-2.5 pb-1 text-xs font-semibold text-muted-foreground">{group.title}</p>}
             {group.items.map((item) => (
-              <NavEntry key={item.label} item={item} collapsed={collapsed} onNavigate={onNavigate} />
+              <NavEntry key={item.label} item={item} count={counts?.[item.to]} collapsed={collapsed} onNavigate={onNavigate} />
             ))}
           </div>
         ))}
@@ -92,7 +96,7 @@ export function Sidebar({ collapsed = false, onToggle, onNavigate }: Props) {
   )
 }
 
-function NavEntry({ item, collapsed, onNavigate }: Readonly<{ item: NavItem; collapsed: boolean; onNavigate?: () => void }>) {
+function NavEntry({ item, count = 0, collapsed, onNavigate }: Readonly<{ item: NavItem; count?: number; collapsed: boolean; onNavigate?: () => void }>) {
   const Icon = item.icon
   return (
     <Link
@@ -106,7 +110,25 @@ function NavEntry({ item, collapsed, onNavigate }: Readonly<{ item: NavItem; col
     >
       <Icon className="size-4 shrink-0 group-aria-[current=page]:text-accent" />
       <span className={collapsed ? 'sr-only' : undefined}>{item.label}</span>
+      {count > 0 && <CountBadge count={count} collapsed={collapsed} />}
       {collapsed && <RailTip label={item.label} />}
     </Link>
+  )
+}
+
+/** Work waiting for the admin: a warning pill beside the label (a small pill on the corner of the icon in the rail). Screen readers also hear that it is waiting. */
+function CountBadge({ count, collapsed }: Readonly<{ count: number; collapsed: boolean }>) {
+  const shown = count > 99 ? '99+' : String(count)
+  return (
+    <span
+      data-slot="nav-count"
+      className={cn(
+        'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full border border-warning-border bg-warning-soft px-1 text-[11px] font-semibold text-warning tabular-nums',
+        collapsed ? 'absolute top-0.5 right-1 h-4 min-w-4 text-[10px]' : 'ml-auto',
+      )}
+    >
+      {shown}
+      <span className="sr-only"> waiting</span>
+    </span>
   )
 }

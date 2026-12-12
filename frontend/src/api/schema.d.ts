@@ -2989,14 +2989,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/dashboard/review-queue": {
+    "/api/admin/dashboard/overview": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Candidates in `PendingReview`, oldest submission first. */
+        /** The whole dashboard: workforce counts, onboarding and compliance tasks, site allocation and people without a site. */
         get: {
             parameters: {
                 query?: never;
@@ -3012,9 +3012,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["ReviewQueueResponse"];
-                        "application/json": components["schemas"]["ReviewQueueResponse"];
-                        "text/json": components["schemas"]["ReviewQueueResponse"];
+                        "text/plain": components["schemas"]["DashboardOverviewResponse"];
+                        "application/json": components["schemas"]["DashboardOverviewResponse"];
+                        "text/json": components["schemas"]["DashboardOverviewResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -3049,14 +3049,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/dashboard/activation-queue": {
+    "/api/admin/dashboard/attention-counts": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Candidates in `ReadyForActivation`, oldest induction signature first. */
+        /** The counts behind the sidebar badges: candidates to review and failed emails. */
         get: {
             parameters: {
                 query?: never;
@@ -3072,69 +3072,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["ActivationQueueResponse"];
-                        "application/json": components["schemas"]["ActivationQueueResponse"];
-                        "text/json": components["schemas"]["ActivationQueueResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/dashboard/site-headcount": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Active sites by name with the number of active assignments of `Active` employees (0 included). */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["SiteHeadcountItem"][];
-                        "application/json": components["schemas"]["SiteHeadcountItem"][];
-                        "text/json": components["schemas"]["SiteHeadcountItem"][];
+                        "text/plain": components["schemas"]["AttentionCountsResponse"];
+                        "application/json": components["schemas"]["AttentionCountsResponse"];
+                        "text/json": components["schemas"]["AttentionCountsResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -3176,7 +3116,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The latest 20 audit rows, newest first, without their reason text. */
+        /** The latest 5 audit rows, newest first, without wizard step saves or reason text; each with the subject's name when it is a candidate, an employee or a contract (the contract's employee). */
         get: {
             parameters: {
                 query?: never;
@@ -6793,20 +6733,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description One candidate in the activation queue; `InductionSignedAt` is when they signed the H&amp;S acknowledgement, or `null` when there is no signature on record. */
-        ActivationQueueItem: {
-            /** Format: uuid */
-            id: string;
-            fullName: string;
-            /** Format: date-time */
-            inductionSignedAt: null | string;
-        };
-        /** @description Candidates waiting for activation: `Count` equals the number of `Items`. */
-        ActivationQueueResponse: {
-            /** Format: int32 */
-            count: number | string;
-            items: components["schemas"]["ActivationQueueItem"][];
-        };
         /** @description A site where the employee currently has an active assignment. */
         ActiveSiteResponse: {
             /** Format: uuid */
@@ -6815,13 +6741,24 @@ export interface components {
         };
         /** @description One audit row without personal data: no reason text and no status values. */
         ActivityItem: {
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When the action happened.
+             */
             occurredAt: string;
+            /** @description Who did it. */
             actor: string;
+            /** @description The audit action name. */
             action: string;
+            /** @description The kind of record it touched. */
             entityType: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The record it touched.
+             */
             entityId: string;
+            /** @description The candidate, employee or site the row is about, or `null` when there is none. */
+            subjectName: null | string;
         };
         /**
          * @description "Approve and generate contract". `PayRate` replaces the invite's rate when it differs (same rules as the invite);
@@ -6883,6 +6820,19 @@ export interface components {
             roleAtSite: null | string;
             /** Format: date */
             startDate: string;
+        };
+        /** @description The numbers behind the sidebar badges. */
+        AttentionCountsResponse: {
+            /**
+             * Format: int32
+             * @description Candidates in `PendingReview`.
+             */
+            candidatesToReview: number | string;
+            /**
+             * Format: int32
+             * @description Emails that failed to send.
+             */
+            failedEmails: number | string;
         };
         /** @description The unsigned employment agreement generated for a candidate; download the PDF through the document content endpoint. */
         CandidateAgreement: {
@@ -7259,6 +7209,50 @@ export interface components {
             name: string;
             address: string;
         };
+        /** @description The dashboard in one read: the workforce row, the two task lists, the site allocation and the people without a site. */
+        DashboardOverviewResponse: {
+            /** @description The headline counts. */
+            workforce: components["schemas"]["WorkforceSummary"];
+            /** @description Tasks about people joining, overdue first; zero counts are omitted. */
+            onboarding: components["schemas"]["DashboardTask"][];
+            /** @description Tasks about compliance and delivery, overdue first; zero counts are omitted. */
+            compliance: components["schemas"]["DashboardTask"][];
+            /** @description Active sites by headcount (highest first), then name. */
+            sites: components["schemas"]["SiteAllocationItem"][];
+            /** @description Active employees with no current site assignment. */
+            unassigned: components["schemas"]["UnassignedPerson"][];
+        };
+        /** @description One task row: `Count` subjects need attention for `Kind`. */
+        DashboardTask: {
+            /** @description What needs attention. */
+            kind: components["schemas"]["DashboardTaskKind"];
+            /** @description Whether the task is past its time limit (listed first). */
+            overdue: boolean;
+            /**
+             * Format: int32
+             * @description How many people or items are affected (always above zero).
+             */
+            count: number | string;
+            /** @description Up to three names, oldest first. */
+            names: string[];
+            /**
+             * Format: uuid
+             * @description The candidate or employee, only when `Count` is 1.
+             */
+            subjectId: null | string;
+            /**
+             * Format: date-time
+             * @description When the oldest item started waiting, when that is known.
+             */
+            since: null | string;
+            /** @description Short extra wording for the row, when the kind has any. */
+            detail: null | string;
+        };
+        /**
+         * @description The kinds of dashboard task.
+         * @enum {unknown}
+         */
+        DashboardTaskKind: "LinkExpired" | "ToReview" | "ReadyToActivate" | "VisaExpired" | "EmailFailed" | "ContractsAwaitingSignature" | "HsOutstanding";
         /** @description Metadata of a stored file. The content is served only by the admin download endpoint. */
         DocumentResponse: {
             /** Format: uuid */
@@ -7895,19 +7889,6 @@ export interface components {
              */
             skippedCount: number | string;
         };
-        /** @description One candidate in the review queue; `Status` is always `PendingReview`. */
-        ReviewQueueItem: {
-            /** Format: uuid */
-            id: string;
-            fullName: string;
-            status: components["schemas"]["CandidateStatus"];
-        };
-        /** @description Candidates waiting for an admin decision: `Count` equals the number of `Items`. */
-        ReviewQueueResponse: {
-            /** Format: int32 */
-            count: number | string;
-            items: components["schemas"]["ReviewQueueItem"][];
-        };
         /** @description Step 4: the five health declarations. No answer blocks the submission; HR follows some up. */
         SaveHealthRequest: {
             communicableIllness: components["schemas"]["HealthAnswer"];
@@ -8016,6 +7997,14 @@ export interface components {
              */
             signedAt: string;
         };
+        /** @description An active site with the number of active assignments held by `Active` employees. */
+        SiteAllocationItem: {
+            /** Format: uuid */
+            siteId: string;
+            siteName: string;
+            /** Format: int32 */
+            headcount: number | string;
+        };
         SiteAssignmentResponse: {
             /** Format: uuid */
             id: string;
@@ -8029,14 +8018,6 @@ export interface components {
             /** Format: date */
             endDate: null | string;
             isActive: boolean;
-        };
-        /** @description An active site with the number of active assignments held by `Active` employees. */
-        SiteHeadcountItem: {
-            /** Format: uuid */
-            siteId: string;
-            siteName: string;
-            /** Format: int32 */
-            headcount: number | string;
         };
         SiteResponse: {
             /** Format: uuid */
@@ -8077,6 +8058,12 @@ export interface components {
         TestEmailResponse: {
             /** @description The signed-in admin's own address. */
             sentTo: string;
+        };
+        /** @description An active employee with no current site assignment. */
+        UnassignedPerson: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
         };
         /** @description The new wording and the version it was edited from. */
         UpdateEmailTemplateRequest: {
@@ -8119,6 +8106,51 @@ export interface components {
             errors?: {
                 [key: string]: string[];
             };
+        };
+        /** @description The workforce counts; the optional dates and name are `null` when there is nobody to describe. */
+        WorkforceSummary: {
+            /**
+             * Format: int32
+             * @description Employees in `Active` status.
+             */
+            active: number | string;
+            /**
+             * Format: int32
+             * @description Active sites.
+             */
+            activeSites: number | string;
+            /**
+             * Format: int32
+             * @description Candidates still moving through onboarding.
+             */
+            onboarding: number | string;
+            /**
+             * Format: date
+             * @description Earliest start date among them.
+             */
+            onboardingFirstStart: null | string;
+            /**
+             * Format: date
+             * @description Latest start date among them.
+             */
+            onboardingLastStart: null | string;
+            /**
+             * Format: int32
+             * @description Employees being offboarded.
+             */
+            offboarding: number | string;
+            /** @description Name of the employee leaving next. */
+            nextOffboardingName: null | string;
+            /**
+             * Format: date
+             * @description Last day of the employee leaving next.
+             */
+            nextOffboardingDate: null | string;
+            /**
+             * Format: int32
+             * @description Active employees with no current site assignment.
+             */
+            notAssigned: number | string;
         };
         /** @enum {unknown} */
         WorkRightsStatus: "NzCitizen" | "AuCitizen" | "NzResident" | "WorkVisa" | "StudentVisa";

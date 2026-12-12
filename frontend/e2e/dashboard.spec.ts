@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test'
 import { completeAndSubmit, fillNewCandidate, approveAndGenerate, publishContractTemplate } from './support/candidate'
-import { reachReadyForActivation } from './support/onboard-worker'
 
 const email = process.env.ADMIN_EMAIL
 const password = process.env.ADMIN_PASSWORD
@@ -9,12 +8,12 @@ test.beforeAll(() => {
   if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
 })
 
-test('the dashboard shows the review queue, activation queue, site headcount and recent activity', async ({ page, request }) => {
-  // The database is shared and never reset: every run needs its own names.
+test('the dashboard shows the workforce, the task lists, the site allocation and the activity, and a task item links through', async ({ page, request }) => {
+  // The database is shared and never reset: every run needs its own names, and the lists show only the oldest three names.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const candidateName = `E2E Dashboard Worker ${suffix}`
-  const readyName = `E2E Dashboard Ready ${suffix}`
   const siteName = `E2E Dashboard Site ${suffix}`
+  const nav = page.getByRole('navigation', { name: 'Main' })
 
   await page.goto('/')
   await page.getByLabel('Email').fill(email!)
@@ -22,26 +21,27 @@ test('the dashboard shows the review queue, activation queue, site headcount and
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
-  const reviewQueue = page.getByRole('region', { name: 'Review queue' })
-  const activationQueue = page.getByRole('region', { name: 'Ready for activation' })
-  const headcount = page.getByRole('region', { name: 'Site headcount' })
-  const activity = page.getByRole('region', { name: 'Recent activity' })
-  for (const panel of [reviewQueue, activationQueue, headcount, activity]) {
-    await expect(panel).toBeVisible()
-    await expect(panel.getByText('Loading…')).toBeHidden()
-  }
 
-  // A new site: shown in the headcount with 0.
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Sites' }).click()
+  // AC-23.1 / AC-23.2: four tiles, each linking to its list.
+  const workforce = page.getByRole('region', { name: 'Workforce' })
+  for (const tile of ['Active', 'Onboarding', 'Offboarding', 'Not assigned to a site']) {
+    await expect(workforce.getByRole('link', { name: new RegExp(`^${tile}\\s*\\d`) })).toBeVisible()
+  }
+  await expect(workforce.getByRole('link', { name: /^Not assigned to a site/ })).toHaveAttribute('href', '/employees?site=none')
+  await expect(page.getByRole('region', { name: 'Onboarding' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Contracts & compliance' })).toBeVisible()
+
+  // AC-23.8: a new site is listed in the site allocation.
+  await nav.getByRole('link', { name: 'Sites' }).click()
   await page.getByRole('button', { name: 'New site' }).click()
   const siteSheet = page.getByRole('dialog', { name: 'New site' })
   await siteSheet.getByLabel('Name').fill(siteName)
   await siteSheet.getByRole('button', { name: 'Create site' }).click()
   await expect(siteSheet).toBeHidden()
 
-  // A candidate who submitted their details waits in the review queue.
+  // AC-23.3 / AC-23.10: a candidate who submitted waits for review: the item and the sidebar badge say so.
   await publishContractTemplate(page)
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Candidates' }).click()
+  await nav.getByRole('link', { name: 'Candidates' }).click()
   await page.getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })
   await fillNewCandidate(createSheet, { name: candidateName, email: `e2e-dashboard-${suffix}@example.com`, role: 'Cleaner', review: true })
@@ -53,32 +53,25 @@ test('the dashboard shows the review queue, activation queue, site headcount and
   await createdSheet.getByRole('button', { name: 'Done' }).click()
   await completeAndSubmit(request, token)
 
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard' }).click()
-  await expect(reviewQueue.getByRole('link', { name: candidateName })).toBeVisible()
-  await expect(headcount.getByRole('listitem').filter({ hasText: siteName })).toContainText('0')
+  await nav.getByRole('link', { name: 'Dashboard' }).click()
+  const siteRow = page.getByRole('region', { name: 'Site allocation' }).getByRole('listitem').filter({ hasText: siteName })
+  await expect(siteRow.locator('[data-slot="site-count"]')).toHaveText('0')
+  await expect(nav.getByRole('link', { name: /^Candidates/ }).locator('[data-slot="nav-count"]')).toHaveText(/^[1-9]\d* waiting$/)
+  const toReview = page.getByRole('region', { name: 'Onboarding' }).getByRole('link', { name: /Candidates to review/ })
+  await expect(toReview).toBeVisible()
 
-  // Following the link, the candidate is approved: it leaves the queue (the agreement is then signed by the candidate).
-  await reviewQueue.getByRole('link', { name: candidateName }).click()
+  // The item opens the candidates waiting for review; the candidate is approved from there.
+  await toReview.click()
+  await expect(page).toHaveURL(/\/candidates\?status=PendingReview/)
+  await page.getByRole('link', { name: candidateName }).click()
   await expect(page.getByRole('heading', { name: candidateName })).toBeVisible()
   await approveAndGenerate(page)
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard' }).click()
-  await expect(reviewQueue.getByRole('link', { name: candidateName })).toBeHidden()
 
-  // AC-17.1: a candidate who finished the portal waits in the "Ready for activation" panel, with the induction signed date.
-  await reachReadyForActivation(page, request, { name: readyName, email: `e2e-dashboard-ready-${suffix}@example.com`, role: 'Cleaner' })
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard' }).click()
-  const waiting = activationQueue.getByRole('listitem').filter({ hasText: readyName })
-  await expect(waiting).toContainText('Signed ')
-  await expect(activationQueue.getByLabel('Candidates ready for activation')).toHaveText(/^[1-9]\d*$/)
-  await expect(page.getByRole('region', { name: 'Onboarding' })).toBeHidden() // AC-17.14
-
-  // AC-17.6: after the activation the candidate leaves the panel and the activation is the latest event of the feed.
-  await activationQueue.getByRole('link', { name: readyName }).click()
-  await page.getByRole('button', { name: 'Activate worker' }).click()
-  await page.getByRole('dialog', { name: 'Activate worker' }).getByRole('button', { name: 'Activate worker' }).click()
-  await expect(page.getByRole('heading', { name: readyName })).toBeVisible()
-  await expect(page).toHaveURL(/\/employees\//)
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard' }).click()
-  await expect(activationQueue.getByRole('link', { name: readyName })).toBeHidden()
-  await expect(activity.getByRole('listitem').first()).toContainText('Activated')
+  // AC-23.9: the approval is among the latest five events, written as a sentence, with a relative time.
+  await nav.getByRole('link', { name: 'Dashboard' }).click()
+  const activity = page.getByRole('region', { name: 'Recent activity' })
+  // Approving writes several audit rows for the candidate; the "Approved" one reads "<name> was approved".
+  await expect(activity.getByRole('listitem').filter({ hasText: `${candidateName} was approved` }).first()).toContainText(/\d+(m|h|d)$|now$/)
+  await expect(activity.getByRole('listitem')).toHaveCount(5)
+  await expect(activity.getByText('View all')).toBeHidden()
 })
