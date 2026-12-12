@@ -33,14 +33,14 @@ describe('AC-05.17 H&S section on the employee page', () => {
     }))
 
     const acknowledged = within(await section.findByRole('row', { name: /v2/ }))
-    expect(acknowledged.getByText('Acknowledged').className).toContain('bg-emerald-50')
+    expect(acknowledged.getByText('Acknowledged').className).toContain('bg-success-soft')
     expect(acknowledged.getByText('6 Dec 2026, 12:30 pm')).toBeTruthy()
     expect(acknowledged.getByText('6 Dec 2026, 2:00 pm')).toBeTruthy()
     const superseded = within(section.getByRole('row', { name: /Fire safety v1/ }))
     expect(superseded.getByText('Superseded')).toBeTruthy()
     expect(superseded.getByText('—')).toBeTruthy()
     const pending = within(section.getByRole('row', { name: /Manual handling/ }))
-    expect(pending.getByText('Pending').className).toContain('bg-amber-50')
+    expect(pending.getByText('Pending').className).toContain('bg-warning-soft')
   })
 
   it('shows "No H&S documents assigned." when there are no rows', async () => {

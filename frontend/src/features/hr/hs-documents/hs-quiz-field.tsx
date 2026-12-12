@@ -32,9 +32,9 @@ type Props = Readonly<{ required: boolean; draft: ReturnType<typeof useQuizDraft
 /** Mandatory documents always need a quiz; for the others an "Add quiz" switch turns it on. */
 export function HsQuizField({ required, draft, disabled }: Props) {
   return (
-    <section aria-label="Quiz" className="flex flex-col gap-3 border-t border-slate-200/80 pt-4">
+    <section aria-label="Quiz" className="flex flex-col gap-3 border-t border-border pt-4">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-medium">Quiz</h3>
+        <h3 className="text-sm font-medium text-foreground">Quiz</h3>
         {!required && (
           <div className="flex items-center gap-2">
             <Switch id="hs-add-quiz" checked={draft.enabled} disabled={disabled} onCheckedChange={draft.setEnabled} />
@@ -42,10 +42,10 @@ export function HsQuizField({ required, draft, disabled }: Props) {
           </div>
         )}
       </div>
-      {required && <p className="text-xs text-slate-600">A mandatory document needs a quiz of 3 to 5 questions.</p>}
+      {required && <p className="text-xs text-muted-foreground">A mandatory document needs a quiz of 3 to 5 questions.</p>}
       {(required || draft.enabled) && <HsQuizEditor value={draft.questions} onChange={draft.change} disabled={disabled} />}
       {draft.error && (
-        <p role="alert" className="text-xs text-rose-700">
+        <p role="alert" className="text-xs text-danger">
           {draft.error}
         </p>
       )}

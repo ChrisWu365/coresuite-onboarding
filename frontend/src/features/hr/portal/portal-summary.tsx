@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { DetailField } from '@/features/hr/shared/detail-field'
+import { Field } from '@/components/ui/field'
 import { documentTypeLabelByCode } from '@/features/hr/shared/document-types'
 import { formatDate, formatDateTime } from '@/features/hr/shared/format-date-time'
 import { healthQuestions, kiwiSaverOptions, labelOf, workRightsOptions } from '@/features/hr/shared/onboarding-labels'
@@ -71,32 +71,32 @@ export function PortalSummaryView({ token, summary: s }: Readonly<{ token: strin
         </section>
       )}
       <Group title="Your details">
-        <DetailField label="Legal first name">{s.legalFirstName}</DetailField>
-        <DetailField label="Legal middle name">{s.legalMiddleName}</DetailField>
-        <DetailField label="Legal last name">{s.legalLastName}</DetailField>
-        <DetailField label="Date of birth">{s.dateOfBirth ? formatDate(s.dateOfBirth) : null}</DetailField>
-        <DetailField label="Address">{s.address}</DetailField>
-        <DetailField label="Mobile phone">{s.phone}</DetailField>
-        <DetailField label="Emergency contact name">{s.emergencyContactName}</DetailField>
-        <DetailField label="Emergency contact relationship">{s.emergencyContactRelationship}</DetailField>
-        <DetailField label="Emergency contact phone">{s.emergencyContactPhone}</DetailField>
+        <Field label="Legal first name">{s.legalFirstName}</Field>
+        <Field label="Legal middle name">{s.legalMiddleName}</Field>
+        <Field label="Legal last name">{s.legalLastName}</Field>
+        <Field label="Date of birth">{s.dateOfBirth ? formatDate(s.dateOfBirth) : null}</Field>
+        <Field label="Address">{s.address}</Field>
+        <Field label="Mobile phone">{s.phone}</Field>
+        <Field label="Emergency contact name">{s.emergencyContactName}</Field>
+        <Field label="Emergency contact relationship">{s.emergencyContactRelationship}</Field>
+        <Field label="Emergency contact phone">{s.emergencyContactPhone}</Field>
       </Group>
       <Group title="Right to work">
-        <DetailField label="Status">{s.workRightsStatus ? labelOf(workRightsOptions, s.workRightsStatus) : null}</DetailField>
-        {(visaStatus || s.visaExpiryDate) && <DetailField label="Visa expiry date">{s.visaExpiryDate ? formatDate(s.visaExpiryDate) : null}</DetailField>}
+        <Field label="Status">{s.workRightsStatus ? labelOf(workRightsOptions, s.workRightsStatus) : null}</Field>
+        {(visaStatus || s.visaExpiryDate) && <Field label="Visa expiry date">{s.visaExpiryDate ? formatDate(s.visaExpiryDate) : null}</Field>}
       </Group>
       <Group title="Tax and bank">
-        <DetailField label="IRD number">{masked(5, s.irdNumberLast3)}</DetailField>
-        <DetailField label="Tax code">{s.taxCode}</DetailField>
-        <DetailField label="KiwiSaver">{s.kiwiSaverStatus ? labelOf(kiwiSaverOptions, s.kiwiSaverStatus) : null}</DetailField>
-        {s.kiwiSaverRate != null && <DetailField label="KiwiSaver rate">{`${Number(s.kiwiSaverRate)} %`}</DetailField>}
-        <DetailField label="Bank account">{masked(4, s.bankAccountLast4)}</DetailField>
+        <Field label="IRD number">{masked(5, s.irdNumberLast3)}</Field>
+        <Field label="Tax code">{s.taxCode}</Field>
+        <Field label="KiwiSaver">{s.kiwiSaverStatus ? labelOf(kiwiSaverOptions, s.kiwiSaverStatus) : null}</Field>
+        {s.kiwiSaverRate != null && <Field label="KiwiSaver rate">{`${Number(s.kiwiSaverRate)} %`}</Field>}
+        <Field label="Bank account">{masked(4, s.bankAccountLast4)}</Field>
       </Group>
       <Group title="Health declarations">
         {healthQuestions.map(({ key, label }) => (
-          <DetailField key={key} label={label}>
+          <Field key={key} label={label}>
             {s.health ? (s.health[key] ? 'Yes' : 'No') : null}
-          </DetailField>
+          </Field>
         ))}
       </Group>
       <section aria-label="Documents" className="flex flex-col gap-3 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs sm:p-6">

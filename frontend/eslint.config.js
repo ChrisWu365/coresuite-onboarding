@@ -9,6 +9,25 @@ const ownFeature = { ...sameModule, feature: '{{ from.element.captured.feature }
 const ALL = ['api', 'shared', 'feature', 'components', 'routes', 'auth', 'lib', 'test']
 const allow = (types, captured) => ({ allow: { to: { element: { types, ...(captured && { captured }) } } } })
 
+// A palette colour utility: optional variants, a colour prefix, a palette name and a numeric shade.
+const PALETTE_CLASS =
+  '/(^|[\\s:!-])(bg|text|border|ring|fill|stroke|divide|outline|accent|placeholder|from|via|to|decoration|caret|shadow)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d/'
+
+// An arbitrary colour value with a colour prefix: bg-[#fff], text-[rgb(...)], border-[oklch(...)].
+const ARBITRARY_COLOUR_CLASS =
+  '/(^|[\\s:!-])(bg|text|border|ring|fill|stroke|divide|outline|accent|placeholder|from|via|to|decoration|caret|shadow)-\\[(#|(rgba?|hsla?|oklch|oklab|lab|lch|hwb|color)\\()/'
+
+const PALETTE_MESSAGE = 'Use the design tokens, not a Tailwind palette colour (docs/rules/02-frontend-react.md section 3).'
+const RAW_FILE_INPUT = {
+  // type="file", type={'file'} and type={`file`} (a template literal without expressions).
+  selector:
+    "JSXOpeningElement[name.name='input']:has(JSXAttribute[name.name='type']:matches([value.value='file'], [value.expression.value='file'], [value.expression.quasis.0.value.raw='file'][value.expression.expressions.length=0]))",
+  message: 'Use FileInput from @/components/ui/file-input instead of a raw <input type="file">.',
+}
+// Portals keep their old styling and raw inputs until slice 25.
+const PORTALS = ['src/features/hr/portal/**', 'src/features/hr/hs-portal/**', 'src/features/hr/shared/portal-states.tsx']
+const TOKEN_SCOPE = ['src/features/**/*.{ts,tsx}', 'src/components/layout/**/*.{ts,tsx}', 'src/routes/**/*.{ts,tsx}']
+
 export default tseslint.config(
   {
     ignores: [
@@ -63,6 +82,30 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    // Design tokens only (AC-21.1, docs/rules/02-frontend-react.md section 3): no Tailwind palette colour
+    // utilities (e.g. `bg-red-500`, `hover:text-slate-700`); token utilities have no numeric shade, so they pass.
+    // Also guards raw file inputs here, because a later `no-restricted-syntax` object would replace this one
+    // for the files both cover (flat config does not merge rule options).
+    files: TOKEN_SCOPE,
+    ignores: PORTALS,
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        { selector: `Literal[value=${PALETTE_CLASS}]`, message: PALETTE_MESSAGE },
+        { selector: `TemplateElement[value.raw=${PALETTE_CLASS}]`, message: PALETTE_MESSAGE },
+        { selector: `Literal[value=${ARBITRARY_COLOUR_CLASS}]`, message: PALETTE_MESSAGE },
+        { selector: `TemplateElement[value.raw=${ARBITRARY_COLOUR_CLASS}]`, message: PALETTE_MESSAGE },
+        RAW_FILE_INPUT,
+      ],
+    },
+  },
+  {
+    // Every file upload goes through the shared FileInput (AC-21.13). Files in TOKEN_SCOPE are covered above.
+    files: ['src/**/*.tsx'],
+    ignores: ['src/components/ui/**', ...PORTALS, ...TOKEN_SCOPE],
+    rules: { 'no-restricted-syntax': ['error', RAW_FILE_INPUT] },
   },
   {
     // Import boundaries (docs/rules/02-frontend-react.md section 4).

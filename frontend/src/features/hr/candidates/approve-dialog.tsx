@@ -81,17 +81,17 @@ export function ApproveDialog({ candidate, result, pending, error, onConfirm, on
               </Field>
             )}
             {error && (
-              <p role="alert" className="text-sm text-rose-700">
+              <p role="alert" className="text-sm text-danger">
                 {error}
               </p>
             )}
             {pending && (
-              <p role="status" className="text-sm text-slate-600">
+              <p role="status" className="text-sm text-muted-foreground">
                 Generating the agreement… this can take a few seconds.
               </p>
             )}
             <DialogFooter>
-              <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
+              <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>
                 Cancel
               </Button>
               <Button type="button" disabled={pending} onClick={submit}>

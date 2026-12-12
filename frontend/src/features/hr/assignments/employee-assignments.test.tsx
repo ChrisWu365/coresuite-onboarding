@@ -54,7 +54,7 @@ describe('employee site assignments', () => {
     const first = within(section.getByRole('row', { name: /Auckland Depot/ }))
     expect(first.getByText('Chef')).toBeTruthy()
     expect(first.getByText('7 Dec 2026')).toBeTruthy()
-    expect(first.getByText('Active').className).toContain('bg-emerald-50')
+    expect(first.getByText('Active').className).toContain('bg-success-soft')
     expect(first.getByRole('button', { name: 'End assignment at Auckland Depot' })).toBeTruthy()
     const second = within(section.getByRole('row', { name: /Quay Kitchen/ }))
     expect(second.getByText('Ended')).toBeTruthy()

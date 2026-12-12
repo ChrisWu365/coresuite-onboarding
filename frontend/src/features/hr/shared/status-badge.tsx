@@ -1,0 +1,90 @@
+import type { components } from '@/api/schema'
+import { Badge, type Tone } from '@/components/ui/badge'
+
+type Schemas = components['schemas']
+
+/** The status values of every kind. The enum kinds come from the generated schema, so a new backend value fails the type-check here. */
+type StatusOf = {
+  candidate: Schemas['CandidateStatus']
+  employee: Schemas['LifecycleStatus']
+  assignment: 'Active' | 'Ended'
+  contract: Schemas['ContractStatus']
+  // Contract templates, H&S documents and sites: an inactive one is retired, not an error.
+  activation: 'Active' | 'Inactive'
+  // A pending row of an older H&S version reads "Superseded".
+  hsAcknowledgement: Schemas['HsAcknowledgementStatus'] | 'Superseded'
+  email: Schemas['EmailOutboxStatus']
+}
+
+export type StatusKind = keyof StatusOf
+type Entry = Readonly<{ label: string; tone: Tone }>
+
+const activeOrInactive: Record<'Active' | 'Inactive', Entry> = {
+  Active: { label: 'Active', tone: 'success' },
+  Inactive: { label: 'Inactive', tone: 'neutral' },
+}
+
+// The one place that decides how a domain status reads and which tone it has (feature code never picks colours).
+const entries: { [K in StatusKind]: Record<StatusOf[K], Entry> } = {
+  candidate: {
+    Draft: { label: 'Draft', tone: 'neutral' },
+    Invited: { label: 'Invited', tone: 'warning' },
+    DetailsSubmitted: { label: 'Details submitted', tone: 'warning' },
+    PendingReview: { label: 'Pending review', tone: 'warning' },
+    ContractReady: { label: 'Contract ready', tone: 'warning' },
+    ContractSigned: { label: 'Contract signed', tone: 'success' },
+    ReadyForActivation: { label: 'Ready for activation', tone: 'success' },
+    Active: { label: 'Active', tone: 'success' },
+    Rejected: { label: 'Rejected', tone: 'danger' },
+  },
+  employee: {
+    OnboardingInProgress: { label: 'Onboarding in progress', tone: 'warning' },
+    Active: { label: 'Active', tone: 'success' },
+    OffboardingInProgress: { label: 'Offboarding in progress', tone: 'warning' },
+    Inactive: { label: 'Inactive', tone: 'neutral' },
+  },
+  assignment: {
+    Active: { label: 'Active', tone: 'success' },
+    Ended: { label: 'Ended', tone: 'neutral' },
+  },
+  contract: {
+    Draft: { label: 'Draft', tone: 'neutral' },
+    ReadyToSend: { label: 'Ready to send', tone: 'neutral' },
+    Sent: { label: 'Sent', tone: 'warning' },
+    Signed: { label: 'Signed', tone: 'success' },
+    Cancelled: { label: 'Cancelled', tone: 'neutral' },
+    Expired: { label: 'Expired', tone: 'danger' },
+  },
+  activation: activeOrInactive,
+  hsAcknowledgement: {
+    Pending: { label: 'Pending', tone: 'warning' },
+    Acknowledged: { label: 'Acknowledged', tone: 'success' },
+    Superseded: { label: 'Superseded', tone: 'neutral' },
+  },
+  email: {
+    Pending: { label: 'Pending', tone: 'warning' },
+    Sent: { label: 'Sent', tone: 'success' },
+    Failed: { label: 'Failed', tone: 'danger' },
+    Cancelled: { label: 'Cancelled', tone: 'neutral' },
+  },
+}
+
+function entryOf<K extends StatusKind>(kind: K, status: StatusOf[K]): Entry {
+  return (entries[kind] as Record<string, Entry>)[status] as Entry
+}
+
+/** The text a status shows (also used for filter tabs). */
+export function statusLabel<K extends StatusKind>(kind: K, status: StatusOf[K]): string {
+  return entryOf(kind, status).label
+}
+
+export function statusTone<K extends StatusKind>(kind: K, status: StatusOf[K]): Tone {
+  return entryOf(kind, status).tone
+}
+
+type Props<K extends StatusKind> = Readonly<{ kind: K; status: StatusOf[K] }>
+
+export function StatusBadge<K extends StatusKind>({ kind, status }: Props<K>) {
+  const { label, tone } = entryOf(kind, status)
+  return <Badge tone={tone}>{label}</Badge>
+}

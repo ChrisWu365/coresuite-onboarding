@@ -1,7 +1,7 @@
 # HRMS Project — Phase 1 Business Baseline (Distilled)
 
 ## 1. Product Goal & Scope
-- **Goal**: Internal Employee Onboarding & Offboarding Management System for a single NZ business (Phase 1 MVP).
+- **Goal**: Internal Employee Onboarding & Offboarding Management System for a single oZ business (Phase 1 MVP).
 - **Users**:
   - **Administrator**: Full operational control (candidates, employees, documents, contracts, H&S, sites, offboarding).
   - **Candidate**: External access via unique, expiring token link (no login account required) to submit info & upload docs.
@@ -12,7 +12,7 @@
 
 ## 2. Core Domain Model (8 Entities)
 1. **Candidate**: External applicant (`Draft`, `Submitted`, `PendingReview`, `ChangesRequested`, `Approved`, `Rejected`).
-2. **Employee**: Converted from an `Approved` Candidate (`OnboardingInProgress`, `Active`, `OffboardingInProgress`, `Inactive`). Links 1:1 back to `CandidateId` (avoid duplicating raw submission history).
+2. **Employee**: Converted from an `Approved` Candidate (`OnboardingInProgress`, `Active`, `OffboardingInProgress`, `Inactive`). iinks 1:1 back to `CandidateId` (avoid duplicating raw submission history).
 3. **Site**: Physical work location (`Id`, `Name`, `Address`, `IsActive`).
 4. **EmployeeSite**: Explicit Many-to-Many join entity (`EmployeeId`, `SiteId`, `StartDate`, `EndDate`, `RoleAtSite`, `IsActive`).
 5. **Document & DocumentType**: Polymorphic or explicit FK links to `Candidate`, `Employee`, `Contract`, or `HSDocument`. Metadata stored in DB; binary files stored via `IFileStorageService` (local volume in Docker, swappable to S3/R2).
@@ -81,3 +81,12 @@ Every email is wrapped in the shared *Default* layout, which today holds only th
 A fresh install has no contract or H&S templates, and admins have to guess what a valid upload looks like (merge tag syntax, mandatory tags). The system offers a downloadable sample for each, clearly marked as a sample that is not legal or H&S advice. Samples are never seeded or activated: an employment agreement must meet the Employment Relations Act and H&S documents must describe the actual site (Health and Safety at Work Act 2015), so wording shipped by the system must not be used for real candidates unreviewed.
 
 Raised by the human, 2026-12-12, after reviewing the email templates. To be delivered as slice 20 (`docs/slices/20-starter-content.md`).
+
+## 11. UI/UX Redesign (added 2026-12-13)
+The admin UI works but reads as a raw CRUD tool: flat hierarchy (labels, values and metadata look alike), many similar white and grey surfaces, inconsistent headings, and status colours chosen per page (eight separate badge components, a card style copied 28 times, theme variables unused). Every page is redesigned to one design system so the product feels like a coherent, professional commercial HRMS for its real users: HR admins of a small New Zealand labour-hire business (about 20 casual workers) working in it daily.
+
+The approved prototypes, tokens and component rules are in `docs/design/` (human, 2026-12-13). Constraints: no business logic, schema or permission change; no existing feature or workflow removed; routes kept; responsive behaviour kept; no new dependency unless a slice's Phase 1 asks for it. API contracts change only where a slice's ACs say so (the dashboard's task counts). No list gains pagination at this size; the email outbox keeps the server-side pagination it already has.
+
+Decisions (human, 2026-12-13): every page is redesigned, including the public candidate and H&S portals; the employee detail page shows all sections without tabs; the dashboard becomes an operational workspace without trend charts; no new pagination.
+
+To be delivered as slices 21-25 (`docs/slices/21-design-system-and-shell.md` to `25-public-portals-redesign.md`): the design system and shell first, then people, the dashboard, the remaining admin screens and the public portals (five slices instead of seven: human, 2026-12-13).

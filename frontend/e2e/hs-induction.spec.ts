@@ -33,8 +33,8 @@ test('AC-16.17 the candidate reads the H&S document, fails the quiz once, passes
   await expect(page).toHaveURL(/\/$/)
 
   // The invite locks the mandatory H&S documents: publish one with a quiz first (a mandatory document needs one, AC-15.7).
-  await page.getByRole('navigation').getByRole('link', { name: 'H&S documents' }).click()
-  await page.getByRole('banner').getByRole('button', { name: 'Upload H&S document' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'H&S documents' }).click()
+  await page.getByRole('button', { name: 'Upload H&S document' }).click()
   const upload = page.getByRole('dialog', { name: 'Upload H&S document' })
   await upload.getByLabel('Title').fill(title)
   await upload.getByLabel('File (PDF or Word)').setInputFiles(fixture('contract-template.docx'))
@@ -44,8 +44,8 @@ test('AC-16.17 the candidate reads the H&S document, fails the quiz once, passes
 
   // Invite with review off: the agreement is ready right after step 1.
   await publishContractTemplate(page)
-  await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click()
-  await page.getByRole('banner').getByRole('button', { name: 'New candidate' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Candidates' }).click()
+  await page.getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })
   await fillNewCandidate(createSheet, { name, email: `e2e-induction-${suffix}@example.com`, role: 'Site Supervisor' })
   await createSheet.getByRole('button', { name: 'Create candidate' }).click()

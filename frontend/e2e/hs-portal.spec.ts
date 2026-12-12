@@ -51,8 +51,8 @@ test('the employee acknowledges an H&S document through the link and the admin s
   const employeeUrl = page.url()
 
   // Admin: upload the H&S document (version 1).
-  await page.getByRole('navigation').getByRole('link', { name: 'H&S documents' }).click()
-  await page.getByRole('banner').getByRole('button', { name: 'Upload H&S document' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'H&S documents' }).click()
+  await page.getByRole('button', { name: 'Upload H&S document' }).click()
   const uploadDialog = page.getByRole('dialog', { name: 'Upload H&S document' })
   await uploadDialog.getByLabel('Title').fill(title)
   await uploadDialog.getByLabel('File (PDF or Word)').setInputFiles({ name: 'fire.pdf', mimeType: 'application/pdf', buffer: pdfBytes })
@@ -61,7 +61,7 @@ test('the employee acknowledges an H&S document through the link and the admin s
   await expect(uploadDialog).toBeHidden()
 
   // Admin: assign the document to that employee.
-  await page.getByRole('navigation').getByRole('link', { name: 'H&S documents' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'H&S documents' }).click()
   await page.getByRole('link', { name: title }).click()
   await page.getByRole('button', { name: 'Assign', exact: true }).click()
   const assignDialog = page.getByRole('dialog', { name: 'Assign H&S document' })

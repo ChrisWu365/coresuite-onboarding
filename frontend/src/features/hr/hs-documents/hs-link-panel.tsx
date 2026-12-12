@@ -64,10 +64,10 @@ export function HsLinkPanel({ employeeId }: Readonly<{ employeeId: string }>) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setConfirming(true)}>
+        <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => setConfirming(true)}>
           Copy new link
         </Button>
-        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void sendEmail()}>
+        <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => void sendEmail()}>
           Email link
         </Button>
       </div>
@@ -75,29 +75,29 @@ export function HsLinkPanel({ employeeId }: Readonly<{ employeeId: string }>) {
         <div className="flex flex-col gap-1.5">
           <div className="flex gap-2">
             <Input aria-label="H&S link" readOnly value={link.url} onFocus={(e) => e.target.select()} />
-            <Button type="button" variant="outline" onClick={() => void copy(link.url)}>
+            <Button type="button" variant="secondary" onClick={() => void copy(link.url)}>
               {copyState === 'copied' ? <Check className="size-4" /> : <Copy className="size-4" />}
               {copyState === 'copied' ? 'Copied' : 'Copy'}
             </Button>
           </div>
           {copyState === 'failed' && (
-            <p role="alert" className="text-xs text-rose-700">
+            <p role="alert" className="text-xs text-danger">
               Could not copy automatically. Select the link and copy it manually.
             </p>
           )}
-          <p className="text-xs text-slate-600">Expires {formatDateTime(link.expiresAt)}. It cannot be shown again.</p>
+          <p className="text-xs text-muted-foreground">Expires {formatDateTime(link.expiresAt)}. It cannot be shown again.</p>
         </div>
       )}
       {queued && (
-        <p role="status" className="text-sm">
+        <p role="status" className="text-sm text-body">
           Link email queued.{' '}
-          <Link to="/email-outbox" className="text-indigo-600 underline">
+          <Link to="/email-outbox" className="text-accent underline">
             Open the Email outbox
           </Link>
         </p>
       )}
       {error && !confirming && (
-        <p role="alert" className="text-sm text-rose-700">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
@@ -111,12 +111,12 @@ export function HsLinkPanel({ employeeId }: Readonly<{ employeeId: string }>) {
               </DialogDescription>
             </DialogHeader>
             {error && (
-              <p role="alert" className="text-sm text-rose-700">
+              <p role="alert" className="text-sm text-danger">
                 {error}
               </p>
             )}
             <DialogFooter>
-              <Button type="button" variant="outline" disabled={busy} onClick={closeConfirm}>
+              <Button type="button" variant="secondary" disabled={busy} onClick={closeConfirm}>
                 Cancel
               </Button>
               <Button type="button" disabled={busy} onClick={() => void regenerate()}>

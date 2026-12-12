@@ -99,12 +99,12 @@ export function AssignSiteDialog({ employeeId, siteId, choices, onClose }: Props
             <FieldError id="assign-start-error" message={errors.startDate?.message} />
           </div>
           {errors.root && (
-            <p role="alert" className="text-sm text-rose-700">
+            <p role="alert" className="text-sm text-danger">
               {errors.root.message}
             </p>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={isSubmitting} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting || choicesUnavailable(choices)}>
@@ -120,7 +120,7 @@ export function AssignSiteDialog({ employeeId, siteId, choices, onClose }: Props
 function FieldError({ id, message }: Readonly<{ id: string; message: string | undefined }>) {
   if (!message) return null
   return (
-    <p id={id} role="alert" className="text-xs text-rose-700">
+    <p id={id} role="alert" className="text-xs text-danger">
       {message}
     </p>
   )

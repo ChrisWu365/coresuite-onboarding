@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Portal link states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F5F2}
+a{color:#4338CA;text-decoration:none}a:hover{color:#3730A3;text-decoration:underline}
+.nav a:hover{background:#EDEBE6;text-decoration:none}.nav a[aria-current]:hover{background:#FFFFFF}
+.btn-primary:hover{background:#3730A3!important;text-decoration:none}.btn-secondary:hover,.btn-danger:hover{background:#FAFAF8!important;text-decoration:none}.btn-ghost:hover{background:#F1F0EC!important}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #4338CA;outline-offset:2px}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}.t tbody tr:hover>*{background:#FAFAF8}.t tbody tr:last-child>*{border-bottom:none}
+.task{color:#1C2433}.task:hover{background:#FAFAF8;text-decoration:none;color:#1C2433}
+.t a.name{color:#1C2433}.t a.name:hover{color:#4338CA}
+.nav-c aside{flex:0 0 64px!important}.nav-c .lbl{display:none!important}.nav-c .nav{padding:8px!important}.nav-c .nav a{justify-content:center;padding:0!important}.nav-c .brand,.nav-c .user{justify-content:center;padding:0 8px!important}.nav-c .brand button{margin:0!important}
+</style>
+</helmet>
+<div style="width: 720px; min-height: 1080px; box-sizing: border-box; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 22px; color: #1C2433; background: #F6F5F2">
+<header style="height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: #FFFFFF; border-bottom: 1px solid #E6E4DF">
+<span style="width: 26px; height: 26px; border-radius: 7px; background: #4338CA; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">C</span>
+<span style="font-weight: 600">CoreSuite</span>
+<span style="margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #5E6673"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Secure link</span>
+</header>
+<main style="max-width: 640px; margin: 0 auto; box-sizing: border-box; padding: 16px 16px 32px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; align-items: start">
+<section style="background: #FFFFFF; border: 1px solid #E6E4DF; border-radius: 12px; padding: 20px 16px; display: flex; flex-direction: column; gap: 16px"><span style="width: 44px; height: 44px; border-radius: 999px; background: #FFFBEB; border: 1px solid #FDE68A; color: #B45309; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><h2 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600">Link expired for your security</h2><p style="margin: 0; font-size: 14px; color: #4A5361">For your security, this link is no longer valid. We can email you a new one.</p><button type="button" class="btn-primary" style="width: 100%; height: 48px; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; border: 1px solid #4338CA; background: #4338CA; color: #FFFFFF">Send me a new link</button></section>
+<section style="background: #FFFFFF; border: 1px solid #E6E4DF; border-radius: 12px; padding: 20px 16px; display: flex; flex-direction: column; gap: 16px"><span style="width: 44px; height: 44px; border-radius: 999px; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m15 9-6 6M9 9l6 6"></path></svg></span><h2 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600">This link is not valid</h2><p style="margin: 0; font-size: 14px; color: #4A5361">Check that you copied the whole link, or ask HR to send it again.</p></section>
+<section style="background: #FFFFFF; border: 1px solid #E6E4DF; border-radius: 12px; padding: 20px 16px; display: flex; flex-direction: column; gap: 16px"><span style="width: 44px; height: 44px; border-radius: 999px; background: #F0FDF4; border: 1px solid #BBF7D0; color: #15803D; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m8 12 3 3 5-6"></path></svg></span><h2 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600">Thank you, your details have been submitted</h2><p style="margin: 0; font-size: 14px; color: #4A5361">Submitted 10 Dec 2026. HR will review them and be in touch if anything is needed.</p></section>
+<section style="background: #FFFFFF; border: 1px solid #E6E4DF; border-radius: 12px; padding: 20px 16px; display: flex; flex-direction: column; gap: 16px"><span style="width: 44px; height: 44px; border-radius: 999px; background: #F0FDF4; border: 1px solid #BBF7D0; color: #15803D; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m8 12 3 3 5-6"></path></svg></span><h2 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600">Your onboarding is complete</h2><p style="margin: 0; font-size: 14px; color: #4A5361">Thank you. HR will be in touch about your start. Your signed documents are ready to download.</p><button type="button" class="btn-secondary" style="width: 100%; height: 48px; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; border: 1px solid #D4D1CA; background: #FFFFFF; color: #1C2433">Download signed agreement</button><button type="button" class="btn-secondary" style="width: 100%; height: 48px; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; border: 1px solid #D4D1CA; background: #FFFFFF; color: #1C2433">Download signed H&amp;S acknowledgement</button></section>
+<section style="background: #FFFFFF; border: 1px solid #E6E4DF; border-radius: 12px; padding: 20px 16px; display: flex; flex-direction: column; gap: 16px"><span style="width: 44px; height: 44px; border-radius: 999px; background: #F1F0EC; border: 1px solid #E6E4DF; color: #4A5361; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span><h2 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600">This application is closed</h2><p style="margin: 0; font-size: 14px; color: #4A5361">There is nothing more to do here. Please contact HR if you have a question.</p></section>
+<section style="background: #FFFFFF; border: 1px solid #E6E4DF; border-radius: 12px; padding: 20px 16px; display: flex; flex-direction: column; gap: 16px"><span style="width: 44px; height: 44px; border-radius: 999px; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m15 9-6 6M9 9l6 6"></path></svg></span><h2 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600">Something went wrong</h2><p style="margin: 0; font-size: 14px; color: #4A5361">We could not load your form. Please try again.</p><button type="button" class="btn-secondary" style="width: 100%; height: 48px; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; border: 1px solid #D4D1CA; background: #FFFFFF; color: #1C2433">Try again</button></section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = {}; }
+  renderVals() {
+    const s = this.state;
+    return {};
+  }
+}
+</script>
+</body>
+</html>

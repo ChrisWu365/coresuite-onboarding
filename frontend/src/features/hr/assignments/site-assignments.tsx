@@ -5,12 +5,14 @@ import { useState } from 'react'
 import { employeeListKey, listEmployees } from '@/api/employees-list-api'
 import { siteAssignmentsKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { EmptyCell } from '@/features/hr/shared/empty-cell'
 import { formatDate } from '@/features/hr/shared/format-date-time'
-import { LoadError } from '@/features/hr/shared/load-error'
+import { LoadError } from '@/components/ui/load-error'
 import { AssignSiteDialog } from './assign-site-dialog'
-import { AssignmentStatusBadge } from './assignment-status-badge'
+import { StatusBadge } from '@/features/hr/shared/status-badge'
 import { listSiteAssignments, type SiteAssignment } from './assignments-api'
 import { EndAssignmentDialog } from './end-assignment-dialog'
 
@@ -29,27 +31,29 @@ export function SiteAssignments({ siteId, isActive }: Props) {
   const assignments = useQuery({ queryKey: siteAssignmentsKey(siteId), queryFn: () => listSiteAssignments(siteId) })
 
   return (
-    <section aria-labelledby="site-assignments-heading" className="flex flex-col gap-3 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs">
-      <div className="flex items-center gap-3">
-        <h2 id="site-assignments-heading" className="text-sm font-semibold">
-          Assignments
-        </h2>
-        {isActive && (
-          <Button size="sm" className="ml-auto" onClick={() => setAssigning(true)}>
-            <Plus className="size-4" />
-            Assign employee
-          </Button>
-        )}
-      </div>
-      {assignments.isPending && <p className="text-sm text-slate-600">Loading assignments…</p>}
+    <Card aria-label="Assignments">
+      <CardHeader
+        title="Assignments"
+        actions={
+          isActive && (
+            <Button size="sm" onClick={() => setAssigning(true)}>
+              <Plus className="size-4" />
+              Assign employee
+            </Button>
+          )
+        }
+      />
+      {assignments.isPending && <CardContent className="text-sm text-muted-foreground">Loading assignments…</CardContent>}
       {assignments.isError && !assignments.data && (
+        <CardContent>
         <LoadError
           message="Could not load the assignments. Reload the page to try again."
           onRetry={() => void assignments.refetch()}
           variant="inline"
         />
+        </CardContent>
       )}
-      {assignments.data?.length === 0 && <p className="text-sm text-slate-600">Nobody has been assigned to this site yet.</p>}
+      {assignments.data?.length === 0 && <EmptyState title="Nobody has been assigned to this site yet." />}
       {assignments.data && assignments.data.length > 0 && (
         <Table>
           <TableHeader>
@@ -78,11 +82,11 @@ export function SiteAssignments({ siteId, isActive }: Props) {
                 <TableCell>{formatDate(a.startDate)}</TableCell>
                 <TableCell>{a.endDate ? formatDate(a.endDate) : <EmptyCell />}</TableCell>
                 <TableCell>
-                  <AssignmentStatusBadge isActive={a.isActive} />
+                  <StatusBadge kind="assignment" status={a.isActive ? 'Active' : 'Ended'} />
                 </TableCell>
                 <TableCell>
                   {a.isActive && (
-                    <Button variant="outline" size="sm" aria-label={`End assignment of ${a.employeeName}`} onClick={() => setEnding(a)}>
+                    <Button variant="ghost" size="sm" aria-label={`End assignment of ${a.employeeName}`} onClick={() => setEnding(a)}>
                       End
                     </Button>
                   )}
@@ -105,6 +109,6 @@ export function SiteAssignments({ siteId, isActive }: Props) {
         />
       )}
       {ending && <EndAssignmentDialog assignment={ending} siteId={siteId} onClose={() => setEnding(undefined)} />}
-    </section>
+    </Card>
   )
 }

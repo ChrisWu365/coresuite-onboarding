@@ -30,7 +30,13 @@ Status: `TODO` / `IN_PROGRESS` / `DONE`. The next session continues the `IN_PROG
 - [x] 19 Public rate limits per link — `DONE` ([retro](../docs/retrospectives/19-public-rate-limits-per-link.md))
 - [x] 20 Starter content: email sign-off and sample templates — `DONE` ([retro](../docs/retrospectives/20-starter-content.md))
 
-No slice is `IN_PROGRESS` and none is `TODO`: the next session asks the human which slice comes next.
+- [x] 21 Design system and app shell — `DONE` ([retro](../docs/retrospectives/21-design-system-and-shell.md))
+- [ ] 22 People redesign: employees and candidates — `TODO`
+- [ ] 23 Operational dashboard — `TODO`
+- [ ] 24 Compliance, email and sites redesign — `TODO`
+- [ ] 25 Public candidate and H&S portals redesign — `TODO`
+
+Slices 21-25 deliver PRD §11 (UI/UX redesign). The prototypes of every screen, the tokens and the component rules are in `docs/design/`. Order constraint: 21 before all others (shared components and shell); only 23 changes the API. A prototype change found during a slice is made in `docs/design/generator` and regenerated, never only in code. Branch `feat/21-design-system-and-shell` holds the planning docs (uncommitted); they are committed with slice 21's code.
 
 Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seven decisions (2026-12-07) are binding for all of them. Order constraints: 12 before 13, 15 before 16, 13 before 14 and 16, 17 last.
 
@@ -39,6 +45,11 @@ Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seve
 None.
 
 ## Open items
+- Slice 21 left the public portals (`features/hr/portal`, `features/hr/hs-portal`, `features/hr/shared/portal-states.tsx`) on palette classes, a raw file input and `shared/text-field.tsx` `selectClass`; they are exempt from the ESLint palette / file-input rule (`frontend/eslint.config.js` `PORTALS`). Slice 25 migrates them and removes the exemption.
+- Design system facts for slices 22-25 (Slice 21): tokens only in `src/index.css`; shared parts in `src/components/ui` (`Button` variants `primary | secondary | ghost | danger`, `Card`, `Badge`, `Alert`, `EmptyState`, `Loading`, `LoadError`, `Field`, `StatusTabs`, `FileInput`, `NativeSelect`) and `src/components/layout` (`PageHeader` with breadcrumb / meta / actions, `Sidebar` with CSS-only rail tips, drawer lazy-loaded); every status goes through `features/hr/shared/status-badge.tsx`. Row actions are `ghost`. Extend these parts in later slices instead of restyling per page; keep the main chunk under Vite's 500 kB warning (458 KB after Slice 21, nothing heavy imported eagerly by the shell).
+- E2E: a page can hold several `nav` landmarks (`Main`, `Breadcrumb`, `Status filter`); scope navigation queries by name (Slice 21 gate 4).
+- Ask the human (found while inventorying the UI for PRD §11, 2026-12-13): the backend allows "Regenerate link" in `ContractSigned`, but `candidate-rules.ts` offers it only in `Invited` and `ContractReady`, so an admin cannot reissue a lost link to a candidate who signed but has not finished the H&S induction. Proposed: offer it in `ContractSigned` too (small fix branch), or confirm the frontend rule is intended.
+- The prototypes for slices 22-25 beyond the four approved screens were added on 2026-12-13 and wait for the human's review on the canvas (`docs/design/README.md`); each slice's Gate 1b confirms its screens.
 - The Slice 18 CI fixes (runner disk, induction signature race, E2E rate limits) are all merged; run 48923460235 on `main` passed (2026-12-12). Slice 19 replaced the E2E per-link override with per-IP caps only.
 - E2E time budget: `activation.spec.ts` took 23.6 s of the 30 s test timeout in a local run (2026-12-12). If it times out in CI, give that journey `test.slow()` rather than raising the global timeout.
 - Ask the human: on the VPS, a disk over 90% full makes Loki drop every log without an alert (the four alert rules cover metrics, 5xx, email and latency, not disk). Proposed: a disk-usage alert, which needs a host disk metric the stack does not collect yet (node_exporter would be a new container: memory review first).

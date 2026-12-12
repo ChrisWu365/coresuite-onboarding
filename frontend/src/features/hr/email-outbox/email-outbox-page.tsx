@@ -2,21 +2,19 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Mail, RotateCw } from 'lucide-react'
 import { useState } from 'react'
 import { ApiFieldError, errorMessage } from '@/api/api-field-error'
-import { HeaderAction } from '@/components/layout/app-shell'
+import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
-import { LoadError } from '@/features/hr/shared/load-error'
+import { Card } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
+import { LoadError } from '@/components/ui/load-error'
+import { StatusTabs } from '@/components/ui/status-tabs'
 import { emailOutboxKey, emailOutboxPrefix, listEmailOutbox, retryEmail, type EmailOutboxStatus } from './email-outbox-api'
 import { EmailOutboxTable } from './email-outbox-table'
 import { RetryAllFailedDialog } from './retry-all-failed-dialog'
+import { Loading } from '@/components/ui/loading'
 
-const messageClass = 'p-12 text-center text-sm text-slate-600'
-const tabs: { label: string; status: EmailOutboxStatus | undefined }[] = [
-  { label: 'All', status: undefined },
-  { label: 'Pending', status: 'Pending' },
-  { label: 'Sent', status: 'Sent' },
-  { label: 'Failed', status: 'Failed' },
-  { label: 'Cancelled', status: 'Cancelled' },
-]
+const statuses = ['Pending', 'Sent', 'Failed', 'Cancelled'] as const satisfies readonly EmailOutboxStatus[]
+const tabs = ['All', ...statuses].map((key) => ({ key, label: key }))
 
 type Props = Readonly<{
   status: EmailOutboxStatus | undefined
@@ -60,48 +58,44 @@ export function EmailOutboxPage({ status, page, onChange }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <HeaderAction>
-        <Button onClick={() => setRetryingAll(true)}>
-          <RotateCw className="size-4" />
-          Retry all failed
-        </Button>
-      </HeaderAction>
-
-      <h1 className="text-lg font-semibold">Email outbox</h1>
-
-      <nav aria-label="Status filter" className="flex gap-2">
-        {tabs.map((tab) => (
-          <button
-            key={tab.label}
-            type="button"
-            aria-pressed={tab.status === status}
-            onClick={() => change({ status: tab.status, page: 1 })}
-            className={`rounded-full border px-3 py-1 text-sm ${tab.status === status ? 'border-indigo-200 bg-indigo-50 text-indigo-600' : 'border-slate-200 text-slate-600'}`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
+      <PageHeader
+        title="Email outbox"
+        actions={
+          <Button onClick={() => setRetryingAll(true)}>
+            <RotateCw className="size-4" />
+            Retry all failed
+          </Button>
+        }
+      />
 
       {retryError && (
-        <p role="alert" className="text-sm text-rose-700">
+        <p role="alert" className="text-sm text-danger">
           {retryError}
         </p>
       )}
 
-      <section className="rounded-lg border border-slate-200/80 bg-white shadow-xs">
-        {outbox.isPending && <p className={messageClass}>Loading the email outbox…</p>}
+      <Card>
+        <div className="border-b border-border px-3">
+          <StatusTabs
+            tabs={tabs}
+            value={status ?? 'All'}
+            onChange={(key) => change({ status: statuses.find((s) => s === key), page: 1 })}
+          />
+        </div>
+        {outbox.isPending && <Loading>Loading the email outbox…</Loading>}
         {outbox.isError && <LoadError message="Could not load the email outbox." onRetry={() => void outbox.refetch()} />}
         {data && data.items.length === 0 && (
-          <div className="flex flex-col items-center gap-3 p-12 text-center">
-            <Mail className="size-5 text-slate-400" />
-            <p className="text-sm font-medium">No emails in the outbox.</p>
-            {total > 0 && (
-              <Button variant="outline" onClick={() => change({ status, page: 1 })}>
-                Back to the first page
-              </Button>
-            )}
-          </div>
+          <EmptyState
+            icon={Mail}
+            title="No emails in the outbox."
+            action={
+              total > 0 && (
+                <Button variant="secondary" onClick={() => change({ status, page: 1 })}>
+                  Back to the first page
+                </Button>
+              )
+            }
+          />
         )}
         {data && data.items.length > 0 && (
           <>
@@ -110,22 +104,22 @@ export function EmailOutboxPage({ status, page, onChange }: Props) {
               retryingId={retry.isPending ? retry.variables : undefined}
               onRetry={(id) => retry.mutate(id)}
             />
-            <div className="flex items-center justify-between border-t border-slate-200/80 px-4 py-2 text-sm text-slate-600">
+            <div className="flex items-center justify-between border-t border-border px-5 py-2.5 text-sm text-body">
               <span>
                 Showing {from}–{to} of {total}
               </span>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => change({ status, page: page - 1 })}>
+                <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => change({ status, page: page - 1 })}>
                   Previous
                 </Button>
-                <Button variant="outline" size="sm" disabled={to >= total} onClick={() => change({ status, page: page + 1 })}>
+                <Button variant="secondary" size="sm" disabled={to >= total} onClick={() => change({ status, page: page + 1 })}>
                   Next
                 </Button>
               </div>
             </div>
           </>
         )}
-      </section>
+      </Card>
 
       {retryingAll && <RetryAllFailedDialog onClose={() => setRetryingAll(false)} />}
     </div>

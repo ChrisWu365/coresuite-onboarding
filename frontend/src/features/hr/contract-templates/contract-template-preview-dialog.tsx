@@ -12,9 +12,9 @@ export function ContractTemplatePreviewDialog({ url, onClose }: Props) {
           <DialogTitle>Preview</DialogTitle>
           <DialogDescription>The template merged with sample data. Nothing has been saved.</DialogDescription>
         </DialogHeader>
-        <iframe title="Contract preview" src={url} className="h-[70vh] w-full rounded-md border border-slate-200" />
+        <iframe title="Contract preview" src={url} className="h-[70vh] w-full rounded-control border border-border" />
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose}>
             Close
           </Button>
         </DialogFooter>

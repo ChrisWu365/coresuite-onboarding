@@ -40,6 +40,6 @@ export function rowOf(name: string) {
 }
 
 export async function openNewSite() {
-  fireEvent.click(await within(await screen.findByRole('banner')).findByRole('button', { name: 'New site' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'New site' }))
   return within(await screen.findByRole('dialog', { name: 'New site' }))
 }

@@ -13,5 +13,5 @@ it('shows the dashboard at / instead of redirecting to /sites', async () => {
 
   expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeTruthy()
   expect(router.state.location.pathname).toBe('/')
-  expect(screen.getByRole('link', { name: 'Dashboard' }).className).toContain('text-indigo-600')
+  expect(screen.getByRole('link', { name: 'Dashboard' }).getAttribute('aria-current')).toBe('page')
 })

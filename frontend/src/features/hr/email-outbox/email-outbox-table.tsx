@@ -1,29 +1,30 @@
 import { Link } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { EmptyCell } from '@/features/hr/shared/empty-cell'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import type { EmailOutboxItem } from './email-outbox-api'
-import { EmailOutboxStatusBadge } from './email-outbox-status-badge'
+import { StatusBadge } from '@/features/hr/shared/status-badge'
 
 /** AC-16.12: a job is for an employee or for a candidate; the name links to that person's page. */
 function RecipientLink({ item }: Readonly<{ item: EmailOutboxItem }>) {
   if (item.employeeId) {
     return (
       <>
-        <Link to="/employees/$employeeId" params={{ employeeId: item.employeeId }} className="text-indigo-600">
+        <Link to="/employees/$employeeId" params={{ employeeId: item.employeeId }} className="font-medium text-foreground hover:text-accent">
           {item.recipientName}
         </Link>
-        <span className="ml-2 text-xs text-slate-500">Employee</span>
+        <span className="ml-2 text-xs text-muted-foreground">Employee</span>
       </>
     )
   }
   if (item.candidateId) {
     return (
       <>
-        <Link to="/candidates/$candidateId" params={{ candidateId: item.candidateId }} className="text-indigo-600">
+        <Link to="/candidates/$candidateId" params={{ candidateId: item.candidateId }} className="font-medium text-foreground hover:text-accent">
           {item.recipientName}
         </Link>
-        <span className="ml-2 text-xs text-slate-500">Candidate</span>
+        <span className="ml-2 text-xs text-muted-foreground">Candidate</span>
       </>
     )
   }
@@ -38,42 +39,42 @@ type Props = Readonly<{
 
 export function EmailOutboxTable({ items, retryingId, onRetry }: Props) {
   return (
-    <table className="w-full text-sm">
-      <thead>
-        <tr className="border-b border-slate-200/80 text-left text-xs font-medium text-slate-500">
-          <th className="px-4 py-2">Kind</th>
-          <th className="px-4 py-2">Recipient</th>
-          <th className="px-4 py-2">Status</th>
-          <th className="px-4 py-2">Attempts</th>
-          <th className="px-4 py-2">Last error</th>
-          <th className="px-4 py-2">Created</th>
-          <th className="px-4 py-2">Next attempt</th>
-          <th className="px-4 py-2">Sent</th>
-          <th className="px-4 py-2">
+    <Table>
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead>Kind</TableHead>
+          <TableHead>Recipient</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead>Attempts</TableHead>
+          <TableHead>Last error</TableHead>
+          <TableHead>Created</TableHead>
+          <TableHead>Next attempt</TableHead>
+          <TableHead>Sent</TableHead>
+          <TableHead>
             <span className="sr-only">Actions</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {items.map((item) => (
-          <tr key={item.id} className="border-b border-slate-100 last:border-0">
-            <td className="px-4 py-2">{item.kind}</td>
-            <td className="px-4 py-2">
+          <TableRow key={item.id}>
+            <TableCell>{item.kind}</TableCell>
+            <TableCell>
               <RecipientLink item={item} />
-            </td>
-            <td className="px-4 py-2">
-              <EmailOutboxStatusBadge status={item.status} />
-            </td>
-            <td className="px-4 py-2">{item.attempts}</td>
-            <td className="px-4 py-2">{item.lastError ? item.lastError : <EmptyCell />}</td>
-            <td className="px-4 py-2">{formatDateTime(item.createdAt)}</td>
+            </TableCell>
+            <TableCell>
+              <StatusBadge kind="email" status={item.status} />
+            </TableCell>
+            <TableCell>{item.attempts}</TableCell>
+            <TableCell className="max-w-xs break-words whitespace-normal">{item.lastError ? item.lastError : <EmptyCell />}</TableCell>
+            <TableCell>{formatDateTime(item.createdAt)}</TableCell>
             {/* The next attempt only means something while the job is waiting. */}
-            <td className="px-4 py-2">{item.status === 'Pending' ? formatDateTime(item.nextAttemptAt) : <EmptyCell />}</td>
-            <td className="px-4 py-2">{item.sentAt ? formatDateTime(item.sentAt) : <EmptyCell />}</td>
-            <td className="px-4 py-2 text-right">
+            <TableCell>{item.status === 'Pending' ? formatDateTime(item.nextAttemptAt) : <EmptyCell />}</TableCell>
+            <TableCell>{item.sentAt ? formatDateTime(item.sentAt) : <EmptyCell />}</TableCell>
+            <TableCell className="text-right">
               {item.status === 'Failed' && (
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
                   aria-label={`Retry email for ${item.recipientName}`}
                   disabled={retryingId !== undefined}
@@ -82,10 +83,10 @@ export function EmailOutboxTable({ items, retryingId, onRetry }: Props) {
                   {retryingId === item.id ? 'Retrying…' : 'Retry'}
                 </Button>
               )}
-            </td>
-          </tr>
+            </TableCell>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   )
 }

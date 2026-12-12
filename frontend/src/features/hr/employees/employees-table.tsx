@@ -3,7 +3,7 @@ import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-tab
 import type { Employee } from '@/api/employees-list-api'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDate, formatDateTime } from '@/features/hr/shared/format-date-time'
-import { LifecycleStatusBadge } from './lifecycle-status-badge'
+import { StatusBadge } from '@/features/hr/shared/status-badge'
 
 const features = tableFeatures({})
 const helper = createColumnHelper<typeof features, Employee>()
@@ -28,23 +28,23 @@ const columns = helper.columns([
     header: 'Active sites',
     cell: (info) => {
       const names = info.getValue().map((site) => site.siteName)
-      return names.length ? <span>{names.join(', ')}</span> : <span className="text-slate-400">None</span>
+      return names.length ? <span>{names.join(', ')}</span> : <span className="text-muted-foreground">None</span>
     },
   }),
   helper.accessor('lifecycleStatus', {
     header: 'Status',
-    cell: (info) => <LifecycleStatusBadge status={info.getValue()} />,
+    cell: (info) => <StatusBadge kind="employee" status={info.getValue()} />,
   }),
   helper.accessor('startDate', {
     header: 'Start date',
     cell: (info) => {
       const value = info.getValue()
-      return value ? <span className="text-slate-600">{formatDate(value)}</span> : <span className="text-slate-400">—</span>
+      return value ? <span className="text-muted-foreground">{formatDate(value)}</span> : <span className="text-muted-foreground">—</span>
     },
   }),
   helper.accessor('createdAt', {
     header: 'Created (NZ time)',
-    cell: (info) => <span className="text-slate-600">{formatDateTime(info.getValue())}</span>,
+    cell: (info) => <span className="text-muted-foreground">{formatDateTime(info.getValue())}</span>,
   }),
 ])
 

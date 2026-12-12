@@ -39,19 +39,19 @@ describe('AC-05.21 email outbox list', () => {
     const sent = within(await screen.findByRole('row', { name: /Aroha Ngata/ }))
     expect(sent.getByText('HsLink')).toBeTruthy()
     expect(sent.getByRole('link', { name: 'Aroha Ngata' }).getAttribute('href')).toBe('/employees/e-1')
-    expect(sent.getByText('Sent').className).toContain('bg-emerald-50')
+    expect(sent.getByText('Sent').className).toContain('bg-success-soft')
     expect(sent.getByText(/6 Dec 2026, 12:30/)).toBeTruthy()
     expect(sent.getByText(/6 Dec 2026, 12:31/)).toBeTruthy()
     expect(sent.queryByRole('button', { name: /Retry/ })).toBeNull()
 
     const fail = within(screen.getByRole('row', { name: /Ben Hall/ }))
-    expect(fail.getByText('Failed').className).toContain('bg-rose-50')
+    expect(fail.getByText('Failed').className).toContain('bg-danger-soft')
     expect(fail.getByText('ResendException')).toBeTruthy()
     expect(fail.getByText('5')).toBeTruthy()
     expect(fail.getByRole('button', { name: 'Retry email for Ben Hall' })).toBeTruthy()
 
     const wait = within(screen.getByRole('row', { name: /Cara Lee/ }))
-    expect(wait.getByText('Pending').className).toContain('bg-amber-50')
+    expect(wait.getByText('Pending').className).toContain('bg-warning-soft')
     expect(wait.getByText(/6 Dec 2026, 2:00/)).toBeTruthy()
   })
 
@@ -198,7 +198,7 @@ describe('AC-05.21 / AC-05.23 cancelled emails', () => {
     renderApp('/email-outbox')
 
     const row = within(await screen.findByRole('row', { name: /Dan Wu/ }))
-    expect(row.getByText('Cancelled').className).toContain('bg-slate-50')
+    expect(row.getByText('Cancelled').className).toContain('bg-neutral-soft')
     expect(row.queryByRole('button', { name: /Retry/ })).toBeNull()
     expect(row.queryByText(/6 Dec 2026, 12:30 pm/)).toBeTruthy() // created only
     expect(row.getAllByText(/6 Dec 2026/)).toHaveLength(1)

@@ -1,11 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { EmptyCell } from '@/features/hr/shared/empty-cell'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
-import { LoadError } from '@/features/hr/shared/load-error'
-import { HsAcknowledgementBadge } from './hs-acknowledgement-badge'
+import { LoadError } from '@/components/ui/load-error'
+import { StatusBadge } from '@/features/hr/shared/status-badge'
 import { HsLinkPanel } from './hs-link-panel'
 import { employeeHsAcknowledgementsKey, listEmployeeHsAcknowledgements } from './hs-documents-api'
+import { Loading } from '@/components/ui/loading'
 
 /** Every H&S row of the employee, all versions, in the server's order (title, then newest version). */
 export function EmployeeHsAcknowledgements({ employeeId }: Readonly<{ employeeId: string }>) {
@@ -15,20 +18,20 @@ export function EmployeeHsAcknowledgements({ employeeId }: Readonly<{ employeeId
   })
 
   return (
-    <section aria-labelledby="hs-heading" className="flex flex-col gap-3 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs">
-      <h2 id="hs-heading" className="text-sm font-semibold">
-        H&amp;S documents
-      </h2>
-      <HsLinkPanel employeeId={employeeId} />
-      {rows.isPending && <p className="text-sm text-slate-600">Loading H&amp;S documents…</p>}
-      {rows.isError && !rows.data && (
-        <LoadError variant="inline" message="Could not load the H&S documents." onRetry={() => void rows.refetch()} />
-      )}
-      {rows.data?.length === 0 && <p className="text-sm text-slate-600">No H&amp;S documents assigned.</p>}
+    <Card aria-label="H&S documents">
+      <CardHeader title="H&amp;S documents" />
+      <CardContent className="flex flex-col gap-3">
+        <HsLinkPanel employeeId={employeeId} />
+        {rows.isPending && <Loading compact>Loading H&amp;S documents…</Loading>}
+        {rows.isError && !rows.data && (
+          <LoadError variant="inline" message="Could not load the H&S documents." onRetry={() => void rows.refetch()} />
+        )}
+      </CardContent>
+      {rows.data?.length === 0 && <EmptyState title="No H&amp;S documents assigned." />}
       {rows.data && rows.data.length > 0 && (
         <Table>
           <TableHeader>
-            <TableRow>
+            <TableRow className="hover:bg-transparent">
               <TableHead>Title</TableHead>
               <TableHead>Version</TableHead>
               <TableHead>Status</TableHead>
@@ -42,7 +45,7 @@ export function EmployeeHsAcknowledgements({ employeeId }: Readonly<{ employeeId
                 <TableCell>{row.title}</TableCell>
                 <TableCell>v{row.version}</TableCell>
                 <TableCell>
-                  <HsAcknowledgementBadge row={row} />
+                  <StatusBadge kind="hsAcknowledgement" status={row.isSuperseded ? 'Superseded' : row.status} />
                 </TableCell>
                 <TableCell>{formatDateTime(row.assignedAt)}</TableCell>
                 <TableCell>{row.acknowledgedAt ? formatDateTime(row.acknowledgedAt) : <EmptyCell />}</TableCell>
@@ -51,6 +54,6 @@ export function EmployeeHsAcknowledgements({ employeeId }: Readonly<{ employeeId
           </TableBody>
         </Table>
       )}
-    </section>
+    </Card>
   )
 }

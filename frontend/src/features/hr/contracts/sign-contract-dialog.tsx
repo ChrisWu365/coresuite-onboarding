@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { employeeDetailKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Label } from '@/components/ui/label'
+import { FileInput } from '@/components/ui/file-input'
 import { validatePdf } from '@/features/hr/shared/document-upload-form'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
 import { contractsKey, uploadSignedContract, type Contract } from './contracts-api'
@@ -55,22 +55,20 @@ export function SignContractDialog({ contract, onClose }: Props) {
           <DialogDescription>Upload the signed PDF of “{contract.title}”, up to 10 MB. The contract becomes Signed.</DialogDescription>
         </DialogHeader>
         <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)}>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="signed-contract-file">Signed PDF file</Label>
-            <input id="signed-contract-file" type="file" accept="application/pdf,.pdf" className="text-sm" {...form.register('file')} />
-            {errors.file && (
-              <p role="alert" className="text-xs text-rose-700">
-                {errors.file.message}
-              </p>
-            )}
-          </div>
+          <FileInput
+            label="Signed PDF file"
+            hint="PDF only, up to 10 MB"
+            accept="application/pdf,.pdf"
+            error={errors.file?.message}
+            {...form.register('file')}
+          />
           {errors.root && (
-            <p role="alert" className="text-sm text-rose-700">
+            <p role="alert" className="text-sm text-danger">
               {errors.root.message}
             </p>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={isSubmitting} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>

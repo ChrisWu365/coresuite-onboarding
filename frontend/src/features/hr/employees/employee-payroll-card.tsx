@@ -1,3 +1,5 @@
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
 import { RightToWorkGroup, TaxAndBankGroup } from '@/features/hr/shared/onboarding-summary'
 import type { EmployeeDetail } from './employees-api'
 
@@ -5,16 +7,16 @@ import type { EmployeeDetail } from './employees-api'
 export function EmployeePayrollCard({ employee }: Readonly<{ employee: EmployeeDetail }>) {
   const payroll = employee.payroll
   return (
-    <section aria-label="Payroll & right to work" className="flex flex-col gap-4 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs">
-      <h2 className="text-base font-semibold">Payroll &amp; right to work</h2>
+    <Card aria-label="Payroll & right to work">
+      <CardHeader title="Payroll & right to work" />
       {payroll ? (
-        <div className="flex flex-col gap-6">
+        <CardContent className="flex flex-col gap-6">
           <RightToWorkGroup workRightsStatus={payroll.workRightsStatus} visaExpiryDate={payroll.visaExpiryDate} expired={payroll.visaExpired} />
           <TaxAndBankGroup o={payroll} />
-        </div>
+        </CardContent>
       ) : (
-        <p className="text-sm text-slate-600">No payroll or right-to-work details were recorded for this employee.</p>
+        <EmptyState title="No payroll or right-to-work details were recorded for this employee." />
       )}
-    </section>
+    </Card>
   )
 }

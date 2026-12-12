@@ -1,6 +1,8 @@
 import { useRef, useState, type SubmitEvent } from 'react'
 import { Button } from '@/components/ui/button'
+import { FileInput } from '@/components/ui/file-input'
 import { Label } from '@/components/ui/label'
+import { NativeSelect } from '@/components/ui/native-select'
 import { rightToWorkDocumentTypeId, type DocumentTypeOption } from './document-types'
 import { proofFileProblem } from './proof-file'
 import { useCandidateAction } from './use-candidate-action'
@@ -47,6 +49,8 @@ export function DocumentUploadForm({
   const [typeId, setTypeId] = useState<number>(types[0]?.id ?? 0)
   const [fileError, setFileError] = useState<string>()
   const [uploaded, setUploaded] = useState<string>()
+  // Remounting the file field after an upload clears the chosen file it shows.
+  const [fileKey, setFileKey] = useState(0)
   const isProof = typeId === rightToWorkDocumentTypeId
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -59,59 +63,49 @@ export function DocumentUploadForm({
     if (problem || !file) return
     if ((await run(() => upload(typeId, file))) !== undefined) {
       setUploaded(file.name)
-      if (fileInput.current) fileInput.current.value = ''
+      setFileKey((key) => key + 1)
     }
   }
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3 border-t border-slate-200/80 pt-4">
-      <h3 className="text-sm font-medium">Upload a document</h3>
-      <p className="text-xs text-slate-600">
+    <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3 border-t border-divider pt-4">
+      <h3 className="text-sm font-medium text-foreground">Upload a document</h3>
+      <p className="text-xs text-muted-foreground">
         {isProof ? 'PDF, JPEG or PNG' : 'PDF only'}, up to 10 MB. {note}
       </p>
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="document-type">Document type</Label>
-          <select
-            id="document-type"
-            className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
-            value={typeId}
-            onChange={(event) => setTypeId(Number(event.target.value))}
-          >
+          <NativeSelect id="document-type" value={typeId} onChange={(event) => setTypeId(Number(event.target.value))}>
             {types.map((type) => (
               <option key={type.id} value={type.id}>
                 {type.label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="document-file">{isProof ? 'File' : 'PDF file'}</Label>
-          <input
-            id="document-file"
-            ref={fileInput}
-            type="file"
-            accept={isProof ? proofAccept : 'application/pdf,.pdf'}
-            aria-invalid={!!fileError}
-            className="text-sm"
-          />
+        <FileInput
+          key={fileKey}
+          id="document-file"
+          ref={fileInput}
+          label={isProof ? 'File' : 'PDF file'}
+          hint={isProof ? 'PDF, JPEG or PNG, up to 10 MB' : 'PDF, up to 10 MB'}
+          accept={isProof ? proofAccept : 'application/pdf,.pdf'}
+          error={fileError}
+        />
+        <div>
+          <Button type="submit" disabled={pending}>
+            {pending ? 'Uploading…' : 'Upload'}
+          </Button>
         </div>
-        <Button type="submit" disabled={pending}>
-          {pending ? 'Uploading…' : 'Upload'}
-        </Button>
       </div>
-      {fileError && (
-        <p role="alert" className="text-xs text-rose-700">
-          {fileError}
-        </p>
-      )}
       {error && (
-        <p role="alert" className="text-sm text-rose-700">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
       {uploaded && (
-        <p role="status" className="text-sm text-emerald-700">
+        <p role="status" className="text-sm text-success">
           Uploaded {uploaded}.
         </p>
       )}

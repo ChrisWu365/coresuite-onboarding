@@ -24,11 +24,11 @@ test('the admin creates, edits and deactivates a site, then finds it under "Show
   await page.getByLabel('Password').fill(password!)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/$/)
-  await page.getByRole('navigation').getByRole('link', { name: 'Sites' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Sites' }).click()
   await expect(page.getByRole('heading', { name: 'Sites' })).toBeVisible()
 
   // Create, from the primary action in the header.
-  await page.getByRole('banner').getByRole('button', { name: 'New site' }).click()
+  await page.getByRole('button', { name: 'New site' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New site' })
   await createSheet.getByLabel('Name').fill(name)
   await createSheet.getByLabel('Address').fill('1 Queen Street, Auckland')

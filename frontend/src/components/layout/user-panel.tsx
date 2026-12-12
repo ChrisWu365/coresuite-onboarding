@@ -1,40 +1,76 @@
 import { useQuery } from '@tanstack/react-query'
-import { LogOut } from 'lucide-react'
+import { CircleAlert, LogIn, LogOut } from 'lucide-react'
 import { getCurrentUser } from '@/api/me-api'
 import { MeApiError } from '@/api/me-api-error'
 import { signOut } from '@/auth/userManager'
 import { Button } from '@/components/ui/button'
+import { Loading } from '@/components/ui/loading'
+import { RailTip } from './rail-tip'
 
-/** Current user at the bottom of the sidebar, with the sign-out action. */
-export function UserPanel() {
+/** Current user at the bottom of the sidebar, with the sign-out action; the icon rail shows only the sign-out button. */
+export function UserPanel({ collapsed = false }: Readonly<{ collapsed?: boolean }>) {
   const me = useQuery({
     queryKey: ['me'],
     queryFn: getCurrentUser,
   })
 
+  const signOutButton = (
+    <Button variant="ghost" size="icon" aria-label="Sign out" className="group relative" onClick={() => void signOut()}>
+      <LogOut />
+      {collapsed && <RailTip label="Sign out" />}
+    </Button>
+  )
+
+  const signInAgain = me.isError && me.error instanceof MeApiError && me.error.status === 401
+
   return (
-    <div className="flex items-center gap-2 border-t border-slate-200/80 p-3">
-      <div className="min-w-0 flex-1">
-        {me.isPending && <p className="text-sm text-slate-500">Loading…</p>}
-        {me.isError && <p className="text-sm text-rose-700">{me.error.message}</p>}
-        {me.isError && me.error instanceof MeApiError && me.error.status === 401 && (
-          // A plain link on purpose: a full page load re-runs the auth guard from a clean state.
-          <a href="/" className="text-sm font-medium text-indigo-600 hover:underline">
-            Sign in again
-          </a>
-        )}
-        {me.data && (
-          <>
-            <p className="truncate text-sm font-medium" title={me.data.email}>
-              {me.data.email}
-            </p>
-            <p className="truncate text-xs text-slate-500">{me.data.roles.join(', ')}</p>
-          </>
-        )}
-      </div>
-      <Button variant="ghost" size="icon" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}>
-        <LogOut className="size-4" />
-      </Button>
+    <div className={collapsed ? 'flex flex-col items-center gap-1 border-t border-border py-3' : 'flex items-center gap-2.5 border-t border-border py-3 pr-3 pl-4'}>
+      {!collapsed && (
+        <>
+          {me.data && (
+            <span
+              aria-hidden="true"
+              className="flex size-8 flex-none items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent"
+            >
+              {me.data.email.slice(0, 2).toUpperCase()}
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            {me.isPending && <Loading compact />}
+            {me.isError && <p className="text-sm text-danger">{me.error.message}</p>}
+            {signInAgain && (
+              // A plain link on purpose: a full page load re-runs the auth guard from a clean state.
+              <a href="/" className="text-sm font-medium text-accent hover:underline">
+                Sign in again
+              </a>
+            )}
+            {me.data && (
+              <>
+                <p className="truncate text-[13px] font-semibold text-foreground" title={me.data.email}>
+                  {me.data.email}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">{me.data.roles.join(', ')}</p>
+              </>
+            )}
+          </div>
+        </>
+      )}
+      {collapsed && me.isError && (
+        // The icon rail keeps the load error and the way back to sign-in, as icons with the text as name and tooltip.
+        <>
+          <span role="img" tabIndex={0} aria-label={me.error.message} className="group relative flex size-8 items-center justify-center text-danger">
+            <CircleAlert aria-hidden="true" className="size-4" />
+            <RailTip label={me.error.message} />
+          </span>
+          {signInAgain && (
+            <a href="/" aria-label="Sign in again" className="group relative flex size-8 items-center justify-center rounded-control text-accent hover:bg-accent-soft">
+              <LogIn aria-hidden="true" className="size-4" />
+              <RailTip label="Sign in again" />
+            </a>
+          )}
+        </>
+      )}
+      {signOutButton}
     </div>
   )
 }

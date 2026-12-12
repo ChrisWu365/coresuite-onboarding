@@ -4,17 +4,17 @@ import type { EmailTemplate } from './email-templates-api'
 export function PlaceholderChips({ template }: Readonly<{ template: EmailTemplate }>) {
   return (
     <div className="flex flex-col gap-1.5">
-      <p className="text-xs font-medium text-slate-500">Placeholders</p>
+      <p className="text-xs font-medium text-muted-foreground">Placeholders</p>
       <ul className="flex flex-wrap gap-2">
         {template.allowedPlaceholders.map((name) => {
           const required = template.requiredPlaceholders.includes(name)
           return (
             <li
               key={name}
-              className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 font-mono text-xs text-slate-700"
+              className="rounded-full border border-border bg-neutral-soft px-2.5 py-0.5 font-mono text-xs text-body"
             >
               {`{{${name}}}`}
-              {required && <span className="ml-1 font-sans text-rose-700">required</span>}
+              {required && <span className="ml-1 font-sans text-danger">required</span>}
             </li>
           )
         })}

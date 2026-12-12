@@ -22,11 +22,11 @@ describe('candidate list', () => {
     const row = within(await screen.findByRole('row', { name: /Ada Lovelace/ }))
     expect(row.getByText('ada@example.com')).toBeTruthy()
     expect(row.getByText('Engineer')).toBeTruthy()
-    expect(row.getByText('Pending review').className).toContain('bg-amber-50')
+    expect(row.getByText('Pending review').className).toContain('bg-warning-soft')
     expect(row.getByText(/^3 Dec 2026, 12:30\spm$/)).toBeTruthy()
     expect(row.getByText(/^1 Dec 2026, 1:00\spm$/)).toBeTruthy()
     // A candidate that has not submitted yet has no submission time.
-    expect(rowOf('Grace Hopper').getByText('Invited').className).toContain('bg-amber-50')
+    expect(rowOf('Grace Hopper').getByText('Invited').className).toContain('bg-warning-soft')
     expect(rowOf('Grace Hopper').getByText('—')).toBeTruthy()
     const names = screen.getAllByRole('link', { name: /Lovelace|Hopper/ }).map((link) => link.textContent)
     expect(names).toEqual(['Ada Lovelace', 'Grace Hopper'])
@@ -139,7 +139,7 @@ describe('candidate list', () => {
     serve([])
     renderApp('/candidates')
 
-    expect((await screen.findByRole('link', { name: 'Candidates' })).className).toContain('text-indigo-600')
-    expect(screen.getByRole('navigation', { name: 'Breadcrumb' }).textContent).toBe('CoreSuite/Candidates')
+    expect((await screen.findByRole('link', { name: 'Candidates' })).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('heading', { level: 1, name: 'Candidates' })).toBeTruthy()
   })
 })

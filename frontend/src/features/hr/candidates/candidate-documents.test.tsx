@@ -170,7 +170,7 @@ describe('upload', () => {
     fireEvent.change(screen.getByLabelText('Document type'), { target: { value: '8' } })
     const input = screen.getByLabelText<HTMLInputElement>('File')
     expect(input.accept).toContain('image/jpeg')
-    expect(screen.getByText(/PDF, JPEG or PNG, up to 10 MB/)).toBeTruthy()
+    expect(screen.getByText('PDF, JPEG or PNG, up to 10 MB')).toBeTruthy()
     fireEvent.change(input, { target: { files: [] } })
 
     upload()

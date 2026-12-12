@@ -10,12 +10,12 @@ import { UserPanel } from './user-panel'
 vi.mock('@/auth/userManager')
 
 // The app's retry policy, without the back-off delay.
-function renderPanel() {
+function renderPanel(collapsed = false) {
   const client = createQueryClient()
   client.setDefaultOptions({ queries: { ...client.getDefaultOptions().queries, retryDelay: 0 } })
   render(
     <QueryClientProvider client={client}>
-      <UserPanel />
+      <UserPanel collapsed={collapsed} />
     </QueryClientProvider>,
   )
 }
@@ -73,6 +73,24 @@ describe('UserPanel', () => {
 
     await screen.findByText(message)
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1)
+  })
+
+  it('AC-21.12 keeps the rejected-session error and the "Sign in again" link on the collapsed rail', async () => {
+    sessionStorage.setItem('coresuite.auth.redirected-after-401', '1')
+    mockApiResponse(401)
+    renderPanel(true)
+
+    expect(await screen.findByRole('img', { name: 'Your session was rejected by the server.' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Sign in again' }).getAttribute('href')).toBe('/')
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
+  })
+
+  it('AC-21.12 shows only the error icon, without a sign-in link, for a 403 on the collapsed rail', async () => {
+    mockApiResponse(403, { title: 'Forbidden', status: 403 })
+    renderPanel(true)
+
+    expect(await screen.findByRole('img', { name: 'Forbidden' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Sign in again' })).toBeNull()
   })
 
   it('signs out when the sign-out button is clicked', async () => {

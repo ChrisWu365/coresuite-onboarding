@@ -12,8 +12,8 @@ test.beforeAll(() => {
 const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n')
 
 async function createSite(page: Page, name: string) {
-  await page.getByRole('navigation').getByRole('link', { name: 'Sites' }).click()
-  await page.getByRole('banner').getByRole('button', { name: 'New site' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Sites' }).click()
+  await page.getByRole('button', { name: 'New site' }).click()
   const sheet = page.getByRole('dialog', { name: 'New site' })
   await sheet.getByLabel('Name').fill(name)
   await sheet.getByRole('button', { name: 'Create site' }).click()
@@ -75,7 +75,7 @@ test('the admin assigns an employee to two sites, ends one and sees both site pa
   await assign(page, siteB, 'Cover')
 
   // The employee list filters by each site.
-  await page.getByRole('navigation').getByRole('link', { name: 'Employees' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Employees' }).click()
   for (const site of [siteA, siteB]) {
     await page.getByLabel('Filter by site').selectOption({ label: site })
     await expect(page.getByRole('link', { name: candidateName, exact: true })).toBeVisible()
@@ -92,7 +92,7 @@ test('the admin assigns an employee to two sites, ends one and sees both site pa
   await expect(page.getByRole('row', { name: new RegExp(siteB) }).getByText('Active', { exact: true })).toBeVisible()
 
   // The list now finds the employee only at site B.
-  await page.getByRole('navigation').getByRole('link', { name: 'Employees' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Employees' }).click()
   await page.getByLabel('Filter by site').selectOption({ label: siteA })
   // Wait for the filtered result itself, not just a missing link (which also holds while loading).
   await expect(page.getByText('No employees at this site')).toBeVisible()

@@ -92,7 +92,7 @@ export function SignaturePad({ onChange }: Readonly<{ onChange: (png: string | n
         onPointerLeave={end}
       />
       <div>
-        <Button type="button" variant="outline" onClick={clear}>
+        <Button type="button" variant="secondary" onClick={clear}>
           Clear
         </Button>
       </div>

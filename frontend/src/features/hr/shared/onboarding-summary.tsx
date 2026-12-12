@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { components } from '@/api/schema'
-import { DetailField } from './detail-field'
+import { Badge } from '@/components/ui/badge'
+import { Field } from '@/components/ui/field'
 import { formatDate } from './format-date-time'
 import { healthQuestions, kiwiSaverOptions, labelOf, workRightsOptions } from './onboarding-labels'
 
@@ -15,13 +16,11 @@ export type OnboardingSource = Pick<
 function Group({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
   return (
     <section aria-label={title} className="flex flex-col gap-3">
-      <h3 className="text-sm font-semibold">{title}</h3>
+      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</dl>
     </section>
   )
 }
-
-const flagClass = 'ml-2 inline-flex rounded-full border px-2 py-0.5 text-xs font-medium'
 
 type Onboarding = OnboardingSource['onboarding']
 
@@ -33,16 +32,20 @@ export function RightToWorkGroup({
 }: Readonly<{ workRightsStatus: Onboarding['workRightsStatus']; visaExpiryDate: Onboarding['visaExpiryDate']; expired?: boolean }>) {
   return (
     <Group title="Right to work">
-      <DetailField label="Status">{workRightsStatus ? labelOf(workRightsOptions, workRightsStatus) : null}</DetailField>
+      <Field label="Status">{workRightsStatus ? labelOf(workRightsOptions, workRightsStatus) : null}</Field>
       {(visaExpiryDate || workRightsStatus === 'WorkVisa' || workRightsStatus === 'StudentVisa') && (
-        <DetailField label="Visa expiry date">
+        <Field label="Visa expiry date">
           {visaExpiryDate && (
-            <span className={expired ? 'font-medium text-rose-700' : undefined}>
+            <span className={expired ? 'font-medium text-danger' : undefined}>
               {formatDate(visaExpiryDate)}
-              {expired && <span className={`${flagClass} border-rose-200 bg-rose-50 text-rose-700`}>Expired</span>}
+              {expired && (
+                <Badge tone="danger" className="ml-2">
+                  Expired
+                </Badge>
+              )}
             </span>
           )}
-        </DetailField>
+        </Field>
       )}
     </Group>
   )
@@ -53,11 +56,11 @@ type TaxAndBank = Pick<Onboarding, 'irdNumber' | 'taxCode' | 'kiwiSaverStatus' |
 export function TaxAndBankGroup({ o }: Readonly<{ o: TaxAndBank }>) {
   return (
     <Group title="Tax and bank">
-      <DetailField label="IRD number">{o.irdNumber}</DetailField>
-      <DetailField label="Tax code">{o.taxCode}</DetailField>
-      <DetailField label="KiwiSaver">{o.kiwiSaverStatus ? labelOf(kiwiSaverOptions, o.kiwiSaverStatus) : null}</DetailField>
-      {o.kiwiSaverRate != null && <DetailField label="KiwiSaver rate">{`${Number(o.kiwiSaverRate)} %`}</DetailField>}
-      <DetailField label="Bank account">{o.bankAccount}</DetailField>
+      <Field label="IRD number">{o.irdNumber}</Field>
+      <Field label="Tax code">{o.taxCode}</Field>
+      <Field label="KiwiSaver">{o.kiwiSaverStatus ? labelOf(kiwiSaverOptions, o.kiwiSaverStatus) : null}</Field>
+      {o.kiwiSaverRate != null && <Field label="KiwiSaver rate">{`${Number(o.kiwiSaverRate)} %`}</Field>}
+      <Field label="Bank account">{o.bankAccount}</Field>
     </Group>
   )
 }
@@ -72,15 +75,15 @@ export function OnboardingSummary({ source: s, highlight = false }: Readonly<{ s
   return (
     <div className="flex flex-col gap-6">
       <Group title="Identity">
-        <DetailField label="Legal first name">{o.legalFirstName}</DetailField>
-        <DetailField label="Legal middle name">{o.legalMiddleName}</DetailField>
-        <DetailField label="Legal last name">{o.legalLastName}</DetailField>
-        <DetailField label="Date of birth">{s.dateOfBirth ? formatDate(s.dateOfBirth) : null}</DetailField>
-        <DetailField label="Address">{s.address}</DetailField>
-        <DetailField label="Mobile phone">{s.phone}</DetailField>
-        <DetailField label="Emergency contact name">{s.emergencyContactName}</DetailField>
-        <DetailField label="Emergency contact relationship">{s.emergencyContactRelationship}</DetailField>
-        <DetailField label="Emergency contact phone">{s.emergencyContactPhone}</DetailField>
+        <Field label="Legal first name">{o.legalFirstName}</Field>
+        <Field label="Legal middle name">{o.legalMiddleName}</Field>
+        <Field label="Legal last name">{o.legalLastName}</Field>
+        <Field label="Date of birth">{s.dateOfBirth ? formatDate(s.dateOfBirth) : null}</Field>
+        <Field label="Address">{s.address}</Field>
+        <Field label="Mobile phone">{s.phone}</Field>
+        <Field label="Emergency contact name">{s.emergencyContactName}</Field>
+        <Field label="Emergency contact relationship">{s.emergencyContactRelationship}</Field>
+        <Field label="Emergency contact phone">{s.emergencyContactPhone}</Field>
       </Group>
       <RightToWorkGroup workRightsStatus={o.workRightsStatus} visaExpiryDate={o.visaExpiryDate} expired={expired} />
       <TaxAndBankGroup o={o} />
@@ -89,15 +92,19 @@ export function OnboardingSummary({ source: s, highlight = false }: Readonly<{ s
           const answer = o.health?.[key]
           const flagged = highlight && answer?.needsFollowUp
           return (
-            <DetailField key={key} label={label}>
+            <Field key={key} label={label}>
               {answer && (
-                <span className={flagged ? 'block rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-amber-800' : undefined}>
+                <span className={flagged ? 'block rounded-control border border-warning-border bg-warning-soft px-2 py-1' : undefined}>
                   {answer.yes ? 'Yes' : 'No'}
-                  {flagged && <span className={`${flagClass} border-amber-300 bg-amber-100`}>Needs follow-up</span>}
-                  {answer.details && <span className="block text-slate-700">{answer.details}</span>}
+                  {flagged && (
+                    <Badge tone="warning" className="ml-2">
+                      Needs follow-up
+                    </Badge>
+                  )}
+                  {answer.details && <span className="block text-body">{answer.details}</span>}
                 </span>
               )}
-            </DetailField>
+            </Field>
           )
         })}
       </Group>

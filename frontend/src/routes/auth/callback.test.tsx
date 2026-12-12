@@ -11,7 +11,7 @@ beforeEach(() => {
 })
 
 describe('/auth/callback', () => {
-  it('completes the sign-in and lands on the dashboard', async () => {
+  it('AC-21.11 completes the sign-in and lands on the dashboard', async () => {
     vi.mocked(signinCallback).mockResolvedValue(undefined)
     vi.mocked(getAccessToken).mockResolvedValue('token-123')
 
@@ -22,7 +22,7 @@ describe('/auth/callback', () => {
     expect(router.state.location.pathname).toBe('/')
   })
 
-  it('shows an error card outside the shell when the code exchange fails', async () => {
+  it('AC-21.11 shows an error card outside the shell when the code exchange fails', async () => {
     vi.mocked(signinCallback).mockRejectedValue(new Error('No matching state found in storage'))
 
     const router = renderApp('/auth/callback?code=abc&state=stale')

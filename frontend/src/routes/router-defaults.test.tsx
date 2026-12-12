@@ -11,7 +11,7 @@ beforeEach(() => {
 })
 
 describe('router defaults', () => {
-  it('AC-01.29 shows an error page with Retry and Go home when a route fails, and Retry recovers', async () => {
+  it('AC-21.11 AC-01.29 shows an error page with Retry and Go home when a route fails, and Retry recovers', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     vi.mocked(getAccessToken).mockRejectedValueOnce(new Error('boom'))
     renderApp('/sites')
@@ -24,7 +24,7 @@ describe('router defaults', () => {
     expect(await screen.findByRole('heading', { name: 'Sites' })).toBeTruthy()
   })
 
-  it('AC-01.30 shows "Page not found" with a link home for an unknown URL', async () => {
+  it('AC-21.11 AC-01.30 shows "Page not found" with a link home for an unknown URL', async () => {
     renderApp('/no/such/page')
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy()

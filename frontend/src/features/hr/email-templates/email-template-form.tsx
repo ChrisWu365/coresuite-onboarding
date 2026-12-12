@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { ApiFieldError, errorMessage } from '@/api/api-field-error'
 import { emailTemplateDetailKey, emailTemplatesQueryKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -122,50 +123,52 @@ export function EmailTemplateForm({ template, reload }: Props) {
 
   return (
     <form onSubmit={(event) => void onSave(event)} noValidate className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-lg font-semibold">{template.name}</h1>
-        <p className="text-xs text-slate-500">
-          {template.editedAt
-            ? `Last edited ${formatDateTime(template.editedAt)}${template.editedByEmail ? ` by ${template.editedByEmail}` : ''}`
-            : 'Predefined wording'}
-        </p>
-      </div>
-      {hasSubject && (
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="template-subject">Subject</Label>
-          <Input id="template-subject" maxLength={200} aria-invalid={!!errors.subject} {...form.register('subject', dropPreview)} />
-          {errors.subject && (
-            <p role="alert" className="text-xs text-rose-700">
-              {errors.subject.message}
-            </p>
-          )}
-        </div>
-      )}
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="template-body">Body</Label>
-        <Textarea id="template-body" rows={10} maxLength={10000} aria-invalid={!!errors.body} {...form.register('body', dropPreview)} />
-        {errors.body && (
-          <p role="alert" className="text-xs text-rose-700">
-            {errors.body.message}
+      <Card>
+        <CardHeader title="Template" />
+        <CardContent className="flex flex-col gap-4">
+          <p className="text-xs text-muted-foreground">
+            {template.editedAt
+              ? `Last edited ${formatDateTime(template.editedAt)}${template.editedByEmail ? ` by ${template.editedByEmail}` : ''}`
+              : 'Predefined wording'}
           </p>
-        )}
-      </div>
-      <PlaceholderChips template={template} />
+          {hasSubject && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="template-subject">Subject</Label>
+              <Input id="template-subject" maxLength={200} aria-invalid={!!errors.subject} {...form.register('subject', dropPreview)} />
+              {errors.subject && (
+                <p role="alert" className="text-xs text-danger">
+                  {errors.subject.message}
+                </p>
+              )}
+            </div>
+          )}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="template-body">Body</Label>
+            <Textarea id="template-body" rows={10} maxLength={10000} aria-invalid={!!errors.body} {...form.register('body', dropPreview)} />
+            {errors.body && (
+              <p role="alert" className="text-xs text-danger">
+                {errors.body.message}
+              </p>
+            )}
+          </div>
+          <PlaceholderChips template={template} />
+        </CardContent>
+      </Card>
       {errors.root && (
-        <p role="alert" className="text-sm text-rose-700">
+        <p role="alert" className="text-sm text-danger">
           {errors.root.message}
         </p>
       )}
       {stale && (
-        <div role="alert" className="flex items-center gap-3 text-sm text-rose-700">
+        <div role="alert" className="flex items-center gap-3 text-sm text-danger">
           {staleMessage}
-          <Button type="button" variant="outline" size="sm" onClick={() => void reloadLatest()}>
+          <Button type="button" variant="secondary" size="sm" onClick={() => void reloadLatest()}>
             Reload
           </Button>
         </div>
       )}
       {notice && (
-        <p role="status" className="text-sm text-emerald-700">
+        <p role="status" className="text-sm text-success">
           {notice}
         </p>
       )}
@@ -173,13 +176,13 @@ export function EmailTemplateForm({ template, reload }: Props) {
         <Button type="submit" disabled={isSubmitting}>
           Save
         </Button>
-        <Button type="button" variant="outline" onClick={() => void onPreview()}>
+        <Button type="button" variant="secondary" onClick={() => void onPreview()}>
           Preview
         </Button>
-        <Button type="button" variant="outline" onClick={() => setDialog('test')}>
+        <Button type="button" variant="secondary" onClick={() => setDialog('test')}>
           Send me a test email
         </Button>
-        <Button type="button" variant="outline" className="ml-auto" onClick={() => setDialog('reset')}>
+        <Button type="button" variant="secondary" className="ml-auto" onClick={() => setDialog('reset')}>
           Reset to predefined
         </Button>
       </div>

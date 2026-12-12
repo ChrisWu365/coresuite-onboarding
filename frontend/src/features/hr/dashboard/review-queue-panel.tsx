@@ -14,13 +14,13 @@ export function ReviewQueuePanel() {
     >
       {(queue) => (
         <>
-          <p className="mb-2 text-2xl font-semibold" aria-label="Candidates awaiting review">
+          <p className="mb-2 text-stat text-foreground" aria-label="Candidates awaiting review">
             {Number(queue.count)}
           </p>
           <ul className="flex flex-col gap-1 text-sm">
             {queue.items.map((item) => (
               <li key={item.id}>
-                <Link to="/candidates/$candidateId" params={{ candidateId: item.id }} className="text-indigo-600 hover:underline">
+                <Link to="/candidates/$candidateId" params={{ candidateId: item.id }} className="font-medium text-foreground hover:text-accent">
                   {item.fullName}
                 </Link>
               </li>

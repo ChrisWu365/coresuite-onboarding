@@ -64,7 +64,7 @@ export function InductionDocument({
       </div>
       <PdfViewer load={load} label={item.title} noun="document" hint="Download it below" onBlock={onBlock} onReachedEnd={markEnd} />
       <DownloadButton
-        variant="outline"
+        variant="secondary"
         fetchBlob={load}
         fileName={`${item.title}.pdf`}
         label="Download document"

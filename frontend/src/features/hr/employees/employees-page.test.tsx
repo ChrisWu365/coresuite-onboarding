@@ -18,7 +18,7 @@ describe('employee list', () => {
     const row = within(await screen.findByRole('row', { name: /Noor Khan/ }))
     expect(row.getByText('noor@example.com')).toBeTruthy()
     expect(row.getByText('Chef')).toBeTruthy()
-    expect(row.getByText('Onboarding in progress').className).toContain('bg-amber-50')
+    expect(row.getByText('Onboarding in progress').className).toContain('bg-warning-soft')
     expect(row.getByText('3 Dec 2026')).toBeTruthy()
     expect(row.getByText(/^3 Dec 2026, 12:30\spm$/)).toBeTruthy()
     // An employee without a start date shows a dash.
@@ -143,8 +143,8 @@ describe('employee list', () => {
     serveEmployees([])
     renderApp('/employees')
 
-    expect((await screen.findByRole('link', { name: 'Employees' })).className).toContain('text-indigo-600')
-    expect(screen.getByRole('navigation', { name: 'Breadcrumb' }).textContent).toBe('CoreSuite/Employees')
+    expect((await screen.findByRole('link', { name: 'Employees' })).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('heading', { level: 1, name: 'Employees' })).toBeTruthy()
   })
 })
 

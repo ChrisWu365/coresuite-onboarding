@@ -43,24 +43,24 @@ export function RegenerateLinkDialog({ link, pending, error, onConfirm, onClose 
               <input
                 id="regenerate-send-email"
                 type="checkbox"
-                className="size-4 accent-slate-900"
+                className="size-4 accent-accent"
                 checked={sendEmail}
                 onChange={(event) => setSendEmail(event.target.checked)}
               />
               <Label htmlFor="regenerate-send-email">Send the link by email</Label>
             </div>
             {error && (
-              <p role="alert" className="text-sm text-rose-700">
+              <p role="alert" className="text-sm text-danger">
                 {error}
               </p>
             )}
             {pending && (
-              <p role="status" className="text-sm text-slate-600">
+              <p role="status" className="text-sm text-muted-foreground">
                 Regenerating the link… sending the email can take a few seconds.
               </p>
             )}
             <DialogFooter>
-              <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
+              <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>
                 Cancel
               </Button>
               <Button type="button" disabled={pending} onClick={() => onConfirm(sendEmail)}>

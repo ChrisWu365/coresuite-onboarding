@@ -23,9 +23,9 @@ export function ActivityPanel() {
               className="flex justify-between gap-3"
             >
               <span>
-                <span className="font-medium">{item.actor}</span> {item.action}
+                <span className="font-medium text-foreground">{item.actor}</span> {item.action}
               </span>
-              <time dateTime={item.occurredAt} className="shrink-0 text-slate-500">
+              <time dateTime={item.occurredAt} className="shrink-0 text-muted-foreground">
                 {formatDateTime(item.occurredAt)}
               </time>
             </li>

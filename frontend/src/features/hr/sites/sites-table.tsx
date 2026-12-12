@@ -4,7 +4,9 @@ import { useMemo } from 'react'
 import type { Site } from '@/api/sites-list-api'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { EmptyCell } from '@/features/hr/shared/empty-cell'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
+import { StatusBadge } from '@/features/hr/shared/status-badge'
 
 type Props = Readonly<{
   sites: Site[]
@@ -17,16 +19,6 @@ type Props = Readonly<{
 const features = tableFeatures({})
 const helper = createColumnHelper<typeof features, Site>()
 
-const badgeBase = 'inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium'
-
-function StatusBadge({ isActive }: Readonly<{ isActive: boolean }>) {
-  return isActive ? (
-    <span className={`${badgeBase} border-emerald-200 bg-emerald-50 text-emerald-700`}>Active</span>
-  ) : (
-    <span className={`${badgeBase} border-rose-200 bg-rose-50 text-rose-700`}>Inactive</span>
-  )
-}
-
 export function SitesTable({ sites, busy, onEdit, onSetActive }: Props) {
   const columns = useMemo(
     () =>
@@ -34,22 +26,22 @@ export function SitesTable({ sites, busy, onEdit, onSetActive }: Props) {
         helper.accessor('name', {
           header: 'Name',
           cell: (info) => (
-            <Link to="/sites/$siteId" params={{ siteId: info.row.original.id }} className="font-medium hover:underline">
+            <Link to="/sites/$siteId" params={{ siteId: info.row.original.id }} className="font-medium text-foreground hover:text-accent">
               {info.getValue()}
             </Link>
           ),
         }),
         helper.accessor('address', {
           header: 'Address',
-          cell: (info) => info.getValue() || <span className="text-slate-400">—</span>,
+          cell: (info) => info.getValue() || <EmptyCell />,
         }),
         helper.accessor('isActive', {
           header: 'Status',
-          cell: (info) => <StatusBadge isActive={info.getValue()} />,
+          cell: (info) => <StatusBadge kind="activation" status={info.getValue() ? "Active" : "Inactive"} />,
         }),
         helper.accessor('updatedAt', {
           header: 'Last updated (NZ time)',
-          cell: (info) => <span className="text-slate-600">{formatDateTime(info.getValue())}</span>,
+          cell: (info) => formatDateTime(info.getValue()),
         }),
         helper.display({
           id: 'actions',
@@ -84,7 +76,7 @@ export function SitesTable({ sites, busy, onEdit, onSetActive }: Props) {
     <Table>
       <TableHeader>
         {table.getHeaderGroups().map((group) => (
-          <TableRow key={group.id}>
+          <TableRow key={group.id} className="hover:bg-transparent">
             {group.headers.map((header) => (
               <TableHead key={header.id}>
                 <table.FlexRender header={header} />

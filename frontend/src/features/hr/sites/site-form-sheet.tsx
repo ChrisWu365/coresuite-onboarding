@@ -84,7 +84,7 @@ function SiteForm({ site, onClose }: Readonly<Pick<Props, 'site' | 'onClose'>>) 
             {...form.register('name')}
           />
           {errors.name && (
-            <p id="site-name-error" role="alert" className="text-xs text-rose-700">
+            <p id="site-name-error" role="alert" className="text-xs text-danger">
               {errors.name.message}
             </p>
           )}
@@ -100,13 +100,13 @@ function SiteForm({ site, onClose }: Readonly<Pick<Props, 'site' | 'onClose'>>) 
             {...form.register('address')}
           />
           {errors.address && (
-            <p id="site-address-error" role="alert" className="text-xs text-rose-700">
+            <p id="site-address-error" role="alert" className="text-xs text-danger">
               {errors.address.message}
             </p>
           )}
         </div>
         {errors.root && (
-          <p role="alert" className="text-sm text-rose-700">
+          <p role="alert" className="text-sm text-danger">
             {errors.root.message}
           </p>
         )}
@@ -115,7 +115,7 @@ function SiteForm({ site, onClose }: Readonly<Pick<Props, 'site' | 'onClose'>>) 
         <Button type="submit" disabled={isSubmitting}>
           {site ? 'Save changes' : 'Create site'}
         </Button>
-        <Button type="button" variant="outline" onClick={onClose}>
+        <Button type="button" variant="secondary" onClick={onClose}>
           Cancel
         </Button>
       </SheetFooter>

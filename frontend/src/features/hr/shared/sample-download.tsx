@@ -29,14 +29,14 @@ export function SampleDownload({ kind }: Readonly<{ kind: SampleKind }>) {
 
   return (
     <div className="flex flex-col items-start gap-1">
-      <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void download()}>
+      <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => void download()}>
         <Download className="size-4" />
         {busy ? 'Downloading…' : label}
       </Button>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted-foreground">
         The sample shows the structure only. Replace it with your own reviewed wording before you upload.
       </p>
-      {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
+      {error && <p role="alert" className="text-xs text-danger">{error}</p>}
     </div>
   )
 }

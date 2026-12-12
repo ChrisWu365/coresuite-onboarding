@@ -23,8 +23,8 @@ export function HsQuizEditor({ value, onChange, disabled }: Props) {
       {value.map((question, index) => {
         const n = index + 1
         return (
-          <fieldset key={question.id} className="flex flex-col gap-2 rounded-lg border border-slate-200/80 p-3" disabled={disabled}>
-            <legend className="px-1 text-xs font-medium text-slate-500">Question {n}</legend>
+          <fieldset key={question.id} className="flex flex-col gap-2 rounded-card border border-border p-3" disabled={disabled}>
+            <legend className="px-1 text-xs font-medium text-muted-foreground">Question {n}</legend>
             <div className="flex items-center gap-2">
               <Input
                 aria-label={`Question ${n} text`}
@@ -34,7 +34,7 @@ export function HsQuizEditor({ value, onChange, disabled }: Props) {
               />
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 aria-label={`Remove question ${n}`}
                 disabled={value.length <= minQuestions}
@@ -47,6 +47,7 @@ export function HsQuizEditor({ value, onChange, disabled }: Props) {
               <div key={option.id} className="flex items-center gap-2 pl-4">
                 <input
                   type="radio"
+                  className="accent-accent"
                   name={`quiz-${index}-correct`}
                   aria-label={`Question ${n} option ${optionIndex + 1} is correct`}
                   checked={question.correctOptionIndex === optionIndex}
@@ -90,7 +91,7 @@ export function HsQuizEditor({ value, onChange, disabled }: Props) {
       <div>
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           size="sm"
           disabled={disabled || value.length >= maxQuestions}
           onClick={() => onChange([...value, emptyQuestion()])}

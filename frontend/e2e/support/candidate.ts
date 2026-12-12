@@ -15,7 +15,7 @@ export async function publishContractTemplate(page: Page): Promise<string> {
   const title = `E2E Agreement ${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   await page.getByRole('complementary').getByRole('link', { name: 'Contracts' }).click()
   await expect(page.getByRole('heading', { name: 'Contract templates' })).toBeVisible()
-  await page.getByRole('banner').getByRole('button', { name: 'Upload template' }).click()
+  await page.getByRole('button', { name: 'Upload template' }).click()
   const sheet = page.getByRole('dialog', { name: 'Upload template' })
   await sheet.getByLabel('Title').fill(title)
   await sheet.getByLabel('Word file (.docx)').setInputFiles(fixture('contract-template.docx'))

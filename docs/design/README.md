@@ -1,0 +1,132 @@
+# UI design: prototypes and design system
+
+This folder holds the approved UI redesign (PRD §11). Implementation slices read it as the visual specification; it is not application code.
+
+- **Approved** by the human, 2026-12-13: Design system, Employees list, Employee detail, Dashboard. **Waiting for review**: every other screen (added 2026-12-13), including the Edit profile, New candidate, Result after action, H&S upload and H&S assign boards and the file field.
+- **Live canvas** (owner only): https://claude.ai/artifact/Lqamz9k4LieCbtFebVqvgj. The files here are the source of truth; the canvas is a viewer.
+- All names, emails and figures in the prototypes are made up.
+
+## Files
+
+| File | Screen | Slice |
+|---|---|---|
+| `prototype/DesignSystem.dc.html` | Tokens and shared components | 21 |
+| `prototype/Forms.dc.html` | Sheet and dialog patterns | 21 |
+| `prototype/EditProfile.dc.html` | Edit profile sheet, in sections (State tweak: editing, field errors, saving) | 22 |
+| `prototype/NewCandidate.dc.html` | New candidate sheet and the link it issues (State tweak) | 22 |
+| `prototype/ActionResult.dc.html` | Dialogs that turn into their result (regenerate link, approve) | 21 |
+| `prototype/Main.dc.html` | Employees list (the canvas's entry board) | 22 |
+| `prototype/EmployeeDetail.dc.html` | Employee detail | 22 |
+| `prototype/Candidates.dc.html` | Candidates list | 22 |
+| `prototype/CandidateDetail.dc.html` | Candidate detail | 22 |
+| `prototype/Dashboard.dc.html` | Dashboard | 23 |
+| `prototype/ContractTemplates.dc.html`, `ContractTemplateDetail.dc.html` | Contract templates | 24 |
+| `prototype/HsDocuments.dc.html`, `HsDocumentDetail.dc.html` | H&S documents | 24 |
+| `prototype/HsUpload.dc.html` | Upload H&S document and Publish new version, with the quiz editor (State tweak) | 24 |
+| `prototype/HsAssign.dc.html` | Assign H&S document, before and after | 24 |
+| `prototype/EmailOutbox.dc.html` | Email outbox | 24 |
+| `prototype/EmailTemplates.dc.html`, `EmailTemplateEdit.dc.html` | Email templates | 24 |
+| `prototype/Sites.dc.html`, `SiteDetail.dc.html` | Sites | 24 |
+| `prototype/PortalWizard.dc.html`, `PortalAgreement.dc.html`, `PortalInduction.dc.html`, `PortalStates.dc.html` | Candidate portal (390 px phone boards; states at 720 px) | 25 |
+| `prototype/HsPortal.dc.html` | H&S portal | 25 |
+| `prototype/canvas.json` | Board layout of the canvas, in five pages (one per slice area) | n/a |
+| `generator/build.mjs` | Tokens and component helpers every prototype is built from | n/a |
+| `generator/pages.mjs` | Design system, employees and dashboard screens with their mock data | n/a |
+| `generator/screens-*.mjs` | The other screens, by slice | n/a |
+
+The `.dc.html` files need the canvas runtime (`support.js`) to render. To use them as a reference, read the markup: every style is inline, so colours, sizes and spacing can be read directly. To change a prototype, edit the generator and run `node docs/design/generator/all.mjs docs/design/prototype` from the repo root. It rewrites every prototype deterministically.
+
+## Design direction
+
+Calm, professional B2B SaaS for a small labour-hire business (about 20 workers) used daily by HR admins: an operational tool, not an analytics product. Hierarchy comes from weight, contrast and position together, not from size alone. Warm-neutral page, white content cards, one accent, status colours used only for status.
+
+## Tokens
+
+| Token | Value | Use |
+|---|---|---|
+| Background | `#F6F5F2` | App canvas and sidebar |
+| Surface | `#FFFFFF` | Cards, tables, inputs |
+| Subtle | `#FAFAF8` | Table header, row hover |
+| Hover | `#EDEBE6` | Navigation hover |
+| Border | `#E6E4DF` | Cards and dividers (inner dividers `#F1F0EC`) |
+| Border strong | `#D4D1CA` | Inputs, secondary buttons |
+| Text | `#1C2433` | Titles and field values (15.6:1 on white) |
+| Text secondary | `#4A5361` | Body text (7.8:1) |
+| Text muted | `#5E6673` | Labels and metadata (5.3:1 on white, 5.3:1 on Background) |
+| Accent | `#4338CA` / hover `#3730A3` | Primary buttons, links, active navigation icon, focus ring (7.9:1) |
+| Accent soft | `#EEF2FF` | Avatars, selection |
+| Success | text `#15803D`, bg `#F0FDF4`, border `#BBF7D0` | Active, signed, acknowledged |
+| Warning | text `#B45309`, bg `#FFFBEB`, border `#FDE68A` | Pending, waiting, onboarding, offboarding |
+| Danger | text `#B91C1C`, bg `#FEF2F2`, border `#FECACA` | Overdue, failed, expired, errors |
+| Info | text `#1D4ED8`, bg `#EFF6FF`, border `#BFDBFE` | Ready, sent |
+| Neutral | text `#4A5361`, bg `#F1F0EC`, border `#E6E4DF` | Ended, inactive, superseded |
+
+Status colour always comes with a text label; colour alone never carries meaning.
+
+| Text style (Inter) | Size / line height · weight | Colour |
+|---|---|---|
+| Page title | 22 / 28 · 600 | Text |
+| Section heading | 15 / 22 · 600 | Text |
+| Field value | 14 / 20 · 500 | Text |
+| Body | 14 / 20 · 400 | Text secondary |
+| Field label, metadata | 12 / 16 · 400 (13 px beside values) | Text muted |
+| Table header | 12 / 16 · 500 | Text muted |
+| Stat number | 28 / 32 · 600, tabular figures | Text |
+
+Spacing on a 4 px grid (4, 8, 12, 16, 20, 24, 32). Page padding 24 px top, 32 px sides, content max width 1240 px. Card padding 16 × 20 px with a 52 px header. Radius: controls 6 px, cards 10 px, badges fully round. Borders 1 px; no shadows on cards, a shadow only on overlays (menus, dialogs, tooltips). Table rows about 44 px, navigation items 36 px, buttons 36 px (32 px small).
+
+## Components
+
+| Component | Rule |
+|---|---|
+| App shell | Sidebar on the Background colour, grouped navigation, active item as a white pill with the accent icon, user and sign-out at the bottom; collapses to a 64 px icon rail with tooltips. No separate top bar: the breadcrumb sits above the page title. |
+| Page header | Optional breadcrumb, page title, optional count or status, actions on the right. |
+| Button | Primary (accent, one per page area), secondary (outlined), ghost (row actions), danger (outlined red; destructive actions confirm in a dialog). |
+| Status badge | One component maps every domain status to a tone; feature code never chooses colours. |
+| Card | White, bordered, fixed 52 px header with title and right-aligned actions. |
+| Field | Label above value (summary grids) or label beside value (side panels). Values outweigh labels. |
+| Table | Plain table, header on Subtle, first column is the row name, row actions as ghost buttons on the right. |
+| Tabs | Text tabs with counts, accent underline on the active tab. |
+| Alert | Info, warning or danger with icon, title, text and an optional action. |
+| Empty state | Icon, title, one sentence, optional action. |
+| File field | A dashed drop zone (a `<label>` around a visually hidden file input: the whole zone opens the picker and accepts a dropped file) naming the accepted types and size. A chosen file shows as a row with its name, size, Replace and Remove; an error turns the border red with the message below. Used by every upload form. |
+| Sheet | Create and edit forms, from the right. Title and one-line description, body, footer with Cancel and the primary action. Optional fields say "(optional)" in the label; required ones carry no marker. More than six fields: grouped into titled sections. Cannot close while saving; the buttons disable and a status line says what is running. Server field errors show under their fields, other errors in an alert at the top of the body. |
+| Dialog | One decision, centred. Destructive actions use the danger button and name what will happen ("Deactivate and end assignments"). |
+| Result after action | When an action issues something shown only once (a submission link), the sheet or dialog stays open and becomes its result, with Done as the only button. |
+
+### Every form and dialog, by pattern
+
+No form gets a bespoke layout: each is built from one of the patterns above. The board named is the example to follow.
+
+| Form or dialog (component in `src/features/hr`) | Pattern | Example board |
+|---|---|---|
+| Edit profile (`employees/employee-form-sheet`) | Sheet with sections | `EditProfile` |
+| New candidate, Candidate created (`candidates/candidate-form-sheet`) | Sheet with sections, then result | `NewCandidate` |
+| New site, Edit site (`sites/site-form-sheet`) | Sheet | `Forms` |
+| Upload template, Upload new version (`contract-templates/upload-template-sheet`) | Sheet with the file field | `Forms`, file field on `DesignSystem` |
+| Email template edit (`email-templates/email-template-form`) | Page, not a sheet: editor beside preview | `EmailTemplateEdit` |
+| Approve & Generate Contract, Agreement generated (`candidates/approve-dialog`) | Dialog, then result | `ActionResult` |
+| Regenerate link, New submission link (`candidates/regenerate-link-dialog`) | Dialog, then result | `ActionResult` |
+| Copy a new link (`hs-documents/hs-link-panel`) | Dialog, then result | `ActionResult` |
+| Request changes, Reject (`candidates/reason-dialog`) | Dialog with one text field | `Forms` |
+| Activate worker and other confirmations (`shared/confirm-dialog`) | Dialog | `Forms` |
+| Assign to a site (`assignments/assign-site-dialog`) | Dialog with fields | `Forms` |
+| End assignment (`assignments/end-assignment-dialog`) | Dialog with one field | `Forms` |
+| Send contract, Upload contract, Upload signed contract (`contracts/*-dialog`) | Dialog with fields; uploads use the file field | `Forms`, file field on `DesignSystem` |
+| Cancel contract (`contracts/cancel-contract-dialog`) | Danger dialog | `Forms` |
+| Start offboarding (`employees/start-offboarding-dialog`) | Dialog with fields | `Forms` |
+| Complete offboarding (`employees/complete-offboarding-dialog`) | Danger dialog (today a primary button: changed by the redesign, it cannot be undone) | `Forms` |
+| Upload H&S document, Publish new version (`hs-documents/upload-hs-document-dialog`, `publish-version-dialog`) | Sheet with sections and the quiz editor (today a dialog: becomes a sheet, the longest form in the app) | `HsUpload` |
+| Assign H&S document (`hs-documents/assign-hs-document-dialog`) | Dialog with a choice and an employee checklist, then result | `HsAssign` |
+| Retry all failed emails (`email-outbox/retry-all-failed-dialog`) | Dialog | `Forms` |
+| Deactivate site (`sites/deactivate-site-dialog`) | Danger dialog (today a primary button: changed by the redesign, it ends assignments) | `Forms` |
+| Contract template preview (`contract-templates/contract-template-preview-dialog`) | Wide dialog showing the document, Close only | `Forms` |
+
+## Screen decisions
+
+- **Employees list**: status tabs with counts (Current, Active, Onboarding, Offboarding, Inactive), search and site filter in the same bar, one compact page with every worker. No pagination at this size (human, 2026-12-13).
+- **Employee detail**: no tabs. Header with identity, status, phone, email and sites, and the actions; a warning alert when something is outstanding; operational records (assignments, contracts, H&S, documents) in the main column; personal, emergency, payroll and history in the side column, history showing the latest three with "Show all".
+- **Candidates**: status tabs as today plus a "Next step" column derived from the status (admin work in the accent colour). Candidate detail: header with the actions allowed in the current status and a seven-step progress bar; follow-up health answers highlighted; signature and induction evidence only once they exist (the board has a State tweak).
+- **Email outbox**: keeps its existing server-side pagination; failed emails get an alert and their last error under the status.
+- **Public portals**: phone first, 48 px full-width buttons, one card per step, a "Secure link" header instead of the admin shell.
+- **Dashboard**: an operational workspace. Workforce counts, then two task lists (onboarding; contracts and compliance) with overdue items first, then site allocation and recent activity. No trend charts.

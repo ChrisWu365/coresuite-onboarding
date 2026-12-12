@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { DetailField } from '@/features/hr/shared/detail-field'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Field } from '@/components/ui/field'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { saveBlob } from '@/features/hr/shared/save-blob'
 import { downloadHsAcknowledgement, type CandidateDetail } from './candidates-api'
@@ -27,29 +28,31 @@ export function CandidateInductionCard({ candidate }: Readonly<{ candidate: Cand
   }
 
   return (
-    <section aria-label="H&S induction" className="flex flex-col gap-4 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs">
-      <h2 className="text-base font-semibold">H&amp;S induction</h2>
-      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <DetailField label="Signed at (UTC)">{formatDateTime(induction.signedAt)}</DetailField>
-        <DetailField label="Signed at (New Zealand)">{induction.signedAtNz}</DetailField>
-        <DetailField label="Method">{induction.method}</DetailField>
-        <DetailField label="Typed name">{induction.typedName}</DetailField>
-        <DetailField label="IP address">{induction.ipAddress}</DetailField>
-        <DetailField label="User agent">{induction.userAgent}</DetailField>
-        <DetailField label="Acknowledgement PDF SHA-256">
-          <span className={hash}>{induction.pdfSha256}</span>
-        </DetailField>
-      </dl>
-      <div>
-        <Button type="button" variant="outline" disabled={downloading} onClick={() => void download()}>
-          {downloading ? 'Downloading…' : 'Download H&S acknowledgement PDF'}
-        </Button>
-      </div>
-      {error && (
-        <p role="alert" className="text-sm text-rose-700">
-          {error}
-        </p>
-      )}
-    </section>
+    <Card aria-label="H&S induction">
+      <CardHeader title="H&S induction" />
+      <CardContent className="flex flex-col gap-4">
+        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Field label="Signed at (UTC)">{formatDateTime(induction.signedAt)}</Field>
+          <Field label="Signed at (New Zealand)">{induction.signedAtNz}</Field>
+          <Field label="Method">{induction.method}</Field>
+          <Field label="Typed name">{induction.typedName}</Field>
+          <Field label="IP address">{induction.ipAddress}</Field>
+          <Field label="User agent">{induction.userAgent}</Field>
+          <Field label="Acknowledgement PDF SHA-256">
+            <span className={hash}>{induction.pdfSha256}</span>
+          </Field>
+        </dl>
+        <div>
+          <Button type="button" variant="secondary" disabled={downloading} onClick={() => void download()}>
+            {downloading ? 'Downloading…' : 'Download H&S acknowledgement PDF'}
+          </Button>
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+      </CardContent>
+    </Card>
   )
 }

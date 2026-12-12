@@ -17,7 +17,7 @@ describe('site list', () => {
 
     const row = within(await screen.findByRole('row', { name: /Auckland Depot/ }))
     expect(row.getByText('1 Queen Street, Auckland')).toBeTruthy()
-    expect(row.getByText('Active').className).toContain('bg-emerald-50')
+    expect(row.getByText('Active').className).toContain('bg-success-soft')
     expect(row.getByText(/^3 Dec 2026, 12:30\spm$/)).toBeTruthy()
     expect(screen.queryByText('Old Yard')).toBeNull()
     expect(api.calls[0]).toMatchObject({ path: '/api/admin/sites', query: '?includeInactive=false' })
@@ -31,7 +31,7 @@ describe('site list', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Show inactive' }))
 
     await screen.findByText('Old Yard')
-    expect(rowOf('Old Yard').getByText('Inactive').className).toContain('bg-rose-50')
+    expect(rowOf('Old Yard').getByText('Inactive').className).toContain('bg-neutral-soft')
     expect(rowOf('Old Yard').getByRole('button', { name: 'Activate Old Yard' })).toBeTruthy()
     expect(api.calls.at(-1)!.query).toBe('?includeInactive=true')
   })
@@ -151,6 +151,16 @@ describe('activate and deactivate', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
       expect(api.writes()).toHaveLength(1)
       expect(screen.getByText('Auckland Depot')).toBeTruthy()
+    })
+
+    it('AC-21.8 shows the confirm button as a danger action', async () => {
+      serve([depot], () => refusal)
+      renderApp('/sites')
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Deactivate Auckland Depot' }))
+      const dialog = within(await screen.findByRole('dialog', { name: 'Deactivate site' }))
+
+      expect(dialog.getByRole('button', { name: 'Deactivate and end assignments' }).className).toContain('text-danger')
     })
 
     it('AC-01.34 Confirm resends with endActiveAssignments and the site becomes inactive', async () => {

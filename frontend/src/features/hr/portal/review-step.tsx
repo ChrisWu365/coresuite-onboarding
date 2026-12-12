@@ -53,7 +53,7 @@ export function ReviewStep({ token, form, onBack, onGoTo, onUploaded, onSubmitte
           <p>{problem.message}</p>
           {problem.step && (
             <div>
-              <Button type="button" variant="outline" onClick={() => onGoTo(problem.step!)}>
+              <Button type="button" variant="secondary" onClick={() => onGoTo(problem.step!)}>
                 Go to {wizardSteps.find((step) => step.key === problem.step)!.label.toLowerCase()}
               </Button>
             </div>
@@ -61,7 +61,7 @@ export function ReviewStep({ token, form, onBack, onGoTo, onUploaded, onSubmitte
         </div>
       )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-        <Button type="button" variant="outline" disabled={pending} onClick={onBack}>
+        <Button type="button" variant="secondary" disabled={pending} onClick={onBack}>
           Back
         </Button>
         <Button type="button" disabled={pending} onClick={() => void submit()}>

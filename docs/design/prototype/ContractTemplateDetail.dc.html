@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Contract template</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F5F2}
+a{color:#4338CA;text-decoration:none}a:hover{color:#3730A3;text-decoration:underline}
+.nav a:hover{background:#EDEBE6;text-decoration:none}.nav a[aria-current]:hover{background:#FFFFFF}
+.btn-primary:hover{background:#3730A3!important;text-decoration:none}.btn-secondary:hover,.btn-danger:hover{background:#FAFAF8!important;text-decoration:none}.btn-ghost:hover{background:#F1F0EC!important}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #4338CA;outline-offset:2px}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}.t tbody tr:hover>*{background:#FAFAF8}.t tbody tr:last-child>*{border-bottom:none}
+.task{color:#1C2433}.task:hover{background:#FAFAF8;text-decoration:none;color:#1C2433}
+.t a.name{color:#1C2433}.t a.name:hover{color:#4338CA}
+.nav-c aside{flex:0 0 64px!important}.nav-c .lbl{display:none!important}.nav-c .nav{padding:8px!important}.nav-c .nav a{justify-content:center;padding:0!important}.nav-c .brand,.nav-c .user{justify-content:center;padding:0 8px!important}.nav-c .brand button{margin:0!important}
+</style>
+</helmet>
+<div class="{{shellClass}}" style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 20px; color: #1C2433; background: #F6F5F2">
+<aside style="flex: 1 1 236px; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; background: #F6F5F2; border-right: 1px solid #E6E4DF">
+<div class="brand" style="height: 60px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 20px">
+<span class="lbl" style="width: 28px; height: 28px; border-radius: 7px; background: #4338CA; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">C</span>
+<span class="lbl" style="font-weight: 600; font-size: 15px; color: #1C2433">CoreSuite</span>
+<button type="button" onClick="{{toggleNav}}" aria-label="{{navLabel}}" title="{{navLabel}}" style="margin-left: auto; width: 36px; height: 36px; border: none; background: transparent; border-radius: 6px; color: #5E6673; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg></button>
+</div>
+<nav class="nav" aria-label="Main" style="flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 8px 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+
+<a href="Dashboard.dc.html" title="Dashboard" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg><span class="lbl">Dashboard</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div class="lbl" style="padding: 0 10px 4px; font-size: 12px; font-weight: 600; color: #5E6673">People</div>
+<a href="Candidates.dc.html" title="Candidates" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"></circle><path d="M2 21v-1a6 6 0 0 1 12 0v1"></path><path d="M16 4a4 4 0 0 1 0 8"></path><path d="M22 21v-1a6 6 0 0 0-4-5.6"></path></svg><span class="lbl">Candidates</span><span class="lbl" style="margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #FFFBEB; border: 1px solid #FDE68A; color: #B45309; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">3</span></a>
+<a href="Main.dc.html" title="Employees" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"></circle><path d="M2 21v-1a6 6 0 0 1 12 0v1"></path><path d="m16 11 2 2 4-4"></path></svg><span class="lbl">Employees</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div class="lbl" style="padding: 0 10px 4px; font-size: 12px; font-weight: 600; color: #5E6673">Compliance</div>
+<a href="ContractTemplates.dc.html" title="Contracts" aria-current="page" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 600; color: #1C2433; background: #FFFFFF; box-shadow: 0 0 0 1px #E6E4DF"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><path d="M14 3v6h6"></path><path d="M8 17c1.5-2 3-2 4 0s2.5 1 4-1"></path></svg><span class="lbl">Contracts</span></a>
+<a href="HsDocuments.dc.html" title="H&S documents" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg><span class="lbl">H&amp;S documents</span></a>
+<a href="EmailOutbox.dc.html" title="Email outbox" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg><span class="lbl">Email outbox</span><span class="lbl" style="margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">1</span></a>
+<a href="EmailTemplates.dc.html" title="Email templates" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><path d="M14 3v6h6"></path><path d="M8 13h8M8 17h5"></path></svg><span class="lbl">Email templates</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div class="lbl" style="padding: 0 10px 4px; font-size: 12px; font-weight: 600; color: #5E6673">Organisation</div>
+<a href="Sites.dc.html" title="Sites" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1"></rect><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"></path></svg><span class="lbl">Sites</span></a>
+</div>
+</nav>
+<div class="user" style="display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; border-top: 1px solid #E6E4DF">
+<span class="lbl"><span style="width: 32px; height: 32px; flex: none; border-radius: 999px; background: #EEF2FF; color: #4338CA; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">HA</span></span>
+<div class="lbl" style="flex: 1; min-width: 0"><div style="font-size: 13px; font-weight: 600; color: #1C2433; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">hr.admin@example.co.nz</div><div style="font-size: 12px; color: #5E6673">HR admin</div></div>
+<button type="button" aria-label="Sign out" title="Sign out" style="width: 36px; height: 36px; flex: none; border: none; background: transparent; border-radius: 6px; color: #5E6673; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path></svg></button>
+</div>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 32px 40px">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+<nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #5E6673"><a href="ContractTemplates.dc.html" style="color: #5E6673">Contract templates</a><span aria-hidden="true">/</span><span>Standard casual agreement</span></nav>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em">Standard casual agreement</h1><span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border: 1px solid #BBF7D0; border-radius: 999px; background: #F0FDF4; color: #15803D; font-size: 12px; font-weight: 500; white-space: nowrap"><span style="width: 6px; height: 6px; border-radius: 999px; background: currentColor"></span>Active</span><div style="margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px"><button class="btn-secondary" type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 6px; font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; border: 1px solid #D4D1CA; background: #FFFFFF; color: #1C2433">Deactivate</button><button class="btn-primary" type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 6px; font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; border: 1px solid #4338CA; background: #4338CA; color: #FFFFFF"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>Upload new version</button></div></div>
+<section style="background: #FFFFFF; border: 1px solid #E6E4DF; border-radius: 10px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 52px; box-sizing: border-box; padding: 10px 20px; border-bottom: 1px solid #E6E4DF"><h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: #1C2433">Version history</h2><div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="font-size: 13px; color: #5E6673">3 versions</span></div></div>
+<div style="overflow-x: auto"><table class="t" style="width: 100%; min-width: 640px; font-size: 14px; text-align: left">
+<thead><tr><th scope="col" style="width: 16%; padding: 8px 20px 8px 20px; font-size: 12px; font-weight: 500; color: #5E6673; background: #FAFAF8; border-bottom: 1px solid #E6E4DF">Version</th><th scope="col" style="width: 34%; padding: 8px 12px 8px 12px; font-size: 12px; font-weight: 500; color: #5E6673; background: #FAFAF8; border-bottom: 1px solid #E6E4DF">File</th><th scope="col" style="width: 20%; padding: 8px 12px 8px 12px; font-size: 12px; font-weight: 500; color: #5E6673; background: #FAFAF8; border-bottom: 1px solid #E6E4DF">Published</th><th scope="col" style="width: 18%; padding: 8px 12px 8px 12px; font-size: 12px; font-weight: 500; color: #5E6673; background: #FAFAF8; border-bottom: 1px solid #E6E4DF">Published by</th><th scope="col" style="width: 12%; padding: 8px 12px 8px 12px; font-size: 12px; font-weight: 500; color: #5E6673; background: #FAFAF8; border-bottom: 1px solid #E6E4DF; text-align: right"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Download</span></th></tr></thead>
+<tbody><tr><th scope="row" style="padding: 10px 12px 10px 20px; font-weight: 500; color: #1C2433; border-bottom: 1px solid #F1F0EC">v3<span style="margin-left: 6px; display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 4px; background: #EEF2FF; color: #4338CA; font-size: 11px; font-weight: 600">Latest</span></th><td style="padding: 10px 12px 10px 12px; color: #4A5361; border-bottom: 1px solid #F1F0EC">standard-casual-agreement-v3.docx</td><td style="padding: 10px 12px 10px 12px; color: #4A5361; border-bottom: 1px solid #F1F0EC">2 Dec 2026, 10:14</td><td style="padding: 10px 12px 10px 12px; color: #4A5361; border-bottom: 1px solid #F1F0EC">hr.admin</td><td style="padding: 10px 20px 10px 12px; color: #4A5361; border-bottom: 1px solid #F1F0EC; text-align: right"><a href="#" style="font-weight: 500">Download</a></td></tr>
+<tr><th scope="row" style="padding: 10px 12px 10px 20px; font-weight: 500; color: #1C2433; border-bottom: 1px solid #F1F0EC">v2</th><td style="padding: 10px 12px 10px 12px; color: #4A5361; border-bottom: 1px solid #F1F0EC">standard-casual-agreement-v2.docx</td><td style="padding: 10px 12px 10px 12px; color: #4A5361; border-bottom: 1px solid #F1F0EC">14 Aug 2026, 16:30</td><td style="padding: 10px 12px 10px 12px; color: #4A5361; border-bottom: 1px solid #F1F0EC">hr.admin</td><td style="padding: 10px 20px 10px 12px; color: #4A5361; border-bottom: 1px solid #F1F0EC; text-align: right"><a href="#" style="font-weight: 500">Download</a></td></tr>
+<tr><th scope="row" style="padding: 10px 12px 10px 20px; font-weight: 500; color: #1C2433; border-bottom: 1px solid #F1F0EC">v1</th><td style="padding: 10px 12px 10px 12px; color: #4A5361; border-bottom: 1px solid #F1F0EC">standard-casual-agreement.docx</td><td style="padding: 10px 12px 10px 12px; color: #4A5361; border-bottom: 1px solid #F1F0EC">3 Mar 2025, 09:02</td><td style="padding: 10px 12px 10px 12px; color: #4A5361; border-bottom: 1px solid #F1F0EC">hr.admin</td><td style="padding: 10px 20px 10px 12px; color: #4A5361; border-bottom: 1px solid #F1F0EC; text-align: right"><a href="#" style="font-weight: 500">Download</a></td></tr></tbody></table></div>
+</section>
+<div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid #BFDBFE; border-radius: 10px; background: #EFF6FF">
+<span style="color: #1D4ED8; display: flex"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg></span>
+<div style="flex: 1 1 280px; min-width: 0"><div style="font-weight: 600; color: #1C2433">Uploading a new version</div><div style="font-size: 13px; color: #4A5361">A .docx of up to 10 MB with merge tags such as {{lb}}legal_full_name{{rb}}. Preview it with sample data before you publish.</div></div></div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":560}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = Object.assign({ nav: false }, {}); }
+
+  renderVals() {
+    const s = this.state;
+    return Object.assign({
+      shellClass: s.nav ? 'nav-c' : '',
+      navLabel: s.nav ? 'Expand menu' : 'Collapse menu',
+      lb: '{{', rb: '}}',
+      toggleNav: () => this.setState({ nav: !s.nav })
+    }, (() => { return {}; })());
+  }
+}
+</script>
+</body>
+</html>

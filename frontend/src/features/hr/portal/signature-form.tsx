@@ -61,7 +61,7 @@ export function SignatureForm({
   }
 
   const tab = (value: Method, label: string) => (
-    <Button type="button" role="tab" aria-selected={method === value} variant={method === value ? 'default' : 'outline'} onClick={() => choose(value)}>
+    <Button type="button" role="tab" aria-selected={method === value} variant={method === value ? 'primary' : 'secondary'} onClick={() => choose(value)}>
       {label}
     </Button>
   )

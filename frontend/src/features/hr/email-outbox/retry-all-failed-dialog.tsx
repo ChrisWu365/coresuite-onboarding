@@ -38,12 +38,12 @@ export function RetryAllFailedDialog({ onClose }: Readonly<{ onClose: () => void
           </DialogDescription>
         </DialogHeader>
         {result && (
-          <p role="status" className="text-sm">
+          <p role="status" className="text-sm text-body">
             Retried {result.retriedCount} · {result.skippedCount} skipped
           </p>
         )}
         {error && (
-          <p role="alert" className="text-sm text-rose-700">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}
@@ -52,7 +52,7 @@ export function RetryAllFailedDialog({ onClose }: Readonly<{ onClose: () => void
             <Button onClick={onClose}>Close</Button>
           ) : (
             <>
-              <Button type="button" variant="outline" disabled={running} onClick={onClose}>
+              <Button type="button" variant="secondary" disabled={running} onClick={onClose}>
                 Cancel
               </Button>
               <Button type="button" disabled={running} onClick={() => void run()}>

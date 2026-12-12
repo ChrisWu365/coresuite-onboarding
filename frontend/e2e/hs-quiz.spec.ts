@@ -23,8 +23,8 @@ test('AC-15.11 the admin uploads a Word H&S document with a quiz and the detail 
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
 
-  await page.getByRole('navigation').getByRole('link', { name: 'H&S documents' }).click()
-  await page.getByRole('banner').getByRole('button', { name: 'Upload H&S document' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'H&S documents' }).click()
+  await page.getByRole('button', { name: 'Upload H&S document' }).click()
   const dialog = page.getByRole('dialog', { name: 'Upload H&S document' })
   await dialog.getByLabel('Title').fill(title)
   await dialog.getByLabel('File (PDF or Word)').setInputFiles(fixture('contract-template.docx'))

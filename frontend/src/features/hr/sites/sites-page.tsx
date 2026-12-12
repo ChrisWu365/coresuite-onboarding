@@ -2,16 +2,19 @@ import { useQuery } from '@tanstack/react-query'
 import { Building2, Plus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { listSites, siteListKey, type Site } from '@/api/sites-list-api'
-import { HeaderAction } from '@/components/layout/app-shell'
+import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { LoadError } from '@/features/hr/shared/load-error'
+import { LoadError } from '@/components/ui/load-error'
 import { DeactivateSiteDialog } from './deactivate-site-dialog'
 import { SiteFormSheet } from './site-form-sheet'
 import { SitesTable } from './sites-table'
 import { useSiteActive } from './use-site-active'
+import { Loading } from '@/components/ui/loading'
 
 const noSites: Site[] = []
 
@@ -39,17 +42,18 @@ export function SitesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <HeaderAction>
-        <Button onClick={openCreate}>
-          <Plus className="size-4" />
-          New site
-        </Button>
-      </HeaderAction>
+      <PageHeader
+        title="Sites"
+        actions={
+          <Button onClick={openCreate}>
+            <Plus className="size-4" />
+            New site
+          </Button>
+        }
+      />
 
-      <h1 className="text-lg font-semibold">Sites</h1>
-
-      <section className="rounded-lg border border-slate-200/80 bg-white shadow-xs">
-        <div className="flex items-center gap-4 border-b border-slate-200/80 p-3">
+      <Card>
+        <div className="flex items-center gap-4 border-b border-border px-5 py-3">
           <Input
             type="search"
             aria-label="Search sites"
@@ -65,7 +69,7 @@ export function SitesPage() {
         </div>
 
         {active.failed && (
-          <p role="alert" className="border-b border-slate-200/80 px-4 py-2 text-sm text-rose-700">
+          <p role="alert" className="border-b border-border px-5 py-2.5 text-sm text-danger">
             Could not change the site status. Please try again.
           </p>
         )}
@@ -82,7 +86,7 @@ export function SitesPage() {
           onEdit={openEdit}
           onSetActive={active.setActive}
         />
-      </section>
+      </Card>
 
       {active.confirmation && (
         <DeactivateSiteDialog
@@ -112,10 +116,10 @@ type ContentProps = Readonly<{
   onSetActive: (site: Site, isActive: boolean) => void
 }>
 
-const messageClass = 'p-12 text-center text-sm text-slate-600'
+const messageClass = 'p-12 text-center text-sm text-muted-foreground'
 
 function SitesContent({ loading, failed, onRetry, total, visible, showInactive, busy, onCreate, onEdit, onSetActive }: ContentProps) {
-  if (loading) return <p className={messageClass}>Loading sites…</p>
+  if (loading) return <Loading>Loading sites…</Loading>
   if (failed) {
     return (
       <LoadError
@@ -126,19 +130,21 @@ function SitesContent({ loading, failed, onRetry, total, visible, showInactive, 
   }
   if (total === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 p-12 text-center">
-        <Building2 className="size-5 text-slate-400" />
-        <p className="text-sm font-medium">{showInactive ? 'No sites yet' : 'No active sites'}</p>
-        <p className="max-w-sm text-sm text-slate-600">
-          {showInactive
+      <EmptyState
+        icon={Building2}
+        title={showInactive ? 'No sites yet' : 'No active sites'}
+        description={
+          showInactive
             ? 'Sites are the workplaces employees are assigned to. Add the first one to get started.'
-            : 'Add a site, or turn on "Show inactive" to see deactivated ones.'}
-        </p>
-        <Button onClick={onCreate}>
-          <Plus className="size-4" />
-          Add a site
-        </Button>
-      </div>
+            : 'Add a site, or turn on "Show inactive" to see deactivated ones.'
+        }
+        action={
+          <Button onClick={onCreate}>
+            <Plus className="size-4" />
+            Add a site
+          </Button>
+        }
+      />
     )
   }
   if (visible.length === 0) return <p className={messageClass}>No sites match your search.</p>

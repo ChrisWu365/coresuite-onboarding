@@ -31,7 +31,7 @@ describe('AC-12.12 contract template detail', () => {
     renderApp('/contracts/ct-1')
 
     expect(await screen.findByRole('heading', { name: 'Casual employment agreement' })).toBeTruthy()
-    expect(screen.getByText('Active').className).toContain('bg-emerald-50')
+    expect(screen.getByText('Active').className).toContain('bg-success-soft')
     const rows = within(screen.getByRole('region', { name: 'Version history' })).getAllByRole('row')
     expect(rows.map((row) => row.textContent?.slice(0, 2))).toEqual(['Ve', 'v2', 'v1'])
     const latest = within(rows[1]!)
@@ -110,7 +110,7 @@ describe('AC-12.13 deactivate and reactivate', () => {
 
     expect(await screen.findByRole('button', { name: 'Reactivate' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Upload new version' })).toBeNull()
-    expect(screen.getByText('Inactive').className).toContain('bg-rose-50')
+    expect(screen.getByText('Inactive').className).toContain('bg-neutral-soft')
     expect(calls.find((c) => c.method === 'POST')).toMatchObject({ path: '/api/admin/contract-templates/ct-1/active', body: { isActive: false } })
   })
 

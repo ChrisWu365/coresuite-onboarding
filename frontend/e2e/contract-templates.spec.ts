@@ -23,7 +23,7 @@ test('the admin previews and publishes a contract template, then uploads a secon
 
   await page.getByRole('complementary').getByRole('link', { name: 'Contracts' }).click()
   await expect(page.getByRole('heading', { name: 'Contract templates' })).toBeVisible()
-  await page.getByRole('banner').getByRole('button', { name: 'Upload template' }).click()
+  await page.getByRole('button', { name: 'Upload template' }).click()
 
   const sheet = page.getByRole('dialog', { name: 'Upload template' })
   await sheet.getByLabel('Title').fill(title)
@@ -44,7 +44,7 @@ test('the admin previews and publishes a contract template, then uploads a secon
   await expect(page.getByText('Active', { exact: true })).toBeVisible()
   await expect(page.getByRole('row', { name: /v1.*Latest/ })).toBeVisible()
 
-  await page.getByRole('banner').getByRole('button', { name: 'Upload new version' }).click()
+  await page.getByRole('button', { name: 'Upload new version' }).click()
   const versionSheet = page.getByRole('dialog', { name: 'Upload new version' })
   await versionSheet.getByLabel('Word file (.docx)').setInputFiles(fixture('contract-template-v2.docx'))
   await versionSheet.getByRole('button', { name: 'Publish' }).click()
@@ -63,7 +63,7 @@ test('the admin downloads the sample contract template from the upload dialog (A
 
   await page.getByRole('complementary').getByRole('link', { name: 'Contracts' }).click()
   await expect(page.getByRole('heading', { name: 'Contract templates' })).toBeVisible()
-  await page.getByRole('banner').getByRole('button', { name: 'Upload template' }).click()
+  await page.getByRole('button', { name: 'Upload template' }).click()
 
   const sheet = page.getByRole('dialog', { name: 'Upload template' })
   const downloadStarted = page.waitForEvent('download')
