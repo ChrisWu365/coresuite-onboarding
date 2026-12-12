@@ -66,6 +66,9 @@ test('AC-16.17 the candidate reads the H&S document, fails the quiz once, passes
 
     // Step 2: sign the agreement.
     await expect(candidate.getByRole('heading', { name: 'Your employment agreement' })).toBeVisible({ timeout: 60_000 })
+    // The rendered agreement replaces a one-line loading text above the pad and pushes the pad down: drawing before
+    // that lands the strokes off the pad, and "Sign Agreement" stays disabled (CI run 48829171572).
+    await expect(candidate.getByRole('group', { name: 'Agreement pages' })).toBeVisible({ timeout: 30_000 })
     await candidate.getByLabel(/I consent to receiving and signing this Individual Employment Agreement/).check()
     await drawSignature(candidate)
     await candidate.getByRole('button', { name: 'Sign Agreement' }).click()
