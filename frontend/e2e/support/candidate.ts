@@ -59,10 +59,14 @@ export async function completeSteps(request: APIRequestContext, token: string) {
     ['tax-and-bank', { irdNumber: '49091850', taxCode: 'M', kiwiSaverStatus: 'OptOut', kiwiSaverRate: null, bankAccount: '12-3456-7890123-00' }],
     ['health', { communicableIllness: noIssue, skinCondition: noIssue, allergies: noIssue, chillerFitness: fine, manualLifting: fine }],
   ]
-  for (const [step, data] of steps) expect((await request.put(`${base}/${step}`, { data })).ok()).toBe(true)
+  // The status is part of the message: a failed step then says whether it was a 429, a 400 or a 5xx.
+  for (const [step, data] of steps) {
+    const response = await request.put(`${base}/${step}`, { data })
+    expect(response.ok(), `PUT ${step} answered ${response.status()}`).toBe(true)
+  }
   const proof = { name: 'passport.pdf', mimeType: 'application/pdf', buffer: pdfBytes }
   const upload = await request.post(`${base}/documents`, { multipart: { documentTypeId: '8', file: proof } })
-  expect(upload.ok()).toBe(true)
+  expect(upload.ok(), `POST documents answered ${upload.status()}`).toBe(true)
 }
 
 /** The steps of `completeSteps`, then the submit. */

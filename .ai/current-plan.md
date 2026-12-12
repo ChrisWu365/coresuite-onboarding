@@ -27,8 +27,9 @@ Status: `TODO` / `IN_PROGRESS` / `DONE`. The next session continues the `IN_PROG
 - [x] 17 Activation queue — `DONE` ([retro](../docs/retrospectives/17-activation-queue.md))
 
 - [x] 18 Observability: metrics, logs and alerts — `DONE` ([retro](../docs/retrospectives/18-observability.md))
+- [ ] 19 Public rate limits per link — `TODO` (agreed by the human 2026-12-12; ACs `DRAFT`, so Phase 1 starts at Gate 1a)
 
-No slice is `IN_PROGRESS`; ask the human which slice comes next.
+No slice is `IN_PROGRESS`; the next session starts slice 19.
 
 Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seven decisions (2026-12-07) are binding for all of them. Order constraints: 12 before 13, 15 before 16, 13 before 14 and 16, 17 last.
 
@@ -37,7 +38,7 @@ Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seve
 None.
 
 ## Open items
-- Run 48766760645 (Slice 18 merge) failed in e2e: the runner's disk was 93% full after the image builds, and Loki stops accepting writes above 90% (`-ingester.wal-disk-full-threshold`, default 0.9), so the startup entry never arrived. Fixed on `fix/18-ci-runner-disk` (the e2e job frees runner disk first; Loki config unchanged); run 48829171572 confirmed it (disk peaked at 63%). That run failed on a race in `hs-induction.spec.ts` instead: the signature was drawn while the agreement PDF was still rendering, which pushed the pad down. Fixed on `fix/16-induction-e2e-signature` (the spec waits for the agreement pages). Check the first `main` run after its merge.
+- Run 48766760645 (Slice 18 merge) failed in e2e: the runner's disk was 93% full after the image builds, and Loki stops accepting writes above 90% (`-ingester.wal-disk-full-threshold`, default 0.9), so the startup entry never arrived. Fixed on `fix/18-ci-runner-disk` (the e2e job frees runner disk first; Loki config unchanged); run 48829171572 confirmed it (disk peaked at 63%). That run failed on a race in `hs-induction.spec.ts` instead: the signature was drawn while the agreement PDF was still rendering, which pushed the pad down. Fixed on `fix/16-induction-e2e-signature` (the spec waits for the agreement pages); run 48915540038 passed with one flaky spec: `onboarding-contract.spec.ts`'s candidate upload failed once, most likely the 10/min per-IP upload limit (every spec calls from one IP). Fixed on `fix/14-e2e-rate-limits` the standard way: `docker-compose.e2e.yml` raises the public limits for the E2E stack only (CI and `scripts/e2e.mjs`), and the helper's assertions name the status. Check the first `main` run after its merge.
 - E2E time budget: `activation.spec.ts` took 23.6 s of the 30 s test timeout in a local run (2026-12-12). If it times out in CI, give that journey `test.slow()` rather than raising the global timeout.
 - Ask the human: on the VPS, a disk over 90% full makes Loki drop every log without an alert (the four alert rules cover metrics, 5xx, email and latency, not disk). Proposed: a disk-usage alert, which needs a host disk metric the stack does not collect yet (node_exporter would be a new container: memory review first).
 - Before the next manual deploy, the human adds the `GRAFANA_ADMIN_PASSWORD` secret to the GitHub `production` environment (Slice 18); without it the render step fails. Grafana is reached through an SSH tunnel (`deploy/README.md`).

@@ -1,0 +1,11 @@
+# E2E-only override, layered on docker-compose.yml by CI's e2e job and scripts/e2e.mjs; never copied to the VPS.
+# Every Playwright journey calls the public portal from one client IP, so the per-IP limits (uploads 10/min) trip by
+# chance and make specs flaky. The E2E stack therefore raises them; the limits themselves are tested on purpose in the
+# backend integration tests with small values (RateLimiting:*). Nothing else may differ from production here
+# (scripts/compose.test.mjs checks that).
+services:
+  api:
+    environment:
+      RateLimiting__LookupsPerMinute: "1000"
+      RateLimiting__UploadsPerMinute: "1000"
+      RateLimiting__WritesPerMinute: "1000"

@@ -69,3 +69,8 @@ The operator can see how the running system behaves without logging on to the se
 Decisions (human, 2026-12-11): one slice delivers metrics and logs together (they share the OpenTelemetry setup, Grafana and the Compose changes); Loki through OpenTelemetry, no Serilog.
 
 Delivered as slice 18 (`docs/slices/18-observability.md`).
+
+## 9. Public Rate Limits per Link (added 2026-12-12)
+The public portal's rate limits are counted per client IP today (lookups 30, uploads 10, writes 120 per minute). Many real candidates share one IP: a group onboarding on a site's Wi-Fi, or phones behind a mobile carrier's NAT, so ten candidates uploading in the same minute are refused. Every public request carries a 256-bit link token, so the limits should be counted per link, with a separate, higher per-IP cap that still stops a flood of made-up tokens.
+
+Raised by the human, 2026-12-12, after a flaky E2E upload (CI run 48915540038). To be delivered as slice 19 (`docs/slices/19-public-rate-limits-per-link.md`).
