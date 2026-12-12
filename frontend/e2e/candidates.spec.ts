@@ -62,7 +62,8 @@ test('the admin takes a candidate from the invite through review to a generated 
   await expect(page.locator('h1 + span')).toHaveText('Invited')
 
   // The candidate resubmits with the same link; the admin approves and generates the agreement (the pay rate stays).
-  expect((await request.post(`/api/public/candidates/${token}/submit`)).ok()).toBe(true)
+  const resubmit = await request.post(`/api/public/candidates/${token}/submit`)
+  expect(resubmit.ok(), `POST submit answered ${resubmit.status()}`).toBe(true)
   await page.reload()
   await page.getByRole('button', { name: 'Approve & Generate Contract' }).click()
   const approveDialog = page.getByRole('dialog', { name: 'Approve & Generate Contract' })

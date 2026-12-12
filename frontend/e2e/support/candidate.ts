@@ -72,7 +72,8 @@ export async function completeSteps(request: APIRequestContext, token: string) {
 /** The steps of `completeSteps`, then the submit. */
 export async function completeAndSubmit(request: APIRequestContext, token: string) {
   await completeSteps(request, token)
-  expect((await request.post(`/api/public/candidates/${token}/submit`)).ok()).toBe(true)
+  const submit = await request.post(`/api/public/candidates/${token}/submit`)
+  expect(submit.ok(), `POST submit answered ${submit.status()}`).toBe(true)
 }
 
 /** The admin's "Approve & Generate Contract" on a candidate in review, keeping the pay rate; ends with the agreement generated. */
