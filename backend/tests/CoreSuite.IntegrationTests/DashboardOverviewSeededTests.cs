@@ -1,6 +1,7 @@
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.Dashboard;
 using CoreSuite.Modules.Hr.Features.Dashboard.Overview;
+using Microsoft.EntityFrameworkCore;
 using static CoreSuite.IntegrationTests.DashboardSeed;
 
 namespace CoreSuite.IntegrationTests;
@@ -101,13 +102,19 @@ public class DashboardOverviewSeededTests(ApiFactory factory)
     public async Task A_single_link_task_carries_the_candidate_and_ready_candidates_are_named_oldest_induction_first()
     {
         Guid lonely = Guid.Empty;
-        var overview = await OverviewAsync(db =>
+        var overview = await OverviewAsync(async db =>
         {
             lonely = AddCandidate(db, "Only-expired", CandidateStatus.Invited, Ago(9)).Id;
-            // Placed by the last change when no induction row exists (legacy rows); ties settle by id, creation order.
-            AddCandidate(db, "First-ready", CandidateStatus.ReadyForActivation, Ago(2));
-            AddCandidate(db, "Second-ready", CandidateStatus.ReadyForActivation, Ago(2));
-            return Task.CompletedTask;
+            // Placed by the last change when no induction row exists (legacy rows). The audit interceptor stamps both rows
+            // with the same save time, and v7 ids made in one millisecond do not order, so the last changes are set apart
+            // after the save; the newer one is created first, so creation order cannot give the expected order by chance.
+            var second = AddCandidate(db, "Second-ready", CandidateStatus.ReadyForActivation, Ago(2)).Id;
+            var first = AddCandidate(db, "First-ready", CandidateStatus.ReadyForActivation, Ago(2)).Id;
+            await db.SaveChangesAsync();
+            await db.Candidates.Where(candidate => candidate.Id == first)
+                .ExecuteUpdateAsync(set => set.SetProperty(candidate => candidate.UpdatedAt, Ago(3)));
+            await db.Candidates.Where(candidate => candidate.Id == second)
+                .ExecuteUpdateAsync(set => set.SetProperty(candidate => candidate.UpdatedAt, Ago(2)));
         });
 
         var link = Assert.Single(overview.Onboarding, task => task.Kind == DashboardTaskKind.LinkExpired);
