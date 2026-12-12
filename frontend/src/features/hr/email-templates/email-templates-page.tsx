@@ -38,13 +38,17 @@ export function EmailTemplatesPage() {
               {data.map((template) => (
                 <TableRow key={template.key}>
                   <TableCell>
-                    <Link
-                      to="/email-templates/$key"
-                      params={{ key: template.key }}
-                      className="font-medium text-foreground hover:text-accent"
-                    >
-                      {template.name}
-                    </Link>
+                    <div className="flex flex-col">
+                      <Link
+                        to="/email-templates/$key"
+                        params={{ key: template.key }}
+                        className="font-medium text-foreground hover:text-accent"
+                      >
+                        {template.name}
+                      </Link>
+                      {/* The default layout has no subject: it wraps every other email. */}
+                      {template.subject === null && <span className="text-[13px] text-muted-foreground">Layout around every email</span>}
+                    </div>
                   </TableCell>
                   <TableCell>{template.subject ?? <EmptyCell />}</TableCell>
                   <TableCell>{lastEdit(template)}</TableCell>

@@ -6,7 +6,7 @@ import { getAccessToken } from '@/auth/userManager'
 import { fillQuiz } from '@/test/hs-quiz'
 import { mockApi } from '@/test/render-app'
 import { hsDocumentOf, quizOf } from './hs-document-fixtures'
-import { UploadHsDocumentDialog } from './upload-hs-document-dialog'
+import { HsDocumentSheet } from './hs-document-sheet'
 
 vi.mock('@/auth/userManager')
 
@@ -29,7 +29,7 @@ function setup(reply: Reply = { status: 201, body: hsDocumentOf() }) {
   const onClose = vi.fn()
   render(
     <QueryClientProvider client={queryClient}>
-      <UploadHsDocumentDialog onClose={onClose} />
+      <HsDocumentSheet mode="upload" onClose={onClose} />
     </QueryClientProvider>,
   )
   return { posts, invalidate, onClose }
@@ -234,7 +234,7 @@ describe('AC-05.3 upload validation', () => {
   })
 })
 
-describe('upload dialog actions', () => {
+describe('upload sheet actions', () => {
   it('closes on Cancel', () => {
     const { onClose } = setup()
 

@@ -13,6 +13,29 @@ beforeEach(() => {
 const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } })
 const bodyBox = () => screen.getByLabelText<HTMLTextAreaElement>('Body')
 
+describe('AC-24.12 edit page layout', () => {
+  it('AC-24.12 shows the Content card beside a Preview card that first asks for a click, with Reset as a ghost button', async () => {
+    setup(() => ({ status: 500 }))
+    renderApp('/email-templates/Invitation')
+
+    await screen.findByLabelText('Subject')
+    expect(screen.getByRole('heading', { name: 'Content' })).toBeTruthy()
+    const preview = screen.getByRole('region', { name: 'Preview' })
+    expect(preview.textContent).toContain('Sample data · nothing is sent')
+    expect(preview.textContent).toContain('Click Preview to see how this email reads with sample data.')
+    expect(screen.getByRole('button', { name: 'Reset to predefined' }).getAttribute('data-variant')).toBe('ghost')
+    expect(screen.getByText('{{Link}}').textContent).toContain('required')
+  })
+
+  it('AC-24.12 shows the header line with the edit date and editor', async () => {
+    setup(() => ({ status: 500 }), templateOf({ editedAt: '2026-12-05T23:30:00Z', editedByEmail: 'boss@example.com' }))
+    renderApp('/email-templates/Invitation')
+
+    expect(await screen.findByText(/^Edited 6 Dec 2026, 12:30 pm by boss@example.com$/)).toBeTruthy()
+    expect(screen.queryByText('Predefined wording')).toBeNull()
+  })
+})
+
 describe('AC-08.3 edit page', () => {
   it('shows subject, body, and the allowed placeholders with the required ones marked', async () => {
     setup(() => ({ status: 500 }))

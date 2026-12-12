@@ -6,13 +6,14 @@ import { ApiFieldError, errorMessage } from '@/api/api-field-error'
 import { hsDocumentDetailKey, hsDocumentsQueryKey } from '@/api/query-keys'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
-import { Field } from '@/components/ui/field'
+import { Card, CardHeader } from '@/components/ui/card'
 import { LoadError } from '@/components/ui/load-error'
+import { StatTile } from '@/components/ui/stat-tile'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
 import { AssignHsDocumentDialog } from './assign-hs-document-dialog'
+import { HsDocumentSheet } from './hs-document-sheet'
 import { getHsDocument, setHsDocumentActive } from './hs-documents-api'
-import { PublishVersionDialog } from './publish-version-dialog'
+import { HsQuizView } from './hs-quiz-view'
 import { VersionHistory } from './version-history'
 import { Loading } from '@/components/ui/loading'
 
@@ -37,6 +38,8 @@ export function HsDocumentDetailPage({ hsDocumentId }: Readonly<{ hsDocumentId: 
   })
   const notFound = detail.error instanceof ApiFieldError && detail.error.status === 404
   const document = detail.data?.document
+  // The newest version is first; its quiz is the one shown and the one a new version starts from.
+  const current = detail.data?.versions.find((v) => Number(v.version) === Number(document?.currentVersion)) ?? detail.data?.versions[0]
 
   return (
     <div className="flex flex-col gap-6">
@@ -77,27 +80,30 @@ export function HsDocumentDetailPage({ hsDocumentId }: Readonly<{ hsDocumentId: 
               {errorMessage(toggle.error)}
             </p>
           )}
-          <Card>
-            <CardHeader title="Details" />
-            <CardContent>
-              <dl className="grid gap-4 sm:grid-cols-2">
-                <Field label="Description">{document.description || undefined}</Field>
-                <Field label="Mandatory">{document.isMandatory ? 'Yes' : 'No'}</Field>
-                <Field label="Pending (current version)">{document.pendingCount}</Field>
-                <Field label="Acknowledged (current version)">{document.acknowledgedCount}</Field>
-              </dl>
-            </CardContent>
-          </Card>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
+            <StatTile label="Current version" value={`v${document.currentVersion}`} />
+            <StatTile label="Mandatory" value={document.isMandatory ? 'Yes' : 'No'} />
+            <StatTile label="Pending" value={document.pendingCount} tone={Number(document.pendingCount) > 0 ? 'warning' : undefined} />
+            <StatTile label="Acknowledged" value={document.acknowledgedCount} />
+          </div>
+          {document.description && (
+            <Card aria-label="Description">
+              <CardHeader title="Description" />
+              <p className="px-5 py-4 text-body">{document.description}</p>
+            </Card>
+          )}
+          <HsQuizView version={document.currentVersion} quiz={current?.quiz ?? null} />
           <VersionHistory versions={detail.data.versions} />
           {assigning && (
             <AssignHsDocumentDialog hsDocumentId={hsDocumentId} title={document.title} onClose={() => setAssigning(false)} />
           )}
           {publishing && (
-            <PublishVersionDialog
+            <HsDocumentSheet
+              mode="publish"
               hsDocumentId={hsDocumentId}
               nextVersion={Number(document.currentVersion) + 1}
               isMandatory={document.isMandatory}
-              currentQuiz={detail.data.versions[0]?.quiz ?? null}
+              currentQuiz={current?.quiz ?? null}
               onClose={() => setPublishing(false)}
             />
           )}

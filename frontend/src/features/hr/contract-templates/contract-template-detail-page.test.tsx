@@ -42,6 +42,26 @@ describe('AC-12.12 contract template detail', () => {
     expect(within(rows[2]!).queryByText('Latest')).toBeNull()
   })
 
+  it('AC-24.2 shows the version count, the Latest tag, the header actions and the upload rules', async () => {
+    serve(() => ({ status: 200, body: templateDetailOf() }))
+    renderApp('/contracts/ct-1')
+
+    const history = within(await screen.findByRole('region', { name: 'Version history' }))
+    expect(history.getByText('2 versions')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Deactivate' }).getAttribute('data-variant')).toBe('secondary')
+    expect(screen.getByRole('button', { name: 'Upload new version' }).getAttribute('data-variant')).toBe('primary')
+    expect(screen.getByText('Uploading a new version')).toBeTruthy()
+  })
+
+  it('AC-24.2 says an inactive template accepts no new version instead of offering the upload', async () => {
+    serve(() => ({ status: 200, body: templateDetailOf({ isActive: false }) }))
+    renderApp('/contracts/ct-1')
+
+    expect(await screen.findByText('This template accepts no new version')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Reactivate' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Upload new version' })).toBeNull()
+  })
+
   it('AC-12.12 shows a loading state', async () => {
     vi.mocked(fetch).mockImplementation(() => new Promise(() => undefined))
     renderApp('/contracts/ct-1')

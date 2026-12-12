@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Plus, ShieldCheck } from 'lucide-react'
@@ -10,9 +11,9 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { LoadError } from '@/components/ui/load-error'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { SampleDownload } from '@/features/hr/shared/sample-download'
+import { HsDocumentSheet } from './hs-document-sheet'
 import { listHsDocuments, type HsDocument } from './hs-documents-api'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
-import { UploadHsDocumentDialog } from './upload-hs-document-dialog'
 import { Loading } from '@/components/ui/loading'
 
 export function HsDocumentsPage() {
@@ -54,7 +55,9 @@ export function HsDocumentsPage() {
         {!!documents.data?.length && <DocumentsTable documents={documents.data} />}
       </Card>
 
-      {uploading && <UploadHsDocumentDialog onClose={() => setUploading(false)} />}
+      {!!documents.data?.length && <SampleDownload kind="hs-document" />}
+
+      {uploading && <HsDocumentSheet mode="upload" onClose={() => setUploading(false)} />}
     </div>
   )
 }
@@ -68,8 +71,8 @@ function DocumentsTable({ documents }: Readonly<{ documents: HsDocument[] }>) {
           <TableHead>Current version</TableHead>
           <TableHead>Mandatory</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead>Pending</TableHead>
-          <TableHead>Acknowledged</TableHead>
+          <TableHead className="text-right">Pending</TableHead>
+          <TableHead className="text-right">Acknowledged</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -85,8 +88,10 @@ function DocumentsTable({ documents }: Readonly<{ documents: HsDocument[] }>) {
             <TableCell>
               <StatusBadge kind="activation" status={document.isActive ? 'Active' : 'Inactive'} />
             </TableCell>
-            <TableCell>{document.pendingCount}</TableCell>
-            <TableCell>{document.acknowledgedCount}</TableCell>
+            <TableCell className={cn('text-right tabular-nums', Number(document.pendingCount) > 0 && 'font-semibold text-warning')}>
+              {document.pendingCount}
+            </TableCell>
+            <TableCell className="text-right tabular-nums">{document.acknowledgedCount}</TableCell>
           </TableRow>
         ))}
       </TableBody>

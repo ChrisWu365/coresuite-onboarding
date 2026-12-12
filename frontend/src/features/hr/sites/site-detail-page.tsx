@@ -22,11 +22,13 @@ const listCrumb = (
 
 type Props = Readonly<{
   siteId: string
+  /** The "People assigned" value: composed by the route, because the assignments belong to another feature. */
+  peopleAssigned: ReactNode
   /** The assignments section: composed by the route, because it belongs to another feature. */
   assignments: (site: Site) => ReactNode
 }>
 
-export function SiteDetailPage({ siteId, assignments }: Props) {
+export function SiteDetailPage({ siteId, peopleAssigned, assignments }: Props) {
   const [editing, setEditing] = useState(false)
   const site = useQuery({
     queryKey: siteDetailKey(siteId),
@@ -60,8 +62,9 @@ export function SiteDetailPage({ siteId, assignments }: Props) {
           <Card>
             <CardHeader title="Details" />
             <CardContent>
-              <dl className="grid gap-4 sm:grid-cols-2">
+              <dl className="grid gap-4 sm:grid-cols-3">
                 <Field label="Address">{site.data.address || undefined}</Field>
+                <Field label="People assigned">{peopleAssigned}</Field>
                 <Field label="Updated">{formatDateTime(site.data.updatedAt)}</Field>
               </dl>
             </CardContent>

@@ -40,7 +40,7 @@ export function SitesTable({ sites, busy, onEdit, onSetActive }: Props) {
           cell: (info) => <StatusBadge kind="activation" status={info.getValue() ? "Active" : "Inactive"} />,
         }),
         helper.accessor('updatedAt', {
-          header: 'Last updated (NZ time)',
+          header: 'Last updated',
           cell: (info) => formatDateTime(info.getValue()),
         }),
         helper.display({

@@ -1,15 +1,20 @@
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import type { EmailTemplatePreview } from './email-templates-api'
 
-/** The server-rendered draft: subject (when the template has one) and body inside the default layout. */
-export function TemplatePreview({ preview }: Readonly<{ preview: EmailTemplatePreview }>) {
+/** The preview card: it asks for a click on Preview, then shows the server-rendered draft (subject when the template has one, and the body inside the layout). */
+export function TemplatePreview({ preview }: Readonly<{ preview: EmailTemplatePreview | undefined }>) {
   return (
     <Card aria-label="Preview">
-      <CardHeader title="Preview" />
-      <CardContent className="flex flex-col gap-2">
-        <p className="text-xs text-muted-foreground">Rendered with sample data. Nothing is saved or sent.</p>
-        {preview.subject !== null && <p className="text-sm font-medium text-foreground">{preview.subject}</p>}
-        <pre className="font-sans text-sm whitespace-pre-wrap text-body">{preview.body}</pre>
+      <CardHeader title="Preview" actions={<span className="text-[13px] text-muted-foreground">Sample data · nothing is sent</span>} />
+      <CardContent className="flex flex-col gap-3">
+        {!preview && <p className="text-sm text-muted-foreground">Click Preview to see how this email reads with sample data.</p>}
+        {preview && preview.subject !== null && (
+          <div>
+            <div className="text-xs text-muted-foreground">Subject</div>
+            <div className="font-semibold text-foreground">{preview.subject}</div>
+          </div>
+        )}
+        {preview && <pre className="rounded-control border border-divider bg-subtle p-4 font-sans text-sm whitespace-pre-wrap text-foreground">{preview.body}</pre>}
       </CardContent>
     </Card>
   )

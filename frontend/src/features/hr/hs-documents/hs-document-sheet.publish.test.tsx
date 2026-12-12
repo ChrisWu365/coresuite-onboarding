@@ -5,7 +5,7 @@ import { hsDocumentDetailKey, hsDocumentsQueryKey } from '@/api/query-keys'
 import { getAccessToken } from '@/auth/userManager'
 import { mockApi } from '@/test/render-app'
 import { hsDocumentOf, quizOf } from './hs-document-fixtures'
-import { PublishVersionDialog } from './publish-version-dialog'
+import { HsDocumentSheet } from './hs-document-sheet'
 
 vi.mock('@/auth/userManager')
 
@@ -28,7 +28,7 @@ function setup(reply: Reply = { status: 200, body: hsDocumentOf({ currentVersion
   const onClose = vi.fn()
   render(
     <QueryClientProvider client={queryClient}>
-      <PublishVersionDialog hsDocumentId="h-1" nextVersion={3} isMandatory={isMandatory} currentQuiz={isMandatory ? currentQuiz : null} onClose={onClose} />
+      <HsDocumentSheet mode="publish" hsDocumentId="h-1" nextVersion={3} isMandatory={isMandatory} currentQuiz={isMandatory ? currentQuiz : null} onClose={onClose} />
     </QueryClientProvider>,
   )
   return { posts, invalidate, onClose }
@@ -58,6 +58,21 @@ describe('AC-05.2 publish a new version', () => {
     const keys = invalidate.mock.calls.map(([filters]) => filters?.queryKey)
     expect(keys).toContainEqual(hsDocumentDetailKey('h-1'))
     expect(keys).toContainEqual(hsDocumentsQueryKey)
+  })
+})
+
+describe('AC-24.6 publish sheet', () => {
+  it('AC-24.6 shows only the file field and says the quiz starts as a copy of the current version', () => {
+    setup()
+    expect(dialog().queryByLabelText('Title')).toBeNull()
+    expect(dialog().queryByLabelText('Description (optional)')).toBeNull()
+    expect(dialog().getByLabelText('File (PDF or Word)')).toBeTruthy()
+    expect(dialog().getByText('The quiz starts as a copy of version 2. Change it if the document changed.')).toBeTruthy()
+  })
+
+  it('AC-24.6 does not mention a copy when the current version has no quiz', () => {
+    setup(undefined, false)
+    expect(dialog().queryByText(/starts as a copy/)).toBeNull()
   })
 })
 
@@ -133,7 +148,7 @@ describe('AC-05.3 publish validation', () => {
 })
 
 describe('AC-05.19 publish refused', () => {
-  it('shows the 409 message, keeps the dialog open and refreshes the page behind it', async () => {
+  it('shows the 409 message, keeps the sheet open and refreshes the page behind it', async () => {
     const { invalidate, onClose } = setup({
       status: 409,
       body: { title: 'Conflict', errors: { status: ['An inactive H&S document accepts no new version.'] } },

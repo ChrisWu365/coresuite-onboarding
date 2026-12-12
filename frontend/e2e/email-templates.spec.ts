@@ -33,14 +33,16 @@ test('the admin edits, previews, saves and resets an email template', async ({ p
   await subject.fill('E2E subject for {{Name}}')
   await body.fill(`${predefinedBody}\n\nE2E marker`)
 
-  await page.getByRole('button', { name: 'Preview' }).click()
+  // AC-24.12: the preview card asks for a click until the admin previews.
   const preview = page.getByRole('region', { name: 'Preview' })
+  await expect(preview.getByText('Click Preview to see how this email reads with sample data.')).toBeVisible()
+  await page.getByRole('button', { name: 'Preview' }).click()
   await expect(preview.getByText('E2E marker')).toBeVisible()
   await expect(preview.getByText(/^E2E subject for /)).toBeVisible()
 
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Template saved.')).toBeVisible()
-  await expect(page.getByText(/Last edited .* by /)).toBeVisible()
+  await expect(page.getByText(/^Edited .* by /)).toBeVisible()
 
   // Email is off on the E2E stack, so the test email can only fail with the server's message.
   await page.getByRole('button', { name: 'Send me a test email' }).click()

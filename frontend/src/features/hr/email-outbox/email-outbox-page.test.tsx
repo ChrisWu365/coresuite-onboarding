@@ -29,7 +29,7 @@ const pending = outboxItemOf({
 })
 
 describe('AC-05.21 email outbox list', () => {
-  it('lists kind, employee link, status, attempts, last error and Auckland dates', async () => {
+  it('AC-24.9 lists kind, employee link, status with its last error under it, attempts and Auckland dates', async () => {
     mockApi(() => ({
       status: 200,
       body: outboxPageOf([outboxItemOf(), failed, pending]),
@@ -37,7 +37,7 @@ describe('AC-05.21 email outbox list', () => {
     renderApp('/email-outbox')
 
     const sent = within(await screen.findByRole('row', { name: /Aroha Ngata/ }))
-    expect(sent.getByText('HsLink')).toBeTruthy()
+    expect(sent.getByText('H&S link')).toBeTruthy()
     expect(sent.getByRole('link', { name: 'Aroha Ngata' }).getAttribute('href')).toBe('/employees/e-1')
     expect(sent.getByText('Sent').className).toContain('bg-success-soft')
     expect(sent.getByText(/6 Dec 2026, 12:30/)).toBeTruthy()
@@ -46,7 +46,10 @@ describe('AC-05.21 email outbox list', () => {
 
     const fail = within(screen.getByRole('row', { name: /Ben Hall/ }))
     expect(fail.getByText('Failed').className).toContain('bg-danger-soft')
-    expect(fail.getByText('ResendException')).toBeTruthy()
+    // The last error sits under the badge in the danger colour; there is no separate column.
+    expect(fail.getByText('ResendException').className).toContain('text-danger')
+    expect(fail.getByText('ResendException').previousElementSibling?.textContent).toBe('Failed')
+    expect(screen.queryByRole('columnheader', { name: 'Last error' })).toBeNull()
     expect(fail.getByText('5')).toBeTruthy()
     expect(fail.getByRole('button', { name: 'Retry email for Ben Hall' })).toBeTruthy()
 
@@ -55,10 +58,11 @@ describe('AC-05.21 email outbox list', () => {
     expect(wait.getByText(/6 Dec 2026, 2:00/)).toBeTruthy()
   })
 
-  it('asks for the filtered status and page from the URL and switches filter with the filter buttons', async () => {
+  it('AC-24.10 asks for the filtered status and page from the URL and switches filter with the filter buttons', async () => {
     const urls: string[] = []
     mockApi((_m, url) => {
-      urls.push(url.search)
+      // The sidebar badge request shares the page: count the outbox requests only.
+      if (url.pathname.endsWith('/email-outbox')) urls.push(url.search)
       return { status: 200, body: outboxPageOf([failed], { totalCount: 1 }) }
     })
     const router = renderApp('/email-outbox?status=Failed')
@@ -75,7 +79,7 @@ describe('AC-05.21 email outbox list', () => {
     await waitFor(() => expect(urls.at(-1)).not.toContain('status='))
   })
 
-  it('shows the range and pages with Previous and Next', async () => {
+  it('AC-24.10 shows the range and pages with Previous and Next', async () => {
     const pages: string[] = []
     mockApi((_m, url) => {
       const page = url.searchParams.get('page') ?? '1'
@@ -103,10 +107,11 @@ describe('AC-05.21 email outbox list', () => {
     expect(pages).toContain('3')
   })
 
-  it('falls back to page 1 for an out-of-range page in the URL', async () => {
+  it('AC-24.10 falls back to page 1 for an out-of-range page in the URL', async () => {
     const urls: string[] = []
     mockApi((_m, url) => {
-      urls.push(url.search)
+      // The sidebar badge request shares the page: count the outbox requests only.
+      if (url.pathname.endsWith('/email-outbox')) urls.push(url.search)
       return { status: 200, body: outboxPageOf([failed]) }
     })
     renderApp('/email-outbox?page=1e21')
@@ -167,7 +172,8 @@ describe('AC-05.21 / AC-05.23 cancelled emails', () => {
   it('filters by Cancelled and sends status=Cancelled', async () => {
     const urls: string[] = []
     mockApi((_m, url) => {
-      urls.push(url.search)
+      // The sidebar badge request shares the page: count the outbox requests only.
+      if (url.pathname.endsWith('/email-outbox')) urls.push(url.search)
       return { status: 200, body: outboxPageOf([pending]) }
     })
     const router = renderApp('/email-outbox')
@@ -183,7 +189,8 @@ describe('AC-05.21 / AC-05.23 cancelled emails', () => {
   it('accepts status=Cancelled from the URL', async () => {
     const urls: string[] = []
     mockApi((_m, url) => {
-      urls.push(url.search)
+      // The sidebar badge request shares the page: count the outbox requests only.
+      if (url.pathname.endsWith('/email-outbox')) urls.push(url.search)
       return { status: 200, body: outboxPageOf([cancelled]) }
     })
     renderApp('/email-outbox?status=Cancelled')

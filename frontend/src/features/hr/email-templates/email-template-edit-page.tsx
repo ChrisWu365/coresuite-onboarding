@@ -3,9 +3,10 @@ import { Link } from '@tanstack/react-router'
 import { emailTemplateDetailKey } from '@/api/query-keys'
 import { ApiFieldError } from '@/api/api-field-error'
 import { PageHeader } from '@/components/layout/page-header'
+import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { LoadError } from '@/components/ui/load-error'
 import { EmailTemplateForm } from './email-template-form'
-import { getEmailTemplate } from './email-templates-api'
+import { getEmailTemplate, type EmailTemplate } from './email-templates-api'
 import { Loading } from '@/components/ui/loading'
 
 export function EmailTemplateEditPage({ templateKey }: Readonly<{ templateKey: string }>) {
@@ -14,9 +15,10 @@ export function EmailTemplateEditPage({ templateKey }: Readonly<{ templateKey: s
   const name = query.data?.name
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={name ?? 'Email template'}
+        meta={query.data && <span className="text-muted-foreground">{editLine(query.data)}</span>}
         breadcrumb={[
           <Link key="list" to="/email-templates" className="text-accent hover:underline">
             Email templates
@@ -34,4 +36,9 @@ export function EmailTemplateEditPage({ templateKey }: Readonly<{ templateKey: s
       {query.data && <EmailTemplateForm template={query.data} reload={async () => (await query.refetch()).data} />}
     </div>
   )
+}
+
+function editLine(template: EmailTemplate) {
+  if (!template.editedAt) return 'Predefined wording'
+  return `Edited ${formatDateTime(template.editedAt)}${template.editedByEmail ? ` by ${template.editedByEmail}` : ''}`
 }

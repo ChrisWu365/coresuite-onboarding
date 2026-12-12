@@ -23,12 +23,12 @@ describe('AC-16.12 candidate emails in the outbox', () => {
     sentAt: null,
   })
 
-  it('shows the kind, the recipient name linked to the candidate, and that it is a candidate', async () => {
+  it('AC-24.9 shows the readable kind, the recipient name linked to the candidate, and that it is a candidate', async () => {
     mockApi(() => ({ status: 200, body: outboxPageOf([completion, outboxItemOf()]) }))
     renderApp('/email-outbox')
 
     const row = within(await screen.findByRole('row', { name: /Ada Lovelace/ }))
-    expect(row.getByText('OnboardingComplete')).toBeTruthy()
+    expect(row.getByText('Onboarding complete')).toBeTruthy()
     expect(row.getByRole('link', { name: 'Ada Lovelace' }).getAttribute('href')).toBe('/candidates/c-1')
     expect(row.getByText('Candidate')).toBeTruthy()
     const employee = within(screen.getByRole('row', { name: /Aroha Ngata/ }))

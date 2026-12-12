@@ -54,3 +54,19 @@ it('AC-22.12 colours a count above zero in the warning tone, and a zero count st
   expect(screen.getByText('0').className).toContain('text-muted-foreground')
   expect(screen.getByText('5').className).toContain('text-muted-foreground')
 })
+
+it('AC-24.8 colours a count above zero in the danger tone', () => {
+  render(
+    <StatusTabs
+      tabs={[
+        { key: 'f', label: 'Failed', count: 2, tone: 'danger' },
+        { key: 'g', label: 'Idle', count: 0, tone: 'danger' },
+      ]}
+      value="f"
+      onChange={() => {}}
+    />,
+  )
+
+  expect(screen.getByText('2').className).toContain('text-danger')
+  expect(screen.getByText('0').className).toContain('text-muted-foreground')
+})
