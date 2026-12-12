@@ -20,7 +20,7 @@ public sealed class PublishContractTemplateVersionRequest
 
 public sealed class PublishContractTemplateVersionValidator : AbstractValidator<PublishContractTemplateVersionRequest>
 {
-    public PublishContractTemplateVersionValidator() => RuleFor(request => request.File).DocxFile();
+    public PublishContractTemplateVersionValidator() => RuleFor(request => request.File).DocxFile(rejectSample: true);
 }
 
 public sealed class PublishContractTemplateVersionHandler(HrDbContext db, ICurrentUser currentUser, IFileStorageService storage)

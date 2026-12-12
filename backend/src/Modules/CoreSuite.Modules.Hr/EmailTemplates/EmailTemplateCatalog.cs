@@ -120,7 +120,9 @@ internal static class EmailTemplateCatalog
             EmailTemplateKey.Default,
             "Default",
             null,
-            "Hello {{Name}},\n\n{{Content}}",
+            // Sign-off and footer (AC-20.1): the EMAIL_FROM inbox is not monitored, so the footer promises no reply.
+            "Hello {{Name}},\n\n{{Content}}\n\nKind regards,\nThe HR team\n\n"
+            + "You received this email because your onboarding has been started. If you did not expect it, please ignore it and do not use the link.",
             ["Content", "Name"],
             ["Content"],
             new Dictionary<string, string>

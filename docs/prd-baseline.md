@@ -74,3 +74,10 @@ Delivered as slice 18 (`docs/slices/18-observability.md`).
 The public portal's rate limits are counted per client IP today (lookups 30, uploads 10, writes 120 per minute). Many real candidates share one IP: a group onboarding on a site's Wi-Fi, or phones behind a mobile carrier's NAT, so ten candidates uploading in the same minute are refused. Every public request carries a 256-bit link token, so the limits should be counted per link, with a separate, higher per-IP cap that still stops a flood of made-up tokens.
 
 Raised by the human, 2026-12-12, after a flaky E2E upload (CI run 48915540038). To be delivered as slice 19 (`docs/slices/19-public-rate-limits-per-link.md`).
+
+## 10. Starter Content: Email Sign-off and Sample Templates (added 2026-12-12)
+Every email is wrapped in the shared *Default* layout, which today holds only the greeting (`Hello {{Name}},`). Emails that carry a personal link asking for IRD, bank and health details end without a sign-off or a line saying who sent them and why, which looks like phishing to recipients and spam filters. The seeded *Default* layout gains a sign-off and a short "why you received this" footer; admins can still edit it.
+
+A fresh install has no contract or H&S templates, and admins have to guess what a valid upload looks like (merge tag syntax, mandatory tags). The system offers a downloadable sample for each, clearly marked as a sample that is not legal or H&S advice. Samples are never seeded or activated: an employment agreement must meet the Employment Relations Act and H&S documents must describe the actual site (Health and Safety at Work Act 2015), so wording shipped by the system must not be used for real candidates unreviewed.
+
+Raised by the human, 2026-12-12, after reviewing the email templates. To be delivered as slice 20 (`docs/slices/20-starter-content.md`).

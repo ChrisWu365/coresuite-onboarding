@@ -53,3 +53,21 @@ test('the admin previews and publishes a contract template, then uploads a secon
   await expect(page.getByRole('row', { name: /v2.*Latest/ })).toBeVisible()
   await expect(page.getByRole('row', { name: /v1/ }).filter({ hasText: 'Latest' })).toHaveCount(0)
 })
+
+test('the admin downloads the sample contract template from the upload dialog (AC-20.5)', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Email').fill(email!)
+  await page.getByLabel('Password').fill(password!)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+
+  await page.getByRole('complementary').getByRole('link', { name: 'Contracts' }).click()
+  await expect(page.getByRole('heading', { name: 'Contract templates' })).toBeVisible()
+  await page.getByRole('banner').getByRole('button', { name: 'Upload template' }).click()
+
+  const sheet = page.getByRole('dialog', { name: 'Upload template' })
+  const downloadStarted = page.waitForEvent('download')
+  await sheet.getByRole('button', { name: 'Download sample template' }).click()
+
+  expect((await downloadStarted).suggestedFilename()).toBe('contract-template-sample.docx')
+})

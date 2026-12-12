@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { contractTemplateDetailKey, contractTemplatesQueryKey } from '@/api/query-keys'
 import { getAccessToken } from '@/auth/userManager'
 import { mockApi } from '@/test/render-app'
+import * as saveBlob from '@/features/hr/shared/save-blob'
 import { docx, templateOf } from './contract-template-fixtures'
 import { UploadTemplateSheet } from './upload-template-sheet'
 
@@ -189,5 +190,30 @@ describe('AC-12.9 preview', () => {
     preview()
 
     expect((await sheet().findByText('The PDF converter is unavailable. Try again later.')).getAttribute('role')).toBe('alert')
+  })
+})
+
+describe('AC-20.5 and AC-20.7 sample template in the dialog', () => {
+  it('AC-20.5 offers the sample download when creating and calls the sample endpoint', async () => {
+    vi.spyOn(saveBlob, 'saveBlob').mockImplementation(() => undefined)
+    const { calls } = setup({ status: 200, body: {} })
+
+    fireEvent.click(sheet().getByRole('button', { name: 'Download sample template' }))
+
+    await waitFor(() => expect(calls).toEqual([{ method: 'GET', path: '/api/admin/contract-templates/sample', body: undefined }]))
+  })
+
+  it('AC-20.7 shows the sample-wording refusal (400) under the file field and keeps the sheet open', async () => {
+    const { onClose } = setup({
+      status: 400,
+      body: { title: 'Invalid', errors: { file: ['The file still contains the sample wording. Replace it with your own reviewed wording.'] } },
+    })
+    title('Agreement')
+    choose(docx())
+    publish()
+
+    const message = await sheet().findByText(/still contains the sample wording/)
+    expect(message.closest('div')?.querySelector('#template-file')).toBeTruthy()
+    expect(onClose).not.toHaveBeenCalled()
   })
 })

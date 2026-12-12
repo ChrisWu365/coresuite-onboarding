@@ -64,3 +64,20 @@ describe('AC-12.11 contract template list', () => {
     expect(await screen.findByLabelText('Title')).toBeTruthy()
   })
 })
+
+describe('AC-20.5 sample template', () => {
+  it('AC-20.5 offers the sample download in the empty state and not once templates exist', async () => {
+    mockApi(() => ({ status: 200, body: [] }))
+    renderApp('/contracts')
+
+    expect(await screen.findByRole('button', { name: 'Download sample template' })).toBeTruthy()
+  })
+
+  it('AC-20.5 hides the empty-state sample download when templates exist', async () => {
+    mockApi(() => ({ status: 200, body: [templateOf()] }))
+    renderApp('/contracts')
+
+    await screen.findByRole('row', { name: /Casual employment agreement/ })
+    expect(screen.queryByRole('button', { name: 'Download sample template' })).toBeNull()
+  })
+})

@@ -44,6 +44,14 @@ internal sealed class HsUploadFile : IAsyncDisposable
             if (DocxUploadRules.PackageProblem(content) is { } problem)
             {
                 context.AddFailure(problem);
+                return;
+            }
+
+            // A PDF is not read (GAP-20.1): only a Word file can still carry the sample marker.
+            using var again = file.OpenReadStream();
+            if (SampleDocument.IsMarked(again))
+            {
+                context.AddFailure(SampleDocument.Refusal);
             }
         });
 

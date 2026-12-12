@@ -5,6 +5,9 @@ namespace CoreSuite.UnitTests;
 /// <summary>Placeholder filling and the predefined wording each sender renders (slice 08).</summary>
 public class EmailTemplateRenderingTests
 {
+    /// <summary>What the seeded Default layout adds after every email (AC-20.1).</summary>
+    internal const string SignOff = "\n\nKind regards,\nThe HR team\n\nYou received this email because your onboarding has been started. If you did not expect it, please ignore it and do not use the link.";
+
     private static readonly EmailTemplateSet Seeded = new(
         Enum.GetValues<EmailTemplateKey>().ToDictionary(key => key, key => new EmailTemplate(key)));
 
@@ -48,6 +51,7 @@ public class EmailTemplateRenderingTests
 
     [Fact]
     [Trait("AC", "AC-08.1")]
+    [Trait("AC", "AC-20.4")]
     public void The_predefined_invitation_renders_exactly_the_text_sent_before_templates_existed()
     {
         var email = Seeded.Render(EmailTemplateKey.Invitation, Values(
@@ -56,7 +60,7 @@ public class EmailTemplateRenderingTests
         Assert.Equal("Please complete your candidate details", email.Subject);
         Assert.Equal(
             "Hello Jane Doe,\n\nPlease complete your details for the position \"Site Manager\" using this personal link:\n\n"
-            + "https://x.test/apply/T\n\nThe link expires on 9 December 2026 10:00 UTC. Do not share it with anyone.",
+            + "https://x.test/apply/T\n\nThe link expires on 9 December 2026 10:00 UTC. Do not share it with anyone." + SignOff,
             email.Body);
     }
 
@@ -70,7 +74,7 @@ public class EmailTemplateRenderingTests
         Assert.Equal("Your health and safety documents", email.Subject);
         Assert.Equal(
             "Hello Jane Doe,\n\nPlease read and acknowledge your health and safety documents using this personal link:\n\n"
-            + "https://x.test/hs/T\n\nThe link expires on 9 December 2026 10:00 UTC. Do not share it with anyone.",
+            + "https://x.test/hs/T\n\nThe link expires on 9 December 2026 10:00 UTC. Do not share it with anyone." + SignOff,
             email.Body);
     }
 
@@ -85,20 +89,21 @@ public class EmailTemplateRenderingTests
 
         Assert.Equal("Your employment contract: Agreement", withDeadline.Subject);
         Assert.Equal(
-            "Hello Jane Doe,\n\nPlease find your employment contract \"Agreement\" attached.\n\nPlease return it signed by 9 December 2026.",
+            "Hello Jane Doe,\n\nPlease find your employment contract \"Agreement\" attached.\n\nPlease return it signed by 9 December 2026." + SignOff,
             withDeadline.Body);
-        Assert.Equal("Hello Jane Doe,\n\nPlease find your employment contract \"Agreement\" attached.", withoutDeadline.Body);
+        Assert.Equal("Hello Jane Doe,\n\nPlease find your employment contract \"Agreement\" attached." + SignOff, withoutDeadline.Body);
     }
 
     [Fact]
     [Trait("AC", "AC-08.1")]
+    [Trait("AC", "AC-20.1")]
     public void The_default_layout_has_no_subject()
     {
         var definition = EmailTemplateCatalog.Of(EmailTemplateKey.Default);
 
         Assert.Null(definition.Subject);
         Assert.Null(new EmailTemplate(EmailTemplateKey.Default).Subject);
-        Assert.Equal("Hello {{Name}},\n\n{{Content}}", definition.Body);
+        Assert.Equal("Hello {{Name}},\n\n{{Content}}" + SignOff, definition.Body);
         Assert.Equal(8, EmailTemplateCatalog.All.Count());
     }
 
@@ -112,6 +117,6 @@ public class EmailTemplateRenderingTests
         Assert.Null(layoutDraft.Subject);
         Assert.Equal("Dear Alex Taylor\nThis is where the text of each email appears.\nRegards", layoutDraft.Body);
         Assert.Equal("Hi Alex Taylor", invitationDraft.Subject);
-        Assert.Equal("Hello Alex Taylor,\n\nUse https://example.com/apply/sample-link", invitationDraft.Body);
+        Assert.Equal("Hello Alex Taylor,\n\nUse https://example.com/apply/sample-link" + SignOff, invitationDraft.Body);
     }
 }

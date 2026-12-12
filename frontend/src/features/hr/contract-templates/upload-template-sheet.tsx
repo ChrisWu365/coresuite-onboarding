@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { SampleDownload } from '@/features/hr/shared/sample-download'
 import { validateDocx } from '@/features/hr/shared/document-upload-form'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
 import { ContractTemplatePreviewDialog } from './contract-template-preview-dialog'
@@ -113,6 +114,7 @@ export function UploadTemplateSheet({ templateId, nextVersion, onClose }: Props)
           </SheetDescription>
         </SheetHeader>
         <form noValidate className="flex flex-1 flex-col gap-4 px-4" onSubmit={(event) => void onPublish(event)}>
+          {creating && <SampleDownload kind="contract-template" />}
           {creating && (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="template-title">Title</Label>

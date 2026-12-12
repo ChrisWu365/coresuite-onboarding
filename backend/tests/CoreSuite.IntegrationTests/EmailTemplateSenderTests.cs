@@ -19,6 +19,7 @@ public class EmailTemplateSenderTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-08.1")]
+    [Trait("AC", "AC-20.4")]
     public async Task The_invitation_email_is_exactly_the_text_sent_before_templates_existed()
     {
         using var admin = await AdminAsync();
@@ -31,13 +32,14 @@ public class EmailTemplateSenderTests(ApiFactory factory)
         Assert.Equal("Please complete your candidate details", sent.Subject);
         Assert.Equal(
             "Hello Jane Doe,\n\nPlease complete your details for the position \"Site Manager\" using this personal link:\n\n"
-            + $"{link.SubmissionUrl}\n\nThe link expires on {link.ExpiresAt.ToString(ExpiresFormat, CultureInfo.InvariantCulture)}. Do not share it with anyone.",
+            + $"{link.SubmissionUrl}\n\nThe link expires on {link.ExpiresAt.ToString(ExpiresFormat, CultureInfo.InvariantCulture)}. Do not share it with anyone." + SignOff,
             sent.Body);
     }
 
     [Fact]
     [Trait("AC", "AC-08.1")]
     [Trait("AC", "AC-08.10")]
+    [Trait("AC", "AC-20.4")]
     public async Task The_contract_email_gains_only_the_greeting_and_keeps_its_attachment()
     {
         using var admin = await AdminAsync();
@@ -54,7 +56,7 @@ public class EmailTemplateSenderTests(ApiFactory factory)
         Assert.Equal("Your employment contract: Agreement 7", sent.Subject);
         Assert.Equal(
             $"Hello {employee.FullName},\n\nPlease find your employment contract \"Agreement 7\" attached.\n\n"
-            + $"Please return it signed by {deadline.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}.",
+            + $"Please return it signed by {deadline.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}." + SignOff,
             sent.Body);
         Assert.Equal(pdf, sent.Attachment!.Content.ToArray());
     }
@@ -72,12 +74,13 @@ public class EmailTemplateSenderTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(
-            $"Hello {employee.FullName},\n\nPlease find your employment contract \"Agreement 8\" attached.",
+            $"Hello {employee.FullName},\n\nPlease find your employment contract \"Agreement 8\" attached." + SignOff,
             Assert.Single(factory.SentTo(employee.Email)).Body);
     }
 
     [Fact]
     [Trait("AC", "AC-08.1")]
+    [Trait("AC", "AC-20.4")]
     public async Task The_hs_link_email_is_exactly_the_text_sent_before_templates_existed()
     {
         using var admin = await AdminAsync();
@@ -89,7 +92,7 @@ public class EmailTemplateSenderTests(ApiFactory factory)
         Assert.Equal("Your health and safety documents", subject);
         Assert.Equal(
             $"Hello {employee.FullName},\n\nPlease read and acknowledge your health and safety documents using this personal link:\n\n"
-            + $"{url}\n\nThe link expires on {stored.ExpiresAt.ToString(ExpiresFormat, CultureInfo.InvariantCulture)}. Do not share it with anyone.",
+            + $"{url}\n\nThe link expires on {stored.ExpiresAt.ToString(ExpiresFormat, CultureInfo.InvariantCulture)}. Do not share it with anyone." + SignOff,
             body);
     }
 

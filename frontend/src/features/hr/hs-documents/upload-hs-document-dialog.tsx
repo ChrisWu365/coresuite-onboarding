@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { SampleDownload } from '@/features/hr/shared/sample-download'
 import { uploadHsDocument } from './hs-documents-api'
 import { HsQuizField, showHsServerErrors, useQuizDraft } from './hs-quiz-field'
 import { validateHsFile } from './hs-source-file'
@@ -54,6 +55,7 @@ export function UploadHsDocumentDialog({ onClose }: Readonly<{ onClose: () => vo
           <DialogTitle>Upload H&amp;S document</DialogTitle>
           <DialogDescription>PDF or Word (.docx), up to 10 MB. This becomes version 1; a Word file is stored as a PDF.</DialogDescription>
         </DialogHeader>
+        <SampleDownload kind="hs-document" />
         <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)}>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="hs-title">Title</Label>

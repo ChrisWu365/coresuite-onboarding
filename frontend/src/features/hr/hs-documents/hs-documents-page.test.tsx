@@ -74,3 +74,20 @@ describe('AC-05.18 H&S document list', () => {
     expect(await screen.findByRole('dialog', { name: 'Upload H&S document' })).toBeTruthy()
   })
 })
+
+describe('AC-20.8 sample document', () => {
+  it('AC-20.8 offers the sample download in the empty state', async () => {
+    mockApi(() => ({ status: 200, body: [] }))
+    renderApp('/hs-documents')
+
+    expect(await screen.findByRole('button', { name: 'Download sample document' })).toBeTruthy()
+  })
+
+  it('AC-20.8 hides the empty-state sample download when documents exist', async () => {
+    mockApi(() => ({ status: 200, body: [hsDocumentOf()] }))
+    renderApp('/hs-documents')
+
+    await screen.findByRole('row', { name: /Fire safety/ })
+    expect(screen.queryByRole('button', { name: 'Download sample document' })).toBeNull()
+  })
+})

@@ -29,7 +29,7 @@ public sealed class CreateContractTemplateValidator : AbstractValidator<CreateCo
             .Cascade(CascadeMode.Stop)
             .Must(title => !string.IsNullOrWhiteSpace(title)).WithMessage(ContractTemplate.TitleRequired.Message)
             .Must(title => title!.Trim().Length <= ContractTemplate.TitleMaxLength).WithMessage(ContractTemplate.TitleTooLong.Message);
-        RuleFor(request => request.File).DocxFile();
+        RuleFor(request => request.File).DocxFile(rejectSample: true);
     }
 }
 
