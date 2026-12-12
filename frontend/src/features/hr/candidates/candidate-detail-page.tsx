@@ -1,20 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CandidateApiError } from '@/api/candidate-api-error'
+import { DetailColumns } from '@/components/layout/detail-columns'
 import { PageHeader } from '@/components/layout/page-header'
-import { Badge } from '@/components/ui/badge'
 import { LoadError } from '@/components/ui/load-error'
-import { StatusBadge } from '@/features/hr/shared/status-badge'
-import { CandidateActions } from './candidate-actions'
+import { Loading } from '@/components/ui/loading'
 import { CandidateAgreementCard } from './candidate-agreement-card'
-import { CandidateInductionCard } from './candidate-induction-card'
-import { CandidateSignatureCard } from './candidate-signature-card'
+import { CandidateAlerts } from './candidate-alerts'
 import { CandidateDetailsCard } from './candidate-details-card'
 import { CandidateDocuments } from './candidate-documents'
-import { CandidateOnboarding } from './candidate-onboarding'
+import { CandidateHeader } from './candidate-header'
 import { CandidateHistory } from './candidate-history'
+import { CandidateInductionCard } from './candidate-induction-card'
+import { CandidateOnboarding } from './candidate-onboarding'
+import { CandidateSignatureCard } from './candidate-signature-card'
 import { candidateDetailKey, getCandidate } from './candidates-api'
-import { Loading } from '@/components/ui/loading'
 
 const listCrumb = (
   <Link key="list" to="/candidates" className="text-accent hover:underline">
@@ -32,19 +32,8 @@ export function CandidateDetailPage({ candidateId }: Readonly<{ candidateId: str
   const data = candidate.data
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title={data?.fullName ?? 'Candidate'}
-        breadcrumb={data ? [listCrumb, <span key="current">{data.fullName}</span>] : [listCrumb]}
-        meta={
-          data && (
-            <>
-              <StatusBadge kind="candidate" status={data.status} />
-              {data.convertedEmployeeId && <Badge tone="success">Activated</Badge>}
-            </>
-          )
-        }
-      />
+    <div className="flex flex-col gap-5">
+      {!data && <PageHeader title="Candidate" breadcrumb={[listCrumb]} />}
       {candidate.isPending && <Loading />}
       {candidate.isError && !data && (
         <LoadError
@@ -54,14 +43,25 @@ export function CandidateDetailPage({ candidateId }: Readonly<{ candidateId: str
       )}
       {data && (
         <>
-          <CandidateDetailsCard candidate={data} />
-          <CandidateAgreementCard candidate={data} />
-          <CandidateSignatureCard candidate={data} />
-          <CandidateInductionCard candidate={data} />
-          <CandidateOnboarding candidate={data} />
-          <CandidateActions candidate={data} />
-          <CandidateDocuments candidate={data} />
-          <CandidateHistory history={data.history} />
+          <CandidateHeader candidate={data} breadcrumb={[listCrumb]} />
+          <CandidateAlerts candidate={data} />
+          <DetailColumns
+            main={
+              <>
+                <CandidateOnboarding candidate={data} />
+                <CandidateSignatureCard candidate={data} />
+                <CandidateInductionCard candidate={data} />
+                <CandidateDocuments candidate={data} />
+              </>
+            }
+            side={
+              <>
+                <CandidateDetailsCard candidate={data} />
+                <CandidateAgreementCard candidate={data} />
+                <CandidateHistory history={data.history} />
+              </>
+            }
+          />
         </>
       )}
     </div>

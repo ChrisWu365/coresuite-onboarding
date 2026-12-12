@@ -81,7 +81,7 @@ test('AC-17.16 the candidate completes the portal, the admin finds them in the a
   await expect(hs.getByRole('row', { name: new RegExp(`${title}.*Acknowledged`) })).toBeVisible()
 
   // AC-17.15: the candidate page shows Activated with a link to the employee.
-  await page.getByRole('link', { name: 'View the candidate record' }).click()
+  await page.getByRole('link', { name: 'Candidate record' }).click()
   await expect(page.getByText('Activated', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'View employee' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Activate worker' })).toBeHidden()

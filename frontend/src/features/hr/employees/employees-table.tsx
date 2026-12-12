@@ -1,8 +1,11 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-table'
 import type { Employee } from '@/api/employees-list-api'
+import { Avatar } from '@/components/ui/avatar'
+import { Chip } from '@/components/ui/chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { formatDate, formatDateTime } from '@/features/hr/shared/format-date-time'
+import { EmptyCell } from '@/features/hr/shared/empty-cell'
+import { formatDate } from '@/features/hr/shared/format-date-time'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
 
 const features = tableFeatures({})
@@ -12,24 +15,32 @@ const columns = helper.columns([
   helper.accessor('fullName', {
     header: 'Name',
     cell: (info) => (
-      <Link
-        to="/employees/$employeeId"
-        params={{ employeeId: info.row.original.id }}
-        className="font-medium hover:underline"
-        onClick={(event) => event.stopPropagation()}
-      >
-        {info.getValue()}
-      </Link>
+      <div className="flex items-center gap-2.5">
+        <Avatar name={info.getValue()} />
+        <Link
+          to="/employees/$employeeId"
+          params={{ employeeId: info.row.original.id }}
+          className="font-medium text-foreground hover:underline"
+          onClick={(event) => event.stopPropagation()}
+        >
+          {info.getValue()}
+        </Link>
+      </div>
     ),
   }),
-  helper.accessor('email', { header: 'Email' }),
   helper.accessor('positionTitle', { header: 'Position' }),
   helper.accessor('activeSites', {
-    header: 'Active sites',
-    cell: (info) => {
-      const names = info.getValue().map((site) => site.siteName)
-      return names.length ? <span>{names.join(', ')}</span> : <span className="text-muted-foreground">None</span>
-    },
+    header: 'Sites',
+    cell: (info) =>
+      info.getValue().length ? (
+        <div className="flex flex-wrap gap-1">
+          {info.getValue().map((site) => (
+            <Chip key={site.siteId}>{site.siteName}</Chip>
+          ))}
+        </div>
+      ) : (
+        <span className="font-medium text-warning">Not assigned</span>
+      ),
   }),
   helper.accessor('lifecycleStatus', {
     header: 'Status',
@@ -39,16 +50,12 @@ const columns = helper.columns([
     header: 'Start date',
     cell: (info) => {
       const value = info.getValue()
-      return value ? <span className="text-muted-foreground">{formatDate(value)}</span> : <span className="text-muted-foreground">—</span>
+      return value ? <span className="tabular-nums">{formatDate(value)}</span> : <EmptyCell />
     },
-  }),
-  helper.accessor('createdAt', {
-    header: 'Created (NZ time)',
-    cell: (info) => <span className="text-muted-foreground">{formatDateTime(info.getValue())}</span>,
   }),
 ])
 
-/** Rows keep the order the server sent (newest first); a row click opens the employee. */
+/** Rows keep the order the server sent (newest first); a row click opens the employee, like the name link. */
 export function EmployeesTable({ employees }: Readonly<{ employees: Employee[] }>) {
   const navigate = useNavigate()
   const table = useTable({ features, columns, data: employees, getRowId: (employee) => employee.id })
@@ -57,7 +64,7 @@ export function EmployeesTable({ employees }: Readonly<{ employees: Employee[] }
     <Table>
       <TableHeader>
         {table.getHeaderGroups().map((group) => (
-          <TableRow key={group.id}>
+          <TableRow key={group.id} className="hover:bg-transparent">
             {group.headers.map((header) => (
               <TableHead key={header.id}>
                 <table.FlexRender header={header} />

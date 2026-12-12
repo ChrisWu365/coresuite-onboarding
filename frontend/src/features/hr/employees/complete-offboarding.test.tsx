@@ -49,7 +49,7 @@ describe('complete offboarding', () => {
     expect(screen.queryByRole('button', { name: /offboarding/ })).toBeNull()
   })
 
-  it('AC-21.8 shows the confirm button as a danger action', async () => {
+  it('AC-21.8 AC-22.10 shows the confirm button as a danger action', async () => {
     const { dialog } = await openComplete(() => ({ status: 200, body: {} }))
 
     expect(within(dialog).getByRole('button', { name: 'Confirm completion' }).className).toContain('text-danger')

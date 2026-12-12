@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { showAllHistory } from './support/history'
 import { onboardWorker } from './support/onboard-worker'
 
 const email = process.env.ADMIN_EMAIL
@@ -57,9 +58,10 @@ test('the admin assigns an employee to two sites, ends one and sees both site pa
   // Edit the profile.
   await page.getByRole('button', { name: 'Edit profile' }).click()
   const editSheet = page.getByRole('dialog', { name: 'Edit profile' })
-  await editSheet.getByLabel('Phone', { exact: true }).fill('021 555 0123')
+  // The ten fields sit in three sections; "Phone (optional)" exists in two of them.
+  await editSheet.getByRole('group', { name: 'Personal details' }).getByLabel('Phone (optional)').fill('021 555 0123')
   // The activated employee carries the candidate's future start date; clear it so the fixed past assignment dates below are valid.
-  await editSheet.getByLabel('Start date', { exact: true }).fill('')
+  await editSheet.getByLabel('Start date (optional)').fill('')
   await editSheet.getByRole('button', { name: 'Save changes' }).click()
   await expect(editSheet).toBeHidden()
   await expect(page.getByText('021 555 0123', { exact: true })).toBeVisible()
@@ -76,6 +78,17 @@ test('the admin assigns an employee to two sites, ends one and sees both site pa
 
   // The employee list filters by each site.
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Employees' }).click()
+
+  // AC-22.1: the worker is Active, so it is listed under Current (the default tab) and not under Inactive; every tab carries its count.
+  const tabs = page.getByRole('navigation', { name: 'Status filter' })
+  await expect(tabs.getByRole('button', { name: /^Current \d+$/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(tabs.getByRole('button', { name: /^Active \d+$/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: candidateName, exact: true })).toBeVisible()
+  await tabs.getByRole('button', { name: /^Inactive/ }).click()
+  await expect(page).toHaveURL(/status=Inactive/)
+  await expect(page.getByRole('link', { name: candidateName, exact: true })).toBeHidden()
+  await tabs.getByRole('button', { name: /^Current/ }).click()
+
   for (const site of [siteA, siteB]) {
     await page.getByLabel('Filter by site').selectOption({ label: site })
     await expect(page.getByRole('link', { name: candidateName, exact: true })).toBeVisible()
@@ -116,8 +129,9 @@ test('the admin assigns an employee to two sites, ends one and sees both site pa
   await expect(rowB.getByText('Active', { exact: true })).toBeVisible()
   await expect(rowB.getByText('Cover', { exact: true })).toBeVisible()
 
-  // The employee history lists the steps.
+  // The employee history lists the steps (the panel shows the latest three until "Show all").
   await rowB.getByRole('link', { name: candidateName, exact: true }).click()
+  await showAllHistory(page)
   const steps = page.getByRole('list', { name: 'History' }).getByRole('listitem')
   await expect(steps.filter({ hasText: 'Profile updated' })).toHaveCount(1)
   await expect(steps.filter({ hasText: 'Document uploaded' })).toHaveCount(1)

@@ -26,7 +26,7 @@ export function EmployeeAssignments({ employeeId, assignments }: Readonly<{ empl
       <CardHeader
         title="Site assignments"
         actions={
-          <Button size="sm" onClick={() => setAssigning(true)}>
+          <Button variant="secondary" size="sm" onClick={() => setAssigning(true)}>
             <Plus className="size-4" />
             Assign to a site
           </Button>

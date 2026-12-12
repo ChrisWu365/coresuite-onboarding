@@ -44,7 +44,9 @@ page({ file: 'Candidates.dc.html', title: 'Candidates', active: 'candidates', ma
 
 // ---------- candidate detail ----------
 const steps = ['Invited', 'Details', 'Review', 'Agreement', 'Signed', 'Induction', 'Activated']
-const stepper = (current) => `<ol aria-label="Onboarding progress" style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">${steps.map((s, i) => {
+// skipReview: the candidate was created without "review first"; the Review step is shown as skipped, never ticked.
+const stepper = (current, skipReview = false) => `<ol aria-label="Onboarding progress" style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">${steps.map((s, i) => {
+  if (skipReview && i === 2) return `<li style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: ${T.border}"></span><span style="font-size: 12px; font-weight: 500; color: ${T.muted}">Review skipped</span></li>`
   const done = i < current, now = i === current
   const bar = done ? T.ok[0] : now ? T.accent : T.border
   return `<li style="display: flex; flex-direction: column; gap: 6px"${now ? ' aria-current="step"' : ''}><span style="height: 4px; border-radius: 2px; background: ${bar}"></span><span style="font-size: 12px; font-weight: ${now ? 600 : 500}; color: ${now ? T.text : done ? T.text2 : T.muted}">${done ? '✓ ' : ''}${s}</span></li>`
@@ -82,7 +84,7 @@ const detail = `<nav aria-label="Breadcrumb" style="display: flex; align-items: 
 ${avatar('EH', 52)}
 <div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em">Ella Hart</h1>
-<sc-if value="{{review}}" hint-placeholder-val="{{ true }}">${badge('warn', 'Pending review')}</sc-if><sc-if value="{{ready}}" hint-placeholder-val="{{ false }}">${badge('ok', 'Ready for activation')}</sc-if></div>
+<sc-if value="{{review}}" hint-placeholder-val="{{ true }}">${badge('warn', 'Pending review')}</sc-if><sc-if value="{{ready}}" hint-placeholder-val="{{ false }}">${badge('ok', 'Ready for activation')}</sc-if><sc-if value="{{active}}" hint-placeholder-val="{{ false }}">${badge('ok', 'Active')}${badge('ok', 'Activated', false)}${link('Employee record', 'EmployeeDetail.dc.html')}</sc-if></div>
 <div style="color: ${T.text2}">Warehouse assistant · $26.50 per hour · starts 15 Dec 2026</div>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
@@ -90,28 +92,29 @@ ${avatar('EH', 52)}
 <sc-if value="{{ready}}" hint-placeholder-val="{{ false }}">${btn('primary', 'Activate worker')}</sc-if>
 </div>
 </div>
-<sc-if value="{{review}}" hint-placeholder-val="{{ true }}">${stepper(2)}</sc-if><sc-if value="{{ready}}" hint-placeholder-val="{{ false }}">${stepper(6)}</sc-if>
+<sc-if value="{{review}}" hint-placeholder-val="{{ true }}">${stepper(2)}</sc-if><sc-if value="{{ready}}" hint-placeholder-val="{{ false }}">${stepper(6)}</sc-if><sc-if value="{{active}}" hint-placeholder-val="{{ false }}">${stepper(7, true)}</sc-if>
 </section>
 <sc-if value="{{review}}" hint-placeholder-val="{{ true }}">${alert('warn', '2 health answers need follow-up', 'Allergies and manual lifting. Check them before you approve.')}</sc-if>
 <sc-if value="{{ready}}" hint-placeholder-val="{{ false }}">${alert('info', 'Ready to activate', 'The agreement and H&amp;S induction are signed. Activating creates the employee record and moves the documents across.')}</sc-if>
 <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
 <div style="flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
 ${onboarding}
-<sc-if value="{{ready}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{signed}}" hint-placeholder-val="{{ false }}">
 ${evidence('Signature', [['Signed at (New Zealand)', '12 Dec 2026, 10:31'], ['Signed at (UTC)', '11 Dec 2026, 21:31'], ['Method', 'Typed'], ['Typed name', 'Ella Rose Hart'], ['IP address', mono('203.0.113.24')], ['User agent', mono('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1)…')], ['Unsigned PDF SHA-256', mono('9f2c…41ab')], ['Signed PDF SHA-256', mono('c7d0…02ee')]], 'Download signed agreement PDF')}
 ${evidence('H&S induction', [['Signed at (New Zealand)', '12 Dec 2026, 10:48'], ['Signed at (UTC)', '11 Dec 2026, 21:48'], ['Method', 'Drawn'], ['IP address', mono('203.0.113.24')], ['Acknowledgement PDF SHA-256', mono('5a11…9c3d')]], 'Download H&S acknowledgement PDF')}
 </sc-if>
 ${docs}
 </div>
 <div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
-${card({ title: 'Candidate', body: `<dl style="margin: -8px 0 0">${row('Email', 'ella.hart@example.co.nz')}${row('Job role', 'Warehouse assistant')}${row('Pay rate', '$26.50 per hour')}${row('Start date', '15 Dec 2026')}${row('Review first', 'Yes')}${row('Created', '8 Dec 2026, 09:15')}${row('Link expires', '15 Dec 2026, 09:15')}</dl>` })}
+${card({ title: 'Candidate', body: `<dl style="margin: -8px 0 0">${row('Email', 'ella.hart@example.co.nz')}${row('Job role', 'Warehouse assistant')}${row('Pay rate', '$26.50 per hour')}${row('Start date', '15 Dec 2026')}${row('Review first', '{{reviewFirst}}')}${row('Created', '8 Dec 2026, 09:15')}${row('Link expires', '15 Dec 2026, 09:15')}</dl>` })}
 ${card({ title: 'Agreement', body: `<dl style="margin: -8px 0 0">${row('Template', 'Standard casual agreement, version 3')}${row('H&amp;S documents', `<span style="display: flex; flex-direction: column; gap: 6px"><span>Site induction, version 3<br><span style="font-size: 13px; font-weight: 400; color: ${T.muted}">{{inductionNote}}</span></span><span>Forklift safety, version 1<br><span style="font-size: 13px; font-weight: 400; color: ${T.muted}">{{forkliftNote}}</span></span></span>`)}${row('Agreement', '{{agreement}}')}</dl>
-<sc-if value="{{ready}}" hint-placeholder-val="{{ false }}"><div style="margin-top: 12px">${btn('secondary', 'Download agreement PDF', { size: 'sm' })}</div></sc-if>` })}
+<sc-if value="{{signed}}" hint-placeholder-val="{{ false }}"><div style="margin-top: 12px">${btn('secondary', 'Download agreement PDF', { size: 'sm' })}</div></sc-if>` })}
 ${card({ title: 'History', body: `<ol style="margin: -10px 0 0; padding: 0; list-style: none">${historyItems.slice(0, 3).map(hItem).join('')}</ol><button type="button" style="margin-top: 8px; height: 32px; padding: 0; border: none; background: transparent; font: inherit; font-weight: 500; color: ${T.accent}; cursor: pointer">Show all ${historyItems.length} events</button>` })}
 </div>
 </div>`
-// The candidate-detail board has a State tweak: Pending review (decide) or Ready for activation (activate).
-const vals = `const ready = (this.props.state ?? 'Pending review') === 'Ready for activation';
-      return { review: !ready, ready, agreement: ready ? 'Standard casual agreement, signed, generated 11 Dec 2026' : 'Not generated yet',
-        inductionNote: ready ? 'Quiz passed 12 Dec 2026, 2 attempts' : 'Not completed', forkliftNote: ready ? 'Quiz passed 12 Dec 2026, 1 attempt' : 'Not completed' };`
-page({ file: 'CandidateDetail.dc.html', title: 'Candidate detail', active: 'candidates', main: detail, h: 2080, vals, props: { state: { editor: 'enum', options: ['Pending review', 'Ready for activation'], default: 'Pending review' } } })
+// The candidate-detail board has a State tweak: Pending review (decide), Ready for activation (activate) or Activated
+// (created without "review first": the Review step is skipped; the header links to the employee record).
+const vals = `const st = this.props.state ?? 'Pending review', ready = st === 'Ready for activation', active = st === 'Activated', signed = ready || active;
+      return { review: st === 'Pending review', ready, active, signed, reviewFirst: active ? 'No' : 'Yes', agreement: signed ? 'Standard casual agreement, signed, generated 11 Dec 2026' : 'Not generated yet',
+        inductionNote: signed ? 'Quiz passed 12 Dec 2026, 2 attempts' : 'Not completed', forkliftNote: signed ? 'Quiz passed 12 Dec 2026, 1 attempt' : 'Not completed' };`
+page({ file: 'CandidateDetail.dc.html', title: 'Candidate detail', active: 'candidates', main: detail, h: 2080, vals, props: { state: { editor: 'enum', options: ['Pending review', 'Ready for activation', 'Activated'], default: 'Pending review' } } })

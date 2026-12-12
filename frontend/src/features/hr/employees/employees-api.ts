@@ -5,8 +5,7 @@ import type { components } from '@/api/schema'
 
 export type EmployeeDetail = components['schemas']['EmployeeDetail']
 
-
-/** Every lifecycle status: drives the filter pills. */
+/** Every lifecycle status: the values the employees tabs and their `?status=` URL search accept. */
 export const lifecycleStatuses: readonly LifecycleStatus[] = ['OnboardingInProgress', 'Active', 'OffboardingInProgress', 'Inactive']
 
 export async function getEmployee(id: string): Promise<EmployeeDetail> {

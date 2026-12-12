@@ -128,7 +128,7 @@ ${avatar('AN', 52)}
 ${fact('phone', 'Phone', '021 555 0142')}${fact('mail', 'Email', 'aroha.ngata@example.co.nz')}${fact('pin', 'Sites', `<span style="display: inline-flex; gap: 4px">${chip('Auckland CBD')}${chip('Penrose')}</span>`)}
 </div>
 </section>
-${alert('warn', 'Site induction v3 is waiting for acknowledgement', 'Assigned 10 Dec 2026. Aroha needs to open her H&amp;S link to acknowledge it.', btn('secondary', 'Copy H&S link', { size: 'sm' }))}
+${alert('warn', 'Site induction v3 is waiting for acknowledgement', 'Assigned 10 Dec 2026. Aroha needs to open her H&amp;S link to acknowledge it.', btn('secondary', 'Copy a new link', { size: 'sm' }))}
 <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
 <div style="flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
 ${card({ title: 'Site assignments', aside: btn('secondary', 'Assign to a site', { size: 'sm', ico: 'plus' }), pad: false, body: table([['Site', 26], ['Role at site', 24], ['Start', 16], ['End', 14], ['Status', 12], ['<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Actions</span>', 8, 'right']], [

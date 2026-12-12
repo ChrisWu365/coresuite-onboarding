@@ -10,16 +10,27 @@ import { HsLinkPanel } from './hs-link-panel'
 import { employeeHsAcknowledgementsKey, listEmployeeHsAcknowledgements } from './hs-documents-api'
 import { Loading } from '@/components/ui/loading'
 
-/** Every H&S row of the employee, all versions, in the server's order (title, then newest version). */
-export function EmployeeHsAcknowledgements({ employeeId }: Readonly<{ employeeId: string }>) {
-  const rows = useQuery({
+/** The employee's H&S rows. The card and the page's outstanding alert read it through this one query (same key, one request). */
+export function useEmployeeHsAcknowledgements(employeeId: string) {
+  return useQuery({
     queryKey: employeeHsAcknowledgementsKey(employeeId),
     queryFn: () => listEmployeeHsAcknowledgements(employeeId),
   })
+}
+
+/** Every H&S row of the employee, all versions, in the server's order (title, then newest version). */
+export function EmployeeHsAcknowledgements({ employeeId }: Readonly<{ employeeId: string }>) {
+  const rows = useEmployeeHsAcknowledgements(employeeId)
+  // AC-22.8: superseded rows are history, not work: they count neither as outstanding nor in the total.
+  const current = rows.data?.filter((row) => !row.isSuperseded) ?? []
+  const outstanding = current.filter((row) => row.status === 'Pending').length
 
   return (
     <Card aria-label="H&S documents">
-      <CardHeader title="H&amp;S documents" />
+      <CardHeader
+        title="H&amp;S documents"
+        actions={outstanding > 0 && <span className="text-[13px] text-muted-foreground">{outstanding} of {current.length} outstanding</span>}
+      />
       <CardContent className="flex flex-col gap-3">
         <HsLinkPanel employeeId={employeeId} />
         {rows.isPending && <Loading compact>Loading H&amp;S documents…</Loading>}

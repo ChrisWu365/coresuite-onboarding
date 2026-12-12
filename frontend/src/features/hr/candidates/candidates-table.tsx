@@ -1,55 +1,63 @@
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-table'
+import { Avatar } from '@/components/ui/avatar'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { formatDateTime } from '@/features/hr/shared/format-date-time'
+import { EmptyCell } from '@/features/hr/shared/empty-cell'
+import { formatNzDate } from '@/features/hr/shared/format-date-time'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
+import { nextStep } from './candidate-rules'
 import type { Candidate } from './candidates-api'
 
 const features = tableFeatures({})
 const helper = createColumnHelper<typeof features, Candidate>()
 
-const dash = <span className="text-muted-foreground">—</span>
-
 const columns = helper.columns([
   helper.accessor('fullName', {
     header: 'Name',
     cell: (info) => (
-      <Link
-        to="/candidates/$candidateId"
-        params={{ candidateId: info.row.original.id }}
-        className="font-medium hover:underline"
-        onClick={(event) => event.stopPropagation()}
-      >
-        {info.getValue()}
-      </Link>
+      <div className="flex items-center gap-2.5">
+        <Avatar name={info.getValue()} />
+        <span className="flex min-w-0 flex-col">
+          <Link to="/candidates/$candidateId" params={{ candidateId: info.row.original.id }} className="font-medium text-foreground hover:underline">
+            {info.getValue()}
+          </Link>
+          <span className="text-[13px] font-normal text-muted-foreground">{info.row.original.email}</span>
+        </span>
+      </div>
     ),
   }),
-  helper.accessor('email', { header: 'Email' }),
-  helper.accessor('positionTitle', { header: 'Position' }),
+  helper.accessor('positionTitle', { header: 'Job role' }),
   helper.accessor('status', { header: 'Status', cell: (info) => <StatusBadge kind="candidate" status={info.getValue()} /> }),
+  helper.display({
+    id: 'nextStep',
+    header: 'Next step',
+    cell: (info) => {
+      const { label, accent } = nextStep(info.row.original.status)
+      return <span className={accent ? 'font-semibold text-accent' : 'text-muted-foreground'}>{label}</span>
+    },
+  }),
   helper.accessor('submittedAt', {
-    header: 'Submitted (NZ time)',
+    header: 'Submitted',
     cell: (info) => {
       const value = info.getValue()
-      return value ? <span className="text-muted-foreground">{formatDateTime(value)}</span> : dash
+      return value ? <span className="tabular-nums">{formatNzDate(value)}</span> : <EmptyCell />
     },
   }),
   helper.accessor('createdAt', {
-    header: 'Created (NZ time)',
-    cell: (info) => <span className="text-muted-foreground">{formatDateTime(info.getValue())}</span>,
+    header: 'Created',
+    cell: (info) => <span className="tabular-nums">{formatNzDate(info.getValue())}</span>,
   }),
 ])
 
-/** Rows keep the order the server sent (newest first); a row click opens the candidate. */
+/** Rows keep the order the server sent (newest first); the name link opens the candidate. */
 export function CandidatesTable({ candidates }: Readonly<{ candidates: Candidate[] }>) {
-  const navigate = useNavigate()
   const table = useTable({ features, columns, data: candidates, getRowId: (candidate) => candidate.id })
 
   return (
     <Table>
       <TableHeader>
         {table.getHeaderGroups().map((group) => (
-          <TableRow key={group.id}>
+          <TableRow key={group.id} className="hover:bg-transparent">
             {group.headers.map((header) => (
               <TableHead key={header.id}>
                 <table.FlexRender header={header} />
@@ -60,11 +68,7 @@ export function CandidatesTable({ candidates }: Readonly<{ candidates: Candidate
       </TableHeader>
       <TableBody>
         {table.getRowModel().rows.map((row) => (
-          <TableRow
-            key={row.id}
-            className="cursor-pointer"
-            onClick={() => void navigate({ to: '/candidates/$candidateId', params: { candidateId: row.original.id } })}
-          >
+          <TableRow key={row.id}>
             {row.getAllCells().map((cell) => (
               <TableCell key={cell.id}>
                 <table.FlexRender cell={cell} />

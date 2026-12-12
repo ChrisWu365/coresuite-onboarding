@@ -51,10 +51,12 @@ describe('employee detail', () => {
     expect(screen.getByText('Charles Babbage')).toBeTruthy()
     expect(screen.getByText('021 555 0199')).toBeTruthy()
     expect(screen.getByText('Friend')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'View the candidate record' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Candidate record' }).getAttribute('href')).toBe(
       '/candidates/33333333-3333-4333-8333-333333333333',
     )
     expect(screen.getByRole('row', { name: /passport\.pdf/ }).textContent).toContain('ID documents')
+    // AC-22.9: the panel shows the latest three events until "Show all".
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 4 events' }))
     const texts = within(screen.getByRole('list', { name: 'History' }))
       .getAllByRole('listitem')
       .map((item) => item.textContent ?? '')
@@ -67,7 +69,8 @@ describe('employee detail', () => {
   it('marks missing personal fields as not provided and shows empty lists', async () => {
     await open({ startDate: null, dateOfBirth: null, phone: null, address: null })
 
-    expect(screen.getAllByText('Not provided').length).toBeGreaterThanOrEqual(4)
+    // The start date is no longer a field of its own: the header's subline simply omits it.
+    expect(screen.getAllByText('Not provided').length).toBeGreaterThanOrEqual(3)
     expect(screen.getByText('No documents uploaded.')).toBeTruthy()
     expect(screen.getByText('No history yet.')).toBeTruthy()
   })

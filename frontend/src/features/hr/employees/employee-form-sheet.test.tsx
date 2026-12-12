@@ -21,6 +21,9 @@ async function openSheet(over: Parameters<typeof employeeDetailOf>[0] = {}, writ
 type Sheet = Awaited<ReturnType<typeof openSheet>>['sheet']
 const fill = (sheet: Sheet, label: string, value: string) =>
   fireEvent.change(sheet.getByLabelText(label), { target: { value } })
+// "Phone (optional)" is in two sections (personal and emergency contact): pick the section.
+const personal = (sheet: Sheet) => within(sheet.getByRole('group', { name: 'Personal details' }))
+const emergency = (sheet: Sheet) => within(sheet.getByRole('group', { name: 'Emergency contact' }))
 const save = (sheet: Sheet) => fireEvent.click(sheet.getByRole('button', { name: 'Save changes' }))
 
 describe('edit profile', () => {
@@ -28,8 +31,8 @@ describe('edit profile', () => {
     const { api, sheet } = await openSheet()
 
     // jsdom blanks an impossible value in a date input (as browsers do), so the field is made a text input to reach the schema.
-    sheet.getByLabelText<HTMLInputElement>('Start date').type = 'text'
-    fill(sheet, 'Start date', '2026-02-30')
+    sheet.getByLabelText<HTMLInputElement>('Start date (optional)').type = 'text'
+    fill(sheet, 'Start date (optional)', '2026-02-30')
     save(sheet)
 
     expect(await sheet.findByText('Enter a valid date.')).toBeTruthy()
@@ -40,9 +43,9 @@ describe('edit profile', () => {
     const { sheet } = await openSheet()
 
     expect(sheet.getByLabelText<HTMLInputElement>('Full name').value).toBe('Noor Khan')
-    expect(sheet.getByLabelText<HTMLInputElement>('Start date').value).toBe('2026-12-03')
-    expect(sheet.getByLabelText<HTMLInputElement>('Date of birth').value).toBe('1990-04-02')
-    expect(sheet.getByLabelText<HTMLInputElement>('Emergency contact relationship').value).toBe('Friend')
+    expect(sheet.getByLabelText<HTMLInputElement>('Start date (optional)').value).toBe('2026-12-03')
+    expect(sheet.getByLabelText<HTMLInputElement>('Date of birth (optional)').value).toBe('1990-04-02')
+    expect(emergency(sheet).getByLabelText<HTMLInputElement>('Relationship (optional)').value).toBe('Friend')
   })
 
   it('validates required fields, formats and lengths without calling the API', async () => {
@@ -51,8 +54,8 @@ describe('edit profile', () => {
     fill(sheet, 'Full name', ' ')
     fill(sheet, 'Email', 'not-an-email')
     fill(sheet, 'Position title', '')
-    fill(sheet, 'Date of birth', '2999-01-01')
-    fireEvent.change(sheet.getByLabelText('Phone'), { target: { value: 'x'.repeat(51) } })
+    fill(sheet, 'Date of birth (optional)', '2999-01-01')
+    fireEvent.change(personal(sheet).getByLabelText('Phone (optional)'), { target: { value: 'x'.repeat(51) } })
     save(sheet)
 
     expect(await sheet.findByText('Full name is required.')).toBeTruthy()
@@ -61,7 +64,7 @@ describe('edit profile', () => {
     expect(sheet.getByText('Date of birth must be in the past.')).toBeTruthy()
     expect(sheet.getByText('Phone must be 50 characters or fewer.')).toBeTruthy()
 
-    fill(sheet, 'Date of birth', '1800-01-01')
+    fill(sheet, 'Date of birth (optional)', '1800-01-01')
     save(sheet)
     expect(await sheet.findByText('Date of birth must be within the last 120 years.')).toBeTruthy()
     expect(api.writes()).toHaveLength(0)
@@ -74,7 +77,7 @@ describe('edit profile', () => {
     })
 
     fill(sheet, 'Full name', '  Noor K ')
-    fill(sheet, 'Phone', '')
+    fireEvent.change(personal(sheet).getByLabelText('Phone (optional)'), { target: { value: '' } })
     save(sheet)
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

@@ -26,12 +26,12 @@ export function CandidateAgreementCard({ candidate: c }: Readonly<{ candidate: C
   return (
     <Card aria-label="Agreement">
       <CardHeader title="Agreement" />
-      <CardContent className="flex flex-col gap-4">
-        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Contract template">
+      <CardContent className="flex flex-col gap-3 py-2">
+        <dl>
+          <Field layout="inline" label="Contract template">
             {c.contractTemplate ? `${c.contractTemplate.title}, version ${Number(c.contractTemplate.version)}` : null}
           </Field>
-          <Field label="H&S documents">
+          <Field layout="inline" label="H&S documents">
             {c.hsDocuments.length === 0 ? (
               'None locked'
             ) : (
@@ -45,13 +45,13 @@ export function CandidateAgreementCard({ candidate: c }: Readonly<{ candidate: C
               </ul>
             )}
           </Field>
-          <Field label="Generated agreement">
+          <Field layout="inline" label="Generated agreement">
             {agreement ? `${agreement.title}, ${agreement.status}, generated ${formatDateTime(agreement.generatedAt)}` : 'Not generated yet'}
           </Field>
         </dl>
         {agreement && (
-          <div>
-            <Button type="button" variant="secondary" disabled={downloading !== undefined} onClick={() => void download(agreement.document)}>
+          <div className="pb-2">
+            <Button type="button" variant="secondary" size="sm" disabled={downloading !== undefined} onClick={() => void download(agreement.document)}>
               {downloading ? 'Downloading…' : 'Download agreement PDF'}
             </Button>
           </div>

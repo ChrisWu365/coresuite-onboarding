@@ -12,6 +12,8 @@ export function serveContractsPage(list: () => { status: number; body?: unknown 
     if (url.pathname === contractsPath && method === 'GET') return list()
     if (method === 'POST') return post?.(url.pathname) ?? { status: 200, body: {} }
     if (url.pathname.endsWith('/content')) return { status: 200, body: {} }
+    // The H&S card and the page's outstanding alert read a list.
+    if (url.pathname.endsWith('/hs-acknowledgements')) return { status: 200, body: [] }
     return { status: 200, body: employeeDetailOf() }
   })
   return calls

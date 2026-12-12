@@ -16,7 +16,11 @@ beforeEach(() => {
 type Reply = { status: number; body?: unknown }
 
 async function open(list: () => Reply) {
-  mockApi((_method, url) => (url.pathname === `/api/admin/employees/${detailId}/hs-acknowledgements` ? list() : { status: 200, body: employeeDetailOf() }))
+  mockApi((_method, url) => {
+    if (url.pathname === `/api/admin/employees/${detailId}/hs-acknowledgements`) return list()
+    // The contracts card and the page's outstanding alert read a list.
+    return url.pathname.endsWith('/contracts') ? { status: 200, body: [] } : { status: 200, body: employeeDetailOf() }
+  })
   renderApp(`/employees/${detailId}`)
   return within(await screen.findByRole('region', { name: 'H&S documents' }))
 }

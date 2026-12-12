@@ -35,7 +35,7 @@ const reasonDialogs = {
   },
 } as const
 
-/** Only the actions that are legal for the candidate's current state are rendered. */
+/** Only the actions that are legal for the candidate's current state are rendered, as the buttons of the page header. */
 export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateDetail }>) {
   const { run, pending, error, clearError } = useCandidateAction()
   const [dialog, setDialog] = useState<DialogName>()
@@ -44,12 +44,13 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
   const navigate = useNavigate()
   const id = candidate.id
 
+  // AC-22.16: the destructive action first, the page's one primary action last.
   const actions = [
-    canDecide(candidate) && { label: 'Approve & Generate Contract', onClick: () => open('approve') },
-    canDecide(candidate) && { label: 'Request changes', onClick: () => open('request-changes') },
-    canDecide(candidate) && { label: 'Reject', onClick: () => open('reject') },
-    canRegenerate(candidate) && { label: 'Regenerate link', onClick: () => open('regenerate') },
-    canActivate(candidate) && { label: 'Activate worker', onClick: () => open('activate') },
+    canDecide(candidate) && { label: 'Reject', variant: 'danger' as const, onClick: () => open('reject') },
+    canDecide(candidate) && { label: 'Request changes', variant: 'secondary' as const, onClick: () => open('request-changes') },
+    canDecide(candidate) && { label: 'Approve & Generate Contract', variant: 'primary' as const, onClick: () => open('approve') },
+    canRegenerate(candidate) && { label: 'Regenerate link', variant: 'secondary' as const, onClick: () => open('regenerate') },
+    canActivate(candidate) && { label: 'Activate worker', variant: 'primary' as const, onClick: () => open('activate') },
   ].filter((action) => action !== false)
 
   function open(name: DialogName) {
@@ -86,26 +87,19 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
   }
 
   return (
-    <section aria-label="Actions" className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2 empty:hidden">
-        {actions.map((action) => (
-          <Button
-            key={action.label}
-            variant={action.label === 'Approve & Generate Contract' ? 'primary' : 'secondary'}
-            disabled={pending}
-            onClick={action.onClick}
-          >
-            {action.label}
-          </Button>
-        ))}
-      </div>
+    <section aria-label="Actions" className="flex flex-wrap items-center justify-end gap-2">
+      {actions.map((action) => (
+        <Button key={action.label} variant={action.variant} disabled={pending} onClick={action.onClick}>
+          {action.label}
+        </Button>
+      ))}
       {pending && !dialog && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className="w-full text-right text-sm text-muted-foreground">
           Working…
         </p>
       )}
       {error && !dialog && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="w-full text-right text-sm text-danger">
           {error}
         </p>
       )}

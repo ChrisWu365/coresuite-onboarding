@@ -46,6 +46,6 @@ test('the admin starts and completes the offboarding of an employee', async ({ p
   await expect(page.getByRole('button', { name: /offboarding/ })).toBeHidden()
 
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Employees' }).click()
-  await page.getByRole('button', { name: 'Inactive', exact: true }).click()
+  await page.getByRole('button', { name: /^Inactive/ }).click()
   await expect(page.getByRole('link', { name: candidateName })).toBeVisible()
 })

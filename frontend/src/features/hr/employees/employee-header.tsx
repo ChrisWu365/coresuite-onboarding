@@ -1,0 +1,69 @@
+import type { ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
+import { Mail, MapPin, Pencil, Phone } from 'lucide-react'
+import { DetailHeader, Fact } from '@/components/layout/detail-header'
+import { Button } from '@/components/ui/button'
+import { Chip } from '@/components/ui/chip'
+import { formatDate } from '@/features/hr/shared/format-date-time'
+import { StatusBadge } from '@/features/hr/shared/status-badge'
+import { OffboardingActions } from './offboarding-actions'
+import type { EmployeeDetail } from './employees-api'
+
+type Props = Readonly<{ employee: EmployeeDetail; breadcrumb: readonly ReactNode[]; onEdit: () => void }>
+
+/** AC-22.5: identity, status, where they work and how to reach them, and the page's actions. */
+export function EmployeeHeader({ employee: e, breadcrumb, onEdit }: Props) {
+  const sites = e.assignments.filter((assignment) => assignment.isActive)
+  return (
+    <DetailHeader
+      breadcrumb={[...breadcrumb, <span key="current">{e.fullName}</span>]}
+      name={e.fullName}
+      badges={<StatusBadge kind="employee" status={e.lifecycleStatus} />}
+      subline={
+        <>
+          <span>{e.positionTitle}</span>
+          {e.startDate && (
+            <>
+              {' · started '}
+              <span>{formatDate(e.startDate)}</span>
+            </>
+          )}
+          {' · '}
+          <Link to="/candidates/$candidateId" params={{ candidateId: e.candidateId }} className="font-medium text-accent hover:underline">
+            Candidate record
+          </Link>
+        </>
+      }
+      actions={
+        <>
+          <OffboardingActions employee={e} />
+          <Button onClick={onEdit}>
+            <Pencil className="size-4" />
+            Edit profile
+          </Button>
+        </>
+      }
+      facts={
+        <>
+          <Fact icon={Phone} label="Phone">
+            {e.phone || <span className="font-normal text-muted-foreground">Not provided</span>}
+          </Fact>
+          <Fact icon={Mail} label="Email">
+            {e.email}
+          </Fact>
+          <Fact icon={MapPin} label="Sites">
+            {sites.length ? (
+              <span className="inline-flex flex-wrap gap-1">
+                {sites.map((site) => (
+                  <Chip key={site.id}>{site.siteName}</Chip>
+                ))}
+              </span>
+            ) : (
+              <span className="text-warning">Not assigned</span>
+            )}
+          </Fact>
+        </>
+      }
+    />
+  )
+}

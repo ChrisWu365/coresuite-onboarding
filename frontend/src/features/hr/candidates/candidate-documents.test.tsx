@@ -149,7 +149,10 @@ describe('upload', () => {
     upload()
 
     expect(await screen.findByRole('row', { name: /cv\.pdf/ })).toBeTruthy()
-    expect(screen.getByRole('status').textContent).toBe('Uploaded cv.pdf.')
+    // A Ready for activation candidate also shows an info alert (another status region): find the upload message by its text.
+    const uploaded = screen.getByText('Uploaded cv.pdf.')
+    expect(uploaded.getAttribute('role')).toBe('status')
+    expect(uploaded.textContent).toBe('Uploaded cv.pdf.')
     const write = api.writes()[0]!
     expect(write.path).toBe(`/api/admin/candidates/${detailId}/documents`)
     expect(write.body).toMatchObject({ documentTypeId: '6' })

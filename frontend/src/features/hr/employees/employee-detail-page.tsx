@@ -1,24 +1,24 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Pencil } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { EmployeeApiError } from '@/api/employee-api-error'
 import { employeeDetailKey } from '@/api/query-keys'
+import { DetailColumns } from '@/components/layout/detail-columns'
 import { PageHeader } from '@/components/layout/page-header'
-import { Button } from '@/components/ui/button'
 import { LoadError } from '@/components/ui/load-error'
-import { StatusBadge } from '@/features/hr/shared/status-badge'
-import { EmployeeDetailsCard } from './employee-details-card'
-import { EmployeeDocuments } from './employee-documents'
-import { EmployeePayrollCard } from './employee-payroll-card'
-import { EmployeeFormSheet } from './employee-form-sheet'
-import { EmployeeHistory } from './employee-history'
-import { OffboardingActions } from './offboarding-actions'
-import { getEmployee, type EmployeeDetail } from './employees-api'
 import { Loading } from '@/components/ui/loading'
+import { EmployeeEmergencyCard, EmployeeOffboardingCard, EmployeePersonalCard } from './employee-details-card'
+import { EmployeeDocuments } from './employee-documents'
+import { EmployeeFormSheet } from './employee-form-sheet'
+import { EmployeeHeader } from './employee-header'
+import { EmployeeHistory } from './employee-history'
+import { EmployeePayrollCard } from './employee-payroll-card'
+import { getEmployee, type EmployeeDetail } from './employees-api'
 
 type Props = Readonly<{
   employeeId: string
+  /** The warning under the header while something is outstanding: composed by the route, because it reads other features' data. */
+  outstanding: (employee: EmployeeDetail) => ReactNode
   /** The site assignments section: composed by the route, because it belongs to another feature. */
   assignments: (employee: EmployeeDetail) => ReactNode
   /** The contracts section: composed by the route, like the assignments. */
@@ -33,7 +33,7 @@ const listCrumb = (
   </Link>
 )
 
-export function EmployeeDetailPage({ employeeId, assignments, contracts, hsDocuments }: Props) {
+export function EmployeeDetailPage({ employeeId, outstanding, assignments, contracts, hsDocuments }: Props) {
   const [editing, setEditing] = useState(false)
   const employee = useQuery({
     queryKey: employeeDetailKey(employeeId),
@@ -43,40 +43,39 @@ export function EmployeeDetailPage({ employeeId, assignments, contracts, hsDocum
   const notFound = employee.error instanceof EmployeeApiError && employee.error.status === 404
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title={data?.fullName ?? 'Employee'}
-        breadcrumb={data ? [listCrumb, <span key="current">{data.fullName}</span>] : [listCrumb]}
-        meta={data && <StatusBadge kind="employee" status={data.lifecycleStatus} />}
-        actions={
-          data && (
-            <>
-              <OffboardingActions employee={data} />
-              <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
-                <Pencil className="size-4" />
-                Edit profile
-              </Button>
-            </>
-          )
-        }
-      />
+    <div className="flex flex-col gap-5">
+      {!data && <PageHeader title="Employee" breadcrumb={[listCrumb]} />}
       {employee.isPending && <Loading />}
-      {employee.isError && !employee.data && (
+      {employee.isError && !data && (
         <LoadError
           message={notFound ? 'Employee not found' : 'Could not load the employee. Reload the page to try again.'}
           onRetry={notFound ? undefined : () => void employee.refetch()}
         />
       )}
-      {employee.data && (
+      {data && (
         <>
-          <EmployeeDetailsCard employee={employee.data} />
-          <EmployeePayrollCard employee={employee.data} />
-          {assignments(employee.data)}
-          {contracts(employee.data)}
-          {hsDocuments(employee.data)}
-          <EmployeeDocuments employee={employee.data} />
-          <EmployeeHistory history={employee.data.history} />
-          {editing && <EmployeeFormSheet employee={employee.data} open onClose={() => setEditing(false)} />}
+          <EmployeeHeader employee={data} breadcrumb={[listCrumb]} onEdit={() => setEditing(true)} />
+          {outstanding(data)}
+          <DetailColumns
+            main={
+              <>
+                {assignments(data)}
+                {contracts(data)}
+                {hsDocuments(data)}
+                <EmployeeDocuments employee={data} />
+              </>
+            }
+            side={
+              <>
+                <EmployeePersonalCard employee={data} />
+                <EmployeeEmergencyCard employee={data} />
+                <EmployeePayrollCard employee={data} />
+                <EmployeeOffboardingCard employee={data} />
+                <EmployeeHistory history={data.history} />
+              </>
+            }
+          />
+          {editing && <EmployeeFormSheet employee={data} open onClose={() => setEditing(false)} />}
         </>
       )}
     </div>

@@ -14,13 +14,18 @@ import { SendContractDialog } from './send-contract-dialog'
 import { SignContractDialog } from './sign-contract-dialog'
 import { UploadContractDialog } from './upload-contract-dialog'
 
+/** The employee's contracts. The card and the page's outstanding alert read them through this one query (same key, one request). */
+export function useEmployeeContracts(employeeId: string) {
+  return useQuery({ queryKey: contractsKey(employeeId), queryFn: () => listContracts(employeeId) })
+}
+
 /** The employee's contracts, newest first as the API returns them. */
 export function EmployeeContracts({ employeeId }: Readonly<{ employeeId: string }>) {
   const [uploading, setUploading] = useState(false)
   const [sending, setSending] = useState<Contract>()
   const [signing, setSigning] = useState<Contract>()
   const [cancelling, setCancelling] = useState<Contract>()
-  const contracts = useQuery({ queryKey: contractsKey(employeeId), queryFn: () => listContracts(employeeId) })
+  const contracts = useEmployeeContracts(employeeId)
   const { downloading, error, download } = useDocumentDownload()
 
   return (
@@ -28,7 +33,7 @@ export function EmployeeContracts({ employeeId }: Readonly<{ employeeId: string 
       <CardHeader
         title="Contracts"
         actions={
-          <Button size="sm" onClick={() => setUploading(true)}>
+          <Button variant="secondary" size="sm" onClick={() => setUploading(true)}>
             <Plus className="size-4" />
             Upload contract
           </Button>
