@@ -8,7 +8,10 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
+  // One retry in CI tells a broken test (fails twice) from a flaky one (passes on the retry); a flaky test still fails
+  // the run, so it is fixed rather than hidden behind a green build (docs/rules/03-verification.md §4).
   retries: process.env.CI ? 1 : 0,
+  failOnFlakyTests: !!process.env.CI,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'https://localhost',
