@@ -88,7 +88,7 @@ test('AC-18.3 Prometheus keeps 15 days and Loki 7 days', () => {
   assert.match(loki, /retention_enabled:\s*true/);
 });
 
-test('the E2E override only raises the public rate limits of the api, and the production file sets none', () => {
+test('AC-19.10 the E2E override only raises the per-IP caps of the public rate limits, and the production file sets none', () => {
   const override = readFileSync(new URL('../docker-compose.e2e.yml', import.meta.url), 'utf8');
   const settings = override
     .split(/\r?\n/)
@@ -98,9 +98,9 @@ test('the E2E override only raises the public rate limits of the api, and the pr
     'services:',
     'api:',
     'environment:',
-    'RateLimiting__LookupsPerMinute: "1000"',
-    'RateLimiting__UploadsPerMinute: "1000"',
-    'RateLimiting__WritesPerMinute: "1000"',
+    'RateLimiting__IpLookupsPerMinute: "1000"',
+    'RateLimiting__IpUploadsPerMinute: "1000"',
+    'RateLimiting__IpWritesPerMinute: "1000"',
   ]);
   assert.doesNotMatch(compose, /RateLimiting__/);
 });

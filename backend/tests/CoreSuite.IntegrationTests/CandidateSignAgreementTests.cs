@@ -312,11 +312,11 @@ public class CandidateSignAgreementTests(ApiFactory factory)
         client.DefaultRequestHeaders.Add(ClientAddressFilter.RemoteIpHeader, "198.51.100.77");
         for (var i = 0; i < 3; i++)
         {
-            using var allowed = await client.PostSignAsync($"unknown-token-{i}", Typed("Anyone"), ip: "198.51.100.77");
+            using var allowed = await client.PostSignAsync("unknown-token", Typed("Anyone"), ip: "198.51.100.77");
             Assert.Equal(HttpStatusCode.NotFound, allowed.StatusCode);
         }
 
-        using var limited = await client.PostSignAsync("unknown-token-x", Typed("Anyone"), ip: "198.51.100.77");
+        using var limited = await client.PostSignAsync("unknown-token", Typed("Anyone"), ip: "198.51.100.77");
 
         Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
     }
