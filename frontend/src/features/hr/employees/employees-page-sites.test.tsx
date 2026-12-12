@@ -63,7 +63,7 @@ describe('employee list sites', () => {
     await screen.findByText('Noor Khan')
     const filter = screen.getByRole('combobox', { name: 'Filter by site' })
 
-    fireEvent.change(filter, { target: { value: 'not-assigned' } })
+    fireEvent.change(filter, { target: { value: 'none' } })
 
     await vi.waitFor(() => expect(listed()).toEqual(['Noor Khan', 'Omar Said']))
     expect(['Current', 'Active', 'Onboarding', 'Inactive'].map((label) => tab(label).textContent)).toEqual(['Current 2', 'Active 0', 'Onboarding 2', 'Inactive 1'])
@@ -82,5 +82,46 @@ describe('employee list sites', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'Filter by site' }), { target: { value: depot.id } })
 
     expect(await screen.findByText('No employees at this site')).toBeTruthy()
+  })
+
+  it('AC-23.2 opens with ?site=none and keeps only employees without a site', async () => {
+    serveEmployees(everyone, undefined, [depot, quay])
+    renderApp('/employees?site=none')
+
+    await vi.waitFor(() => expect(listed()).toEqual(['Noor Khan', 'Omar Said']))
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Filter by site' }).value).toBe('none')
+  })
+
+  it('AC-23.2 opens with a site id in the URL', async () => {
+    serveEmployees([atBoth, atQuayOnly], undefined, [depot, quay])
+    renderApp(`/employees?site=${depot.id}`)
+
+    await vi.waitFor(() => expect(listed()).toEqual(['Noor Khan']))
+  })
+
+  it('AC-23.2 falls back to all sites for an unknown value or a site that is not listed', async () => {
+    serveEmployees([atBoth, atQuayOnly], undefined, [depot, quay])
+    renderApp('/employees?site=nonsense')
+    await vi.waitFor(() => expect(listed()).toEqual(['Noor Khan', 'Omar Said']))
+  })
+
+  it('AC-23.2 falls back to all sites for a well-formed id of no active site', async () => {
+    serveEmployees([atBoth, atQuayOnly], undefined, [depot, quay])
+    renderApp('/employees?site=99999999-9999-4999-8999-999999999999')
+    await vi.waitFor(() => expect(listed()).toEqual(['Noor Khan', 'Omar Said']))
+  })
+
+  it('AC-23.2 writes the chosen site to the URL and keeps the status tab', async () => {
+    serveEmployees([atBoth, atQuayOnly], undefined, [depot, quay])
+    const router = renderApp('/employees?status=OnboardingInProgress')
+    await screen.findByText('Noor Khan')
+    const filter = screen.getByRole('combobox', { name: 'Filter by site' })
+    await within(filter).findByRole('option', { name: 'Quay Kitchen' })
+
+    fireEvent.change(filter, { target: { value: quay.id } })
+    await vi.waitFor(() => expect(router.state.location.search).toEqual({ status: 'OnboardingInProgress', site: quay.id }))
+
+    fireEvent.change(filter, { target: { value: '' } })
+    await vi.waitFor(() => expect(router.state.location.search).toEqual({ status: 'OnboardingInProgress' }))
   })
 })

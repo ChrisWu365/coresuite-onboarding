@@ -41,7 +41,7 @@ These rules exist because the same nits recurred across review cycles (cross-fea
 - **Status filters**: a list filtered by status uses a `<nav aria-label="Status filter">` of `aria-pressed` buttons, with the status in the URL search (`validateSearch` typed from the generated enum, defaults dropped from the URL; `routes/email-outbox.tsx`).
 - **jsdom limits**: do not drive hundreds of DOM interactions in a unit test to reach a limit (500 selected employees); test a pure helper (`exceedsLimit`) and use one bulk control.
 - **Test-only helpers** for a feature live in `src/test/` (e.g. `src/test/offboarding.ts`); the boundaries rule rejects them inside the feature folder.
-- **Independent panels**: a page made of independent panels (the dashboard, `features/hr/dashboard/`) gives each panel its own query and its own loading / error + Retry / empty state (`DashboardPanel`), so one failing request never blanks the others; Retry refetches only that panel. List keys built from row values include the position when rows can repeat (audit rows written in the same instant).
+- **Independent queries**: a page built from several queries (the dashboard, `features/hr/dashboard/`: overview and recent activity) gives each query its own loading / error + Retry / empty state, so one failing request never blanks the rest; Retry refetches only that query. List keys built from row values include the position when rows can repeat (audit rows written in the same instant).
 - **Duplication**: the second copy of the same UI markup (badges, empty cells, table fragments) is extracted into a shared component.
 
 ## 5. API Errors & Retries

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Mail, RotateCw } from 'lucide-react'
 import { useState } from 'react'
 import { ApiFieldError, errorMessage } from '@/api/api-field-error'
+import { dashboardQueryKey } from '@/api/query-keys'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -30,7 +31,8 @@ export function EmailOutboxPage({ status, page, onChange }: Props) {
     queryKey: emailOutboxKey(status, page),
     queryFn: () => listEmailOutbox(status, page),
   })
-  const refresh = () => queryClient.invalidateQueries({ queryKey: emailOutboxPrefix })
+  // The sidebar's failed-email count lives under the dashboard key.
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: emailOutboxPrefix }), queryClient.invalidateQueries({ queryKey: dashboardQueryKey })])
 
   const retry = useMutation({
     mutationFn: retryEmail,

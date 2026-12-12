@@ -12,9 +12,8 @@ using CoreSuite.Modules.Hr.Features.Contracts.ListContracts;
 using CoreSuite.Modules.Hr.Features.Contracts.SendContract;
 using CoreSuite.Modules.Hr.Features.Contracts.SignContract;
 using CoreSuite.Modules.Hr.Features.Dashboard.Activity;
-using CoreSuite.Modules.Hr.Features.Dashboard.ActivationQueue;
-using CoreSuite.Modules.Hr.Features.Dashboard.ReviewQueue;
-using CoreSuite.Modules.Hr.Features.Dashboard.SiteHeadcount;
+using CoreSuite.Modules.Hr.Features.Dashboard.AttentionCounts;
+using CoreSuite.Modules.Hr.Features.Dashboard.Overview;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.ListEmailOutbox;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.RetryEmail;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.RetryFailedEmails;
@@ -106,9 +105,8 @@ public static partial class DependencyInjection
         services.AddScoped<CompleteOffboardingHandler>();
 
         // Dashboard slices (read only).
-        services.AddScoped<ReviewQueueHandler>();
-        services.AddScoped<ActivationQueueHandler>();
-        services.AddScoped<SiteHeadcountHandler>();
+        services.AddScoped<DashboardOverviewHandler>();
+        services.AddScoped<AttentionCountsHandler>();
         services.AddScoped<RecentActivityHandler>();
 
         // Contract slices.

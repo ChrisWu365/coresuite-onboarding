@@ -32,7 +32,7 @@ Status: `TODO` / `IN_PROGRESS` / `DONE`. The next session continues the `IN_PROG
 
 - [x] 21 Design system and app shell — `DONE` ([retro](../docs/retrospectives/21-design-system-and-shell.md))
 - [x] 22 People redesign: employees and candidates — `DONE` ([retro](../docs/retrospectives/22-people-redesign.md))
-- [ ] 23 Operational dashboard — `TODO`
+- [x] 23 Operational dashboard — `DONE` ([retro](../docs/retrospectives/23-operational-dashboard.md))
 - [ ] 24 Compliance, email and sites redesign — `TODO`
 - [ ] 25 Public candidate and H&S portals redesign — `TODO`
 
@@ -45,6 +45,7 @@ Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seve
 None.
 
 ## Open items
+- Slice 23 facts for 24-25: the dashboard reads `GET api/admin/dashboard/overview` (server orders tasks overdue-first and omits zero counts), `activity` (latest 5, no `StepSaved`, `subjectName` for candidate / employee / contract's employee) and `attention-counts` (sidebar badges, fetched by the root route's `AdminLayout` on every navigation and passed to `AppShell` as `navCounts`). `review-queue`, `activation-queue` and `site-headcount` are gone. Mutations that change the badge counts invalidate `dashboardQueryKey` (`src/api/query-keys.ts`). Unit tests that count GET calls on an admin page must filter by path (the badge request adds one). The employees list takes `?site=none|<id>` (`features/hr/shared/not-assigned-site.ts`). Derived rule sets on persisted entities are `static readonly` fields (`FieldEncryptionBindingTests` treats every public property as a column). Watch items in `docs/retrospectives/23-operational-dashboard.md` §3.
 - Slice 22 facts for 23-25: shared `Avatar`, `Chip`, `FormSection` (`components/ui`), `DetailHeader` (+ `Fact`, shared `Breadcrumb` from `page-header.tsx`) and `DetailColumns` (`components/layout`); `HistoryList` shows the latest three with "Show all" (E2E helper `e2e/support/history.ts` `showAllHistory`); `StatusTabs` takes a warning-tone count; `formatNzDate` for timestamps shown as NZ days. Employees and candidates lists load one unfiltered query and filter client-side with the tab in `?status=`; `employeeListKey()` takes no arguments. Watch items in `docs/retrospectives/22-people-redesign.md` §3.
 - Deploy job (found 2026-12-13): the "VPS is not provisioned" guard in `.github/workflows/ci-cd.yml` (Deploy to VPS step) reports every SSH failure, including a stale `VPS_KNOWN_HOSTS`, as "not provisioned". Proposed fix branch `fix/09-deploy-ssh-error`: ssh exit code 255 gets its own error naming `VPS_HOST` / `VPS_KNOWN_HOSTS` / `VPS_SSH_KEY`. Also add to `deploy/README.md` (new VM): the Azure NSG must allow TCP 80 and 443 from Any (Let's Encrypt and the post-deploy health check), and `VPS_KNOWN_HOSTS` is built on the VM with `echo "<VPS_HOST> $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"` (Windows' `ssh-keyscan` fails on the sntrup761 KEX).
 - Slice 21 left the public portals (`features/hr/portal`, `features/hr/hs-portal`, `features/hr/shared/portal-states.tsx`) on palette classes, a raw file input and `shared/text-field.tsx` `selectClass`; they are exempt from the ESLint palette / file-input rule (`frontend/eslint.config.js` `PORTALS`). Slice 25 migrates them and removes the exemption.

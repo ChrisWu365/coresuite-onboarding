@@ -25,7 +25,7 @@ describe('create and edit', () => {
       { method: 'POST', path: '/api/admin/sites', query: '', body: { name: 'Hamilton Hub', address: '5 Victoria St' } },
     ])
     // One list call before the save, one after it.
-    expect(api.calls.filter((call) => call.method === 'GET')).toHaveLength(2)
+    expect(api.calls.filter((call) => call.method === 'GET' && call.path === '/api/admin/sites')).toHaveLength(2)
   })
 
   it('always sends the address as a string, even when left empty', async () => {

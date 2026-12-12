@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Employee } from '@/api/employees-list-api'
-import { filterEmployees, notAssignedSite } from './employee-filter'
+import { notAssignedSite } from '@/features/hr/shared/not-assigned-site'
+import { filterEmployees } from './employee-filter'
 
 const site = (id: string) => ({ siteId: id, siteName: `Site ${id}` })
 const make = (name: string, lifecycleStatus: Employee['lifecycleStatus'], sites: string[] = [], over: Partial<Employee> = {}): Employee => ({

@@ -1,7 +1,6 @@
 using CoreSuite.Modules.Hr.Features.Dashboard.Activity;
-using CoreSuite.Modules.Hr.Features.Dashboard.ActivationQueue;
-using CoreSuite.Modules.Hr.Features.Dashboard.ReviewQueue;
-using CoreSuite.Modules.Hr.Features.Dashboard.SiteHeadcount;
+using CoreSuite.Modules.Hr.Features.Dashboard.AttentionCounts;
+using CoreSuite.Modules.Hr.Features.Dashboard.Overview;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,25 +11,19 @@ namespace CoreSuite.Modules.Hr.Features.Dashboard;
 [ProducesResponseType(StatusCodes.Status403Forbidden)]
 public sealed class DashboardController : AdminControllerBase
 {
-    /// <summary>Candidates in <c>PendingReview</c>, oldest submission first.</summary>
-    [HttpGet("review-queue")]
-    [ProducesResponseType<ReviewQueueResponse>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<ReviewQueueResponse>> ReviewQueue([FromServices] ReviewQueueHandler handler, CancellationToken ct) =>
+    /// <summary>The whole dashboard: workforce counts, onboarding and compliance tasks, site allocation and people without a site.</summary>
+    [HttpGet("overview")]
+    [ProducesResponseType<DashboardOverviewResponse>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<DashboardOverviewResponse>> Overview([FromServices] DashboardOverviewHandler handler, CancellationToken ct) =>
         Ok(await handler.HandleAsync(ct));
 
-    /// <summary>Candidates in <c>ReadyForActivation</c>, oldest induction signature first.</summary>
-    [HttpGet("activation-queue")]
-    [ProducesResponseType<ActivationQueueResponse>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<ActivationQueueResponse>> ActivationQueue([FromServices] ActivationQueueHandler handler, CancellationToken ct) =>
+    /// <summary>The counts behind the sidebar badges: candidates to review and failed emails.</summary>
+    [HttpGet("attention-counts")]
+    [ProducesResponseType<AttentionCountsResponse>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<AttentionCountsResponse>> AttentionCounts([FromServices] AttentionCountsHandler handler, CancellationToken ct) =>
         Ok(await handler.HandleAsync(ct));
 
-    /// <summary>Active sites by name with the number of active assignments of <c>Active</c> employees (0 included).</summary>
-    [HttpGet("site-headcount")]
-    [ProducesResponseType<IReadOnlyList<SiteHeadcountItem>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<SiteHeadcountItem>>> SiteHeadcount([FromServices] SiteHeadcountHandler handler, CancellationToken ct) =>
-        Ok(await handler.HandleAsync(ct));
-
-    /// <summary>The latest 20 audit rows, newest first, without their reason text.</summary>
+    /// <summary>The latest 5 audit rows, newest first, without wizard step saves or reason text; each with the subject's name when it is a candidate, an employee or a contract (the contract's employee).</summary>
     [HttpGet("activity")]
     [ProducesResponseType<IReadOnlyList<ActivityItem>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<ActivityItem>>> Activity([FromServices] RecentActivityHandler handler, CancellationToken ct) =>

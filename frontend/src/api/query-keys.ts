@@ -20,3 +20,6 @@ export const emailTemplateDetailKey = (key: string) => [...emailTemplatesQueryKe
 /** Contract templates: the list, and one template's detail page (publishing or toggling changes both). */
 export const contractTemplatesQueryKey = ['contract-templates'] as const
 export const contractTemplateDetailKey = (id: string) => [...contractTemplatesQueryKey, 'detail', id] as const
+
+/** Everything on the dashboard (overview, activity, sidebar counts): an action that changes a count invalidates this prefix. */
+export const dashboardQueryKey = ['dashboard'] as const

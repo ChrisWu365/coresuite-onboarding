@@ -1,5 +1,6 @@
 import { Outlet, createRootRoute, useLocation } from '@tanstack/react-router'
 import { callbackPath, getAccessToken, signIn } from '@/auth/userManager'
+import { useAttentionCounts } from '@/api/attention-counts-api'
 import { AppShell } from '@/components/layout/app-shell'
 
 // The public portals (candidate, H&S) live under these prefixes: anonymous, outside the admin shell.
@@ -25,8 +26,19 @@ function RootLayout() {
   if (pathname === callbackPath || isPublicPath(pathname)) {
     return <Outlet />
   }
+  return <AdminLayout pathname={pathname} />
+}
+
+/** The signed-in shell. The sidebar badges are composed here (the layout never imports a feature) and refetch on every navigation. */
+function AdminLayout({ pathname }: Readonly<{ pathname: string }>) {
+  const counts = useAttentionCounts(pathname)
   return (
-    <AppShell>
+    <AppShell
+      navCounts={{
+        '/candidates': Number(counts?.candidatesToReview) || 0,
+        '/email-outbox': Number(counts?.failedEmails) || 0,
+      }}
+    >
       <Outlet />
     </AppShell>
   )

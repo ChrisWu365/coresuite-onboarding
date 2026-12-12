@@ -12,15 +12,13 @@ namespace CoreSuite.IntegrationTests;
 /// <summary>Shared steps of the dashboard tests.</summary>
 internal static class DashboardKit
 {
-    public const string ReviewQueueUrl = "/api/admin/dashboard/review-queue";
+    public const string OverviewUrl = "/api/admin/dashboard/overview";
 
-    public const string ActivationQueueUrl = "/api/admin/dashboard/activation-queue";
-
-    public const string SiteHeadcountUrl = "/api/admin/dashboard/site-headcount";
+    public const string AttentionCountsUrl = "/api/admin/dashboard/attention-counts";
 
     public const string ActivityUrl = "/api/admin/dashboard/activity";
 
-    public static string[] AllUrls => [ReviewQueueUrl, ActivationQueueUrl, SiteHeadcountUrl, ActivityUrl];
+    public static string[] AllUrls => [OverviewUrl, AttentionCountsUrl, ActivityUrl];
 
     public static async Task<T> GetOkAsync<T>(HttpClient client, string url)
     {
@@ -29,11 +27,9 @@ internal static class DashboardKit
         return (await response.Content.ReadFromJsonAsync<T>())!;
     }
 
-    public static Task<ReviewQueueResponse> ReviewQueueAsync(HttpClient client) => GetOkAsync<ReviewQueueResponse>(client, ReviewQueueUrl);
+    public static Task<DashboardOverviewResponse> OverviewAsync(HttpClient client) => GetOkAsync<DashboardOverviewResponse>(client, OverviewUrl);
 
-    public static Task<ActivationQueueResponse> ActivationQueueAsync(HttpClient client) => GetOkAsync<ActivationQueueResponse>(client, ActivationQueueUrl);
-
-    public static Task<List<SiteHeadcountItem>> HeadcountAsync(HttpClient client) => GetOkAsync<List<SiteHeadcountItem>>(client, SiteHeadcountUrl);
+    public static Task<AttentionCountsResponse> AttentionCountsAsync(HttpClient client) => GetOkAsync<AttentionCountsResponse>(client, AttentionCountsUrl);
 
     public static Task<List<ActivityItem>> ActivityAsync(HttpClient client) => GetOkAsync<List<ActivityItem>>(client, ActivityUrl);
 
@@ -48,7 +44,10 @@ internal static class DashboardKit
         {
             Database = $"empty_{Guid.NewGuid():N}",
         }.ConnectionString;
-        var options = new DbContextOptionsBuilder<HrDbContext>()
+        // Copies the API's options (its field encryption and audit interceptors) and only points them at the new database, so the
+        // rows a test saves are encrypted and the handler under test reads them back the way the API does.
+        await using var scope = factory.Services.CreateAsyncScope();
+        var options = new DbContextOptionsBuilder<HrDbContext>(scope.ServiceProvider.GetRequiredService<DbContextOptions<HrDbContext>>())
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HrDbContext.Schema))
             .Options;
         await using var db = new HrDbContext(options);

@@ -1,21 +1,87 @@
-using CoreSuite.Modules.Hr.Candidates;
+using System.Text.Json.Serialization;
 
 namespace CoreSuite.Modules.Hr.Features.Dashboard;
 
-/// <summary>Candidates waiting for an admin decision: <c>Count</c> equals the number of <c>Items</c>.</summary>
-public sealed record ReviewQueueResponse(int Count, IReadOnlyList<ReviewQueueItem> Items);
+/// <summary>The dashboard in one read: the workforce row, the two task lists, the site allocation and the people without a site.</summary>
+/// <param name="Workforce">The headline counts.</param>
+/// <param name="Onboarding">Tasks about people joining, overdue first; zero counts are omitted.</param>
+/// <param name="Compliance">Tasks about compliance and delivery, overdue first; zero counts are omitted.</param>
+/// <param name="Sites">Active sites by headcount (highest first), then name.</param>
+/// <param name="Unassigned">Active employees with no current site assignment.</param>
+public sealed record DashboardOverviewResponse(
+    WorkforceSummary Workforce,
+    IReadOnlyList<DashboardTask> Onboarding,
+    IReadOnlyList<DashboardTask> Compliance,
+    IReadOnlyList<SiteAllocationItem> Sites,
+    IReadOnlyList<UnassignedPerson> Unassigned);
 
-/// <summary>One candidate in the review queue; <c>Status</c> is always <c>PendingReview</c>.</summary>
-public sealed record ReviewQueueItem(Guid Id, string FullName, CandidateStatus Status);
+/// <summary>The workforce counts; the optional dates and name are <c>null</c> when there is nobody to describe.</summary>
+/// <param name="Active">Employees in <c>Active</c> status.</param>
+/// <param name="ActiveSites">Active sites.</param>
+/// <param name="Onboarding">Candidates still moving through onboarding.</param>
+/// <param name="OnboardingFirstStart">Earliest start date among them.</param>
+/// <param name="OnboardingLastStart">Latest start date among them.</param>
+/// <param name="Offboarding">Employees being offboarded.</param>
+/// <param name="NextOffboardingName">Name of the employee leaving next.</param>
+/// <param name="NextOffboardingDate">Last day of the employee leaving next.</param>
+/// <param name="NotAssigned">Active employees with no current site assignment.</param>
+public sealed record WorkforceSummary(
+    int Active,
+    int ActiveSites,
+    int Onboarding,
+    DateOnly? OnboardingFirstStart,
+    DateOnly? OnboardingLastStart,
+    int Offboarding,
+    string? NextOffboardingName,
+    DateOnly? NextOffboardingDate,
+    int NotAssigned);
 
-/// <summary>Candidates waiting for activation: <c>Count</c> equals the number of <c>Items</c>.</summary>
-public sealed record ActivationQueueResponse(int Count, IReadOnlyList<ActivationQueueItem> Items);
+/// <summary>One task row: <c>Count</c> subjects need attention for <c>Kind</c>.</summary>
+/// <param name="Kind">What needs attention.</param>
+/// <param name="Overdue">Whether the task is past its time limit (listed first).</param>
+/// <param name="Count">How many people or items are affected (always above zero).</param>
+/// <param name="Names">Up to three names, oldest first.</param>
+/// <param name="SubjectId">The candidate or employee, only when <c>Count</c> is 1.</param>
+/// <param name="Since">When the oldest item started waiting, when that is known.</param>
+/// <param name="Detail">Short extra wording for the row, when the kind has any.</param>
+public sealed record DashboardTask(
+    DashboardTaskKind Kind,
+    bool Overdue,
+    int Count,
+    IReadOnlyList<string> Names,
+    Guid? SubjectId,
+    DateTimeOffset? Since,
+    string? Detail);
 
-/// <summary>One candidate in the activation queue; <c>InductionSignedAt</c> is when they signed the H&amp;S acknowledgement, or <c>null</c> when there is no signature on record.</summary>
-public sealed record ActivationQueueItem(Guid Id, string FullName, DateTimeOffset? InductionSignedAt);
+/// <summary>The kinds of dashboard task.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<DashboardTaskKind>))]
+public enum DashboardTaskKind
+{
+    LinkExpired,
+    ToReview,
+    ReadyToActivate,
+    VisaExpired,
+    EmailFailed,
+    ContractsAwaitingSignature,
+    HsOutstanding,
+}
 
 /// <summary>An active site with the number of active assignments held by <c>Active</c> employees.</summary>
-public sealed record SiteHeadcountItem(Guid SiteId, string SiteName, int Headcount);
+public sealed record SiteAllocationItem(Guid SiteId, string SiteName, int Headcount);
+
+/// <summary>An active employee with no current site assignment.</summary>
+public sealed record UnassignedPerson(Guid Id, string FullName);
+
+/// <summary>The numbers behind the sidebar badges.</summary>
+/// <param name="CandidatesToReview">Candidates in <c>PendingReview</c>.</param>
+/// <param name="FailedEmails">Emails that failed to send.</param>
+public sealed record AttentionCountsResponse(int CandidatesToReview, int FailedEmails);
 
 /// <summary>One audit row without personal data: no reason text and no status values.</summary>
-public sealed record ActivityItem(DateTimeOffset OccurredAt, string Actor, string Action, string EntityType, Guid EntityId);
+/// <param name="OccurredAt">When the action happened.</param>
+/// <param name="Actor">Who did it.</param>
+/// <param name="Action">The audit action name.</param>
+/// <param name="EntityType">The kind of record it touched.</param>
+/// <param name="EntityId">The record it touched.</param>
+/// <param name="SubjectName">The candidate, employee or site the row is about, or <c>null</c> when there is none.</param>
+public sealed record ActivityItem(DateTimeOffset OccurredAt, string Actor, string Action, string EntityType, Guid EntityId, string? SubjectName);

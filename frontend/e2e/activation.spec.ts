@@ -39,11 +39,11 @@ test('AC-17.16 the candidate completes the portal, the admin finds them in the a
   // The candidate: details, signature and induction through the public API (the portal UI has its own specs).
   await reachReadyForActivation(page, request, { name, email: `e2e-activation-${suffix}@example.com`, role: 'Cleaner' })
 
-  // AC-17.1: the admin finds the candidate on the dashboard.
+  // AC-17.1 / AC-23.3: the dashboard's "Ready to activate" item opens the candidates ready for activation (it names only the oldest three).
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard' }).click()
-  const queue = page.getByRole('region', { name: 'Ready for activation' })
-  await expect(queue.getByRole('listitem').filter({ hasText: name })).toContainText('Signed ')
-  await queue.getByRole('link', { name }).click()
+  await page.getByRole('region', { name: 'Onboarding' }).getByRole('link', { name: /Ready to activate/ }).click()
+  await expect(page).toHaveURL(/\/candidates\?status=ReadyForActivation/)
+  await page.getByRole('link', { name }).click()
 
   // AC-17.2: what HR verifies is on the page, with the signed PDFs, and the confirmation names the action.
   await expect(page.locator('h1 + span')).toHaveText('Ready for activation')
