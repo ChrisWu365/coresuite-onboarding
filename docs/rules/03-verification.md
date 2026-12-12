@@ -23,7 +23,7 @@ To guarantee zero-defect business logic, all code must satisfy the layers of ver
 - **Pitfalls**: in-memory timestamps have 100 ns precision, PostgreSQL keeps microseconds (compare with a tolerance or reload); a test that corrupts stored data restores it in `finally`.
 
 ## 4. Browser End-to-End Tests (Playwright)
-- E2E tests live in `frontend/e2e/` and use `@playwright/test` (Chromium only). They run against the **real Compose stack** through Caddy (`https://localhost`), never against mocks or the Vite dev server. The only difference from production is `docker-compose.e2e.yml`, which raises the public per-IP rate limits (every spec calls from one IP); rate limiting itself is tested in backend integration tests with small limits, never in E2E specs, and specs never retry on 429.
+- E2E tests live in `frontend/e2e/` and use `@playwright/test` (Chromium only). They run against the **real Compose stack** through Caddy (`https://localhost`), never against mocks or the Vite dev server. The only difference from production is `docker-compose.e2e.yml`, which raises only the public per-IP rate-limit caps (every spec calls from one IP; the per-link limits stay as in production); rate limiting itself is tested in backend integration tests with small limits, never in E2E specs, and specs never retry on 429.
 - Keep this layer thin: **one happy-path journey per user-facing slice** plus the access-control journey (sign in, sign out). Business rules, validation and edge cases belong in unit and integration tests, which are faster and more precise.
 - Locate elements by role, label or visible text (`getByRole`, `getByLabel`, `getByText`), not by CSS classes or test ids.
 - Tests share one database and one seeded admin, so they run with a single worker and must create uniquely named data rather than depend on a clean database.
@@ -45,6 +45,7 @@ To guarantee zero-defect business logic, all code must satisfy the layers of ver
 ## 6. Acceptance Criteria Traceability
 - Acceptance Criteria live in each slice doc (`docs/slices/NN-*.md`, section `## Acceptance Criteria`) with stable IDs `AC-NN.n` in Given-When-Then form. They are the checklist for tests and implementation; IDs are never renumbered (a dropped AC is struck through, a new one gets the next number).
 - Each AC is covered by at least one automated test at the cheapest layer that proves it (domain / unit, then integration, then E2E). Name the AC ID in the test: a `[Trait("AC", "AC-03.4")]` attribute in xUnit, the ID at the start of the Vitest / Playwright test title (`it('AC-03.4 rejects …')`). One test may cover several ACs; list them all.
+- **Edge cases earn their test**: each edge-case test names the defect in our own code it would catch (a wrong key, an off-by-one in our validation, a route left out of a rule). Behaviour owned by a framework or library (a limiter's thread safety, its window reset) is not re-tested. Fold a boundary check into an existing test when it only extends that test's count (human, 2026-12-12).
 - A cycle's Human Gate 2 report lists every AC in scope with its covering test(s). An AC without a test is a gap, never silently accepted.
 - Known gaps in implemented slices are listed under `### Gaps` (IDs `GAP-NN.n`) in the slice doc; each is either scheduled into a plan or explicitly accepted by the human there.
 

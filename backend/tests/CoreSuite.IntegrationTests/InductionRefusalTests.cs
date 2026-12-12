@@ -124,11 +124,11 @@ public class InductionRefusalTests(ApiFactory factory)
         using var limitedPdf = await writer.GetAsync(InductionKit.PdfUrl("unknown-token", Guid.NewGuid()));
         using var entry = await writer.GetAsync($"{PortalUrl}/unknown-token");
 
-        // A fresh address: reads spend the write budget, so more than the lookup limit (3) pass.
+        // A fresh link (limits are per link): reads spend the write budget, so more than the lookup limit (3) pass.
         using var reader = RateLimitClient(host, "198.51.100.42");
         for (var i = 0; i < 4; i++)
         {
-            using var read = await reader.GetAsync(InductionKit.InductionUrl("unknown-token"));
+            using var read = await reader.GetAsync(InductionKit.InductionUrl("unknown-token-reader"));
             Assert.Equal(HttpStatusCode.NotFound, read.StatusCode);
         }
 

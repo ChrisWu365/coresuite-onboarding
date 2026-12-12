@@ -69,6 +69,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimiting:LookupsPerMinute", "100000");
         builder.UseSetting("RateLimiting:UploadsPerMinute", "100000");
         builder.UseSetting("RateLimiting:WritesPerMinute", "100000");
+        builder.UseSetting("RateLimiting:IpLookupsPerMinute", "100000");
+        builder.UseSetting("RateLimiting:IpUploadsPerMinute", "100000");
+        builder.UseSetting("RateLimiting:IpWritesPerMinute", "100000");
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IStartupFilter>(ClientAddress);

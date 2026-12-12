@@ -11,4 +11,8 @@
     <!-- Resend API client behind IEmailSender (ResendEmailSender). -->
     <PackageReference Include="Resend" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The per-link rate limit policy is internal; its unit test checks that no limiter key holds the raw token. -->
+    <InternalsVisibleTo Include="CoreSuite.UnitTests" />
+  </ItemGroup>
 </Project>
