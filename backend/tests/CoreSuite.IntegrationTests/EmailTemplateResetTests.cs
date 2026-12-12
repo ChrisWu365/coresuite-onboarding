@@ -37,6 +37,29 @@ public class EmailTemplateResetTests(ApiFactory factory)
     }
 
     [Fact]
+    [Trait("AC", "AC-20.3")]
+    public async Task Reset_restores_the_default_layout_with_the_sign_off_and_footer_and_is_audited()
+    {
+        using var admin = await AdminAsync();
+        try
+        {
+            await SaveOkAsync(admin, EmailTemplateKey.Default, null, "Dear {{Name}}\n{{Content}}");
+
+            using var response = await ResetAsync(admin, EmailTemplateKey.Default);
+
+            Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+            var reset = await GetOkAsync(admin, EmailTemplateKey.Default);
+            Assert.Equal("Hello {{Name}},\n\n{{Content}}" + SignOff, reset.Body);
+            Assert.Null(reset.EditedAt);
+            Assert.Equal(EmailTemplateAuditActions.Reset, (await factory.TemplateAuditAsync(EmailTemplateKey.Default)).Last().Action);
+        }
+        finally
+        {
+            await ResetAllAsync(admin);
+        }
+    }
+
+    [Fact]
     [Trait("AC", "AC-08.7")]
     public async Task Resetting_a_template_that_is_already_predefined_changes_nothing_and_writes_no_audit_row()
     {

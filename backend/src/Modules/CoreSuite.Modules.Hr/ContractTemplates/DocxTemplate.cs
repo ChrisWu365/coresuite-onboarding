@@ -27,7 +27,22 @@ internal static class DocxTemplate
             return Roots(document).SelectMany(root => Paragraphs(root))
                 .SelectMany(paragraph => MergeTags.Scan(JoinedText(paragraph))).ToList();
         }
-        catch (Exception exception) when (IsUnreadable(exception))
+        catch (Exception exception) when (IsUnreadable(exception) || IsDanglingPart(exception))
+        {
+            throw new DocxUnreadableException(exception);
+        }
+    }
+
+    /// <summary>The text of every paragraph (body first, then headers and footers), runs joined as in <see cref="ReadTokens"/>. Throws <see cref="DocxUnreadableException"/>.</summary>
+    public static IReadOnlyList<string> ReadText(Stream docx)
+    {
+        ArgumentNullException.ThrowIfNull(docx);
+        try
+        {
+            using var document = WordprocessingDocument.Open(docx, isEditable: false);
+            return Roots(document).SelectMany(root => Paragraphs(root)).Select(JoinedText).ToList();
+        }
+        catch (Exception exception) when (IsUnreadable(exception) || IsDanglingPart(exception))
         {
             throw new DocxUnreadableException(exception);
         }
@@ -61,6 +76,11 @@ internal static class DocxTemplate
             throw new DocxUnreadableException(exception);
         }
     }
+
+    // The SDK reports a relationship whose target part is missing from the package as an InvalidOperationException
+    // while reading (matched by the assembly that threw it, so a bug of ours stays a bug). Merge raises its own InvalidOperationException for a missing value, so only the read paths use this.
+    private static bool IsDanglingPart(Exception exception) =>
+        exception is InvalidOperationException && exception.TargetSite?.DeclaringType?.Assembly == typeof(OpenXmlPart).Assembly;
 
     private static bool IsUnreadable(Exception exception) =>
         exception is OpenXmlPackageException or XmlException or InvalidDataException or FileFormatException;

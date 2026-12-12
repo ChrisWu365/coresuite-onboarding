@@ -17,6 +17,7 @@ public class EmailTemplatePreviewTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-08.6")]
+    [Trait("AC", "AC-20.4")]
     public async Task A_preview_renders_the_unsaved_wording_inside_the_default_layout_and_sends_and_saves_nothing()
     {
         using var admin = await AdminAsync();
@@ -29,7 +30,7 @@ public class EmailTemplatePreviewTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var preview = (await response.Content.ReadFromJsonAsync<EmailTemplatePreviewResponse>())!;
         Assert.Equal("Welcome Alex Taylor", preview.Subject);
-        Assert.Equal("Hello Alex Taylor,\n\nGo to https://example.com/apply/sample-link as Warehouse Operator", preview.Body);
+        Assert.Equal("Hello Alex Taylor,\n\nGo to https://example.com/apply/sample-link as Warehouse Operator" + SignOff, preview.Body);
         Assert.Equal(Snapshot(before), Snapshot(await GetOkAsync(admin, EmailTemplateKey.Invitation)));
         Assert.Equal((sentBefore, attemptsBefore), (factory.EmailSender.Sent.Count, factory.EmailSender.Attempts));
     }
@@ -61,6 +62,7 @@ public class EmailTemplatePreviewTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-08.11")]
+    [Trait("AC", "AC-20.4")]
     public async Task A_test_email_goes_only_to_the_signed_in_admin_with_a_test_prefix_and_saves_nothing()
     {
         using var admin = await AdminAsync();
@@ -74,7 +76,7 @@ public class EmailTemplatePreviewTests(ApiFactory factory)
         var mail = Assert.Single(factory.EmailSender.Sent.Skip(sentBefore));
         Assert.Equal(ApiFactory.AdminEmail, mail.To);
         Assert.Equal("[Test] Docs for Alex Taylor", mail.Subject);
-        Assert.Equal("Hello Alex Taylor,\n\nOpen https://example.com/hs/sample-link", mail.Body);
+        Assert.Equal("Hello Alex Taylor,\n\nOpen https://example.com/hs/sample-link" + SignOff, mail.Body);
         Assert.Null(mail.Attachment);
         Assert.Equal(Snapshot(before), Snapshot(await GetOkAsync(admin, EmailTemplateKey.HsNotification)));
     }

@@ -3,6 +3,7 @@ using CoreSuite.Modules.Hr.Features.HsDocuments.AssignHsDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments.CreateHsDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments.EmailHsLink;
 using CoreSuite.Modules.Hr.Features.HsDocuments.GetHsDocument;
+using CoreSuite.Modules.Hr.Features.HsDocuments.GetHsDocumentSample;
 using CoreSuite.Modules.Hr.Features.HsDocuments.ListEmployeeHsAcknowledgements;
 using CoreSuite.Modules.Hr.Features.HsDocuments.ListHsDocuments;
 using CoreSuite.Modules.Hr.Features.HsDocuments.PublishHsVersion;
@@ -25,6 +26,12 @@ public sealed class HsDocumentsController : AdminControllerBase
     public async Task<ActionResult<IReadOnlyList<HsDocumentResponse>>> List(
         [FromServices] ListHsDocumentsHandler handler, CancellationToken ct) =>
         Ok(await handler.HandleAsync(ct));
+
+    /// <summary>A starter induction document (<c>.docx</c>); it carries a marker, so the upload is refused until the wording is replaced.</summary>
+    [HttpGet("sample")]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, DocxUploadRules.ContentType)]
+    public ActionResult Sample() =>
+        File(GetHsDocumentSampleHandler.Handle(), DocxUploadRules.ContentType, GetHsDocumentSampleHandler.FileName);
 
     [HttpGet("{id:guid}")]
     [ProducesResponseType<HsDocumentDetailResponse>(StatusCodes.Status200OK)]

@@ -13,6 +13,9 @@ internal static class EmailTemplateKit
 {
     public const string TemplatesUrl = "/api/admin/email-templates";
 
+    /// <summary>What the seeded Default layout adds after every email (AC-20.1).</summary>
+    public const string SignOff = "\n\nKind regards,\nThe HR team\n\nYou received this email because your onboarding has been started. If you did not expect it, please ignore it and do not use the link.";
+
     public static string Url(EmailTemplateKey key, string? action = null) => $"{TemplatesUrl}/{key}{(action is null ? string.Empty : "/" + action)}";
 
     public static async Task<EmailTemplateResponse> GetOkAsync(HttpClient client, EmailTemplateKey key)

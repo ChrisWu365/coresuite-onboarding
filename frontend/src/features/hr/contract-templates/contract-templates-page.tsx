@@ -7,6 +7,7 @@ import { HeaderAction } from '@/components/layout/app-shell'
 import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { LoadError } from '@/features/hr/shared/load-error'
+import { SampleDownload } from '@/features/hr/shared/sample-download'
 import { ContractTemplateActiveBadge } from './contract-template-active-badge'
 import { listContractTemplates, type ContractTemplate } from '@/api/contract-templates-list-api'
 import { UploadTemplateSheet } from './upload-template-sheet'
@@ -39,6 +40,7 @@ export function ContractTemplatesPage() {
               <Plus className="size-4" />
               Upload the first one
             </Button>
+            <SampleDownload kind="contract-template" />
           </div>
         )}
         {!!templates.data?.length && <TemplatesTable templates={templates.data} />}

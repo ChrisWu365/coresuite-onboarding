@@ -33,7 +33,9 @@ internal static class DocxUploadRules
 
     private const string TooBig = "The file is too large when unpacked.";
 
-    public static void DocxFile<T>(this IRuleBuilderInitial<T, IFormFile?> rule) => rule
+    /// <param name="rule">The <c>file</c> rule.</param>
+    /// <param name="rejectSample">True where the file becomes stored content: a file that still carries the sample marker is refused (AC-20.7). A preview stores nothing and allows it.</param>
+    public static void DocxFile<T>(this IRuleBuilderInitial<T, IFormFile?> rule, bool rejectSample = false) => rule
         .NonEmptyNamedFile()
         .Must(file => HasDocxNameAndType(file!)).WithMessage(NotADocx)
         // The name and the declared type are whatever the client says; the content decides.
@@ -44,6 +46,16 @@ internal static class DocxUploadRules
             if (PackageProblem(content) is { } problem)
             {
                 context.AddFailure(problem);
+                return;
+            }
+
+            if (rejectSample)
+            {
+                using var again = file.OpenReadStream();
+                if (SampleDocument.IsMarked(again))
+                {
+                    context.AddFailure(SampleDocument.Refusal);
+                }
             }
         });
 
@@ -94,8 +106,13 @@ internal static class DocxUploadRules
             return Corrupt;
         }
 
+        // The type of a part is its Override, else the Default of its extension (OPC); the Open XML SDK, unlike Word,
+        // writes the main part as the Default of "xml" when no other part uses that extension.
         var main = typesXml.Descendants()
-            .FirstOrDefault(element => element.Name.LocalName == "Override" && (string?)element.Attribute("PartName") == "/word/document.xml");
+            .FirstOrDefault(element => element.Name.LocalName == "Override" && (string?)element.Attribute("PartName") == "/word/document.xml")
+            ?? typesXml.Descendants()
+                .FirstOrDefault(element => element.Name.LocalName == "Default"
+                    && string.Equals((string?)element.Attribute("Extension"), "xml", StringComparison.OrdinalIgnoreCase));
         return (string?)main?.Attribute("ContentType") switch
         {
             MainPartType => null,

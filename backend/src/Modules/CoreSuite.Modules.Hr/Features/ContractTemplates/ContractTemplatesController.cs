@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Features.ContractTemplates.CreateContractTemplate;
 using CoreSuite.Modules.Hr.Features.ContractTemplates.GetContractTemplate;
+using CoreSuite.Modules.Hr.Features.ContractTemplates.GetContractTemplateSample;
 using CoreSuite.Modules.Hr.Features.ContractTemplates.ListContractTemplates;
 using CoreSuite.Modules.Hr.Features.ContractTemplates.PreviewContractTemplate;
 using CoreSuite.Modules.Hr.Features.ContractTemplates.PublishContractTemplateVersion;
@@ -22,6 +23,12 @@ public sealed class ContractTemplatesController : AdminControllerBase
     public async Task<ActionResult<IReadOnlyList<ContractTemplateResponse>>> List(
         [FromServices] ListContractTemplatesHandler handler, CancellationToken ct) =>
         Ok(await handler.HandleAsync(ct));
+
+    /// <summary>A starter employment agreement (<c>.docx</c>) with every merge tag; it carries a marker, so the upload is refused until the wording is replaced.</summary>
+    [HttpGet("sample")]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, DocxUploadRules.ContentType)]
+    public ActionResult Sample() =>
+        File(GetContractTemplateSampleHandler.Handle(), DocxUploadRules.ContentType, GetContractTemplateSampleHandler.FileName);
 
     [HttpGet("{id:guid}")]
     [ProducesResponseType<ContractTemplateDetailResponse>(StatusCodes.Status200OK)]

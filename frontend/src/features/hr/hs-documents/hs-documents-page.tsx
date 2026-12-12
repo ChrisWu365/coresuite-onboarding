@@ -6,6 +6,7 @@ import { hsDocumentsQueryKey } from '@/api/query-keys'
 import { HeaderAction } from '@/components/layout/app-shell'
 import { Button } from '@/components/ui/button'
 import { LoadError } from '@/features/hr/shared/load-error'
+import { SampleDownload } from '@/features/hr/shared/sample-download'
 import { listHsDocuments, type HsDocument } from './hs-documents-api'
 import { HsActiveBadge } from './hs-active-badge'
 import { UploadHsDocumentDialog } from './upload-hs-document-dialog'
@@ -40,6 +41,7 @@ export function HsDocumentsPage() {
               <Plus className="size-4" />
               Upload the first one
             </Button>
+            <SampleDownload kind="hs-document" />
           </div>
         )}
         {!!documents.data?.length && <DocumentsTable documents={documents.data} />}
