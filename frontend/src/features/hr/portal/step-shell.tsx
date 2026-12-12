@@ -60,7 +60,7 @@ export function StepShell({ title, onSubmit, onBack, pending, rootError, childre
       )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
         {onBack ? (
-          <Button type="button" variant="outline" disabled={pending} onClick={onBack}>
+          <Button type="button" variant="secondary" disabled={pending} onClick={onBack}>
             Back
           </Button>
         ) : (

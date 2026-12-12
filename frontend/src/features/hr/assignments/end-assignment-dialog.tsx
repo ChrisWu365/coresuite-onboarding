@@ -63,18 +63,18 @@ export function EndAssignmentDialog({ assignment, siteId, onClose }: Props) {
             <Label htmlFor="end-date">End date</Label>
             <Input id="end-date" type="date" aria-invalid={!!errors.endDate} {...form.register('endDate')} />
             {errors.endDate && (
-              <p role="alert" className="text-xs text-rose-700">
+              <p role="alert" className="text-xs text-danger">
                 {errors.endDate.message}
               </p>
             )}
           </div>
           {errors.root && (
-            <p role="alert" className="text-sm text-rose-700">
+            <p role="alert" className="text-sm text-danger">
               {errors.root.message}
             </p>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={isSubmitting} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>

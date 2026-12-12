@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { DetailField } from '@/features/hr/shared/detail-field'
+import { Field } from '@/components/ui/field'
 import { formatDate, formatDateTime } from '@/features/hr/shared/format-date-time'
 import { PortalCard, PortalFailed, PortalLoading } from '@/features/hr/shared/portal-states'
 import { saveBlob } from '@/features/hr/shared/save-blob'
@@ -67,11 +67,11 @@ export function PortalAgreementView({ token }: Readonly<{ token: string }>) {
         Your details are complete. Read the agreement below, then sign it at the bottom of the page.
       </p>
       <dl className="grid gap-4 sm:grid-cols-2">
-        <DetailField label="Agreement">{agreement.title}</DetailField>
-        <DetailField label="Job role">{agreement.jobRole}</DetailField>
-        <DetailField label="Pay rate">{`$${Number(agreement.payRate).toFixed(2)} per hour`}</DetailField>
-        <DetailField label="Start date">{formatDate(agreement.startDate)}</DetailField>
-        <DetailField label="Generated">{formatDateTime(agreement.generatedAt)}</DetailField>
+        <Field label="Agreement">{agreement.title}</Field>
+        <Field label="Job role">{agreement.jobRole}</Field>
+        <Field label="Pay rate">{`$${Number(agreement.payRate).toFixed(2)} per hour`}</Field>
+        <Field label="Start date">{formatDate(agreement.startDate)}</Field>
+        <Field label="Generated">{formatDateTime(agreement.generatedAt)}</Field>
       </dl>
       {downloadError && (
         <p role="alert" className="text-sm text-rose-700">

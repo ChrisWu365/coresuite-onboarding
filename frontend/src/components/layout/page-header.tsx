@@ -1,0 +1,34 @@
+import { Fragment, type ReactNode } from 'react'
+
+type Props = Readonly<{
+  title: ReactNode
+  /** A count or status next to the title. */
+  meta?: ReactNode
+  /** Parent pages as links, then the current one as text; shown above the title on detail pages. */
+  breadcrumb?: readonly ReactNode[]
+  /** The page's actions, on the right. */
+  actions?: ReactNode
+}>
+
+/** The one page title (`h1`) with its optional breadcrumb, meta and actions. */
+export function PageHeader({ title, meta, breadcrumb, actions }: Props) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      {breadcrumb && breadcrumb.length > 0 && (
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+          {breadcrumb.map((crumb, index) => (
+            <Fragment key={index}>
+              {index > 0 && <span aria-hidden="true">/</span>}
+              {crumb}
+            </Fragment>
+          ))}
+        </nav>
+      )}
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-title tracking-[-0.01em] text-foreground">{title}</h1>
+        {meta}
+        {actions && <div className="ml-auto flex flex-wrap gap-2">{actions}</div>}
+      </div>
+    </div>
+  )
+}

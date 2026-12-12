@@ -49,6 +49,12 @@ describe('complete offboarding', () => {
     expect(screen.queryByRole('button', { name: /offboarding/ })).toBeNull()
   })
 
+  it('AC-21.8 shows the confirm button as a danger action', async () => {
+    const { dialog } = await openComplete(() => ({ status: 200, body: {} }))
+
+    expect(within(dialog).getByRole('button', { name: 'Confirm completion' }).className).toContain('text-danger')
+  })
+
   it('shows a 404 as the generic message and re-enables the buttons', async () => {
     const { dialog } = await openComplete(() => ({ status: 404, body: { title: 'Not Found' } }))
 

@@ -1,5 +1,5 @@
-import { screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { mockSignedInApi, renderApp } from '@/test/render-app'
 
@@ -8,6 +8,11 @@ vi.mock('@/auth/userManager')
 beforeEach(() => {
   vi.mocked(getAccessToken).mockResolvedValue('token-123')
   mockSignedInApi()
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  localStorage.clear()
 })
 
 describe('AppShell', () => {
@@ -28,19 +33,20 @@ describe('AppShell', () => {
     ])
   })
 
-  it('highlights the active link and names the page in the breadcrumb', async () => {
+  it('AC-21.6 names the main navigation and marks only the current page', async () => {
     renderApp('/sites')
 
-    const breadcrumb = await screen.findByRole('navigation', { name: 'Breadcrumb' })
-    expect(breadcrumb.textContent).toBe('CoreSuite/Sites')
-    expect(screen.getByRole('link', { name: 'Sites' }).className).toContain('text-indigo-600')
+    const nav = within(await screen.findByRole('navigation', { name: 'Main' }))
+    expect(nav.getByRole('link', { name: 'Sites' }).getAttribute('aria-current')).toBe('page')
+    expect(nav.getByRole('link', { name: 'Employees' }).getAttribute('aria-current')).toBeNull()
   })
 
-  it('renders the primary action of the page on the right of the header', async () => {
+  it('AC-21.5 has no top bar: the page title and its primary action sit in the page', async () => {
     renderApp('/sites')
 
-    const header = within(await screen.findByRole('banner'))
-    expect(await header.findByRole('button', { name: 'New site' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sites' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'New site' })).toBeTruthy()
+    expect(screen.queryByRole('banner')).toBeNull()
   })
 
   it('shows the signed-in user at the bottom of the sidebar', async () => {
@@ -49,5 +55,68 @@ describe('AppShell', () => {
     const sidebar = within(await screen.findByRole('complementary'))
     expect(await sidebar.findByText('admin@example.com')).toBeTruthy()
     expect(sidebar.getByRole('button', { name: 'Sign out' })).toBeTruthy()
+  })
+})
+
+describe('Sidebar collapse', () => {
+  it('AC-21.6 collapses to an icon rail whose items keep their names and the current page, and expands again', async () => {
+    renderApp('/sites')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Collapse menu' }))
+
+    const sidebar = within(screen.getByRole('complementary'))
+    expect(sidebar.queryByText('People')).toBeNull()
+    expect(sidebar.getByRole('link', { name: 'Sites' }).getAttribute('aria-current')).toBe('page')
+    expect(sidebar.getByRole('link', { name: 'Employees' })).toBeTruthy()
+    expect(sidebar.getByRole('button', { name: 'Sign out' })).toBeTruthy()
+
+    fireEvent.click(sidebar.getByRole('button', { name: 'Expand menu' }))
+    expect(sidebar.getByText('People')).toBeTruthy()
+  })
+
+  it('AC-21.6 remembers the choice after a reload (a fresh mount)', async () => {
+    renderApp('/sites')
+    fireEvent.click(await screen.findByRole('button', { name: 'Collapse menu' }))
+    expect(localStorage.getItem('coresuite.sidebar-collapsed')).toBe('true')
+    document.body.innerHTML = ''
+
+    renderApp('/sites')
+    expect(await screen.findByRole('button', { name: 'Expand menu' })).toBeTruthy()
+  })
+
+  it('AC-21.6 still works when storage throws', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    renderApp('/sites')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Collapse menu' }))
+    expect(screen.getByRole('button', { name: 'Expand menu' })).toBeTruthy()
+  })
+})
+
+describe('Drawer (below 1024 px)', () => {
+  it('opens from the menu button, navigates and closes when an item is chosen', async () => {
+    const router = renderApp('/sites')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open menu' }))
+    const drawer = within(await screen.findByRole('dialog', { name: 'Main menu' }))
+    fireEvent.click(drawer.getByRole('link', { name: 'Employees' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(router.state.location.pathname).toBe('/employees')
+  })
+
+  it('closes with Escape', async () => {
+    renderApp('/sites')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open menu' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Main menu' })
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })

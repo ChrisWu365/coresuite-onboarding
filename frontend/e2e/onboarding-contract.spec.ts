@@ -25,8 +25,8 @@ test('the candidate who needs no review gets the agreement right after step 1, s
 
   // The invite locks the newest active template, so publish one of our own first.
   const templateTitle = await publishContractTemplate(page)
-  await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click()
-  await page.getByRole('banner').getByRole('button', { name: 'New candidate' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Candidates' }).click()
+  await page.getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })
   await fillNewCandidate(createSheet, { name, email: `e2e-agreement-${suffix}@example.com`, role: 'Site Supervisor' })
   await createSheet.getByRole('button', { name: 'Create candidate' }).click()

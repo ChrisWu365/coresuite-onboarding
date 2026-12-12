@@ -46,18 +46,18 @@ export function SendContractDialog({ contract, onClose }: Props) {
             <Label htmlFor="contract-expires-on">Sign by (optional)</Label>
             <Input id="contract-expires-on" type="date" aria-invalid={!!errors.expiresOn} {...form.register('expiresOn')} />
             {errors.expiresOn && (
-              <p role="alert" className="text-xs text-rose-700">
+              <p role="alert" className="text-xs text-danger">
                 {errors.expiresOn.message}
               </p>
             )}
           </div>
           {errors.root && (
-            <p role="alert" className="text-sm text-rose-700">
+            <p role="alert" className="text-sm text-danger">
               {errors.root.message}
             </p>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={isSubmitting} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>

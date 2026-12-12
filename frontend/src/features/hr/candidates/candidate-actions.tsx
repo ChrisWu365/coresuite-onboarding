@@ -91,7 +91,7 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
         {actions.map((action) => (
           <Button
             key={action.label}
-            variant={action.label === 'Approve & Generate Contract' ? 'default' : 'outline'}
+            variant={action.label === 'Approve & Generate Contract' ? 'primary' : 'secondary'}
             disabled={pending}
             onClick={action.onClick}
           >
@@ -100,12 +100,12 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
         ))}
       </div>
       {pending && !dialog && (
-        <p role="status" className="text-sm text-slate-600">
+        <p role="status" className="text-sm text-muted-foreground">
           Working…
         </p>
       )}
       {error && !dialog && (
-        <p role="alert" className="text-sm text-rose-700">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}

@@ -61,7 +61,7 @@ export function HsPortalItemCard({ token, item, onAcknowledged, onSuperseded, on
         </p>
       )}
       <div className="flex gap-2">
-        <Button type="button" variant="outline" disabled={busy} onClick={() => void download()}>
+        <Button type="button" variant="secondary" disabled={busy} onClick={() => void download()}>
           Download PDF
         </Button>
         {pending && (

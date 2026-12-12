@@ -1,18 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, Upload, UserPlus } from 'lucide-react'
+import { Upload, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { ApiFieldError, errorMessage } from '@/api/api-field-error'
 import { hsDocumentDetailKey, hsDocumentsQueryKey } from '@/api/query-keys'
+import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
-import { LoadError } from '@/features/hr/shared/load-error'
-import { HsActiveBadge } from './hs-active-badge'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Field } from '@/components/ui/field'
+import { LoadError } from '@/components/ui/load-error'
+import { StatusBadge } from '@/features/hr/shared/status-badge'
 import { AssignHsDocumentDialog } from './assign-hs-document-dialog'
 import { getHsDocument, setHsDocumentActive } from './hs-documents-api'
 import { PublishVersionDialog } from './publish-version-dialog'
 import { VersionHistory } from './version-history'
+import { Loading } from '@/components/ui/loading'
 
-const messageClass = 'p-12 text-center text-sm text-slate-600'
+const listCrumb = (
+  <Link key="list" to="/hs-documents" className="text-accent hover:underline">
+    H&amp;S documents
+  </Link>
+)
 
 export function HsDocumentDetailPage({ hsDocumentId }: Readonly<{ hsDocumentId: string }>) {
   const queryClient = useQueryClient()
@@ -32,11 +40,8 @@ export function HsDocumentDetailPage({ hsDocumentId }: Readonly<{ hsDocumentId: 
 
   return (
     <div className="flex flex-col gap-6">
-      <Link to="/hs-documents" className="inline-flex items-center gap-1 text-sm text-indigo-600">
-        <ArrowLeft className="size-4" />
-        Back to H&amp;S documents
-      </Link>
-      {detail.isPending && <p className={messageClass}>Loading…</p>}
+      {!(document && detail.data) && <PageHeader title="H&amp;S document" breadcrumb={[listCrumb]} />}
+      {detail.isPending && <Loading />}
       {detail.isError && !detail.data && (
         <LoadError
           message={notFound ? 'H&S document not found' : 'Could not load the H&S document.'}
@@ -45,50 +50,44 @@ export function HsDocumentDetailPage({ hsDocumentId }: Readonly<{ hsDocumentId: 
       )}
       {document && detail.data && (
         <>
-          <section className="flex flex-col gap-3 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs">
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-lg font-semibold">{document.title}</h1>
-              <HsActiveBadge isActive={document.isActive} />
-              <div className="ml-auto flex items-center gap-2">
-                <Button variant="outline" size="sm" disabled={toggle.isPending} onClick={() => toggle.mutate(!document.isActive)}>
+          <PageHeader
+            title={document.title}
+            breadcrumb={[listCrumb, <span key="current">{document.title}</span>]}
+            meta={<StatusBadge kind="activation" status={document.isActive ? 'Active' : 'Inactive'} />}
+            actions={
+              <>
+                <Button variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(!document.isActive)}>
                   {document.isActive ? 'Deactivate' : 'Reactivate'}
                 </Button>
-                <Button variant="outline" size="sm" disabled={!document.isActive} onClick={() => setAssigning(true)}>
+                <Button variant="secondary" disabled={!document.isActive} onClick={() => setAssigning(true)}>
                   <UserPlus className="size-4" />
                   Assign
                 </Button>
                 {document.isActive && (
-                  <Button size="sm" onClick={() => setPublishing(true)}>
+                  <Button onClick={() => setPublishing(true)}>
                     <Upload className="size-4" />
                     Publish new version
                   </Button>
                 )}
-              </div>
-            </div>
-            {toggle.isError && (
-              <p role="alert" className="text-sm text-rose-700">
-                {errorMessage(toggle.error)}
-              </p>
-            )}
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-0.5">
-                <dt className="text-xs font-medium text-slate-500">Description</dt>
-                <dd className="text-sm break-words">{document.description || <span className="text-slate-400">Not provided</span>}</dd>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <dt className="text-xs font-medium text-slate-500">Mandatory</dt>
-                <dd className="text-sm">{document.isMandatory ? 'Yes' : 'No'}</dd>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <dt className="text-xs font-medium text-slate-500">Pending (current version)</dt>
-                <dd className="text-sm">{document.pendingCount}</dd>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <dt className="text-xs font-medium text-slate-500">Acknowledged (current version)</dt>
-                <dd className="text-sm">{document.acknowledgedCount}</dd>
-              </div>
-            </dl>
-          </section>
+              </>
+            }
+          />
+          {toggle.isError && (
+            <p role="alert" className="text-sm text-danger">
+              {errorMessage(toggle.error)}
+            </p>
+          )}
+          <Card>
+            <CardHeader title="Details" />
+            <CardContent>
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <Field label="Description">{document.description || undefined}</Field>
+                <Field label="Mandatory">{document.isMandatory ? 'Yes' : 'No'}</Field>
+                <Field label="Pending (current version)">{document.pendingCount}</Field>
+                <Field label="Acknowledged (current version)">{document.acknowledgedCount}</Field>
+              </dl>
+            </CardContent>
+          </Card>
           <VersionHistory versions={detail.data.versions} />
           {assigning && (
             <AssignHsDocumentDialog hsDocumentId={hsDocumentId} title={document.title} onClose={() => setAssigning(false)} />

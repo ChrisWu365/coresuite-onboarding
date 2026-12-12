@@ -21,11 +21,11 @@ describe('AC-05.18 H&S document list', () => {
     const fire = within(await screen.findByRole('row', { name: /Fire safety/ }))
     expect(fire.getByText('v2')).toBeTruthy()
     expect(fire.getByText('Yes')).toBeTruthy()
-    expect(fire.getByText('Active').className).toContain('bg-emerald-50')
+    expect(fire.getByText('Active').className).toContain('bg-success-soft')
     expect(fire.getByRole('link', { name: 'Fire safety' }).getAttribute('href')).toBe('/hs-documents/h-1')
     const manual = within(screen.getByRole('row', { name: /Manual handling/ }))
     expect(manual.getByText('No')).toBeTruthy()
-    expect(manual.getByText('Inactive').className).toContain('bg-rose-50')
+    expect(manual.getByText('Inactive').className).toContain('bg-neutral-soft')
   })
 
   it('shows the pending and acknowledged counts of the current version (AC-05.18)', async () => {

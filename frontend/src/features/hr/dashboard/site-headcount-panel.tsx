@@ -16,10 +16,10 @@ export function SiteHeadcountPanel() {
         <ul className="flex flex-col gap-1 text-sm">
           {sites.map((site) => (
             <li key={site.siteId} className="flex justify-between">
-              <Link to="/sites/$siteId" params={{ siteId: site.siteId }} className="text-indigo-600 hover:underline">
+              <Link to="/sites/$siteId" params={{ siteId: site.siteId }} className="font-medium text-foreground hover:text-accent">
                 {site.siteName}
               </Link>
-              <span className="font-medium">{Number(site.headcount)}</span>
+              <span className="font-medium text-foreground">{Number(site.headcount)}</span>
             </li>
           ))}
         </ul>

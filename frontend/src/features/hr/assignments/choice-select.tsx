@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { selectClass } from './assignment-form-support'
+import { NativeSelect } from '@/components/ui/native-select'
 
 export type ChoiceOption = { value: string; label: string }
 
@@ -37,28 +37,28 @@ export function ChoiceSelect({ id, label, placeholder, noun, emptyMessage, choic
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <select id={id} className={selectClass} aria-invalid={!!error} disabled={choicesUnavailable(choices)} {...selectProps}>
+      <NativeSelect id={id} aria-invalid={!!error} disabled={choicesUnavailable(choices)} {...selectProps}>
         <option value="">{choices.isPending ? 'Loading…' : placeholder}</option>
         {choices.options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
-      </select>
+      </NativeSelect>
       {failed && (
-        <div role="alert" className="flex items-center gap-2 text-sm text-rose-700">
+        <div role="alert" className="flex items-center gap-2 text-sm text-danger">
           Could not load the {noun}.
-          <Button type="button" variant="outline" size="sm" onClick={choices.onRetry}>
+          <Button type="button" variant="secondary" size="sm" onClick={choices.onRetry}>
             Retry
           </Button>
         </div>
       )}
       {error && (
-        <p id={`${id}-error`} role="alert" className="text-xs text-rose-700">
+        <p id={`${id}-error`} role="alert" className="text-xs text-danger">
           {error}
         </p>
       )}
-      {empty && <p className="text-sm text-slate-600">{emptyMessage}</p>}
+      {empty && <p className="text-sm text-muted-foreground">{emptyMessage}</p>}
     </div>
   )
 }

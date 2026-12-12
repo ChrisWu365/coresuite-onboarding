@@ -24,9 +24,9 @@ test('the admin takes a candidate from the invite through review to a generated 
 
   // Create: the invite locks the newest active template, so publish one first; the link is shown once, with its expiry.
   await publishContractTemplate(page)
-  await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Candidates' }).click()
   await expect(page.getByRole('heading', { name: 'Candidates' })).toBeVisible()
-  await page.getByRole('banner').getByRole('button', { name: 'New candidate' }).click()
+  await page.getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })
   await fillNewCandidate(createSheet, { name, email: `e2e-${suffix}@example.com`, role: 'Site Supervisor', review: true })
   await createSheet.getByRole('button', { name: 'Create candidate' }).click()

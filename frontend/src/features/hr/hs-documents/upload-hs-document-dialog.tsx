@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { hsDocumentsQueryKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { FileInput } from '@/components/ui/file-input'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -24,7 +25,7 @@ const schema = z.object({
 })
 type Values = z.infer<typeof schema>
 
-const fieldError = 'text-xs text-rose-700'
+const fieldError = 'text-xs text-danger'
 
 /** Uploads version 1 of a new H&S document. Closing is blocked while saving. */
 export function UploadHsDocumentDialog({ onClose }: Readonly<{ onClose: () => void }>) {
@@ -69,20 +70,23 @@ export function UploadHsDocumentDialog({ onClose }: Readonly<{ onClose: () => vo
           </div>
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2">
-              <input id="hs-mandatory" type="checkbox" {...form.register('isMandatory')} />
+              <input id="hs-mandatory" type="checkbox" className="accent-accent" {...form.register('isMandatory')} />
               <Label htmlFor="hs-mandatory">Mandatory: employees must acknowledge it</Label>
             </div>
             {errors.isMandatory && <p role="alert" className={fieldError}>{errors.isMandatory.message}</p>}
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="hs-file">File (PDF or Word)</Label>
-            <input id="hs-file" type="file" accept="application/pdf,.pdf,.docx" className="text-sm" {...form.register('file')} />
-            {errors.file && <p role="alert" className={fieldError}>{errors.file.message}</p>}
-          </div>
+          <FileInput
+            id="hs-file"
+            label="File (PDF or Word)"
+            hint="PDF or Word (.docx), up to 10 MB"
+            accept="application/pdf,.pdf,.docx"
+            error={errors.file?.message}
+            {...form.register('file')}
+          />
           <HsQuizField required={isMandatory} draft={quiz} disabled={isSubmitting} />
-          {errors.root && <p role="alert" className="text-sm text-rose-700">{errors.root.message}</p>}
+          {errors.root && <p role="alert" className="text-sm text-danger">{errors.root.message}</p>}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={isSubmitting} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>

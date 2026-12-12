@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { TriangleAlert } from 'lucide-react'
+import { Card, CardContent } from '@/components/ui/card'
 import { userManager } from '@/auth/userManager'
 
 export const Route = createFileRoute('/auth/callback')({
@@ -15,16 +16,18 @@ export const Route = createFileRoute('/auth/callback')({
 // Reached when the code exchange fails, e.g. the callback URL was reloaded or bookmarked.
 function CallbackError() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50/50 p-6 text-slate-900">
-      <section className="flex max-w-sm flex-col items-center gap-3 rounded-lg border border-slate-200/80 bg-white p-8 text-center shadow-xs">
-        <TriangleAlert className="size-5 text-rose-700" />
-        <p className="text-sm font-medium">Sign-in could not be completed</p>
-        <p className="text-sm text-slate-600">The sign-in link is no longer valid. Please start again.</p>
-        {/* A plain link on purpose: a full page load re-runs the auth guard from a clean state. */}
-        <a href="/" className="text-sm font-medium text-indigo-600 hover:underline">
-          Sign in again
-        </a>
-      </section>
+    <div className="flex min-h-screen items-center justify-center bg-background p-6 text-foreground">
+      <Card className="w-full max-w-sm">
+        <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
+          <TriangleAlert aria-hidden="true" className="size-5 text-danger" />
+          <p className="font-semibold text-foreground">Sign-in could not be completed</p>
+          <p className="text-sm text-body">The sign-in link is no longer valid. Please start again.</p>
+          {/* A plain link on purpose: a full page load re-runs the auth guard from a clean state. */}
+          <a href="/" className="text-sm font-medium text-accent hover:underline">
+            Sign in again
+          </a>
+        </CardContent>
+      </Card>
     </div>
   )
 }

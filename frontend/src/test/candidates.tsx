@@ -69,7 +69,7 @@ export function serve(
 }
 
 export async function openNewCandidate() {
-  fireEvent.click(await within(await screen.findByRole('banner')).findByRole('button', { name: 'New candidate' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'New candidate' }))
   return within(await screen.findByRole('dialog', { name: 'New candidate' }))
 }
 

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F5F2}
+a{color:#4338CA;text-decoration:none}a:hover{color:#3730A3;text-decoration:underline}
+.nav a:hover{background:#EDEBE6;text-decoration:none}.nav a[aria-current]:hover{background:#FFFFFF}
+.btn-primary:hover{background:#3730A3!important;text-decoration:none}.btn-secondary:hover,.btn-danger:hover{background:#FAFAF8!important;text-decoration:none}.btn-ghost:hover{background:#F1F0EC!important}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #4338CA;outline-offset:2px}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}.t tbody tr:hover>*{background:#FAFAF8}.t tbody tr:last-child>*{border-bottom:none}
+.task{color:#1C2433}.task:hover{background:#FAFAF8;text-decoration:none;color:#1C2433}
+.t a.name{color:#1C2433}.t a.name:hover{color:#4338CA}
+.nav-c aside{flex:0 0 64px!important}.nav-c .lbl{display:none!important}.nav-c .nav{padding:8px!important}.nav-c .nav a{justify-content:center;padding:0!important}.nav-c .brand,.nav-c .user{justify-content:center;padding:0 8px!important}.nav-c .brand button{margin:0!important}
+</style>
+</helmet>
+<div class="{{shellClass}}" style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 20px; color: #1C2433; background: #F6F5F2">
+<aside style="flex: 1 1 236px; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; background: #F6F5F2; border-right: 1px solid #E6E4DF">
+<div class="brand" style="height: 60px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 20px">
+<span class="lbl" style="width: 28px; height: 28px; border-radius: 7px; background: #4338CA; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">C</span>
+<span class="lbl" style="font-weight: 600; font-size: 15px; color: #1C2433">CoreSuite</span>
+<button type="button" onClick="{{toggleNav}}" aria-label="{{navLabel}}" title="{{navLabel}}" style="margin-left: auto; width: 36px; height: 36px; border: none; background: transparent; border-radius: 6px; color: #5E6673; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg></button>
+</div>
+<nav class="nav" aria-label="Main" style="flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 8px 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+
+<a href="Dashboard.dc.html" title="Dashboard" aria-current="page" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 600; color: #1C2433; background: #FFFFFF; box-shadow: 0 0 0 1px #E6E4DF"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg><span class="lbl">Dashboard</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div class="lbl" style="padding: 0 10px 4px; font-size: 12px; font-weight: 600; color: #5E6673">People</div>
+<a href="Candidates.dc.html" title="Candidates" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"></circle><path d="M2 21v-1a6 6 0 0 1 12 0v1"></path><path d="M16 4a4 4 0 0 1 0 8"></path><path d="M22 21v-1a6 6 0 0 0-4-5.6"></path></svg><span class="lbl">Candidates</span><span class="lbl" style="margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #FFFBEB; border: 1px solid #FDE68A; color: #B45309; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">3</span></a>
+<a href="Main.dc.html" title="Employees" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"></circle><path d="M2 21v-1a6 6 0 0 1 12 0v1"></path><path d="m16 11 2 2 4-4"></path></svg><span class="lbl">Employees</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div class="lbl" style="padding: 0 10px 4px; font-size: 12px; font-weight: 600; color: #5E6673">Compliance</div>
+<a href="ContractTemplates.dc.html" title="Contracts" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><path d="M14 3v6h6"></path><path d="M8 17c1.5-2 3-2 4 0s2.5 1 4-1"></path></svg><span class="lbl">Contracts</span></a>
+<a href="HsDocuments.dc.html" title="H&S documents" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg><span class="lbl">H&amp;S documents</span></a>
+<a href="EmailOutbox.dc.html" title="Email outbox" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg><span class="lbl">Email outbox</span><span class="lbl" style="margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">1</span></a>
+<a href="EmailTemplates.dc.html" title="Email templates" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><path d="M14 3v6h6"></path><path d="M8 13h8M8 17h5"></path></svg><span class="lbl">Email templates</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div class="lbl" style="padding: 0 10px 4px; font-size: 12px; font-weight: 600; color: #5E6673">Organisation</div>
+<a href="Sites.dc.html" title="Sites" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1"></rect><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"></path></svg><span class="lbl">Sites</span></a>
+</div>
+</nav>
+<div class="user" style="display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; border-top: 1px solid #E6E4DF">
+<span class="lbl"><span style="width: 32px; height: 32px; flex: none; border-radius: 999px; background: #EEF2FF; color: #4338CA; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">HA</span></span>
+<div class="lbl" style="flex: 1; min-width: 0"><div style="font-size: 13px; font-weight: 600; color: #1C2433; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">hr.admin@example.co.nz</div><div style="font-size: 12px; color: #5E6673">HR admin</div></div>
+<button type="button" aria-label="Sign out" title="Sign out" style="width: 36px; height: 36px; flex: none; border: none; background: transparent; border-radius: 6px; color: #5E6673; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path></svg></button>
+</div>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 32px 40px">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; color: #1C2433">Dashboard</h1></div>
+</div>
+<section style="background: #FFFFFF; border: 1px solid #E6E4DF; border-radius: 10px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 52px; box-sizing: border-box; padding: 10px 20px; border-bottom: 1px solid #E6E4DF"><h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: #1C2433">Workforce</h2><div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><a href="Main.dc.html" style="font-weight: 500">All employees</a></div></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr))">
+<a href="Main.dc.html" class="task" style="display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; text-decoration: none; border-right: 1px solid #F1F0EC">
+<span style="font-size: 13px; font-weight: 500; color: #4A5361">Active</span>
+<span style="font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #1C2433">16</span>
+<span style="font-size: 13px; color: #5E6673">Across 4 sites</span></a>
+<a href="Main.dc.html" class="task" style="display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; text-decoration: none; border-right: 1px solid #F1F0EC">
+<span style="font-size: 13px; font-weight: 500; color: #4A5361">Onboarding</span>
+<span style="font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #1C2433">3</span>
+<span style="font-size: 13px; color: #5E6673">Start 15–16 Dec</span></a>
+<a href="Main.dc.html" class="task" style="display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; text-decoration: none; border-right: 1px solid #F1F0EC">
+<span style="font-size: 13px; font-weight: 500; color: #4A5361">Offboarding</span>
+<span style="font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #1C2433">1</span>
+<span style="font-size: 13px; color: #5E6673">Mere Tipene · last day 19 Dec</span></a>
+<a href="Main.dc.html" class="task" style="display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; text-decoration: none; border-right: 1px solid #F1F0EC">
+<span style="font-size: 13px; font-weight: 500; color: #4A5361">Not assigned to a site</span>
+<span style="font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #1C2433">3</span>
+<span style="font-size: 13px; color: #5E6673"><span style="color: #B45309; font-weight: 500">Needs a site</span></span></a>
+</div>
+</section>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; align-items: start">
+<section style="background: #FFFFFF; border: 1px solid #E6E4DF; border-radius: 10px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 52px; box-sizing: border-box; padding: 10px 20px; border-bottom: 1px solid #E6E4DF"><h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: #1C2433">Onboarding</h2><div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border: 1px solid #FDE68A; border-radius: 999px; background: #FFFBEB; color: #B45309; font-size: 12px; font-weight: 500; white-space: nowrap">6 open</span></div></div>
+<div style="margin-top: -1px">
+<a href="CandidateDetail.dc.html" class="task" style="display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid #F1F0EC; text-decoration: none">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 8px; border: 1px solid #FECACA; background: #FEF2F2; color: #B91C1C; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums">1</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600; color: #1C2433">Onboarding link expired</span><span style="font-size: 13px; color: #5E6673; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Tama Rewi · expired 2 days ago</span></span>
+<span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border: 1px solid #FECACA; border-radius: 999px; background: #FEF2F2; color: #B91C1C; font-size: 12px; font-weight: 500; white-space: nowrap">Overdue</span><span style="color: #5E6673; display: flex"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></span></a>
+<a href="Candidates.dc.html" class="task" style="display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid #F1F0EC; text-decoration: none">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 8px; border: 1px solid #FDE68A; background: #FFFBEB; color: #B45309; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums">3</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600; color: #1C2433">Candidates to review</span><span style="font-size: 13px; color: #5E6673; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Jack O’Brien, Ella Hart, Kiri Moana · oldest 4 days</span></span>
+<span style="color: #5E6673; display: flex"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></span></a>
+<a href="Candidates.dc.html" class="task" style="display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid #F1F0EC; text-decoration: none">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 8px; border: 1px solid #BFDBFE; background: #EFF6FF; color: #1D4ED8; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums">2</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600; color: #1C2433">Ready to activate</span><span style="font-size: 13px; color: #5E6673; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Zoe Clarke, Leo Fraser</span></span>
+<span style="color: #5E6673; display: flex"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></span></a>
+</div>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E6E4DF; border-radius: 10px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 52px; box-sizing: border-box; padding: 10px 20px; border-bottom: 1px solid #E6E4DF"><h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: #1C2433">Contracts &amp; compliance</h2><div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border: 1px solid #FDE68A; border-radius: 999px; background: #FFFBEB; color: #B45309; font-size: 12px; font-weight: 500; white-space: nowrap">8 open</span></div></div>
+<div style="margin-top: -1px">
+<a href="EmployeeDetail.dc.html" class="task" style="display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid #F1F0EC; text-decoration: none">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 8px; border: 1px solid #FECACA; background: #FEF2F2; color: #B91C1C; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums">1</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600; color: #1C2433">Work visa expired</span><span style="font-size: 13px; color: #5E6673; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Sam Patel · expired 2 Dec 2026</span></span>
+<span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border: 1px solid #FECACA; border-radius: 999px; background: #FEF2F2; color: #B91C1C; font-size: 12px; font-weight: 500; white-space: nowrap">Overdue</span><span style="color: #5E6673; display: flex"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></span></a>
+<a href="EmailOutbox.dc.html" class="task" style="display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid #F1F0EC; text-decoration: none">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 8px; border: 1px solid #FECACA; background: #FEF2F2; color: #B91C1C; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums">1</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600; color: #1C2433">Email failed to send</span><span style="font-size: 13px; color: #5E6673; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Contract to daniel.kim@example.co.nz</span></span>
+<span style="color: #5E6673; display: flex"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></span></a>
+<a href="Main.dc.html" class="task" style="display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid #F1F0EC; text-decoration: none">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 8px; border: 1px solid #FDE68A; background: #FFFBEB; color: #B45309; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums">2</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600; color: #1C2433">Contracts awaiting signature</span><span style="font-size: 13px; color: #5E6673; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Priya Sharma, Daniel Kim · sent 6 days ago</span></span>
+<span style="color: #5E6673; display: flex"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></span></a>
+<a href="HsDocumentDetail.dc.html" class="task" style="display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid #F1F0EC; text-decoration: none">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 8px; border: 1px solid #FDE68A; background: #FFFBEB; color: #B45309; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums">4</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600; color: #1C2433">H&amp;S acknowledgements outstanding</span><span style="font-size: 13px; color: #5E6673; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Site induction v3 · Aroha Ngata, Ana Lemalu and 2 more</span></span>
+<span style="color: #5E6673; display: flex"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></span></a>
+</div>
+</section>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; align-items: start">
+<section style="background: #FFFFFF; border: 1px solid #E6E4DF; border-radius: 10px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 52px; box-sizing: border-box; padding: 10px 20px; border-bottom: 1px solid #E6E4DF"><h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: #1C2433">Site allocation</h2><div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><a href="Sites.dc.html" style="font-weight: 500">Sites</a></div></div>
+<div style="padding: 16px 20px"><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px">
+<li style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 28px; align-items: center; gap: 12px"><span style="font-weight: 500">Auckland CBD</span><span style="height: 8px; border-radius: 4px; background: #F1F0EC; overflow: hidden"><span style="display: block; height: 100%; width: 100%; border-radius: 4px; background: #4338CA"></span></span><span style="text-align: right; font-weight: 600; font-variant-numeric: tabular-nums">6</span></li>
+<li style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 28px; align-items: center; gap: 12px"><span style="font-weight: 500">Penrose</span><span style="height: 8px; border-radius: 4px; background: #F1F0EC; overflow: hidden"><span style="display: block; height: 100%; width: 100%; border-radius: 4px; background: #4338CA"></span></span><span style="text-align: right; font-weight: 600; font-variant-numeric: tabular-nums">6</span></li>
+<li style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 28px; align-items: center; gap: 12px"><span style="font-weight: 500">East Tamaki</span><span style="height: 8px; border-radius: 4px; background: #F1F0EC; overflow: hidden"><span style="display: block; height: 100%; width: 83%; border-radius: 4px; background: #4338CA"></span></span><span style="text-align: right; font-weight: 600; font-variant-numeric: tabular-nums">5</span></li>
+<li style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 28px; align-items: center; gap: 12px"><span style="font-weight: 500">Head office</span><span style="height: 8px; border-radius: 4px; background: #F1F0EC; overflow: hidden"><span style="display: block; height: 100%; width: 33%; border-radius: 4px; background: #4338CA"></span></span><span style="text-align: right; font-weight: 600; font-variant-numeric: tabular-nums">2</span></li>
+<li style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 28px; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid #F1F0EC"><span style="font-weight: 500; color: #B45309">Not assigned</span><span style="font-size: 13px; color: #5E6673">Daniel Kim, Ana Lemalu, Lucas Nguyen</span><span style="text-align: right; font-weight: 600; color: #B45309">3</span></li>
+</ul></div>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E6E4DF; border-radius: 10px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 52px; box-sizing: border-box; padding: 10px 20px; border-bottom: 1px solid #E6E4DF"><h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: #1C2433">Recent activity</h2><div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><a href="#" style="font-weight: 500">View all</a></div></div>
+<ol style="margin: 0; padding: 4px 0; list-style: none">
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 20px"><span style="width: 28px; height: 28px; flex: none; border-radius: 999px; background: #EEF2FF; color: #4338CA; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600">PS</span><span style="flex: 1; min-width: 0"><span style="font-weight: 600">Priya Sharma</span> <span style="color: #4A5361">submitted her onboarding details</span></span><span style="font-size: 13px; color: #5E6673; font-variant-numeric: tabular-nums">2h</span></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 20px"><span style="width: 28px; height: 28px; flex: none; border-radius: 999px; background: #EEF2FF; color: #4338CA; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600">AN</span><span style="flex: 1; min-width: 0"><span style="font-weight: 600">Aroha Ngata</span> <span style="color: #4A5361">signed her employment agreement</span></span><span style="font-size: 13px; color: #5E6673; font-variant-numeric: tabular-nums">5h</span></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 20px"><span style="width: 28px; height: 28px; flex: none; border-radius: 999px; background: #EEF2FF; color: #4338CA; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600">LC</span><span style="flex: 1; min-width: 0"><span style="font-weight: 600">Liam Chen</span> <span style="color: #4A5361">was assigned to Penrose</span></span><span style="font-size: 13px; color: #5E6673; font-variant-numeric: tabular-nums">1d</span></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 20px"><span style="width: 28px; height: 28px; flex: none; border-radius: 999px; background: #EEF2FF; color: #4338CA; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600">TW</span><span style="flex: 1; min-width: 0"><span style="font-weight: 600">Tom Williams</span> <span style="color: #4A5361">acknowledged Site induction v3</span></span><span style="font-size: 13px; color: #5E6673; font-variant-numeric: tabular-nums">1d</span></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 20px"><span style="width: 28px; height: 28px; flex: none; border-radius: 999px; background: #EEF2FF; color: #4338CA; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600">MT</span><span style="flex: 1; min-width: 0"><span style="font-weight: 600">Mere Tipene</span> <span style="color: #4A5361">started offboarding</span></span><span style="font-size: 13px; color: #5E6673; font-variant-numeric: tabular-nums">2d</span></li>
+</ol>
+</section>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = Object.assign({ nav: false }, {}); }
+
+  renderVals() {
+    const s = this.state;
+    return Object.assign({
+      shellClass: s.nav ? 'nav-c' : '',
+      navLabel: s.nav ? 'Expand menu' : 'Collapse menu',
+      lb: '{{', rb: '}}',
+      toggleNav: () => this.setState({ nav: !s.nav })
+    }, (() => { return {}; })());
+  }
+}
+</script>
+</body>
+</html>

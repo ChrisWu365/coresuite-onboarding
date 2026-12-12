@@ -66,12 +66,12 @@ describe('site detail page', () => {
     const section = await open()
 
     expect(screen.getByText('1 Queen Street, Auckland')).toBeTruthy()
-    expect(screen.getAllByText('Active')[0]!.className).toContain('bg-emerald-50')
+    expect(screen.getAllByText('Active')[0]!.className).toContain('bg-success-soft')
     const first = within(await section.findByRole('row', { name: /Noor Khan/ }))
     expect(first.getByText('Chef')).toBeTruthy()
     expect(first.getByText('Sous chef')).toBeTruthy()
     expect(first.getByText('7 Dec 2026')).toBeTruthy()
-    expect(first.getByText('Active').className).toContain('bg-emerald-50')
+    expect(first.getByText('Active').className).toContain('bg-success-soft')
     expect(first.getByRole('link', { name: 'Noor Khan' }).getAttribute('href')).toBe(`/employees/${noor.id}`)
     const second = within(section.getByRole('row', { name: /Omar Said/ }))
     expect(second.getByText('Ended')).toBeTruthy()
@@ -92,7 +92,7 @@ describe('site detail page', () => {
     const section = await open(yard)
 
     expect(screen.getByText('Not provided')).toBeTruthy()
-    expect(screen.getByText('Inactive').className).toContain('bg-rose-50')
+    expect(screen.getByText('Inactive').className).toContain('bg-neutral-soft')
     expect(section.queryByRole('button', { name: 'Assign employee' })).toBeNull()
     expect(await section.findByRole('row', { name: /Omar Said/ })).toBeTruthy()
   })

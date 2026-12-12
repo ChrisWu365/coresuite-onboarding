@@ -40,12 +40,12 @@ export function OffboardingActions({ employee }: Readonly<{ employee: EmployeeDe
   return (
     <>
       {conflict && (
-        <p role="alert" className="text-sm text-rose-700">
+        <p role="alert" className="text-sm text-danger">
           {conflict}
         </p>
       )}
       {actionable && (
-        <Button variant="outline" size="sm" onClick={open}>
+        <Button variant="secondary" size="sm" onClick={open}>
           {canStart ? 'Start offboarding' : 'Complete offboarding'}
         </Button>
       )}

@@ -21,10 +21,10 @@ export function DeactivateSiteDialog({ siteName, count, pending, onConfirm, onCa
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
+          <Button type="button" variant="secondary" disabled={pending} onClick={onCancel}>
             Cancel
           </Button>
-          <Button type="button" disabled={pending} onClick={onConfirm}>
+          <Button type="button" variant="danger" disabled={pending} onClick={onConfirm}>
             {pending ? 'Deactivating…' : 'Deactivate and end assignments'}
           </Button>
         </DialogFooter>

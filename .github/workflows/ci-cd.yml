@@ -226,7 +226,7 @@ jobs:
             /d:sonar.host.url="https://sonarcloud.io" \
             /d:sonar.token="$SONAR_TOKEN" \
             /d:sonar.qualitygate.wait=true \
-            /d:sonar.exclusions="**/Migrations/**,frontend/src/api/schema.d.ts,frontend/src/routeTree.gen.ts" \
+            /d:sonar.exclusions="**/Migrations/**,frontend/src/api/schema.d.ts,frontend/src/routeTree.gen.ts,docs/design/**" \
             /d:sonar.coverage.exclusions="scripts/**/*.test.mjs,deploy/**/*.test.mjs,frontend/e2e/**,frontend/*.config.ts,frontend/src/main.tsx,frontend/src/**/*.test.ts,frontend/src/**/*.test.tsx,frontend/src/test/**,frontend/src/**/__mocks__/**" \
             /d:sonar.javascript.lcov.reportPaths="frontend/coverage/lcov.info,scripts-lcov.info" \
             /d:sonar.cs.vscoveragexml.reportsPaths="**/TestResults/**/*.xml"

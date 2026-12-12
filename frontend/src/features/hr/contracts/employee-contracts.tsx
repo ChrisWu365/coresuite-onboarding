@@ -2,8 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { LoadError } from '@/features/hr/shared/load-error'
+import { LoadError } from '@/components/ui/load-error'
 import { useDocumentDownload } from '@/features/hr/shared/use-document-download'
 import { CancelContractDialog } from './cancel-contract-dialog'
 import { ContractRow } from './contract-row'
@@ -22,21 +24,23 @@ export function EmployeeContracts({ employeeId }: Readonly<{ employeeId: string 
   const { downloading, error, download } = useDocumentDownload()
 
   return (
-    <section aria-labelledby="contracts-heading" className="flex flex-col gap-3 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs">
-      <div className="flex items-center gap-3">
-        <h2 id="contracts-heading" className="text-sm font-semibold">
-          Contracts
-        </h2>
-        <Button size="sm" className="ml-auto" onClick={() => setUploading(true)}>
-          <Plus className="size-4" />
-          Upload contract
-        </Button>
-      </div>
-      {contracts.isPending && <p className="text-sm text-slate-600">Loading contracts…</p>}
+    <Card aria-label="Contracts">
+      <CardHeader
+        title="Contracts"
+        actions={
+          <Button size="sm" onClick={() => setUploading(true)}>
+            <Plus className="size-4" />
+            Upload contract
+          </Button>
+        }
+      />
+      {contracts.isPending && <CardContent className="text-sm text-muted-foreground">Loading contracts…</CardContent>}
       {contracts.isError && !contracts.data && (
+        <CardContent>
         <LoadError variant="inline" message="Could not load the contracts." onRetry={() => void contracts.refetch()} />
+        </CardContent>
       )}
-      {contracts.data?.length === 0 && <p className="text-sm text-slate-600">No contracts yet.</p>}
+      {contracts.data?.length === 0 && <EmptyState title="No contracts yet." />}
       {contracts.data && contracts.data.length > 0 && (
         <Table>
           <TableHeader>
@@ -59,14 +63,16 @@ export function EmployeeContracts({ employeeId }: Readonly<{ employeeId: string 
         </Table>
       )}
       {error && (
-        <p role="alert" className="text-sm text-rose-700">
-          {error}
-        </p>
+        <CardContent>
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        </CardContent>
       )}
       {uploading && <UploadContractDialog employeeId={employeeId} onClose={() => setUploading(false)} />}
       {sending && <SendContractDialog contract={sending} onClose={() => setSending(undefined)} />}
       {signing && <SignContractDialog contract={signing} onClose={() => setSigning(undefined)} />}
       {cancelling && <CancelContractDialog contract={cancelling} onClose={() => setCancelling(undefined)} />}
-    </section>
+    </Card>
   )
 }

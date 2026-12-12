@@ -3,15 +3,20 @@ import { UserCheck } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { employeeListKey, listEmployees, type Employee, type LifecycleStatus } from '@/api/employees-list-api'
 import { listSites, siteListKey } from '@/api/sites-list-api'
-import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/layout/page-header'
+import { Card } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
-import { LoadError } from '@/features/hr/shared/load-error'
+import { LoadError } from '@/components/ui/load-error'
+import { NativeSelect } from '@/components/ui/native-select'
+import { StatusTabs, type StatusTab } from '@/components/ui/status-tabs'
 import { lifecycleStatuses } from './employees-api'
 import { EmployeesTable } from './employees-table'
-import { lifecycleLabel } from './lifecycle-status-badge'
+import { statusLabel } from '@/features/hr/shared/status-badge'
+import { Loading } from '@/components/ui/loading'
 
 const noEmployees: Employee[] = []
-const messageClass = 'p-12 text-center text-sm text-slate-600'
+const messageClass = 'p-12 text-center text-sm text-muted-foreground'
 
 export function EmployeesPage() {
   const [status, setStatus] = useState<LifecycleStatus>()
@@ -32,20 +37,22 @@ export function EmployeesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-lg font-semibold">Employees</h1>
+      <PageHeader title="Employees" />
 
-      <section className="rounded-lg border border-slate-200/80 bg-white shadow-xs">
-        <div className="flex flex-wrap items-center gap-4 border-b border-slate-200/80 p-3">
-          <Input
-            type="search"
-            aria-label="Search employees"
-            placeholder="Search by name, email or position"
-            className="max-w-xs"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          <SiteFilter value={siteId} onChange={setSiteId} />
+      <Card>
+        <div className="flex flex-wrap items-center gap-x-4 border-b border-border px-5">
           <StatusFilter value={status} onChange={setStatus} />
+          <div className="my-2 ml-auto flex flex-wrap items-center gap-2">
+            <Input
+              type="search"
+              aria-label="Search employees"
+              placeholder="Search by name, email or position"
+              className="max-w-xs"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+            <SiteFilter value={siteId} onChange={setSiteId} />
+          </div>
         </div>
 
         <EmployeesContent
@@ -56,7 +63,7 @@ export function EmployeesPage() {
           visible={visible}
           filtered={siteId ? 'site' : status === undefined ? undefined : 'status'}
         />
-      </section>
+      </Card>
     </div>
   )
 }
@@ -65,9 +72,9 @@ function SiteFilter({ value, onChange }: Readonly<{ value: string; onChange: (si
   // Same query as the Sites page's default list: active sites only.
   const sites = useQuery({ queryKey: siteListKey(false), queryFn: () => listSites(false) })
   return (
-    <select
+    <NativeSelect
       aria-label="Filter by site"
-      className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
+      className="w-auto"
       value={value}
       onChange={(event) => onChange(event.target.value)}
     >
@@ -77,33 +84,20 @@ function SiteFilter({ value, onChange }: Readonly<{ value: string; onChange: (si
           {site.name}
         </option>
       ))}
-    </select>
+    </NativeSelect>
   )
 }
+
+const allKey = 'all'
+const tabs: StatusTab[] = [
+  { key: allKey, label: 'All' },
+  ...lifecycleStatuses.map((s) => ({ key: s, label: statusLabel('employee', s) })),
+]
 
 type FilterProps = Readonly<{ value: LifecycleStatus | undefined; onChange: (status: LifecycleStatus | undefined) => void }>
 
 function StatusFilter({ value, onChange }: FilterProps) {
-  const pills: { key: string; label: string; status: LifecycleStatus | undefined }[] = [
-    { key: 'all', label: 'All', status: undefined },
-    ...lifecycleStatuses.map((s) => ({ key: s, label: lifecycleLabel(s), status: s })),
-  ]
-  return (
-    <div role="group" aria-label="Filter by status" className="ml-auto flex flex-wrap gap-1.5">
-      {pills.map((pill) => (
-        <Button
-          key={pill.key}
-          type="button"
-          size="sm"
-          variant={pill.status === value ? 'default' : 'outline'}
-          aria-pressed={pill.status === value}
-          onClick={() => onChange(pill.status)}
-        >
-          {pill.label}
-        </Button>
-      ))}
-    </div>
-  )
+  return <StatusTabs tabs={tabs} value={value ?? allKey} onChange={(key) => onChange(lifecycleStatuses.find((s) => s === key))} />
 }
 
 type ContentProps = Readonly<{
@@ -122,7 +116,7 @@ const emptyStates = {
 } as const
 
 function EmployeesContent({ loading, failed, onRetry, total, visible, filtered }: ContentProps) {
-  if (loading) return <p className={messageClass}>Loading employees…</p>
+  if (loading) return <Loading>Loading employees…</Loading>
   if (failed) {
     return (
       <LoadError
@@ -133,13 +127,7 @@ function EmployeesContent({ loading, failed, onRetry, total, visible, filtered }
   }
   if (total === 0) {
     const emptyText = emptyStates[filtered ?? 'none']
-    return (
-      <div className="flex flex-col items-center gap-3 p-12 text-center">
-        <UserCheck className="size-5 text-slate-400" />
-        <p className="text-sm font-medium">{emptyText.title}</p>
-        <p className="max-w-sm text-sm text-slate-600">{emptyText.hint}</p>
-      </div>
-    )
+    return <EmptyState icon={UserCheck} title={emptyText.title} description={emptyText.hint} />
   }
   if (visible.length === 0) return <p className={messageClass}>No employees match your search.</p>
   return <EmployeesTable employees={visible} />

@@ -43,15 +43,15 @@ export function CompleteOffboardingDialog({ employeeId, onDone, onConflict, onCl
           </DialogDescription>
         </DialogHeader>
         {error && (
-          <p role="alert" className="text-sm text-rose-700">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
+          <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>
             Cancel
           </Button>
-          <Button type="button" disabled={pending} onClick={() => void confirm()}>
+          <Button type="button" variant="danger" disabled={pending} onClick={() => void confirm()}>
             {pending ? 'Completing…' : 'Confirm completion'}
           </Button>
         </DialogFooter>

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { FileInput } from '@/components/ui/file-input'
 import { validatePdf } from '@/features/hr/shared/document-upload-form'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
 import { employeeDetailKey } from '@/api/query-keys'
@@ -61,27 +62,19 @@ export function UploadContractDialog({ employeeId, onClose }: Props) {
             <Label htmlFor="contract-title">Title</Label>
             <Input id="contract-title" aria-invalid={!!errors.title} {...form.register('title')} />
             {errors.title && (
-              <p role="alert" className="text-xs text-rose-700">
+              <p role="alert" className="text-xs text-danger">
                 {errors.title.message}
               </p>
             )}
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="contract-file">PDF file</Label>
-            <input id="contract-file" type="file" accept="application/pdf,.pdf" className="text-sm" {...form.register('file')} />
-            {errors.file && (
-              <p role="alert" className="text-xs text-rose-700">
-                {errors.file.message}
-              </p>
-            )}
-          </div>
+          <FileInput label="PDF file" hint="PDF only, up to 10 MB" accept="application/pdf,.pdf" error={errors.file?.message} {...form.register('file')} />
           {errors.root && (
-            <p role="alert" className="text-sm text-rose-700">
+            <p role="alert" className="text-sm text-danger">
               {errors.root.message}
             </p>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={isSubmitting} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>

@@ -32,8 +32,8 @@ test('the dashboard shows the review queue, activation queue, site headcount and
   }
 
   // A new site: shown in the headcount with 0.
-  await page.getByRole('navigation').getByRole('link', { name: 'Sites' }).click()
-  await page.getByRole('banner').getByRole('button', { name: 'New site' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Sites' }).click()
+  await page.getByRole('button', { name: 'New site' }).click()
   const siteSheet = page.getByRole('dialog', { name: 'New site' })
   await siteSheet.getByLabel('Name').fill(siteName)
   await siteSheet.getByRole('button', { name: 'Create site' }).click()
@@ -41,8 +41,8 @@ test('the dashboard shows the review queue, activation queue, site headcount and
 
   // A candidate who submitted their details waits in the review queue.
   await publishContractTemplate(page)
-  await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click()
-  await page.getByRole('banner').getByRole('button', { name: 'New candidate' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Candidates' }).click()
+  await page.getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })
   await fillNewCandidate(createSheet, { name: candidateName, email: `e2e-dashboard-${suffix}@example.com`, role: 'Cleaner', review: true })
   await createSheet.getByRole('button', { name: 'Create candidate' }).click()
@@ -53,7 +53,7 @@ test('the dashboard shows the review queue, activation queue, site headcount and
   await createdSheet.getByRole('button', { name: 'Done' }).click()
   await completeAndSubmit(request, token)
 
-  await page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard' }).click()
   await expect(reviewQueue.getByRole('link', { name: candidateName })).toBeVisible()
   await expect(headcount.getByRole('listitem').filter({ hasText: siteName })).toContainText('0')
 
@@ -61,12 +61,12 @@ test('the dashboard shows the review queue, activation queue, site headcount and
   await reviewQueue.getByRole('link', { name: candidateName }).click()
   await expect(page.getByRole('heading', { name: candidateName })).toBeVisible()
   await approveAndGenerate(page)
-  await page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard' }).click()
   await expect(reviewQueue.getByRole('link', { name: candidateName })).toBeHidden()
 
   // AC-17.1: a candidate who finished the portal waits in the "Ready for activation" panel, with the induction signed date.
   await reachReadyForActivation(page, request, { name: readyName, email: `e2e-dashboard-ready-${suffix}@example.com`, role: 'Cleaner' })
-  await page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard' }).click()
   const waiting = activationQueue.getByRole('listitem').filter({ hasText: readyName })
   await expect(waiting).toContainText('Signed ')
   await expect(activationQueue.getByLabel('Candidates ready for activation')).toHaveText(/^[1-9]\d*$/)
@@ -78,7 +78,7 @@ test('the dashboard shows the review queue, activation queue, site headcount and
   await page.getByRole('dialog', { name: 'Activate worker' }).getByRole('button', { name: 'Activate worker' }).click()
   await expect(page.getByRole('heading', { name: readyName })).toBeVisible()
   await expect(page).toHaveURL(/\/employees\//)
-  await page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard' }).click()
   await expect(activationQueue.getByRole('link', { name: readyName })).toBeHidden()
   await expect(activity.getByRole('listitem').first()).toContainText('Activated')
 })

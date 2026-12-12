@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { contractTemplateDetailKey, contractTemplatesQueryKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { FileInput } from '@/components/ui/file-input'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SampleDownload } from '@/features/hr/shared/sample-download'
@@ -26,7 +27,7 @@ const createSchema = z.object({
 const versionSchema = createSchema.extend({ title: z.string() })
 type Values = z.infer<typeof createSchema>
 
-const fieldError = 'text-xs text-rose-700'
+const fieldError = 'text-xs text-danger'
 
 type Props = Readonly<{
   /** The template getting a new version; `undefined` creates a new template (version 1). */
@@ -122,23 +123,20 @@ export function UploadTemplateSheet({ templateId, nextVersion, onClose }: Props)
               {errors.title && <p role="alert" className={fieldError}>{errors.title.message}</p>}
             </div>
           )}
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="template-file">Word file (.docx)</Label>
-            <input
-              id="template-file"
-              type="file"
-              accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-              className="text-sm"
-              {...form.register('file')}
-            />
-            {errors.file && <p role="alert" className={fieldError}>{errors.file.message}</p>}
-          </div>
-          {errors.root && <p role="alert" className="text-sm text-rose-700">{errors.root.message}</p>}
+          <FileInput
+            id="template-file"
+            label="Word file (.docx)"
+            hint=".docx, up to 10 MB"
+            accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            error={errors.file?.message}
+            {...form.register('file')}
+          />
+          {errors.root && <p role="alert" className="text-sm text-danger">{errors.root.message}</p>}
           <SheetFooter className="px-0">
-            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
               Cancel
             </Button>
-            <Button type="button" variant="outline" disabled={busy} onClick={() => void onPreview()}>
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => void onPreview()}>
               {previewing ? 'Previewing…' : 'Preview'}
             </Button>
             <Button type="submit" disabled={busy}>

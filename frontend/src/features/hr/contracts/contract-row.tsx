@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { TableCell, TableRow } from '@/components/ui/table'
 import { EmptyCell } from '@/features/hr/shared/empty-cell'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
-import { ContractStatusBadge } from './contract-status-badge'
+import { StatusBadge } from '@/features/hr/shared/status-badge'
 import { canCancel, canSend, canSign, type Contract } from './contracts-api'
 
 type Props = Readonly<{
@@ -21,14 +21,14 @@ export function ContractRow({ contract, downloading, onDownload, onSend, onSign,
     <TableRow>
       <TableCell className="font-medium">{contract.title}</TableCell>
       <TableCell>
-        <ContractStatusBadge status={contract.status} />
+        <StatusBadge kind="contract" status={contract.status} />
       </TableCell>
       <TableCell>{contract.sentAt ? formatDateTime(contract.sentAt) : <EmptyCell />}</TableCell>
       <TableCell>{contract.signedAt ? formatDateTime(contract.signedAt) : <EmptyCell />}</TableCell>
       <TableCell>
         <div className="flex gap-2">
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             disabled={downloading === unsignedDocument.id}
             aria-label={`Download unsigned PDF of ${contract.title}`}
@@ -39,7 +39,7 @@ export function ContractRow({ contract, downloading, onDownload, onSend, onSign,
           </Button>
           {signedDocument && (
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               disabled={downloading === signedDocument.id}
               aria-label={`Download signed PDF of ${contract.title}`}
@@ -54,17 +54,17 @@ export function ContractRow({ contract, downloading, onDownload, onSend, onSign,
       <TableCell>
         <div className="flex gap-2">
           {canSend(contract.status) && (
-            <Button size="sm" aria-label={`Send ${contract.title}`} onClick={() => onSend(contract)}>
+            <Button variant="ghost" size="sm" aria-label={`Send ${contract.title}`} onClick={() => onSend(contract)}>
               Send
             </Button>
           )}
           {canSign(contract.status) && (
-            <Button size="sm" aria-label={`Upload signed ${contract.title}`} onClick={() => onSign(contract)}>
+            <Button variant="ghost" size="sm" aria-label={`Upload signed ${contract.title}`} onClick={() => onSign(contract)}>
               Upload signed
             </Button>
           )}
           {canCancel(contract.status) && (
-            <Button variant="outline" size="sm" aria-label={`Cancel ${contract.title}`} onClick={() => onCancel(contract)}>
+            <Button variant="ghost" size="sm" aria-label={`Cancel ${contract.title}`} onClick={() => onCancel(contract)}>
               Cancel
             </Button>
           )}

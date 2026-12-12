@@ -50,8 +50,8 @@ async function finishPortal(request: APIRequestContext, token: string) {
  */
 export async function reachReadyForActivation(page: Page, request: APIRequestContext, worker: Worker): Promise<string> {
   await publishContractTemplate(page)
-  await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click()
-  await page.getByRole('banner').getByRole('button', { name: 'New candidate' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Candidates' }).click()
+  await page.getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })
   await fillNewCandidate(createSheet, worker)
   await createSheet.getByRole('button', { name: 'Create candidate' }).click()

@@ -27,8 +27,8 @@ test('AC-17.16 the candidate completes the portal, the admin finds them in the a
 
   // A mandatory H&S document with a quiz is locked to the candidate at the invite (AC-15.7: a mandatory document needs a quiz).
   const title = `E2E Activation Safety ${suffix}`
-  await page.getByRole('navigation').getByRole('link', { name: 'H&S documents' }).click()
-  await page.getByRole('banner').getByRole('button', { name: 'Upload H&S document' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'H&S documents' }).click()
+  await page.getByRole('button', { name: 'Upload H&S document' }).click()
   const upload = page.getByRole('dialog', { name: 'Upload H&S document' })
   await upload.getByLabel('Title').fill(title)
   await upload.getByLabel('File (PDF or Word)').setInputFiles({ name: 'safety.pdf', mimeType: 'application/pdf', buffer: pdfBytes })
@@ -40,7 +40,7 @@ test('AC-17.16 the candidate completes the portal, the admin finds them in the a
   await reachReadyForActivation(page, request, { name, email: `e2e-activation-${suffix}@example.com`, role: 'Cleaner' })
 
   // AC-17.1: the admin finds the candidate on the dashboard.
-  await page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard' }).click()
   const queue = page.getByRole('region', { name: 'Ready for activation' })
   await expect(queue.getByRole('listitem').filter({ hasText: name })).toContainText('Signed ')
   await queue.getByRole('link', { name }).click()

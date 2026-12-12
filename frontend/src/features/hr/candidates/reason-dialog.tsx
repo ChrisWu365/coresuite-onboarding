@@ -52,18 +52,18 @@ export function ReasonDialog({ title, description, confirmLabel, pending, error,
               {...form.register('reason')}
             />
             {reasonError && (
-              <p id="review-reason-error" role="alert" className="text-xs text-rose-700">
+              <p id="review-reason-error" role="alert" className="text-xs text-danger">
                 {reasonError}
               </p>
             )}
           </div>
           {error && (
-            <p role="alert" className="text-sm text-rose-700">
+            <p role="alert" className="text-sm text-danger">
               {error}
             </p>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={pending}>

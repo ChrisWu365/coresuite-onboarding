@@ -9,7 +9,7 @@ export function DownloadButton({
   label,
   errorText,
   variant,
-}: Readonly<{ fetchBlob: () => Promise<Blob>; fileName: string; label: string; errorText: string; variant?: 'outline' }>) {
+}: Readonly<{ fetchBlob: () => Promise<Blob>; fileName: string; label: string; errorText: string; variant?: 'secondary' }>) {
   const [downloading, setDownloading] = useState(false)
   const [error, setError] = useState<string>()
 

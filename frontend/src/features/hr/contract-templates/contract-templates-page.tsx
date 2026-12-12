@@ -3,16 +3,18 @@ import { Link } from '@tanstack/react-router'
 import { FileSignature, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { contractTemplatesQueryKey } from '@/api/query-keys'
-import { HeaderAction } from '@/components/layout/app-shell'
+import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
+import { LoadError } from '@/components/ui/load-error'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
-import { LoadError } from '@/features/hr/shared/load-error'
 import { SampleDownload } from '@/features/hr/shared/sample-download'
-import { ContractTemplateActiveBadge } from './contract-template-active-badge'
+import { StatusBadge } from '@/features/hr/shared/status-badge'
 import { listContractTemplates, type ContractTemplate } from '@/api/contract-templates-list-api'
 import { UploadTemplateSheet } from './upload-template-sheet'
-
-const messageClass = 'p-12 text-center text-sm text-slate-600'
+import { Loading } from '@/components/ui/loading'
 
 export function ContractTemplatesPage() {
   const [uploading, setUploading] = useState(false)
@@ -20,31 +22,36 @@ export function ContractTemplatesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <HeaderAction>
-        <Button onClick={() => setUploading(true)}>
-          <Plus className="size-4" />
-          Upload template
-        </Button>
-      </HeaderAction>
+      <PageHeader
+        title="Contract templates"
+        actions={
+          <Button onClick={() => setUploading(true)}>
+            <Plus className="size-4" />
+            Upload template
+          </Button>
+        }
+      />
 
-      <h1 className="text-lg font-semibold">Contract templates</h1>
-
-      <section className="rounded-lg border border-slate-200/80 bg-white shadow-xs">
-        {templates.isPending && <p className={messageClass}>Loading contract templates…</p>}
+      <Card>
+        {templates.isPending && <Loading>Loading contract templates…</Loading>}
         {templates.isError && <LoadError message="Could not load the contract templates." onRetry={() => void templates.refetch()} />}
         {templates.data?.length === 0 && (
-          <div className="flex flex-col items-center gap-3 p-12 text-center">
-            <FileSignature className="size-5 text-slate-400" />
-            <p className="text-sm font-medium">No contract templates yet.</p>
-            <Button onClick={() => setUploading(true)}>
-              <Plus className="size-4" />
-              Upload the first one
-            </Button>
-            <SampleDownload kind="contract-template" />
-          </div>
+          <EmptyState
+            icon={FileSignature}
+            title="No contract templates yet."
+            action={
+              <>
+                <Button onClick={() => setUploading(true)}>
+                  <Plus className="size-4" />
+                  Upload the first one
+                </Button>
+                <SampleDownload kind="contract-template" />
+              </>
+            }
+          />
         )}
         {!!templates.data?.length && <TemplatesTable templates={templates.data} />}
-      </section>
+      </Card>
 
       {uploading && <UploadTemplateSheet onClose={() => setUploading(false)} />}
     </div>
@@ -53,31 +60,35 @@ export function ContractTemplatesPage() {
 
 function TemplatesTable({ templates }: Readonly<{ templates: ContractTemplate[] }>) {
   return (
-    <table className="w-full text-sm">
-      <thead>
-        <tr className="border-b border-slate-200/80 text-left text-xs font-medium text-slate-500">
-          <th className="px-4 py-2">Title</th>
-          <th className="px-4 py-2">Latest version</th>
-          <th className="px-4 py-2">Published</th>
-          <th className="px-4 py-2">Status</th>
-        </tr>
-      </thead>
-      <tbody>
+    <Table>
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead>Title</TableHead>
+          <TableHead>Latest version</TableHead>
+          <TableHead>Published</TableHead>
+          <TableHead>Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {templates.map((template) => (
-          <tr key={template.id} className="border-b border-slate-100 last:border-0">
-            <td className="px-4 py-2">
-              <Link to="/contracts/$templateId" params={{ templateId: template.id }} className="text-indigo-600">
+          <TableRow key={template.id}>
+            <TableCell>
+              <Link
+                to="/contracts/$templateId"
+                params={{ templateId: template.id }}
+                className="font-medium text-foreground hover:text-accent"
+              >
                 {template.title}
               </Link>
-            </td>
-            <td className="px-4 py-2">v{template.latestVersion}</td>
-            <td className="px-4 py-2">{formatDateTime(template.latestPublishedAt)}</td>
-            <td className="px-4 py-2">
-              <ContractTemplateActiveBadge isActive={template.isActive} />
-            </td>
-          </tr>
+            </TableCell>
+            <TableCell>v{template.latestVersion}</TableCell>
+            <TableCell>{formatDateTime(template.latestPublishedAt)}</TableCell>
+            <TableCell>
+              <StatusBadge kind="activation" status={template.isActive ? 'Active' : 'Inactive'} />
+            </TableCell>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   )
 }

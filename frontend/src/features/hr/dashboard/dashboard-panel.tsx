@@ -1,6 +1,9 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { LoadError } from '@/features/hr/shared/load-error'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
+import { LoadError } from '@/components/ui/load-error'
+import { Loading } from '@/components/ui/loading'
 
 type Props<T> = Readonly<{
   title: string
@@ -12,14 +15,20 @@ type Props<T> = Readonly<{
 
 /** A dashboard card with its own loading, error (Retry refetches only this panel) and empty state. */
 export function DashboardPanel<T>({ title, query, isEmpty, emptyMessage, children }: Props<T>) {
+  const empty = query.isSuccess && isEmpty(query.data)
   return (
-    <section aria-label={title} className="rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs">
-      <h2 className="mb-3 text-sm font-semibold">{title}</h2>
-      {query.isPending && <p className="text-sm text-slate-600">Loading…</p>}
-      {query.isError && (
-        <LoadError variant="inline" message={`Could not load ${title.toLowerCase()}.`} onRetry={() => void query.refetch()} />
+    <Card aria-label={title}>
+      <CardHeader title={title} />
+      {query.isSuccess && empty && <EmptyState title={emptyMessage} />}
+      {!empty && (
+        <CardContent>
+          {query.isPending && <Loading compact />}
+          {query.isError && (
+            <LoadError variant="inline" message={`Could not load ${title.toLowerCase()}.`} onRetry={() => void query.refetch()} />
+          )}
+          {query.isSuccess && children(query.data)}
+        </CardContent>
       )}
-      {query.isSuccess && (isEmpty(query.data) ? <p className="text-sm text-slate-600">{emptyMessage}</p> : children(query.data))}
-    </section>
+    </Card>
   )
 }

@@ -2,6 +2,9 @@ import { Download } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { components } from '@/api/schema'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { documentTypeLabel } from './document-types'
 import { formatDateTime } from './format-date-time'
 import { useDocumentDownload } from './use-document-download'
@@ -22,33 +25,33 @@ export function DocumentsSection({ documents, children }: SectionProps) {
   const { downloading, error, download } = useDocumentDownload()
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs">
-      <h2 className="text-base font-semibold">Documents</h2>
+    <Card>
+      <CardHeader title="Documents" />
       {documents.length === 0 ? (
-        <p className="text-sm text-slate-600">No documents uploaded.</p>
+        <EmptyState title="No documents uploaded." />
       ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-slate-200/80 text-left text-xs font-medium text-slate-500">
-              <th className="py-2 pr-3">Type</th>
-              <th className="py-2 pr-3">File</th>
-              <th className="py-2 pr-3">Size</th>
-              <th className="py-2 pr-3">Uploaded</th>
-              <th className="py-2">
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>Type</TableHead>
+              <TableHead>File</TableHead>
+              <TableHead>Size</TableHead>
+              <TableHead>Uploaded</TableHead>
+              <TableHead>
                 <span className="sr-only">Download</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {documents.map((document) => (
-              <tr key={document.id} className="border-b border-slate-100 last:border-0">
-                <td className="py-2 pr-3">{documentTypeLabel(document.documentTypeId)}</td>
-                <td className="py-2 pr-3 break-all">{document.originalFileName}</td>
-                <td className="py-2 pr-3">{formatSize(document.sizeBytes)}</td>
-                <td className="py-2 pr-3">{formatDateTime(document.updatedAt)}</td>
-                <td className="py-2 text-right">
+              <TableRow key={document.id}>
+                <TableCell>{documentTypeLabel(document.documentTypeId)}</TableCell>
+                <TableCell className="break-all whitespace-normal">{document.originalFileName}</TableCell>
+                <TableCell>{formatSize(document.sizeBytes)}</TableCell>
+                <TableCell>{formatDateTime(document.updatedAt)}</TableCell>
+                <TableCell className="text-right">
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     disabled={downloading === document.id}
                     aria-label={`Download ${document.originalFileName}`}
@@ -57,18 +60,20 @@ export function DocumentsSection({ documents, children }: SectionProps) {
                     <Download className="size-4" />
                     {downloading === document.id ? 'Downloading…' : 'Download'}
                   </Button>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
       {error && (
-        <p role="alert" className="text-sm text-rose-700">
-          {error}
-        </p>
+        <CardContent>
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        </CardContent>
       )}
-      {children}
-    </section>
+      {children && <CardContent>{children}</CardContent>}
+    </Card>
   )
 }

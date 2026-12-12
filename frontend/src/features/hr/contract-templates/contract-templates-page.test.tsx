@@ -21,9 +21,9 @@ describe('AC-12.11 contract template list', () => {
     const row = within(await screen.findByRole('row', { name: /Casual employment agreement/ }))
     expect(row.getByText('v2')).toBeTruthy()
     expect(row.getByText('3 Dec 2026, 2:00 pm')).toBeTruthy()
-    expect(row.getByText('Active').className).toContain('bg-emerald-50')
+    expect(row.getByText('Active').className).toContain('bg-success-soft')
     expect(row.getByRole('link', { name: 'Casual employment agreement' }).getAttribute('href')).toBe('/contracts/ct-1')
-    expect(within(screen.getByRole('row', { name: /Old agreement/ })).getByText('Inactive').className).toContain('bg-rose-50')
+    expect(within(screen.getByRole('row', { name: /Old agreement/ })).getByText('Inactive').className).toContain('bg-neutral-soft')
   })
 
   it('AC-12.11 shows a loading state while the list loads', async () => {

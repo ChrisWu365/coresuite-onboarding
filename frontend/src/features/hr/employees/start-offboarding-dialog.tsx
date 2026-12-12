@@ -58,7 +58,7 @@ export function StartOffboardingDialog({ employeeId, onDone, onConflict, onClose
             <Label htmlFor="offboarding-date">Offboarding date</Label>
             <Input id="offboarding-date" type="date" aria-invalid={!!errors.offboardingDate} {...form.register('offboardingDate')} />
             {errors.offboardingDate && (
-              <p role="alert" className="text-xs text-rose-700">
+              <p role="alert" className="text-xs text-danger">
                 {errors.offboardingDate.message}
               </p>
             )}
@@ -67,18 +67,18 @@ export function StartOffboardingDialog({ employeeId, onDone, onConflict, onClose
             <Label htmlFor="offboarding-notes">Notes (optional)</Label>
             <Textarea id="offboarding-notes" aria-invalid={!!errors.notes} {...form.register('notes')} />
             {errors.notes && (
-              <p role="alert" className="text-xs text-rose-700">
+              <p role="alert" className="text-xs text-danger">
                 {errors.notes.message}
               </p>
             )}
           </div>
           {errors.root && (
-            <p role="alert" className="text-sm text-rose-700">
+            <p role="alert" className="text-sm text-danger">
               {errors.root.message}
             </p>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={isSubmitting} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>

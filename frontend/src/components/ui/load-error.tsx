@@ -2,8 +2,8 @@ import { Button } from '@/components/ui/button'
 
 // "page" replaces a whole page body or table; "inline" sits inside a section next to its heading.
 const variants = {
-  page: { wrapper: 'flex flex-col items-center gap-3', message: 'p-12 pb-0 text-center text-sm text-rose-700' },
-  inline: { wrapper: 'flex items-center gap-3', message: 'text-sm text-rose-700' },
+  page: { wrapper: 'flex flex-col items-center gap-3', message: 'p-12 pb-0 text-center text-sm text-danger' },
+  inline: { wrapper: 'flex items-center gap-3', message: 'text-sm text-danger' },
 } as const
 
 type Props = Readonly<{
@@ -22,7 +22,7 @@ export function LoadError({ message, onRetry, variant = 'page' }: Props) {
         {message}
       </p>
       {onRetry && (
-        <Button variant="outline" size="sm" onClick={onRetry}>
+        <Button variant="secondary" size="sm" onClick={onRetry}>
           Retry
         </Button>
       )}

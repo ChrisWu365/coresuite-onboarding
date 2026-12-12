@@ -163,7 +163,7 @@ describe('candidate detail', () => {
 
     expect((await screen.findByRole('alert')).textContent).toBe('Candidate not found.')
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Back to candidates' }).getAttribute('href')).toBe('/candidates')
+    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Candidates' }).getAttribute('href')).toBe('/candidates')
   })
 
   it('retries a failed load and then shows the candidate', async () => {

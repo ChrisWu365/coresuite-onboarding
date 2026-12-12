@@ -16,24 +16,16 @@
 3. Organize UI features under `src/features/[module-name]/` mirroring backend modules.
 4. `src/api/schema.d.ts`, `src/routeTree.gen.ts` and `backend/src/CoreSuite.Api/openapi.json` are committed generated files. CI regenerates them and fails if the committed copy differs, so commit the regenerated files with every contract or route change.
 
-## 3. UI/UX & Visual Design System (Modern B2B SaaS Style)
-Follow a clean, high-density, low-noise enterprise aesthetic (inspired by Linear & Vercel Dashboard):
-- **Layout Shell**:
-  - Fixed left sidebar (`w-64`, subtle border-r) with grouped navigation (`Dashboard`, `Candidates`, `Employees`, `Contracts`, `H&S documents`, `Sites`) and current user profile at the bottom.
-  - Sticky top header (`h-14`) showing breadcrumb navigation and primary page action button on the right.
-  - Main content area with `max-w-7xl mx-auto p-6` and generous whitespace (`gap-6`).
-- **Color & Surface Palette**:
-  - Light mode first: Page background `bg-slate-50/50`, cards `bg-white border border-slate-200/80 shadow-xs rounded-lg`.
-  - Primary brand accent: Deep Slate / Indigo (`slate-900` for primary buttons, `indigo-600` for active links/highlights).
-  - Semantic status badges (soft pill style `rounded-full px-2.5 py-0.5 text-xs font-medium`):
-    - `Approved / Signed / Active / Acknowledged`: `bg-emerald-50 text-emerald-700 border-emerald-200`
-    - `Pending / Sent / OnboardingInProgress`: `bg-amber-50 text-amber-700 border-amber-200`
-    - `Rejected / Expired / Inactive`: `bg-rose-50 text-rose-700 border-rose-200`
-    - `Draft`: `bg-slate-100 text-slate-600 border-slate-200`
-- **Data Tables & Forms**:
-  - Use Shadcn `DataTable` (`@tanstack/react-table`) for all lists with search filter, status filter pills, and clear empty states (icon + explanation + primary CTA button).
-  - Forms inside clean `Sheet` (slide-over drawer) for quick edits or centered `max-w-2xl` cards for multi-section forms.
-- **Icons**: Use `lucide-react` exclusively (`size-4` for buttons/nav, `size-5` for card headers).
+## 3. UI/UX & Visual Design System
+The approved design is `docs/design/` (PRD §11): `README.md` holds the tokens, type scale, component rules and the map of every form to its pattern; `prototype/*.dc.html` are the screens (inline styles, read the markup for exact values). Calm B2B SaaS for daily HR admin work: warm-neutral page, white bordered cards, one indigo accent, status colours only for status.
+- **Layers** (a change lands in one place): 1. tokens in `src/index.css` `@theme`, the only place a colour, radius or font value lives; 2. `src/components/ui/`: building blocks with no HR knowledge (`Button`, `Badge`, `Card`, `Alert`, `EmptyState`, `LoadError`, `Field`, `StatusTabs`, `FileInput`, `NativeSelect`, `Loading`, inputs, `Dialog`, `Sheet`, `Table`); 3. `src/components/layout/`: `AppShell`, `Sidebar` (CSS-only rail tips, drawer loaded on first open), `PageHeader`; 4. `src/features/hr/shared/status-badge.tsx`: the one map from every domain status to its label and tone. Pages compose these and never restyle them.
+- **Colour**: use the token utilities (`bg-surface`, `text-muted-foreground`, `bg-success-soft`, ...), never a Tailwind palette class (`slate-`, `indigo-`, `rose-`, ...); ESLint fails on one under `src/features` and `src/components/layout` (the public portals until slice 25). A status is shown only through `StatusBadge`, always with its text label.
+- **Shell**: sidebar with grouped navigation, collapsible to a 64 px icon rail (remembered per browser), a drawer below 1024 px. No top bar: every page starts with `PageHeader` (title, optional breadcrumb and meta, actions on the right).
+- **Typography** (Inter, self-hosted in `public/fonts`): page title 22/28 semibold, section heading 15/22 semibold, field value 14/20 medium, body 14/20, label and metadata 12/16 muted. Values outweigh their labels.
+- **Buttons**: `primary` (one per page area), `secondary`, `ghost` (row actions), `danger` (destructive actions, which always confirm in a dialog).
+- **Forms**: create and edit forms open in a `Sheet` from the right; more than six fields are grouped into titled sections; optional fields say "(optional)" in the label. One decision is a centred `Dialog`. An action that issues something shown only once turns its sheet or dialog into the result, with Done. Neither closes while saving. Every file upload uses `FileInput` (ESLint rejects a raw `<input type="file">` outside `components/ui`).
+- **Lists**: plain tables in a `Card`, row name first, row actions as ghost buttons; status filters as `StatusTabs`; empty, loading and error states through `EmptyState` and `LoadError`. No pagination at the current size except the email outbox (PRD §11).
+- **Icons**: `lucide-react` only (`size-4` in buttons and navigation).
 
 ## 4. Code Organisation & Shared Code
 These rules exist because the same nits recurred across review cycles (cross-feature imports, lax date checks, missing load states, copied markup).

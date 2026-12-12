@@ -161,7 +161,7 @@ export function PdfViewer({
         <p>
           We could not show the {noun} on this page. {hint} to read it, or try again.
         </p>
-        <Button type="button" variant="outline" onClick={retry}>
+        <Button type="button" variant="secondary" onClick={retry}>
           Show {noun} again
         </Button>
       </div>

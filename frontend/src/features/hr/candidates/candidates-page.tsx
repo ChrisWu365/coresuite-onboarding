@@ -2,12 +2,15 @@ import { useQuery } from '@tanstack/react-query'
 import { Plus, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { candidatesQueryKey } from '@/api/query-keys'
-import { HeaderAction } from '@/components/layout/app-shell'
+import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
-import { LoadError } from '@/features/hr/shared/load-error'
+import { LoadError } from '@/components/ui/load-error'
+import { StatusTabs, type StatusTab } from '@/components/ui/status-tabs'
 import { CandidateFormSheet } from './candidate-form-sheet'
-import { statusLabel } from './candidate-status-badge'
+import { statusLabel } from '@/features/hr/shared/status-badge'
 import {
   candidateStatuses,
   listCandidates,
@@ -15,9 +18,10 @@ import {
   type CandidateStatus,
 } from './candidates-api'
 import { CandidatesTable } from './candidates-table'
+import { Loading } from '@/components/ui/loading'
 
 const noCandidates: Candidate[] = []
-const messageClass = 'p-12 text-center text-sm text-slate-600'
+const messageClass = 'p-12 text-center text-sm text-muted-foreground'
 
 export function CandidatesPage() {
   const [status, setStatus] = useState<CandidateStatus>()
@@ -38,26 +42,27 @@ export function CandidatesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <HeaderAction>
-        <Button onClick={() => setCreating(true)}>
-          <Plus className="size-4" />
-          New candidate
-        </Button>
-      </HeaderAction>
+      <PageHeader
+        title="Candidates"
+        actions={
+          <Button onClick={() => setCreating(true)}>
+            <Plus className="size-4" />
+            New candidate
+          </Button>
+        }
+      />
 
-      <h1 className="text-lg font-semibold">Candidates</h1>
-
-      <section className="rounded-lg border border-slate-200/80 bg-white shadow-xs">
-        <div className="flex flex-wrap items-center gap-4 border-b border-slate-200/80 p-3">
+      <Card>
+        <div className="flex flex-wrap items-center gap-x-4 border-b border-border px-5">
+          <StatusFilter value={status} onChange={setStatus} />
           <Input
             type="search"
             aria-label="Search candidates"
             placeholder="Search by name, email or position"
-            className="max-w-xs"
+            className="my-2 ml-auto max-w-xs"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
-          <StatusFilter value={status} onChange={setStatus} />
         </div>
 
         <CandidatesContent
@@ -69,36 +74,23 @@ export function CandidatesPage() {
           filtered={status !== undefined}
           onCreate={() => setCreating(true)}
         />
-      </section>
+      </Card>
 
       <CandidateFormSheet open={creating} onClose={() => setCreating(false)} />
     </div>
   )
 }
 
+const allKey = 'all'
+const tabs: StatusTab[] = [
+  { key: allKey, label: 'All' },
+  ...candidateStatuses.map((s) => ({ key: s, label: statusLabel('candidate', s) })),
+]
+
 type FilterProps = Readonly<{ value: CandidateStatus | undefined; onChange: (status: CandidateStatus | undefined) => void }>
 
 function StatusFilter({ value, onChange }: FilterProps) {
-  const pills: { key: string; label: string; status: CandidateStatus | undefined }[] = [
-    { key: 'all', label: 'All', status: undefined },
-    ...candidateStatuses.map((s) => ({ key: s, label: statusLabel(s), status: s })),
-  ]
-  return (
-    <div role="group" aria-label="Filter by status" className="ml-auto flex flex-wrap gap-1.5">
-      {pills.map((pill) => (
-        <Button
-          key={pill.key}
-          type="button"
-          size="sm"
-          variant={pill.status === value ? 'default' : 'outline'}
-          aria-pressed={pill.status === value}
-          onClick={() => onChange(pill.status)}
-        >
-          {pill.label}
-        </Button>
-      ))}
-    </div>
-  )
+  return <StatusTabs tabs={tabs} value={value ?? allKey} onChange={(key) => onChange(candidateStatuses.find((s) => s === key))} />
 }
 
 type ContentProps = Readonly<{
@@ -112,7 +104,7 @@ type ContentProps = Readonly<{
 }>
 
 function CandidatesContent({ loading, failed, onRetry, total, visible, filtered, onCreate }: ContentProps) {
-  if (loading) return <p className={messageClass}>Loading candidates…</p>
+  if (loading) return <Loading>Loading candidates…</Loading>
   if (failed) {
     return (
       <LoadError
@@ -123,21 +115,23 @@ function CandidatesContent({ loading, failed, onRetry, total, visible, filtered,
   }
   if (total === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 p-12 text-center">
-        <Users className="size-5 text-slate-400" />
-        <p className="text-sm font-medium">{filtered ? 'No candidates with this status' : 'No candidates yet'}</p>
-        <p className="max-w-sm text-sm text-slate-600">
-          {filtered
+      <EmptyState
+        icon={Users}
+        title={filtered ? 'No candidates with this status' : 'No candidates yet'}
+        description={
+          filtered
             ? 'Choose another status, or "All", to see more candidates.'
-            : 'Candidates fill in their own details through a link you send them. Add the first one to get started.'}
-        </p>
-        {!filtered && (
-          <Button onClick={onCreate}>
-            <Plus className="size-4" />
-            Add a candidate
-          </Button>
-        )}
-      </div>
+            : 'Candidates fill in their own details through a link you send them. Add the first one to get started.'
+        }
+        action={
+          !filtered && (
+            <Button onClick={onCreate}>
+              <Plus className="size-4" />
+              Add a candidate
+            </Button>
+          )
+        }
+      />
     )
   }
   if (visible.length === 0) return <p className={messageClass}>No candidates match your search.</p>

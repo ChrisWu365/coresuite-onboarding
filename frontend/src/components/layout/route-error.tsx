@@ -6,12 +6,12 @@ export function RouteError({ reset }: ErrorComponentProps) {
   const router = useRouter()
   return (
     <div className="flex flex-col items-center gap-3 p-12 text-center">
-      <p role="alert" className="text-sm text-rose-700">
+      <p role="alert" className="text-sm text-danger">
         Something went wrong while showing this page.
       </p>
       <div className="flex items-center gap-3">
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           onClick={() => {
             reset()
@@ -20,7 +20,7 @@ export function RouteError({ reset }: ErrorComponentProps) {
         >
           Retry
         </Button>
-        <Link to="/" className="text-sm text-indigo-600">
+        <Link to="/" className="text-sm font-medium text-accent hover:underline">
           Go home
         </Link>
       </div>

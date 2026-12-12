@@ -21,12 +21,12 @@ export function ConfirmDialog({ title, description, confirmLabel, pending, error
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {error && (
-          <p role="alert" className="text-sm text-rose-700">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
+          <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>
             Cancel
           </Button>
           <Button type="button" disabled={pending} onClick={onConfirm}>

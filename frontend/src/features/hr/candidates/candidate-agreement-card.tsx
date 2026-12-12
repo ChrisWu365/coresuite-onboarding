@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
-import { DetailField } from '@/features/hr/shared/detail-field'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Field } from '@/components/ui/field'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { useDocumentDownload } from '@/features/hr/shared/use-document-download'
 import type { CandidateDetail } from './candidates-api'
@@ -23,42 +24,44 @@ export function CandidateAgreementCard({ candidate: c }: Readonly<{ candidate: C
   const agreement = c.agreement
 
   return (
-    <section aria-label="Agreement" className="flex flex-col gap-4 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs">
-      <h2 className="text-base font-semibold">Agreement</h2>
-      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <DetailField label="Contract template">
-          {c.contractTemplate ? `${c.contractTemplate.title}, version ${Number(c.contractTemplate.version)}` : null}
-        </DetailField>
-        <DetailField label="H&S documents">
-          {c.hsDocuments.length === 0 ? (
-            'None locked'
-          ) : (
-            <ul>
-              {c.hsDocuments.map((document) => (
-                <li key={document.hsDocumentId}>
-                  {`${document.title}, version ${Number(document.version)}`}
-                  <span className="block text-xs text-slate-500">{hsOutcome(document)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </DetailField>
-        <DetailField label="Generated agreement">
-          {agreement ? `${agreement.title}, ${agreement.status}, generated ${formatDateTime(agreement.generatedAt)}` : 'Not generated yet'}
-        </DetailField>
-      </dl>
-      {agreement && (
-        <div>
-          <Button type="button" variant="outline" disabled={downloading !== undefined} onClick={() => void download(agreement.document)}>
-            {downloading ? 'Downloading…' : 'Download agreement PDF'}
-          </Button>
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-rose-700">
-          {error}
-        </p>
-      )}
-    </section>
+    <Card aria-label="Agreement">
+      <CardHeader title="Agreement" />
+      <CardContent className="flex flex-col gap-4">
+        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Field label="Contract template">
+            {c.contractTemplate ? `${c.contractTemplate.title}, version ${Number(c.contractTemplate.version)}` : null}
+          </Field>
+          <Field label="H&S documents">
+            {c.hsDocuments.length === 0 ? (
+              'None locked'
+            ) : (
+              <ul>
+                {c.hsDocuments.map((document) => (
+                  <li key={document.hsDocumentId}>
+                    {`${document.title}, version ${Number(document.version)}`}
+                    <span className="block text-xs text-muted-foreground">{hsOutcome(document)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Field>
+          <Field label="Generated agreement">
+            {agreement ? `${agreement.title}, ${agreement.status}, generated ${formatDateTime(agreement.generatedAt)}` : 'Not generated yet'}
+          </Field>
+        </dl>
+        {agreement && (
+          <div>
+            <Button type="button" variant="secondary" disabled={downloading !== undefined} onClick={() => void download(agreement.document)}>
+              {downloading ? 'Downloading…' : 'Download agreement PDF'}
+            </Button>
+          </div>
+        )}
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+      </CardContent>
+    </Card>
   )
 }

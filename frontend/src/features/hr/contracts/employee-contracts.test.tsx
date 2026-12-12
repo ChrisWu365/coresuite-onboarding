@@ -57,7 +57,7 @@ describe('AC-04.16 contracts section on the employee page', () => {
     const section = await open()
 
     const row = within(await section.findByRole('row', { name: /Employment agreement/ }))
-    expect(row.getByText('Signed').className).toContain('bg-emerald-50')
+    expect(row.getByText('Signed').className).toContain('bg-success-soft')
     expect(row.getByText('6 Dec 2026, 12:30 pm')).toBeTruthy()
     expect(row.getByText('6 Dec 2026, 12:45 pm')).toBeTruthy()
     expect(row.getByRole('button', { name: 'Download unsigned PDF of Employment agreement' })).toBeTruthy()

@@ -33,7 +33,7 @@ describe('AC-05.2 H&S document detail and version history', () => {
 
     expect(await screen.findByRole('heading', { name: 'Fire safety' })).toBeTruthy()
     expect(screen.getByText('Evacuation routes and drills.')).toBeTruthy()
-    expect(screen.getByText('Active').className).toContain('bg-emerald-50')
+    expect(screen.getByText('Active').className).toContain('bg-success-soft')
     const rows = within(screen.getByRole('region', { name: 'Version history' })).getAllByRole('row')
     expect(rows.map((row) => row.textContent?.slice(0, 2))).toEqual(['Ve', 'v2', 'v1'])
     expect(screen.getByText('3 Dec 2026, 2:00 pm')).toBeTruthy()
@@ -141,7 +141,7 @@ describe('AC-05.19 deactivate and reactivate', () => {
 
     expect(await screen.findByRole('button', { name: 'Reactivate' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Publish new version' })).toBeNull()
-    expect(screen.getByText('Inactive').className).toContain('bg-rose-50')
+    expect(screen.getByText('Inactive').className).toContain('bg-neutral-soft')
     expect(calls.find((c) => c.method === 'POST')).toMatchObject({ path: '/api/admin/hs-documents/h-1/active', body: { isActive: false } })
   })
 

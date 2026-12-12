@@ -107,25 +107,25 @@ function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
         <TextField id="candidate-start-date" label="Start date" type="date" error={errors.startDate?.message} maxLength={10} registration={form.register('startDate')} />
         <ContractTemplateSelect id="candidate-template" registration={form.register('contractTemplateId')} />
         <div className="flex items-center gap-2">
-          <input id="candidate-review" type="checkbox" className="size-4 accent-slate-900" {...form.register('requireReviewBeforeContract')} />
+          <input id="candidate-review" type="checkbox" className="size-4 accent-accent" {...form.register('requireReviewBeforeContract')} />
           <Label htmlFor="candidate-review">Review the details before the agreement is generated</Label>
         </div>
         <div className="flex items-center gap-2">
           <input
             id="candidate-send-email"
             type="checkbox"
-            className="size-4 accent-slate-900"
+            className="size-4 accent-accent"
             {...form.register('sendEmail')}
           />
           <Label htmlFor="candidate-send-email">Send the link by email</Label>
         </div>
         {errors.root && (
-          <p role="alert" className="text-sm text-rose-700">
+          <p role="alert" className="text-sm text-danger">
             {errors.root.message}
           </p>
         )}
         {isSubmitting && (
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-muted-foreground">
             Creating the candidate… sending the email can take a few seconds.
           </p>
         )}
@@ -134,7 +134,7 @@ function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Creating…' : 'Create candidate'}
         </Button>
-        <Button type="button" variant="outline" disabled={isSubmitting} onClick={onCancel}>
+        <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onCancel}>
           Cancel
         </Button>
       </SheetFooter>

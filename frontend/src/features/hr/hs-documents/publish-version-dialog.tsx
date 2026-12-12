@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { hsDocumentDetailKey, hsDocumentsQueryKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Label } from '@/components/ui/label'
+import { FileInput } from '@/components/ui/file-input'
 import { publishHsVersion } from './hs-documents-api'
 import { HsQuizField, showHsServerErrors, useQuizDraft } from './hs-quiz-field'
 import type { QuizQuestion } from './hs-quiz-rules'
@@ -66,15 +66,18 @@ export function PublishVersionDialog({ hsDocumentId, nextVersion, isMandatory, c
           <DialogDescription>PDF or Word (.docx), up to 10 MB. This becomes version {nextVersion}; earlier versions stay downloadable.</DialogDescription>
         </DialogHeader>
         <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)}>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="hs-version-file">File (PDF or Word)</Label>
-            <input id="hs-version-file" type="file" accept="application/pdf,.pdf,.docx" className="text-sm" {...form.register('file')} />
-            {errors.file && <p role="alert" className="text-xs text-rose-700">{errors.file.message}</p>}
-          </div>
+          <FileInput
+            id="hs-version-file"
+            label="File (PDF or Word)"
+            hint="PDF or Word (.docx), up to 10 MB"
+            accept="application/pdf,.pdf,.docx"
+            error={errors.file?.message}
+            {...form.register('file')}
+          />
           <HsQuizField required={isMandatory} draft={quiz} disabled={isSubmitting} />
-          {errors.root && <p role="alert" className="text-sm text-rose-700">{errors.root.message}</p>}
+          {errors.root && <p role="alert" className="text-sm text-danger">{errors.root.message}</p>}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={isSubmitting} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>

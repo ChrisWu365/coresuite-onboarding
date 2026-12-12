@@ -81,14 +81,14 @@ function EmployeeForm({ employee, onDone, onPending }: FormProps) {
               {...form.register(name)}
             />
             {errors[name] && (
-              <p id={`employee-${name}-error`} role="alert" className="text-xs text-rose-700">
+              <p id={`employee-${name}-error`} role="alert" className="text-xs text-danger">
                 {errors[name].message}
               </p>
             )}
           </div>
         ))}
         {errors.root && (
-          <p role="alert" className="text-sm text-rose-700">
+          <p role="alert" className="text-sm text-danger">
             {errors.root.message}
           </p>
         )}
@@ -97,7 +97,7 @@ function EmployeeForm({ employee, onDone, onPending }: FormProps) {
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Saving…' : 'Save changes'}
         </Button>
-        <Button type="button" variant="outline" disabled={isSubmitting} onClick={onDone}>
+        <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onDone}>
           Cancel
         </Button>
       </SheetFooter>
