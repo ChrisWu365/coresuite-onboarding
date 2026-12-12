@@ -53,6 +53,13 @@ export function ContractTemplatesPage() {
         {!!templates.data?.length && <TemplatesTable templates={templates.data} />}
       </Card>
 
+      {!!templates.data?.length && (
+        <div className="flex flex-wrap items-start gap-x-3 gap-y-2 text-[13px] text-muted-foreground">
+          <p className="py-1.5">New candidates get the template chosen when they are invited.</p>
+          <SampleDownload kind="contract-template" />
+        </div>
+      )}
+
       {uploading && <UploadTemplateSheet onClose={() => setUploading(false)} />}
     </div>
   )

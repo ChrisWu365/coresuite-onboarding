@@ -39,6 +39,21 @@ describe('AC-05.18 H&S document list', () => {
     expect(row.getByText('12')).toBeTruthy()
   })
 
+  it('AC-24.4 right-aligns the counts and shows a pending count above 0 in the warning colour', async () => {
+    mockApi(() => ({
+      status: 200,
+      body: [hsDocumentOf({ pendingCount: 7, acknowledgedCount: 12 }), hsDocumentOf({ id: 'h-2', title: 'Manual handling', pendingCount: 0, acknowledgedCount: 3 })],
+    }))
+    renderApp('/hs-documents')
+
+    const busy = within(await screen.findByRole('row', { name: /Fire safety/ }))
+    expect(busy.getByText('7').className).toContain('text-warning')
+    expect(busy.getByText('7').className).toContain('text-right')
+    expect(busy.getByText('12').className).toContain('tabular-nums')
+    expect(within(screen.getByRole('row', { name: /Manual handling/ })).getByText('0').className).not.toContain('text-warning')
+    expect(screen.getByRole('columnheader', { name: 'Pending' }).className).toContain('text-right')
+  })
+
   it('shows a loading state while the list loads', async () => {
     vi.mocked(fetch).mockImplementation(() => new Promise(() => undefined))
     renderApp('/hs-documents')
@@ -65,7 +80,7 @@ describe('AC-05.18 H&S document list', () => {
     expect(await screen.findByText('Fire safety')).toBeTruthy()
   })
 
-  it('opens the upload dialog from the header action', async () => {
+  it('AC-24.6 opens the upload sheet from the header action', async () => {
     mockApi(() => ({ status: 200, body: [] }))
     renderApp('/hs-documents')
 
@@ -83,11 +98,11 @@ describe('AC-20.8 sample document', () => {
     expect(await screen.findByRole('button', { name: 'Download sample document' })).toBeTruthy()
   })
 
-  it('AC-20.8 hides the empty-state sample download when documents exist', async () => {
+  it('AC-24.4 offers the sample download below the table once documents exist', async () => {
     mockApi(() => ({ status: 200, body: [hsDocumentOf()] }))
     renderApp('/hs-documents')
 
     await screen.findByRole('row', { name: /Fire safety/ })
-    expect(screen.queryByRole('button', { name: 'Download sample document' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Download sample document' })).toBeTruthy()
   })
 })

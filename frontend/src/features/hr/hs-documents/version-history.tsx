@@ -1,17 +1,18 @@
 import { Download } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Chip } from '@/components/ui/chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatSize } from '@/features/hr/shared/documents-section'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
+import { LatestTag } from '@/features/hr/shared/latest-tag'
 import { useDocumentDownload } from '@/features/hr/shared/use-document-download'
 import type { HsDocumentDetail } from './hs-documents-api'
-import { HsQuizView } from './hs-quiz-view'
 
-/** Every published version, newest first, each with its source format, its quiz and its own PDF download. */
+/** Every published version, newest first, each with its source format, its quiz size and its own PDF download. */
 export function VersionHistory({ versions }: Readonly<{ versions: HsDocumentDetail['versions'] }>) {
   const { downloading, error, download } = useDocumentDownload()
+  const newest = Math.max(...versions.map((v) => Number(v.version)))
 
   return (
     <Card aria-label="Version history">
@@ -33,13 +34,16 @@ export function VersionHistory({ versions }: Readonly<{ versions: HsDocumentDeta
         <TableBody>
           {versions.map(({ version, document, publishedAt, sourceFormat, quiz }) => (
             <TableRow key={version}>
-              <TableCell>v{version}</TableCell>
+              <TableCell>
+                v{version}
+                {Number(version) === newest && <LatestTag />}
+              </TableCell>
               <TableCell className="break-all whitespace-normal">{document.originalFileName}</TableCell>
               <TableCell>
-                <Badge>{sourceFormat === 'Word' ? 'Word' : 'PDF'}</Badge>
+                <Chip>{sourceFormat === 'Word' ? 'Word' : 'PDF'}</Chip>
               </TableCell>
-              <TableCell className="whitespace-normal">
-                <HsQuizView quiz={quiz} />
+              <TableCell className={quiz?.length ? undefined : 'text-muted-foreground'}>
+                {quiz?.length ? `${quiz.length} ${quiz.length === 1 ? 'question' : 'questions'}` : 'No quiz'}
               </TableCell>
               <TableCell>{formatSize(document.sizeBytes)}</TableCell>
               <TableCell>{formatDateTime(publishedAt)}</TableCell>

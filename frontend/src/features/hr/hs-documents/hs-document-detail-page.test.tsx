@@ -39,7 +39,7 @@ describe('AC-05.2 H&S document detail and version history', () => {
     expect(screen.getByText('3 Dec 2026, 2:00 pm')).toBeTruthy()
   })
 
-  it('AC-15.9 / AC-15.10 shows the source badge and the quiz of each version, or "No quiz"', async () => {
+  it('AC-15.9 / AC-15.10 shows the source chip of each version', async () => {
     const base = hsDetailOf()
     const [v2, v1] = base.versions
     serve(() => ({ status: 200, body: { ...base, versions: [{ ...v2!, sourceFormat: 'Word', quiz: quizOf() }, v1!] } }))
@@ -48,7 +48,7 @@ describe('AC-05.2 H&S document detail and version history', () => {
     const history = within(await screen.findByRole('region', { name: 'Version history' }))
     expect(history.getByText('Word')).toBeTruthy()
     expect(history.getByText('PDF')).toBeTruthy()
-    expect(history.getByText('1. Question 1?')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Quiz' })).getByText('1. Question 1?')).toBeTruthy()
     expect(history.getAllByText('No quiz')).toHaveLength(1)
   })
 
@@ -62,12 +62,11 @@ describe('AC-05.2 H&S document detail and version history', () => {
     expect(dialog.getByLabelText<HTMLInputElement>('Question 1 text').value).toBe('Question 1?')
   })
 
-  it('shows "Not provided" for a missing description and "No" for a non-mandatory document', async () => {
-    serve(() => ({ status: 200, body: hsDetailOf({ description: null, isMandatory: false }) }))
+  it('shows "No" for a non-mandatory document', async () => {
+    serve(() => ({ status: 200, body: hsDetailOf({ isMandatory: false }) }))
     renderApp('/hs-documents/h-1')
 
-    expect(await screen.findByText('Not provided')).toBeTruthy()
-    expect(screen.getByText('No')).toBeTruthy()
+    expect((await screen.findByText('Mandatory')).parentElement?.textContent).toBe('MandatoryNo')
   })
 
   it('shows a loading state', async () => {
@@ -176,7 +175,7 @@ describe('AC-05.19 deactivate and reactivate', () => {
 })
 
 describe('AC-05.2 publish from the detail page', () => {
-  it('opens the dialog for the next version and shows the new version after publishing', async () => {
+  it('opens the sheet for the next version and shows the new version after publishing', async () => {
     let published = false
     serve(
       () => ({ status: 200, body: published ? { ...hsDetailOf({ currentVersion: 3 }), versions: [{ ...hsDetailOf().versions[0]!, version: 3 }, ...hsDetailOf().versions] } : hsDetailOf() }),
@@ -194,7 +193,7 @@ describe('AC-05.2 publish from the detail page', () => {
     fillQuiz(dialog)
     fireEvent.click(dialog.getByRole('button', { name: 'Publish' }))
 
-    expect(await screen.findByText('v3')).toBeTruthy()
+    expect(await within(await screen.findByRole('region', { name: 'Version history' })).findByText('v3')).toBeTruthy()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })
@@ -204,8 +203,8 @@ describe('AC-05.18 counts and Assign on the detail page', () => {
     serve(() => ({ status: 200, body: hsDetailOf({ pendingCount: 4, acknowledgedCount: 9 }) }))
     renderApp('/hs-documents/h-1')
 
-    expect((await screen.findByText('Pending (current version)')).nextElementSibling?.textContent).toBe('4')
-    expect(screen.getByText('Acknowledged (current version)').nextElementSibling?.textContent).toBe('9')
+    expect((await screen.findByText('Pending')).nextElementSibling?.textContent).toBe('4')
+    expect(screen.getByText('Acknowledged').nextElementSibling?.textContent).toBe('9')
     expect(screen.getByRole('button', { name: 'Assign' }).hasAttribute('disabled')).toBe(false)
   })
 

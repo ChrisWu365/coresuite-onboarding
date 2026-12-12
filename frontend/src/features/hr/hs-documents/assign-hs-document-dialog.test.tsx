@@ -50,7 +50,8 @@ describe('AC-05.6 assign to selected employees', () => {
     expect(dialog().queryByLabelText(/Inactive Person/)).toBeNull()
     assign()
 
-    expect(await dialog().findByText('Assigned 2 · 1 already assigned')).toBeTruthy()
+    expect(await dialog().findByText('Assigned 2')).toBeTruthy()
+    expect(dialog().getByText('1 already assigned')).toBeTruthy()
     expect(posts).toEqual([{ path: '/api/admin/hs-documents/h-1/assignments', body: { employeeIds: [noor.id, omar.id], all: null } }])
     const keys = invalidate.mock.calls.map(([filters]) => filters?.queryKey)
     expect(keys).toContainEqual(hsDocumentDetailKey('h-1'))
@@ -88,13 +89,44 @@ describe('AC-05.6 assign to selected employees', () => {
   })
 })
 
+describe('AC-24.7 assign dialog choice, count and result', () => {
+  it('AC-24.7 counts "N of M selected" over the eligible employees and shows each position', async () => {
+    setup()
+    await dialog().findByLabelText(/Noor Khan/)
+    expect(dialog().getByText('0 of 2 selected')).toBeTruthy()
+    fireEvent.click(dialog().getByLabelText(/Noor Khan/))
+    expect(dialog().getByText('1 of 2 selected')).toBeTruthy()
+    expect(dialog().getByText(noor.positionTitle)).toBeTruthy()
+  })
+
+  it('AC-24.7 hides the list for "All eligible employees"', async () => {
+    setup()
+    await dialog().findByLabelText(/Noor Khan/)
+    fireEvent.click(dialog().getByLabelText('All eligible employees'))
+
+    expect(dialog().queryByRole('list', { name: 'Eligible employees' })).toBeNull()
+    expect(dialog().getByRole('button', { name: 'Assign' }).hasAttribute('disabled')).toBe(false)
+  })
+
+  it('AC-24.7 turns into its result with Close as the only button and leaves out "already assigned" when none were skipped', async () => {
+    setup({ status: 200, body: { version: 2, assignedCount: 1, alreadyAssignedCount: 0 } })
+    fireEvent.click(await dialog().findByLabelText(/Noor Khan/))
+    assign()
+
+    expect(await dialog().findByText('Assigned 1')).toBeTruthy()
+    expect(dialog().queryByText(/already assigned/)).toBeNull()
+    expect(dialog().getAllByRole('button').map((button) => button.textContent)).toEqual(['Close'])
+  })
+})
+
 describe('AC-05.6 select all listed', () => {
   it('ticks every listed employee, then clears them', async () => {
     const { posts } = setup()
     const all = await dialog().findByLabelText('Select all listed')
     fireEvent.click(all)
     assign()
-    expect(await dialog().findByText('Assigned 2 · 1 already assigned')).toBeTruthy()
+    expect(await dialog().findByText('Assigned 2')).toBeTruthy()
+    expect(dialog().getByText('1 already assigned')).toBeTruthy()
     expect(posts[0]?.body).toEqual({ employeeIds: [noor.id, omar.id], all: null })
   })
 
@@ -112,7 +144,8 @@ describe('AC-05.8 assign to all eligible employees', () => {
     fireEvent.click(await dialog().findByLabelText('All eligible employees'))
     assign()
 
-    expect(await dialog().findByText('Assigned 2 · 1 already assigned')).toBeTruthy()
+    expect(await dialog().findByText('Assigned 2')).toBeTruthy()
+    expect(dialog().getByText('1 already assigned')).toBeTruthy()
     expect(posts[0]?.body).toEqual({ all: true, employeeIds: null })
   })
 })

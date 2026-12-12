@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { emptyQuestion, newOption, maxOptions, maxQuestions, minOptions, minQuestions, type QuizDraft } from './hs-quiz-rules'
@@ -23,8 +23,8 @@ export function HsQuizEditor({ value, onChange, disabled }: Props) {
       {value.map((question, index) => {
         const n = index + 1
         return (
-          <fieldset key={question.id} className="flex flex-col gap-2 rounded-card border border-border p-3" disabled={disabled}>
-            <legend className="px-1 text-xs font-medium text-muted-foreground">Question {n}</legend>
+          <fieldset key={question.id} className="flex flex-col gap-2.5 rounded-card border border-border bg-subtle p-3.5" disabled={disabled}>
+            <legend className="px-1.5 text-xs font-semibold text-body">Question {n}</legend>
             <div className="flex items-center gap-2">
               <Input
                 aria-label={`Question ${n} text`}
@@ -34,7 +34,7 @@ export function HsQuizEditor({ value, onChange, disabled }: Props) {
               />
               <Button
                 type="button"
-                variant="secondary"
+                variant="ghost"
                 size="sm"
                 aria-label={`Remove question ${n}`}
                 disabled={value.length <= minQuestions}
@@ -43,52 +43,59 @@ export function HsQuizEditor({ value, onChange, disabled }: Props) {
                 <Trash2 className="size-4" />
               </Button>
             </div>
-            {question.options.map((option, optionIndex) => (
-              <div key={option.id} className="flex items-center gap-2 pl-4">
-                <input
-                  type="radio"
-                  className="accent-accent"
-                  name={`quiz-${index}-correct`}
-                  aria-label={`Question ${n} option ${optionIndex + 1} is correct`}
-                  checked={question.correctOptionIndex === optionIndex}
-                  onChange={() => update(index, { correctOptionIndex: optionIndex })}
-                />
-                <Input
-                  aria-label={`Question ${n} option ${optionIndex + 1}`}
-                  placeholder={`Option ${optionIndex + 1}`}
-                  value={option.text}
-                  onChange={(event) =>
-                    update(index, { options: question.options.map((o, i) => (i === optionIndex ? { ...o, text: event.target.value } : o)) })
-                  }
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  aria-label={`Remove question ${n} option ${optionIndex + 1}`}
-                  disabled={question.options.length <= minOptions}
-                  onClick={() => removeOption(index, optionIndex)}
-                >
-                  <Trash2 className="size-4" />
-                </Button>
-              </div>
-            ))}
-            <div className="pl-4">
+            {question.options.map((option, optionIndex) => {
+              const correct = question.correctOptionIndex === optionIndex
+              return (
+                <div key={option.id} className="flex items-center gap-2 pl-1">
+                  <input
+                    type="radio"
+                    className="size-4 flex-none accent-success"
+                    name={`quiz-${question.id}-correct`}
+                    aria-label={`Question ${n} option ${optionIndex + 1} is correct`}
+                    checked={correct}
+                    onChange={() => update(index, { correctOptionIndex: optionIndex })}
+                  />
+                  <Input
+                    aria-label={`Question ${n} option ${optionIndex + 1}`}
+                    placeholder={`Option ${optionIndex + 1}`}
+                    value={option.text}
+                    onChange={(event) =>
+                      update(index, { options: question.options.map((o, i) => (i === optionIndex ? { ...o, text: event.target.value } : o)) })
+                    }
+                  />
+                  <span aria-hidden="true" className="w-[52px] flex-none text-xs font-medium text-success">
+                    {correct ? 'Correct' : ''}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Remove question ${n} option ${optionIndex + 1}`}
+                    disabled={question.options.length <= minOptions}
+                    onClick={() => removeOption(index, optionIndex)}
+                  >
+                    <X className="size-4" />
+                  </Button>
+                </div>
+              )
+            })}
+            <div>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
+                aria-label={`Add option to question ${n}`}
                 disabled={question.options.length >= maxOptions}
                 onClick={() => update(index, { options: [...question.options, newOption()] })}
               >
                 <Plus className="size-4" />
-                Add option to question {n}
+                Add option
               </Button>
             </div>
           </fieldset>
         )
       })}
-      <div>
+      <div className="flex items-center gap-3">
         <Button
           type="button"
           variant="secondary"
@@ -99,6 +106,9 @@ export function HsQuizEditor({ value, onChange, disabled }: Props) {
           <Plus className="size-4" />
           Add question
         </Button>
+        <span className="text-xs text-muted-foreground">
+          {value.length} of {maxQuestions} questions
+        </span>
       </div>
     </div>
   )

@@ -3,7 +3,6 @@ import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { employeeListKey, listEmployees } from '@/api/employees-list-api'
-import { siteAssignmentsKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -13,8 +12,9 @@ import { formatDate } from '@/features/hr/shared/format-date-time'
 import { LoadError } from '@/components/ui/load-error'
 import { AssignSiteDialog } from './assign-site-dialog'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
-import { listSiteAssignments, type SiteAssignment } from './assignments-api'
+import type { SiteAssignment } from './assignments-api'
 import { EndAssignmentDialog } from './end-assignment-dialog'
+import { useSiteAssignments } from './use-site-assignments'
 
 type Props = Readonly<{ siteId: string; isActive: boolean }>
 
@@ -28,7 +28,7 @@ export function SiteAssignments({ siteId, isActive }: Props) {
     queryFn: () => listEmployees(),
     enabled: assigning,
   })
-  const assignments = useQuery({ queryKey: siteAssignmentsKey(siteId), queryFn: () => listSiteAssignments(siteId) })
+  const assignments = useSiteAssignments(siteId)
 
   return (
     <Card aria-label="Assignments">
@@ -57,7 +57,7 @@ export function SiteAssignments({ siteId, isActive }: Props) {
       {assignments.data && assignments.data.length > 0 && (
         <Table>
           <TableHeader>
-            <TableRow>
+            <TableRow className="hover:bg-transparent">
               <TableHead>Employee</TableHead>
               <TableHead>Position</TableHead>
               <TableHead>Role at site</TableHead>
@@ -73,18 +73,18 @@ export function SiteAssignments({ siteId, isActive }: Props) {
             {assignments.data.map((a) => (
               <TableRow key={a.id}>
                 <TableCell>
-                  <Link to="/employees/$employeeId" params={{ employeeId: a.employeeId }} className="font-medium hover:underline">
+                  <Link to="/employees/$employeeId" params={{ employeeId: a.employeeId }} className="font-medium text-foreground hover:text-accent">
                     {a.employeeName}
                   </Link>
                 </TableCell>
                 <TableCell>{a.positionTitle}</TableCell>
                 <TableCell>{a.roleAtSite || <EmptyCell />}</TableCell>
                 <TableCell>{formatDate(a.startDate)}</TableCell>
-                <TableCell>{a.endDate ? formatDate(a.endDate) : <EmptyCell />}</TableCell>
+                <TableCell>{a.endDate ? formatDate(a.endDate) : <span className="text-muted-foreground">Ongoing</span>}</TableCell>
                 <TableCell>
                   <StatusBadge kind="assignment" status={a.isActive ? 'Active' : 'Ended'} />
                 </TableCell>
-                <TableCell>
+                <TableCell className="text-right">
                   {a.isActive && (
                     <Button variant="ghost" size="sm" aria-label={`End assignment of ${a.employeeName}`} onClick={() => setEnding(a)}>
                       End

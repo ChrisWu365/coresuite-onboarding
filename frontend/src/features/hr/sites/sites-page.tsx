@@ -44,6 +44,7 @@ export function SitesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Sites"
+        meta={sites.data && <span className="text-heading text-muted-foreground tabular-nums">{visible.length}<span className="sr-only"> {visible.length === 1 ? 'site' : 'sites'}</span></span>}
         actions={
           <Button onClick={openCreate}>
             <Plus className="size-4" />
@@ -53,7 +54,7 @@ export function SitesPage() {
       />
 
       <Card>
-        <div className="flex items-center gap-4 border-b border-border px-5 py-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-5 py-3">
           <Input
             type="search"
             aria-label="Search sites"

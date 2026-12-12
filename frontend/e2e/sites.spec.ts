@@ -52,6 +52,14 @@ test('the admin creates, edits and deactivates a site, then finds it under "Show
   await expect(renamedRow).toBeVisible()
   await expect(row).toHaveCount(0)
 
+  // AC-24.15: the detail shows who works there and offers the assignment from its card.
+  await renamedRow.getByRole('link', { name: renamed }).click()
+  await expect(page.getByRole('heading', { name: renamed })).toBeVisible()
+  await expect(page.getByText('0 active')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Assignments' }).getByRole('button', { name: 'Assign employee' })).toBeVisible()
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Sites' }).click()
+  await expect(renamedRow).toBeVisible()
+
   // Deactivate: the site leaves the default list.
   await page.getByRole('button', { name: `Deactivate ${renamed}`, exact: true }).click()
   await expect(renamedRow).toHaveCount(0)

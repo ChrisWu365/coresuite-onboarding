@@ -1,9 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useLocation } from '@tanstack/react-router'
 import { Mail, RotateCw } from 'lucide-react'
 import { useState } from 'react'
 import { ApiFieldError, errorMessage } from '@/api/api-field-error'
+import { useAttentionCounts } from '@/api/attention-counts-api'
 import { dashboardQueryKey } from '@/api/query-keys'
 import { PageHeader } from '@/components/layout/page-header'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -15,7 +18,6 @@ import { RetryAllFailedDialog } from './retry-all-failed-dialog'
 import { Loading } from '@/components/ui/loading'
 
 const statuses = ['Pending', 'Sent', 'Failed', 'Cancelled'] as const satisfies readonly EmailOutboxStatus[]
-const tabs = ['All', ...statuses].map((key) => ({ key, label: key }))
 
 type Props = Readonly<{
   status: EmailOutboxStatus | undefined
@@ -25,6 +27,9 @@ type Props = Readonly<{
 
 export function EmailOutboxPage({ status, page, onChange }: Props) {
   const queryClient = useQueryClient()
+  // The same query (and cache entry) as the sidebar badge: the shell asks for it under this path on every navigation.
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const failedEmails = Number(useAttentionCounts(pathname)?.failedEmails) || 0
   const [retryingAll, setRetryingAll] = useState(false)
   const [retryError, setRetryError] = useState<string>()
   const outbox = useQuery({
@@ -52,6 +57,11 @@ export function EmailOutboxPage({ status, page, onChange }: Props) {
     onChange(next)
   }
 
+  const tabs = ['All', ...statuses].map((key) => ({
+    key,
+    label: key,
+    ...(key === 'Failed' && failedEmails > 0 ? { count: failedEmails, tone: 'danger' as const } : {}),
+  }))
   const data = outbox.data
   const pageSize = Number(data?.pageSize)
   const total = Number(data?.totalCount)
@@ -63,12 +73,18 @@ export function EmailOutboxPage({ status, page, onChange }: Props) {
       <PageHeader
         title="Email outbox"
         actions={
-          <Button onClick={() => setRetryingAll(true)}>
+          <Button variant="secondary" onClick={() => setRetryingAll(true)}>
             <RotateCw className="size-4" />
             Retry all failed
           </Button>
         }
       />
+
+      {failedEmails > 0 && (
+        <Alert tone="danger" title={`${failedEmails} ${failedEmails === 1 ? 'email' : 'emails'} failed to send`}>
+          Retry them one by one, or all at once from the header.
+        </Alert>
+      )}
 
       {retryError && (
         <p role="alert" className="text-sm text-danger">
@@ -106,8 +122,8 @@ export function EmailOutboxPage({ status, page, onChange }: Props) {
               retryingId={retry.isPending ? retry.variables : undefined}
               onRetry={(id) => retry.mutate(id)}
             />
-            <div className="flex items-center justify-between border-t border-border px-5 py-2.5 text-sm text-body">
-              <span>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-[13px] text-body">
+              <span className="tabular-nums">
                 Showing {from}–{to} of {total}
               </span>
               <div className="flex gap-2">

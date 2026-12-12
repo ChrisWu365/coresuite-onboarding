@@ -26,6 +26,15 @@ describe('AC-12.11 contract template list', () => {
     expect(within(screen.getByRole('row', { name: /Old agreement/ })).getByText('Inactive').className).toContain('bg-neutral-soft')
   })
 
+  it('AC-24.1 shows the column headers and Upload template as the page action', async () => {
+    mockApi(() => ({ status: 200, body: [templateOf()] }))
+    renderApp('/contracts')
+
+    await screen.findByRole('row', { name: /Casual employment agreement/ })
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Title', 'Latest version', 'Published', 'Status'])
+    expect(screen.getByRole('button', { name: 'Upload template' }).getAttribute('data-variant')).toBe('primary')
+  })
+
   it('AC-12.11 shows a loading state while the list loads', async () => {
     vi.mocked(fetch).mockImplementation(() => new Promise(() => undefined))
     renderApp('/contracts')
@@ -73,11 +82,12 @@ describe('AC-20.5 sample template', () => {
     expect(await screen.findByRole('button', { name: 'Download sample template' })).toBeTruthy()
   })
 
-  it('AC-20.5 hides the empty-state sample download when templates exist', async () => {
+  it('AC-24.1 offers the sample download below the table once templates exist, with the invite line', async () => {
     mockApi(() => ({ status: 200, body: [templateOf()] }))
     renderApp('/contracts')
 
     await screen.findByRole('row', { name: /Casual employment agreement/ })
-    expect(screen.queryByRole('button', { name: 'Download sample template' })).toBeNull()
+    expect(screen.getByText('New candidates get the template chosen when they are invited.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Download sample template' })).toBeTruthy()
   })
 })

@@ -217,3 +217,24 @@ describe('AC-20.5 and AC-20.7 sample template in the dialog', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 })
+
+describe('AC-24.3 file field in the upload sheet', () => {
+  it('AC-24.3 shows the chosen file as a row with Replace and Remove, and Remove empties the field', async () => {
+    setup()
+    choose(docx('agreement.docx'))
+
+    expect(await sheet().findByText('agreement.docx')).toBeTruthy()
+    expect(sheet().getByRole('button', { name: 'Replace' })).toBeTruthy()
+    fireEvent.click(sheet().getByRole('button', { name: 'Remove' }))
+
+    await waitFor(() => expect(sheet().queryByText('agreement.docx')).toBeNull())
+  })
+
+  it('AC-24.3 shows the file error under the drop zone', async () => {
+    setup()
+    title('Agreement')
+    publish()
+
+    expect(await sheet().findByText('Choose a .docx file.')).toBeTruthy()
+  })
+})

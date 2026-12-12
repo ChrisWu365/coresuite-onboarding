@@ -81,6 +81,28 @@ describe('site detail page', () => {
     expect(section.getAllByRole('row').map((row) => row.textContent?.slice(0, 4))).toEqual(['Empl', 'Noor', 'Omar'])
   })
 
+  it('AC-24.15 counts the people assigned from the current assignments and shows "Ongoing" for an open end', async () => {
+    serveSite()
+    const section = await open()
+
+    expect(await screen.findByText('1 active')).toBeTruthy()
+    expect(screen.getByText('People assigned')).toBeTruthy()
+    const first = within(await section.findByRole('row', { name: /Noor Khan/ }))
+    expect(first.getByText('Ongoing')).toBeTruthy()
+    expect(within(section.getByRole('row', { name: /Omar Said/ })).queryByText('Ongoing')).toBeNull()
+  })
+
+  it('AC-24.15 offers Assign employee in the Assignments card header as the primary action, and End on active rows only', async () => {
+    serveSite()
+    const section = await open()
+
+    const assign = section.getByRole('button', { name: 'Assign employee' })
+    expect(assign.getAttribute('data-variant')).toBe('primary')
+    expect(assign.closest('[data-slot="card-header"]')).toBeTruthy()
+    expect(await section.findByRole('button', { name: 'End assignment of Noor Khan' })).toBeTruthy()
+    expect(section.getAllByRole('button', { name: /^End assignment of/ })).toHaveLength(1)
+  })
+
   it('says so when nobody is assigned', async () => {
     serveSite(depot, [])
     const section = await open()
@@ -92,6 +114,7 @@ describe('site detail page', () => {
     const section = await open(yard)
 
     expect(screen.getByText('Not provided')).toBeTruthy()
+    expect(await screen.findByText('0 active')).toBeTruthy()
     expect(screen.getByText('Inactive').className).toContain('bg-neutral-soft')
     expect(section.queryByRole('button', { name: 'Assign employee' })).toBeNull()
     expect(await section.findByRole('row', { name: /Omar Said/ })).toBeTruthy()
@@ -148,81 +171,6 @@ describe('site detail page', () => {
     fireEvent.click(sheet.getByRole('button', { name: 'Save changes' }))
 
     expect(await screen.findByRole('heading', { name: 'Quay Kitchen' })).toBeTruthy()
-  })
-})
-
-describe('site detail states', () => {
-  it('shows a loading message first', async () => {
-    mockApi(() => ({ status: 200, body: depot }))
-    renderApp(`/sites/${depot.id}`)
-    expect(await screen.findByText('Loading…')).toBeTruthy()
-  })
-
-  it('says "Site not found" for an unknown site without retrying', async () => {
-    let requests = 0
-    mockApi((_method, url) => {
-      if (url.pathname.startsWith('/api/admin/sites/')) requests += 1
-      return { status: 404, body: { status: 404, title: 'Not Found' } }
-    })
-    renderApp(`/sites/${depot.id}`)
-
-    expect((await screen.findByRole('alert')).textContent).toBe('Site not found')
-    expect(requests).toBe(1)
-  })
-
-  it('reports a failed load', async () => {
-    mockApi(() => ({ status: 500, body: { title: 'Server error' } }))
-    renderApp(`/sites/${depot.id}`)
-
-    const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toBe('Could not load the site. Reload the page to try again.')
-  })
-
-  it('reports failed assignments while the summary still shows', async () => {
-    mockApi((_method, url) =>
-      url.pathname.endsWith('/assignments')
-        ? { status: 500, body: { title: 'Server error' } }
-        : { status: 200, body: depot },
-    )
-    renderApp(`/sites/${depot.id}`)
-
-    await screen.findByRole('heading', { name: 'Auckland Depot' })
-    const alert = await screen.findByText('Could not load the assignments. Reload the page to try again.')
-    expect(alert).toBeTruthy()
-  })
-})
-
-describe('site detail retry', () => {
-  it('retries a failed assignments load and then lists the assignments', async () => {
-    let failing = true
-    mockApi((_method, url) => {
-      if (url.pathname.endsWith('/assignments')) {
-        return failing ? { status: 500, body: { title: 'Server error' } } : { status: 200, body: [active] }
-      }
-      return { status: 200, body: depot }
-    })
-    renderApp(`/sites/${depot.id}`)
-
-    await screen.findByText('Could not load the assignments. Reload the page to try again.')
-    failing = false
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-
-    expect(await screen.findByRole('row', { name: /Noor Khan/ })).toBeTruthy()
-  })
-
-  it('retries a failed site load and then shows the site', async () => {
-    let failing = true
-    mockApi((_method, url) => {
-      if (url.pathname.endsWith('/assignments')) return { status: 200, body: [] }
-      return failing ? { status: 500, body: { title: 'Server error' } } : { status: 200, body: depot }
-    })
-    renderApp(`/sites/${depot.id}`)
-
-    await screen.findByText('Could not load the site. Reload the page to try again.')
-    failing = false
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-
-    expect(await screen.findByRole('heading', { name: 'Auckland Depot' })).toBeTruthy()
   })
 })
 

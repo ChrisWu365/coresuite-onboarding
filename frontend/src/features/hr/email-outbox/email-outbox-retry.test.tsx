@@ -44,7 +44,7 @@ const conflict = (message: string): Reply => ({
   body: { title: 'Conflict', errors: { status: [message] } },
 })
 
-describe('AC-05.21 retry one failed email', () => {
+describe('AC-05.21 / AC-24.10 retry one failed email', () => {
   it('posts the retry and loads the list again', async () => {
     const calls = serve(() => ({
       status: 200,
@@ -56,7 +56,7 @@ describe('AC-05.21 retry one failed email', () => {
 
     await waitFor(() => expect(calls.lists).toBe(2))
     expect(calls.posts).toEqual(['/api/admin/email-outbox/o-2/retry'])
-    // AC-23.10: the sidebar's failed-email count is refreshed too.
+    // AC-23.10 / AC-24.10: the sidebar's failed-email count (and the alert that reads it) is refreshed too.
     await waitFor(() => expect(calls.counts).toBe(2))
   })
 
@@ -67,7 +67,7 @@ describe('AC-05.21 retry one failed email', () => {
 
     fireEvent.click(within(await screen.findByRole('row', { name: /Ben Hall/ })).getByRole('button', { name: 'Retry email for Ben Hall' }))
 
-    expect((await screen.findByRole('alert')).textContent).toBe(message)
+    expect((await screen.findByText(message)).closest('[role="alert"]')).not.toBeNull()
     await waitFor(() => expect(calls.lists).toBe(2))
   })
 })
@@ -78,10 +78,10 @@ describe('retry error lifetime', () => {
     renderApp('/email-outbox')
 
     fireEvent.click(within(await screen.findByRole('row', { name: /Ben Hall/ })).getByRole('button', { name: 'Retry email for Ben Hall' }))
-    expect((await screen.findByRole('alert')).textContent).toBe('Not failed.')
+    expect((await screen.findByText('Not failed.')).closest('[role="alert"]')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Sent' }))
 
-    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    await waitFor(() => expect(screen.queryByText('Not failed.')).toBeNull())
   })
 })
 

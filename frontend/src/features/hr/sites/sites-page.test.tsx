@@ -23,6 +23,21 @@ describe('site list', () => {
     expect(api.calls[0]).toMatchObject({ path: '/api/admin/sites', query: '?includeInactive=false' })
   })
 
+  it('AC-24.13 shows the number of sites shown in the header, the column headers and ghost row actions named for the site', async () => {
+    serve([depot, { ...yard, isActive: true }])
+    renderApp('/sites')
+
+    const row = within(await screen.findByRole('row', { name: /Auckland Depot/ }))
+    expect(screen.getByRole('heading', { name: 'Sites' }).parentElement?.textContent).toContain('2')
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Name', 'Address', 'Status', 'Last updated', 'Actions'])
+    expect(row.getByRole('button', { name: 'Edit Auckland Depot' }).getAttribute('data-variant')).toBe('ghost')
+    expect(row.getByRole('button', { name: 'Deactivate Auckland Depot' }).getAttribute('data-variant')).toBe('ghost')
+    expect(screen.getByRole('button', { name: 'New site' }).getAttribute('data-variant')).toBe('primary')
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search sites' }), { target: { value: 'queen' } })
+    expect(screen.getByRole('heading', { name: 'Sites' }).parentElement?.textContent).toContain('1')
+  })
+
   it('includes inactive sites when "Show inactive" is switched on', async () => {
     const api = serve([depot, yard])
     renderApp('/sites')
@@ -96,7 +111,7 @@ describe('site list', () => {
 })
 
 describe('activate and deactivate', () => {
-  it('AC-01.34 deactivates a site without active assignments, with no dialog, and reloads the list', async () => {
+  it('AC-01.34 / AC-24.14 deactivates a site without active assignments, with no dialog, and reloads the list', async () => {
     const api = serve([depot], () => ({ status: 200, body: { ...depot, isActive: false } }))
     renderApp('/sites')
 
@@ -137,7 +152,7 @@ describe('activate and deactivate', () => {
     }
     const path = `/api/admin/sites/${depot.id}/active`
 
-    it('AC-01.34 asks for confirmation stating the number of assignments, and Cancel sends nothing further', async () => {
+    it('AC-01.34 / AC-24.14 asks for confirmation stating the number of assignments, and Cancel sends nothing further', async () => {
       const api = serve([depot], () => refusal)
       renderApp('/sites')
 
@@ -163,7 +178,7 @@ describe('activate and deactivate', () => {
       expect(dialog.getByRole('button', { name: 'Deactivate and end assignments' }).className).toContain('text-danger')
     })
 
-    it('AC-01.34 Confirm resends with endActiveAssignments and the site becomes inactive', async () => {
+    it('AC-01.34 / AC-24.14 Confirm resends with endActiveAssignments and the site becomes inactive', async () => {
       let first = true
       const api = serve([depot], () => {
         if (first) {

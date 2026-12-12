@@ -11,7 +11,7 @@ beforeEach(() => {
 })
 
 describe('AC-08.2 email template list', () => {
-  it('lists name, subject or a dash, and predefined or the last edit', async () => {
+  it('AC-24.11 lists name, subject or a dash, and predefined or the last edit', async () => {
     const edited = templateOf({
       key: 'HsNotification',
       name: 'H&S notification',
@@ -31,6 +31,9 @@ describe('AC-08.2 email template list', () => {
     expect(hs.getByText(/boss@example.com/)).toBeTruthy()
     const layout = within(screen.getByRole('row', { name: /Default layout/ }))
     expect(layout.getByText('—')).toBeTruthy()
+    // AC-24.11: the default layout says what it is for.
+    expect(layout.getByText('Layout around every email')).toBeTruthy()
+    expect(invitation.queryByText('Layout around every email')).toBeNull()
   })
 
   it('shows a loading state, then the empty state', async () => {

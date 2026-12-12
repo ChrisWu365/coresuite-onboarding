@@ -1,8 +1,8 @@
 import { Download } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { LatestTag } from '@/features/hr/shared/latest-tag'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { useDocumentDownload } from '@/features/hr/shared/use-document-download'
 import type { ContractTemplateDetail } from './contract-templates-api'
@@ -13,7 +13,14 @@ export function ContractTemplateVersions({ versions }: Readonly<{ versions: Cont
 
   return (
     <Card aria-label="Version history">
-      <CardHeader title="Version history" />
+      <CardHeader
+        title="Version history"
+        actions={
+          <span className="text-[13px] text-muted-foreground">
+            {versions.length} {versions.length === 1 ? 'version' : 'versions'}
+          </span>
+        }
+      />
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -31,11 +38,7 @@ export function ContractTemplateVersions({ versions }: Readonly<{ versions: Cont
             <TableRow key={version}>
               <TableCell>
                 v{version}
-                {isLatest && (
-                  <Badge tone="info" className="ml-2">
-                    Latest
-                  </Badge>
-                )}
+                {isLatest && <LatestTag />}
               </TableCell>
               <TableCell className="break-all whitespace-normal">{fileName}</TableCell>
               <TableCell>{formatDateTime(publishedAt)}</TableCell>

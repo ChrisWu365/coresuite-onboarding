@@ -6,7 +6,7 @@ import * as saveBlob from '@/features/hr/shared/save-blob'
 import { fillQuiz } from '@/test/hs-quiz'
 import { mockApi } from '@/test/render-app'
 import { hsDocumentOf } from './hs-document-fixtures'
-import { UploadHsDocumentDialog } from './upload-hs-document-dialog'
+import { HsDocumentSheet } from './hs-document-sheet'
 
 vi.mock('@/auth/userManager')
 
@@ -27,7 +27,7 @@ function setup(reply: Reply = { status: 201, body: hsDocumentOf() }) {
   const onClose = vi.fn()
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <UploadHsDocumentDialog onClose={onClose} />
+      <HsDocumentSheet mode="upload" onClose={onClose} />
     </QueryClientProvider>,
   )
   return { posts, onClose }
@@ -39,7 +39,7 @@ const choose = (file: File) => fireEvent.change(dialog().getByLabelText('File (P
 const submit = () => fireEvent.click(dialog().getByRole('button', { name: 'Upload' }))
 const docx = (name = 'fire.docx') => new File(['PK'], name)
 
-describe('AC-20.8 sample document in the dialog', () => {
+describe('AC-20.8 sample document in the sheet', () => {
   it('AC-20.8 offers the sample download and calls the sample endpoint', async () => {
     vi.spyOn(saveBlob, 'saveBlob').mockImplementation(() => undefined)
     const { posts } = setup({ status: 200, body: {} })
@@ -49,7 +49,7 @@ describe('AC-20.8 sample document in the dialog', () => {
     await waitFor(() => expect(posts).toEqual([{ path: '/api/admin/hs-documents/sample', body: undefined }]))
   })
 
-  it('AC-20.8 shows the sample-wording refusal (400) under the file field and keeps the dialog open', async () => {
+  it('AC-20.8 shows the sample-wording refusal (400) under the file field and keeps the sheet open', async () => {
     const { onClose } = setup({
       status: 400,
       body: { title: 'Bad', errors: { file: ['The file still contains the sample wording. Replace it with your own reviewed wording.'] } },

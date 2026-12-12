@@ -10,7 +10,6 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
 import { ConfirmDialog } from '@/features/hr/shared/confirm-dialog'
 import { PlaceholderChips } from './placeholder-chips'
@@ -122,71 +121,70 @@ export function EmailTemplateForm({ template, reload }: Props) {
   const testError = test.error instanceof ApiFieldError && test.error.status === 400 ? undefined : test.error ? errorMessage(test.error) : undefined
 
   return (
-    <form onSubmit={(event) => void onSave(event)} noValidate className="flex flex-col gap-4">
-      <Card>
-        <CardHeader title="Template" />
-        <CardContent className="flex flex-col gap-4">
-          <p className="text-xs text-muted-foreground">
-            {template.editedAt
-              ? `Last edited ${formatDateTime(template.editedAt)}${template.editedByEmail ? ` by ${template.editedByEmail}` : ''}`
-              : 'Predefined wording'}
-          </p>
-          {hasSubject && (
+    <form onSubmit={(event) => void onSave(event)} noValidate className="flex flex-wrap items-start gap-5">
+      <div className="min-w-0 flex-[1_1_480px]">
+        <Card>
+          <CardHeader title="Content" />
+          <CardContent className="flex flex-col gap-4">
+            {hasSubject && (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="template-subject">Subject</Label>
+                <Input id="template-subject" maxLength={200} aria-invalid={!!errors.subject} {...form.register('subject', dropPreview)} />
+                {errors.subject && (
+                  <p role="alert" className="text-xs text-danger">
+                    {errors.subject.message}
+                  </p>
+                )}
+              </div>
+            )}
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="template-subject">Subject</Label>
-              <Input id="template-subject" maxLength={200} aria-invalid={!!errors.subject} {...form.register('subject', dropPreview)} />
-              {errors.subject && (
+              <Label htmlFor="template-body">Body</Label>
+              <Textarea id="template-body" rows={10} maxLength={10000} aria-invalid={!!errors.body} {...form.register('body', dropPreview)} />
+              {errors.body && (
                 <p role="alert" className="text-xs text-danger">
-                  {errors.subject.message}
+                  {errors.body.message}
                 </p>
               )}
             </div>
-          )}
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="template-body">Body</Label>
-            <Textarea id="template-body" rows={10} maxLength={10000} aria-invalid={!!errors.body} {...form.register('body', dropPreview)} />
-            {errors.body && (
-              <p role="alert" className="text-xs text-danger">
-                {errors.body.message}
+            <PlaceholderChips template={template} />
+            {errors.root && (
+              <p role="alert" className="text-sm text-danger">
+                {errors.root.message}
               </p>
             )}
-          </div>
-          <PlaceholderChips template={template} />
-        </CardContent>
-      </Card>
-      {errors.root && (
-        <p role="alert" className="text-sm text-danger">
-          {errors.root.message}
-        </p>
-      )}
-      {stale && (
-        <div role="alert" className="flex items-center gap-3 text-sm text-danger">
-          {staleMessage}
-          <Button type="button" variant="secondary" size="sm" onClick={() => void reloadLatest()}>
-            Reload
-          </Button>
-        </div>
-      )}
-      {notice && (
-        <p role="status" className="text-sm text-success">
-          {notice}
-        </p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={isSubmitting}>
-          Save
-        </Button>
-        <Button type="button" variant="secondary" onClick={() => void onPreview()}>
-          Preview
-        </Button>
-        <Button type="button" variant="secondary" onClick={() => setDialog('test')}>
-          Send me a test email
-        </Button>
-        <Button type="button" variant="secondary" className="ml-auto" onClick={() => setDialog('reset')}>
-          Reset to predefined
-        </Button>
+            {stale && (
+              <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
+                {staleMessage}
+                <Button type="button" variant="secondary" size="sm" onClick={() => void reloadLatest()}>
+                  Reload
+                </Button>
+              </div>
+            )}
+            {notice && (
+              <p role="status" className="text-sm text-success">
+                {notice}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2 border-t border-divider pt-4">
+              <Button type="submit" disabled={isSubmitting}>
+                Save
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => void onPreview()}>
+                Preview
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => setDialog('test')}>
+                Send me a test email
+              </Button>
+              <Button type="button" variant="ghost" className="ml-auto" onClick={() => setDialog('reset')}>
+                Reset to predefined
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       </div>
-      {preview && <TemplatePreview preview={preview} />}
+      <div className="min-w-0 flex-[1_1_360px]">
+        <TemplatePreview preview={preview} />
+      </div>
       {dialog === 'test' && (
         <ConfirmDialog
           title="Send a test email"

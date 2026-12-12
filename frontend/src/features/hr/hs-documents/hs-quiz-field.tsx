@@ -7,7 +7,7 @@ import { showServerErrors } from '@/features/hr/shared/show-server-errors'
 import { HsQuizEditor } from './hs-quiz-editor'
 import { draftFrom, toPayload, validateQuiz, type QuizDraft, type QuizQuestion } from './hs-quiz-rules'
 
-/** The quiz part of the upload and publish dialogs: the draft, the optional switch and the error. */
+/** The quiz part of the upload / publish sheet: the draft, the optional switch and the error. */
 export function useQuizDraft(initial?: readonly QuizQuestion[] | null) {
   const [enabled, setEnabled] = useState(!!initial?.length)
   const [questions, setQuestions] = useState<QuizDraft[]>(() => draftFrom(initial))
@@ -32,20 +32,29 @@ type Props = Readonly<{ required: boolean; draft: ReturnType<typeof useQuizDraft
 /** Mandatory documents always need a quiz; for the others an "Add quiz" switch turns it on. */
 export function HsQuizField({ required, draft, disabled }: Props) {
   return (
-    <section aria-label="Quiz" className="flex flex-col gap-3 border-t border-border pt-4">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-medium text-foreground">Quiz</h3>
-        {!required && (
+    <section aria-label="Quiz" className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2 border-b border-border pb-2.5">
+        <h3 className="text-[13px] font-semibold text-foreground">Quiz</h3>
+        {required ? (
+          <span className="text-xs text-muted-foreground">Required</span>
+        ) : (
           <div className="flex items-center gap-2">
             <Switch id="hs-add-quiz" checked={draft.enabled} disabled={disabled} onCheckedChange={draft.setEnabled} />
             <Label htmlFor="hs-add-quiz">Add quiz</Label>
           </div>
         )}
       </div>
-      {required && <p className="text-xs text-muted-foreground">A mandatory document needs a quiz of 3 to 5 questions.</p>}
+      {required && (
+        <p className="text-xs text-muted-foreground">
+          A mandatory document needs a quiz of 3 to 5 questions. Select the correct answer of each.
+        </p>
+      )}
+      {!required && !draft.enabled && (
+        <p className="text-xs text-muted-foreground">Optional for a document that is not mandatory. Employees then only read and acknowledge it.</p>
+      )}
       {(required || draft.enabled) && <HsQuizEditor value={draft.questions} onChange={draft.change} disabled={disabled} />}
       {draft.error && (
-        <p role="alert" className="text-xs text-danger">
+        <p role="alert" className="text-xs font-medium text-danger">
           {draft.error}
         </p>
       )}

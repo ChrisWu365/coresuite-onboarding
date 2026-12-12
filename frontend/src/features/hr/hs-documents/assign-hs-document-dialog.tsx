@@ -1,13 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { memo, useCallback, useMemo, useState } from 'react'
+import { Check } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
 import { ApiFieldError, errorMessage } from '@/api/api-field-error'
-import { employeeListKey, listEmployees, type Employee, type LifecycleStatus } from '@/api/employees-list-api'
+import { employeeListKey, listEmployees, type LifecycleStatus } from '@/api/employees-list-api'
 import { hsDocumentDetailKey, hsDocumentsQueryKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { LoadError } from '@/components/ui/load-error'
+import { AssignEmployeeChoices } from './assign-employee-choices'
 import { assignHsDocument, employeeHsAcknowledgementsPrefix, type AssignmentResult } from './hs-documents-api'
-import { Loading } from '@/components/ui/loading'
 
 /**
  * Employees an H&S document can be assigned to. Mirrors the backend's `HsAcknowledgement.AllowedStatuses()`.
@@ -81,24 +81,22 @@ export function AssignHsDocumentDialog({ hsDocumentId, title, onClose }: Props) 
           <DialogDescription>Assigns the current version of {title}. Employees who already have it are skipped.</DialogDescription>
         </DialogHeader>
         {result ? (
-          <p role="status" className="text-sm text-body">
-            Assigned {result.assignedCount} · {result.alreadyAssignedCount} already assigned
-          </p>
+          <AssignedResult result={result} />
         ) : (
           <div className="flex flex-col gap-4">
-            <fieldset className="flex gap-4 text-sm">
+            <fieldset className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
               <legend className="sr-only">Who to assign</legend>
               <label className="flex items-center gap-2">
-                <input type="radio" name="hs-mode" checked={mode === 'selected'} onChange={() => setMode('selected')} />
+                <input type="radio" name="hs-mode" className="size-4 accent-accent" checked={mode === 'selected'} onChange={() => setMode('selected')} />
                 Selected employees
               </label>
               <label className="flex items-center gap-2">
-                <input type="radio" name="hs-mode" checked={mode === 'all'} onChange={() => setMode('all')} />
+                <input type="radio" name="hs-mode" className="size-4 accent-accent" checked={mode === 'all'} onChange={() => setMode('all')} />
                 All eligible employees
               </label>
             </fieldset>
             {mode === 'selected' && (
-              <EmployeeChoices
+              <AssignEmployeeChoices
                 eligible={eligible}
                 loading={employees.isPending}
                 failed={employees.isError}
@@ -139,52 +137,16 @@ export function AssignHsDocumentDialog({ hsDocumentId, title, onClose }: Props) 
   )
 }
 
-type ChoicesProps = Readonly<{
-  eligible: Employee[] | undefined
-  loading: boolean
-  failed: boolean
-  onRetry: () => void
-  selected: ReadonlySet<string>
-  onToggle: (id: string) => void
-  onToggleAll: (ids: string[]) => void
-}>
-
-function EmployeeChoices({ eligible, loading, failed, onRetry, selected, onToggle, onToggleAll }: ChoicesProps) {
-  if (loading) return <Loading compact>Loading employees…</Loading>
-  if (!eligible) return failed ? <LoadError variant="inline" message="Could not load the employees." onRetry={onRetry} /> : null
-  if (eligible.length === 0) return <p className="text-sm text-muted-foreground">No eligible employees.</p>
+/** The dialog's result: how many were assigned and, when any were skipped, how many already had the document. */
+function AssignedResult({ result }: Readonly<{ result: AssignmentResult }>) {
+  const skipped = Number(result.alreadyAssignedCount)
   return (
-    <div className="flex flex-col gap-2">
-      <label className="flex items-center gap-2 text-sm font-medium">
-        <input
-          type="checkbox"
-          checked={eligible.every((e) => selected.has(e.id))}
-          onChange={() => onToggleAll(eligible.map((e) => e.id))}
-        />
-        Select all listed
-      </label>
-      <ul aria-label="Eligible employees" className="flex max-h-64 flex-col gap-1 overflow-y-auto rounded-control border border-border p-2">
-        {eligible.map((employee) => (
-          <EmployeeChoice key={employee.id} employee={employee} checked={selected.has(employee.id)} onToggle={onToggle} />
-        ))}
-      </ul>
+    <div role="status" className="flex gap-2.5 rounded-control border border-success-border bg-success-soft p-3">
+      <Check aria-hidden="true" className="mt-0.5 size-[18px] flex-none text-success" />
+      <div>
+        <div className="font-semibold text-foreground">Assigned {result.assignedCount}</div>
+        {skipped > 0 && <div className="text-[13px] text-body">{skipped} already assigned</div>}
+      </div>
     </div>
   )
 }
-
-// Memoised: ticking one of thousands of employees must not re-render every row.
-const EmployeeChoice = memo(function EmployeeChoice({
-  employee,
-  checked,
-  onToggle,
-}: Readonly<{ employee: Employee; checked: boolean; onToggle: (id: string) => void }>) {
-  return (
-    <li>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={checked} onChange={() => onToggle(employee.id)} />
-        {employee.fullName}
-        <span className="text-muted-foreground">{employee.positionTitle}</span>
-      </label>
-    </li>
-  )
-})

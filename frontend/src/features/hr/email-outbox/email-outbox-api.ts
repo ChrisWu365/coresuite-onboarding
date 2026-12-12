@@ -4,6 +4,7 @@ import type { components } from '@/api/schema'
 
 export type EmailOutboxItem = components['schemas']['EmailOutboxItemResponse']
 export type EmailOutboxPage = components['schemas']['EmailOutboxPageResponse']
+export type EmailOutboxKind = components['schemas']['EmailOutboxKind']
 export type EmailOutboxStatus = components['schemas']['EmailOutboxStatus']
 export type RetryAllResult = components['schemas']['RetryFailedEmailsResponse']
 

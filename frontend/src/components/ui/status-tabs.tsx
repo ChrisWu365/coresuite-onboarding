@@ -5,8 +5,8 @@ export type StatusTab = Readonly<{
   label: string
   /** Shown beside the label when present. */
   count?: number
-  /** "warning" colours a count above zero: work that waits for the admin. */
-  tone?: 'warning'
+  /** "warning" colours a count above zero (work that waits for the admin), "danger" one that is failing. */
+  tone?: 'warning' | 'danger'
 }>
 
 type Props = Readonly<{
@@ -16,6 +16,12 @@ type Props = Readonly<{
   /** The nav's accessible name. */
   label?: string
 }>
+
+const toneClass = { warning: 'text-warning', danger: 'text-danger' } as const
+
+function countTone({ tone, count }: StatusTab): string {
+  return tone && count !== undefined && count > 0 ? toneClass[tone] : 'text-muted-foreground'
+}
 
 /** Text tabs with an accent underline on the selected one: a `nav` of `aria-pressed` buttons. */
 export function StatusTabs({ tabs, value, onChange, label = 'Status filter' }: Props) {
@@ -37,7 +43,7 @@ export function StatusTabs({ tabs, value, onChange, label = 'Status filter' }: P
             {tab.label}
             {tab.count !== undefined && ' '}
             {tab.count !== undefined && (
-              <span className={cn('text-xs font-medium tabular-nums', tab.tone === 'warning' && tab.count > 0 ? 'text-warning' : 'text-muted-foreground')}>
+              <span className={cn('text-xs font-medium tabular-nums', countTone(tab))}>
                 {tab.count}
               </span>
             )}
