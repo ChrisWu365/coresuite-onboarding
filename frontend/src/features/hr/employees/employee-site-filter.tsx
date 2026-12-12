@@ -1,0 +1,20 @@
+import { useQuery } from '@tanstack/react-query'
+import { listSites, siteListKey } from '@/api/sites-list-api'
+import { NativeSelect } from '@/components/ui/native-select'
+import { notAssignedSite } from './employee-filter'
+
+/** "" = All sites, a site id, or `notAssignedSite`. The select is fed by the active sites (the Sites page's default list). */
+export function EmployeeSiteFilter({ value, onChange }: Readonly<{ value: string; onChange: (siteId: string) => void }>) {
+  const sites = useQuery({ queryKey: siteListKey(false), queryFn: () => listSites(false) })
+  return (
+    <NativeSelect aria-label="Filter by site" className="h-9 w-auto" value={value} onChange={(event) => onChange(event.target.value)}>
+      <option value="">All sites</option>
+      {sites.data?.map((site) => (
+        <option key={site.id} value={site.id}>
+          {site.name}
+        </option>
+      ))}
+      <option value={notAssignedSite}>Not assigned</option>
+    </NativeSelect>
+  )
+}

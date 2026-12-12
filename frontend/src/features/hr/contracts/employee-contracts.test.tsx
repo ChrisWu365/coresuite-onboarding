@@ -113,6 +113,7 @@ describe('AC-04.17 download through the authenticated API', () => {
     mockApi((_method, url) => {
       if (url.pathname === contractsPath) return { status: 200, body: [contractOf()] }
       if (url.pathname.endsWith('/content')) return { status: 500, body: { title: 'x' } }
+      if (url.pathname.endsWith('/hs-acknowledgements')) return { status: 200, body: [] }
       return { status: 200, body: employeeDetailOf() }
     })
     const section = await open()

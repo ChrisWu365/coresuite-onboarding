@@ -6,23 +6,42 @@ import { EmployeeApiError } from '@/api/employee-api-error'
 import { errorMessage } from '@/api/api-field-error'
 import { employeesQueryKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
+import { FormSection } from '@/components/ui/form-section'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { employeeFields, employeeSchema, toDefaults, toRequest, type EmployeeValues } from './employee-schema'
 import { updateEmployee, type EmployeeDetail } from './employees-api'
 
-const fields: { name: keyof EmployeeValues; label: string; type?: string; maxLength?: number }[] = [
-  { name: 'fullName', label: 'Full name', maxLength: 200 },
-  { name: 'email', label: 'Email', type: 'email', maxLength: 320 },
-  { name: 'positionTitle', label: 'Position title', maxLength: 200 },
-  { name: 'startDate', label: 'Start date', type: 'date' },
-  { name: 'dateOfBirth', label: 'Date of birth', type: 'date' },
-  { name: 'phone', label: 'Phone', maxLength: 50 },
-  { name: 'address', label: 'Address', maxLength: 500 },
-  { name: 'emergencyContactName', label: 'Emergency contact name', maxLength: 200 },
-  { name: 'emergencyContactPhone', label: 'Emergency contact phone', maxLength: 50 },
-  { name: 'emergencyContactRelationship', label: 'Emergency contact relationship', maxLength: 100 },
+type FieldSpec = { name: keyof EmployeeValues; label: string; type?: string; maxLength?: number }
+
+// AC-22.11: the ten fields in three sections; optional labels say so, required ones carry no marker.
+const sections: { title: string; fields: FieldSpec[] }[] = [
+  {
+    title: 'Employment',
+    fields: [
+      { name: 'fullName', label: 'Full name', maxLength: 200 },
+      { name: 'email', label: 'Email', type: 'email', maxLength: 320 },
+      { name: 'positionTitle', label: 'Position title', maxLength: 200 },
+      { name: 'startDate', label: 'Start date (optional)', type: 'date' },
+    ],
+  },
+  {
+    title: 'Personal details',
+    fields: [
+      { name: 'dateOfBirth', label: 'Date of birth (optional)', type: 'date' },
+      { name: 'phone', label: 'Phone (optional)', maxLength: 50 },
+      { name: 'address', label: 'Address (optional)', maxLength: 500 },
+    ],
+  },
+  {
+    title: 'Emergency contact',
+    fields: [
+      { name: 'emergencyContactName', label: 'Name (optional)', maxLength: 200 },
+      { name: 'emergencyContactPhone', label: 'Phone (optional)', maxLength: 50 },
+      { name: 'emergencyContactRelationship', label: 'Relationship (optional)', maxLength: 100 },
+    ],
+  },
 ]
 
 type Props = Readonly<{ employee: EmployeeDetail; open: boolean; onClose: () => void }>
@@ -32,7 +51,7 @@ export function EmployeeFormSheet({ employee, open, onClose }: Props) {
   const [pending, setPending] = useState(false)
   return (
     <Sheet open={open} onOpenChange={(next) => !next && !pending && onClose()}>
-      <SheetContent className="overflow-y-auto">
+      <SheetContent className="overflow-y-auto data-[side=right]:sm:max-w-[560px]">
         <SheetHeader>
           <SheetTitle>Edit profile</SheetTitle>
           <SheetDescription>Saving replaces the profile. Clear an optional field to remove its value.</SheetDescription>
@@ -68,28 +87,37 @@ function EmployeeForm({ employee, onDone, onPending }: FormProps) {
 
   return (
     <form onSubmit={(event) => void onSubmit(event)} noValidate className="flex flex-1 flex-col overflow-y-auto">
-      <div className="flex flex-col gap-4 px-4">
-        {fields.map(({ name, label, type, maxLength }) => (
-          <div key={name} className="flex flex-col gap-1.5">
-            <Label htmlFor={`employee-${name}`}>{label}</Label>
-            <Input
-              id={`employee-${name}`}
-              type={type}
-              maxLength={maxLength}
-              aria-invalid={!!errors[name]}
-              aria-describedby={errors[name] ? `employee-${name}-error` : undefined}
-              {...form.register(name)}
-            />
-            {errors[name] && (
-              <p id={`employee-${name}-error`} role="alert" className="text-xs text-danger">
-                {errors[name].message}
-              </p>
-            )}
-          </div>
-        ))}
+      <div className="flex flex-col gap-5 px-4">
         {errors.root && (
           <p role="alert" className="text-sm text-danger">
             {errors.root.message}
+          </p>
+        )}
+        {sections.map(({ title, fields }) => (
+          <FormSection key={title} title={title}>
+            {fields.map(({ name, label, type, maxLength }) => (
+              <div key={name} className="flex flex-col gap-1.5">
+                <Label htmlFor={`employee-${name}`}>{label}</Label>
+                <Input
+                  id={`employee-${name}`}
+                  type={type}
+                  maxLength={maxLength}
+                  aria-invalid={!!errors[name]}
+                  aria-describedby={errors[name] ? `employee-${name}-error` : undefined}
+                  {...form.register(name)}
+                />
+                {errors[name] && (
+                  <p id={`employee-${name}-error`} role="alert" className="text-xs text-danger">
+                    {errors[name].message}
+                  </p>
+                )}
+              </div>
+            ))}
+          </FormSection>
+        ))}
+        {isSubmitting && (
+          <p role="status" className="text-[13px] text-body">
+            Saving the profile…
           </p>
         )}
       </div>

@@ -36,6 +36,8 @@ function serve(initial: Assignment[], after?: () => Assignment[]) {
       return { status: 200, body: {} }
     }
     if (url.pathname === '/api/admin/sites') return { status: 200, body: [depot] }
+    // The page's contracts and H&S cards (and its outstanding alert) read lists.
+    if (/\/(contracts|hs-acknowledgements)$/.test(url.pathname)) return { status: 200, body: [] }
     return { status: 200, body: employeeDetailOf({ assignments }) }
   })
   return { posts }

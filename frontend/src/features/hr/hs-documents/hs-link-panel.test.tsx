@@ -26,7 +26,7 @@ async function open(link: () => Reply, email: () => Reply = () => ({ status: 202
     if (method === 'POST') calls.push(requestUrl.pathname)
     if (requestUrl.pathname === linkPath) return link()
     if (requestUrl.pathname === `${linkPath}/email`) return email()
-    return { status: 200, body: requestUrl.pathname.endsWith('/hs-acknowledgements') ? [] : employeeDetailOf() }
+    return { status: 200, body: /\/(hs-acknowledgements|contracts)$/.test(requestUrl.pathname) ? [] : employeeDetailOf() }
   })
   renderApp(`/employees/${detailId}`)
   return { section: within(await screen.findByRole('region', { name: 'H&S documents' })), calls }

@@ -10,20 +10,26 @@ type Props = Readonly<{
   actions?: ReactNode
 }>
 
+/** Parent pages as links, then the current page as text. Renders nothing for an empty list. */
+export function Breadcrumb({ items }: Readonly<{ items?: readonly ReactNode[] }>) {
+  if (!items || items.length === 0) return null
+  return (
+    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+      {items.map((crumb, index) => (
+        <Fragment key={index}>
+          {index > 0 && <span aria-hidden="true">/</span>}
+          {crumb}
+        </Fragment>
+      ))}
+    </nav>
+  )
+}
+
 /** The one page title (`h1`) with its optional breadcrumb, meta and actions. */
 export function PageHeader({ title, meta, breadcrumb, actions }: Props) {
   return (
     <div className="flex flex-col gap-1.5">
-      {breadcrumb && breadcrumb.length > 0 && (
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-          {breadcrumb.map((crumb, index) => (
-            <Fragment key={index}>
-              {index > 0 && <span aria-hidden="true">/</span>}
-              {crumb}
-            </Fragment>
-          ))}
-        </nav>
-      )}
+      <Breadcrumb items={breadcrumb} />
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title tracking-[-0.01em] text-foreground">{title}</h1>
         {meta}

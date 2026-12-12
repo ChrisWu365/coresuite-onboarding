@@ -1,0 +1,86 @@
+import { fireEvent, screen, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Employee } from '@/api/employees-list-api'
+import { getAccessToken } from '@/auth/userManager'
+import { noor, omar, serveEmployees } from '@/test/employees'
+import { renderApp } from '@/test/render-app'
+
+vi.mock('@/auth/userManager')
+
+beforeEach(() => {
+  vi.mocked(getAccessToken).mockResolvedValue('token-123')
+})
+
+const depot = { id: '11111111-1111-4111-8111-111111111111', name: 'Auckland Depot', address: '', isActive: true, createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' }
+const quay = { ...depot, id: '22222222-2222-4222-8222-222222222222', name: 'Quay Kitchen' }
+const atDepot = { siteId: depot.id, siteName: depot.name }
+const atQuay = { siteId: quay.id, siteName: quay.name }
+
+const gone: Employee = { ...noor, id: 'g-1', fullName: 'Gone Away', email: 'gone@example.com', positionTitle: 'Chef', lifecycleStatus: 'Inactive', startDate: null, activeSites: [] }
+const ana: Employee = { ...noor, id: 'a-1', fullName: 'Ana Active', email: 'ana@example.com', positionTitle: 'Driver', lifecycleStatus: 'Active', activeSites: [atDepot, atQuay] }
+const everyone = [noor, omar, ana, gone]
+
+/** A tab button by its label; its name also carries the count. */
+const tab = (label: string) => screen.getByRole('button', { name: new RegExp(`^${label}( \\d+)?$`) })
+const listed = () => screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('link')[0]!.textContent)
+
+describe('employee list sites', () => {
+  const atBoth = { ...noor, activeSites: [atDepot, atQuay] }
+  const atQuayOnly = { ...omar, activeSites: [atQuay] }
+
+  it('AC-22.3 offers All sites, each active site and Not assigned', async () => {
+    serveEmployees([atBoth], undefined, [depot, quay])
+    renderApp('/employees')
+    const filter = await screen.findByRole('combobox', { name: 'Filter by site' })
+    await within(filter).findByRole('option', { name: 'Quay Kitchen' })
+
+    expect(within(filter).getAllByRole('option').map((option) => option.textContent)).toEqual(['All sites', 'Auckland Depot', 'Quay Kitchen', 'Not assigned'])
+  })
+
+  it('AC-22.2 filters by the chosen site without a new request, and "All sites" clears it', async () => {
+    const api = serveEmployees([atBoth, atQuayOnly], undefined, [depot, quay])
+    renderApp('/employees')
+    await screen.findByText('Noor Khan')
+    const filter = screen.getByRole('combobox', { name: 'Filter by site' })
+    await within(filter).findByRole('option', { name: 'Quay Kitchen' })
+    const requests = api.calls.length
+
+    fireEvent.change(filter, { target: { value: depot.id } })
+    await vi.waitFor(() => expect(screen.queryByText('Omar Said')).toBeNull())
+    expect(screen.getByText('Noor Khan')).toBeTruthy()
+
+    fireEvent.change(filter, { target: { value: quay.id } })
+    expect(await screen.findByText('Omar Said')).toBeTruthy()
+
+    fireEvent.change(filter, { target: { value: '' } })
+    expect(listed()).toEqual(['Noor Khan', 'Omar Said'])
+    expect(api.calls).toHaveLength(requests)
+  })
+
+  it('AC-22.2 "Not assigned" keeps employees without an active site; the tab counts follow the site filter and the search', async () => {
+    serveEmployees(everyone, undefined, [depot, quay])
+    renderApp('/employees')
+    await screen.findByText('Noor Khan')
+    const filter = screen.getByRole('combobox', { name: 'Filter by site' })
+
+    fireEvent.change(filter, { target: { value: 'not-assigned' } })
+
+    await vi.waitFor(() => expect(listed()).toEqual(['Noor Khan', 'Omar Said']))
+    expect(['Current', 'Active', 'Onboarding', 'Inactive'].map((label) => tab(label).textContent)).toEqual(['Current 2', 'Active 0', 'Onboarding 2', 'Inactive 1'])
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search employees' }), { target: { value: 'omar' } })
+    await vi.waitFor(() => expect(listed()).toEqual(['Omar Said']))
+    expect(['Current', 'Onboarding', 'Inactive'].map((label) => tab(label).textContent)).toEqual(['Current 1', 'Onboarding 1', 'Inactive 0'])
+  })
+
+  it('AC-22.4 explains an empty result for a site', async () => {
+    serveEmployees([noor], undefined, [depot])
+    renderApp('/employees')
+    await screen.findByText('Noor Khan')
+    await within(screen.getByRole('combobox', { name: 'Filter by site' })).findByRole('option', { name: 'Auckland Depot' })
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by site' }), { target: { value: depot.id } })
+
+    expect(await screen.findByText('No employees at this site')).toBeTruthy()
+  })
+})

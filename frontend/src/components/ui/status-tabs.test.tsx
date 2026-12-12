@@ -36,3 +36,21 @@ it('reports the chosen tab on click and on the keyboard (Enter and Space press a
   expect(onChange).toHaveBeenCalledWith('Inactive')
   expect(screen.getByRole('navigation', { name: 'Contract status' })).toBeTruthy()
 })
+
+it('AC-22.12 colours a count above zero in the warning tone, and a zero count stays muted', () => {
+  render(
+    <StatusTabs
+      tabs={[
+        { key: 'a', label: 'Pending review', count: 2, tone: 'warning' },
+        { key: 'b', label: 'Ready', count: 0, tone: 'warning' },
+        { key: 'c', label: 'Other', count: 5 },
+      ]}
+      value="a"
+      onChange={() => {}}
+    />,
+  )
+
+  expect(screen.getByText('2').className).toContain('text-warning')
+  expect(screen.getByText('0').className).toContain('text-muted-foreground')
+  expect(screen.getByText('5').className).toContain('text-muted-foreground')
+})

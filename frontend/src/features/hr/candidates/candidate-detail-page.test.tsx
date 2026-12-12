@@ -36,7 +36,10 @@ describe('candidate detail', () => {
     renderApp(`/candidates/${detailId}`)
 
     expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeTruthy()
-    expect(screen.getByText('Invited')).toBeTruthy()
+    // AC-22.9: the panel shows the latest three events until "Show all".
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 6 events' }))
+    // The progress bar also names its "Invited" step, so look outside it.
+    expect(screen.getAllByText('Invited').filter((el) => !el.closest('[aria-label="Onboarding progress"]'))).toHaveLength(1)
     expect(screen.getByText('Changes requested')).toBeTruthy()
     expect(screen.getByText('ada@example.com')).toBeTruthy()
     expect(screen.getByText('Engineer')).toBeTruthy()
@@ -87,7 +90,7 @@ describe('candidate detail', () => {
     renderApp(`/candidates/${detailId}`)
 
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
-    expect(screen.getByText('Activated')).toBeTruthy()
+    expect(screen.getAllByText('Activated').filter((el) => !el.closest('[aria-label="Onboarding progress"]'))).toHaveLength(1)
     expect(screen.getByText(/This worker was activated and is now an employee\./)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'View employee' }).getAttribute('href')).toBe('/employees/emp-123')
     expect(actionNames()).toEqual([])
@@ -97,11 +100,13 @@ describe('candidate detail', () => {
   it.each<[CandidateStatus, string[]]>([
     ['Invited', ['Regenerate link']],
     ['DetailsSubmitted', ['Upload']],
-    ['PendingReview', ['Approve & Generate Contract', 'Request changes', 'Reject', 'Upload']],
+    ['PendingReview', ['Reject', 'Request changes', 'Approve & Generate Contract', 'Upload']],
     ['ContractReady', ['Regenerate link', 'Upload']],
+    // AC-22.16: a signed candidate who lost the link can still reach the H&S induction.
+    ['ContractSigned', ['Regenerate link']],
     ['ReadyForActivation', ['Activate worker', 'Upload']],
     ['Rejected', ['Upload']],
-  ])('AC-13.5 AC-17.2 offers only the legal actions for %s', async (status, expected) => {
+  ])('AC-13.5 AC-17.2 AC-22.16 offers only the legal actions for %s', async (status, expected) => {
     serveDetail(detailOf({ status }))
     renderApp(`/candidates/${detailId}`)
 

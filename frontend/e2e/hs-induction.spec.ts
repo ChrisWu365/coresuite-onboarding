@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test'
 import { completeSteps, fillNewCandidate, publishContractTemplate } from './support/candidate'
 import { answerFirstOptions, completeOtherDocuments, drawSignature, scrollToEnd } from './support/induction'
 import { fillQuiz } from './support/hs-quiz'
+import { showAllHistory } from './support/history'
 
 const email = process.env.ADMIN_EMAIL
 const password = process.env.ADMIN_PASSWORD
@@ -125,5 +126,6 @@ test('AC-16.17 the candidate reads the H&S document, fails the quiz once, passes
     induction.getByRole('button', { name: 'Download H&S acknowledgement PDF' }).click(),
   ])
   expect((await readFile(await adminDownload.path())).subarray(0, 5).toString()).toBe('%PDF-')
+  await showAllHistory(page)
   await expect(page.getByRole('list', { name: 'History' }).getByText('H&S induction signed by the candidate')).toBeVisible()
 })

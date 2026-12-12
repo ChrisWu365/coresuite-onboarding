@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { completeAndSubmit, fillNewCandidate, publishContractTemplate } from './support/candidate'
+import { showAllHistory } from './support/history'
 
 const email = process.env.ADMIN_EMAIL
 const password = process.env.ADMIN_PASSWORD
@@ -41,16 +42,24 @@ test('the admin takes a candidate from the invite through review to a generated 
   expect(token.length).toBeGreaterThan(20)
   await createdSheet.getByRole('button', { name: 'Done' }).click()
 
+  // AC-22.13: the list shows the next step for the Invited status.
+  await expect(page.getByRole('row', { name: new RegExp(name) }).getByText('Waiting for details')).toBeVisible()
+
   // The candidate fills in the wizard through the public API.
   await page.getByRole('link', { name }).click()
   await expect(page.getByRole('heading', { name })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Regenerate link' })).toBeVisible()
   await completeAndSubmit(request, token)
-  await expect(page.getByText('$28.50 per hour')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Candidate', exact: true }).getByText('$28.50 per hour')).toBeVisible()
 
   // Review: the candidate waits for HR; ask for changes (reason required).
   await page.reload()
   await expect(page.locator('h1 + span')).toHaveText('Pending review')
+  // AC-22.16 / AC-22.17: the header holds the actions of this status, and the progress bar waits on the Review step.
+  const actions = page.getByRole('region', { name: 'Actions' })
+  await expect(actions.getByRole('button', { name: 'Reject' })).toBeVisible()
+  await expect(actions.getByRole('button', { name: 'Approve & Generate Contract' })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Onboarding progress' }).locator('[aria-current="step"]')).toHaveText('Review')
   await page.getByRole('button', { name: 'Request changes' }).click()
   const reasonDialog = page.getByRole('dialog', { name: 'Request changes' })
   await reasonDialog.getByRole('button', { name: 'Request changes' }).click()
@@ -92,7 +101,8 @@ test('the admin takes a candidate from the invite through review to a generated 
   // AC-17.2 / AC-17.12: a candidate in Contract ready offers neither the removed Convert nor an activation (only a finished onboarding does).
   await expect(page.getByRole('button', { name: /Convert|Activate/ })).toBeHidden()
 
-  // The history lists every step, oldest first.
+  // The history lists every step, oldest first (the panel shows the latest three until "Show all").
+  await showAllHistory(page)
   const steps = page.getByRole('list', { name: 'History' }).getByRole('listitem')
   await expect(steps).toHaveCount(13)
   // The candidate's four wizard step saves each write a history row (step name only).

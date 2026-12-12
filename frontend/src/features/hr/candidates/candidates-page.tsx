@@ -8,42 +8,50 @@ import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { LoadError } from '@/components/ui/load-error'
-import { StatusTabs, type StatusTab } from '@/components/ui/status-tabs'
-import { CandidateFormSheet } from './candidate-form-sheet'
-import { statusLabel } from '@/features/hr/shared/status-badge'
-import {
-  candidateStatuses,
-  listCandidates,
-  type Candidate,
-  type CandidateStatus,
-} from './candidates-api'
-import { CandidatesTable } from './candidates-table'
 import { Loading } from '@/components/ui/loading'
+import { StatusTabs, type StatusTab } from '@/components/ui/status-tabs'
+import { statusLabel } from '@/features/hr/shared/status-badge'
+import { CandidateFormSheet } from './candidate-form-sheet'
+import { filterCandidates } from './candidate-filter'
+import { candidateStatuses, listCandidates, type Candidate, type CandidateStatus } from './candidates-api'
+import { CandidatesTable } from './candidates-table'
 
 const noCandidates: Candidate[] = []
 const messageClass = 'p-12 text-center text-sm text-muted-foreground'
+const allKey = 'all'
+// AC-22.12: work that waits for the admin shows its count in the warning tone.
+const adminWork: ReadonlySet<CandidateStatus> = new Set(['PendingReview', 'ReadyForActivation'])
 
-export function CandidatesPage() {
-  const [status, setStatus] = useState<CandidateStatus>()
+type Props = Readonly<{
+  /** The selected tab from the URL; undefined = All, the default. */
+  status: CandidateStatus | undefined
+  onStatusChange: (status: CandidateStatus | undefined) => void
+}>
+
+export function CandidatesPage({ status, onStatusChange }: Props) {
   const [search, setSearch] = useState('')
   const [creating, setCreating] = useState(false)
 
-  const candidates = useQuery({
-    queryKey: [...candidatesQueryKey, status ?? 'all'],
-    queryFn: () => listCandidates(status),
-  })
-
+  // One unfiltered query: the tab and the search are applied below, so switching never refetches.
+  const candidates = useQuery({ queryKey: [...candidatesQueryKey, 'all'], queryFn: () => listCandidates() })
   const all = candidates.data ?? noCandidates
-  const visible = useMemo(() => {
-    const term = search.trim().toLowerCase()
-    if (!term) return all
-    return all.filter((c) => `${c.fullName}\n${c.email}\n${c.positionTitle}`.toLowerCase().includes(term))
-  }, [all, search])
+  const { rows, counts } = useMemo(() => filterCandidates(all, { status, search }), [all, status, search])
+
+  const tabs: StatusTab[] = [
+    { key: allKey, label: 'All', count: candidates.data ? counts.all : undefined },
+    ...candidateStatuses.map((s) => ({
+      key: s,
+      label: statusLabel('candidate', s),
+      count: candidates.data ? counts[s] : undefined,
+      tone: adminWork.has(s) ? ('warning' as const) : undefined,
+    })),
+  ]
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Candidates"
+        meta={candidates.data && <span className="text-heading text-muted-foreground tabular-nums">{all.length}</span>}
         actions={
           <Button onClick={() => setCreating(true)}>
             <Plus className="size-4" />
@@ -53,13 +61,13 @@ export function CandidatesPage() {
       />
 
       <Card>
-        <div className="flex flex-wrap items-center gap-x-4 border-b border-border px-5">
-          <StatusFilter value={status} onChange={setStatus} />
+        <div className="flex flex-wrap items-center gap-x-4 border-b border-border px-4">
+          <StatusTabs tabs={tabs} value={status ?? allKey} onChange={(key) => onStatusChange(candidateStatuses.find((s) => s === key))} />
           <Input
             type="search"
             aria-label="Search candidates"
-            placeholder="Search by name, email or position"
-            className="my-2 ml-auto max-w-xs"
+            placeholder="Search name, email or position"
+            className="my-2 ml-auto w-64 max-w-full"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -70,8 +78,9 @@ export function CandidatesPage() {
           failed={candidates.isError}
           onRetry={() => void candidates.refetch()}
           total={all.length}
-          visible={visible}
+          visible={rows}
           filtered={status !== undefined}
+          searching={search.trim() !== ''}
           onCreate={() => setCreating(true)}
         />
       </Card>
@@ -81,18 +90,6 @@ export function CandidatesPage() {
   )
 }
 
-const allKey = 'all'
-const tabs: StatusTab[] = [
-  { key: allKey, label: 'All' },
-  ...candidateStatuses.map((s) => ({ key: s, label: statusLabel('candidate', s) })),
-]
-
-type FilterProps = Readonly<{ value: CandidateStatus | undefined; onChange: (status: CandidateStatus | undefined) => void }>
-
-function StatusFilter({ value, onChange }: FilterProps) {
-  return <StatusTabs tabs={tabs} value={value ?? allKey} onChange={(key) => onChange(candidateStatuses.find((s) => s === key))} />
-}
-
 type ContentProps = Readonly<{
   loading: boolean
   failed: boolean
@@ -100,40 +97,31 @@ type ContentProps = Readonly<{
   total: number
   visible: Candidate[]
   filtered: boolean
+  searching: boolean
   onCreate: () => void
 }>
 
-function CandidatesContent({ loading, failed, onRetry, total, visible, filtered, onCreate }: ContentProps) {
+function CandidatesContent({ loading, failed, onRetry, total, visible, filtered, searching, onCreate }: ContentProps) {
   if (loading) return <Loading>Loading candidates…</Loading>
   if (failed) {
-    return (
-      <LoadError
-        message="Could not load the candidates. Reload the page to try again."
-        onRetry={onRetry}
-      />
-    )
+    return <LoadError message="Could not load the candidates. Reload the page to try again." onRetry={onRetry} />
   }
   if (total === 0) {
     return (
       <EmptyState
         icon={Users}
-        title={filtered ? 'No candidates with this status' : 'No candidates yet'}
-        description={
-          filtered
-            ? 'Choose another status, or "All", to see more candidates.'
-            : 'Candidates fill in their own details through a link you send them. Add the first one to get started.'
-        }
+        title="No candidates yet"
+        description="Candidates fill in their own details through a link you send them. Add the first one to get started."
         action={
-          !filtered && (
-            <Button onClick={onCreate}>
-              <Plus className="size-4" />
-              Add a candidate
-            </Button>
-          )
+          <Button onClick={onCreate}>
+            <Plus className="size-4" />
+            Add a candidate
+          </Button>
         }
       />
     )
   }
-  if (visible.length === 0) return <p className={messageClass}>No candidates match your search.</p>
-  return <CandidatesTable candidates={visible} />
+  if (visible.length > 0) return <CandidatesTable candidates={visible} />
+  if (searching) return <p className={messageClass}>No candidates match your search.</p>
+  return <EmptyState icon={Users} title={filtered ? 'No candidates with this status' : 'No candidates yet'} description="Choose another status, or &quot;All&quot;, to see more candidates." />
 }

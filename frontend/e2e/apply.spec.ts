@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { approveAndGenerate, publishContractTemplate } from './support/candidate'
+import { showAllHistory } from './support/history'
 
 const email = process.env.ADMIN_EMAIL
 const password = process.env.ADMIN_PASSWORD
@@ -157,7 +158,7 @@ test('the candidate completes the wizard on a phone, the admin reviews and gener
     // Admin: the detail page shows everything, the follow-up flagged, the proof listed; ask for changes.
     await page.getByRole('link', { name }).click()
     await expect(page.getByRole('heading', { name })).toBeVisible()
-    await expect(page.getByText('$31.25 per hour')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Candidate', exact: true }).getByText('$31.25 per hour')).toBeVisible()
     const tax = page.getByRole('region', { name: 'Tax and bank' })
     await expect(tax.getByText('049091850')).toBeVisible()
     await expect(tax.getByText('12-3456-7890123-000')).toBeVisible()
@@ -200,7 +201,8 @@ test('the candidate completes the wizard on a phone, the admin reviews and gener
   await approveAndGenerate(page)
   await expect(page.locator('h1 + span')).toHaveText('Contract ready')
 
-  // The history lists every step, oldest first.
+  // The history lists every step, oldest first (the panel shows the latest three until "Show all").
+  await showAllHistory(page)
   const steps = page.getByRole('list', { name: 'History' }).getByRole('listitem')
   await expect(steps).toHaveCount(16)
   // Every step save writes a history row (step name only); the re-edit after "changes requested" saves all four again.

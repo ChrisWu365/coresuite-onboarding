@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Employee } from '@/api/employees-list-api'
 import { getAccessToken } from '@/auth/userManager'
 import { noor, omar, serveEmployees } from '@/test/employees'
 import { mockApi, renderApp } from '@/test/render-app'
@@ -10,51 +11,107 @@ beforeEach(() => {
   vi.mocked(getAccessToken).mockResolvedValue('token-123')
 })
 
+const depot = { id: '11111111-1111-4111-8111-111111111111', name: 'Auckland Depot', address: '', isActive: true, createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' }
+const quay = { ...depot, id: '22222222-2222-4222-8222-222222222222', name: 'Quay Kitchen' }
+const atDepot = { siteId: depot.id, siteName: depot.name }
+const atQuay = { siteId: quay.id, siteName: quay.name }
+
+// One employee per lifecycle status; Noor and Omar (no site) are onboarding.
+const ana: Employee = { ...noor, id: 'a-1', fullName: 'Ana Active', email: 'ana@example.com', positionTitle: 'Driver', lifecycleStatus: 'Active', activeSites: [atDepot, atQuay] }
+const ben: Employee = { ...noor, id: 'b-1', fullName: 'Ben Busy', email: 'ben@example.com', positionTitle: 'Cleaner', lifecycleStatus: 'Active', activeSites: [atQuay] }
+const off: Employee = { ...noor, id: 'o-1', fullName: 'Olive Leaving', email: 'olive@example.com', positionTitle: 'Chef', lifecycleStatus: 'OffboardingInProgress', activeSites: [atDepot] }
+const gone: Employee = { ...noor, id: 'g-1', fullName: 'Gone Away', email: 'gone@example.com', positionTitle: 'Chef', lifecycleStatus: 'Inactive', startDate: null, activeSites: [] }
+const everyone = [noor, omar, ana, ben, off, gone]
+
+/** A tab button by its label; its name also carries the count. */
+const tab = (label: string) => screen.getByRole('button', { name: new RegExp(`^${label}( \\d+)?$`) })
+const listed = () => screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('link')[0]!.textContent)
+
 describe('employee list', () => {
-  it('shows every column in the order the server sent, with NZ time and calendar dates', async () => {
+  it('AC-22.3 shows avatar initials, position, sites, status and the start date, in the order the server sent', async () => {
     const api = serveEmployees([noor, omar])
     renderApp('/employees')
 
     const row = within(await screen.findByRole('row', { name: /Noor Khan/ }))
-    expect(row.getByText('noor@example.com')).toBeTruthy()
+    expect(row.getByText('NK')).toBeTruthy()
     expect(row.getByText('Chef')).toBeTruthy()
     expect(row.getByText('Onboarding in progress').className).toContain('bg-warning-soft')
     expect(row.getByText('3 Dec 2026')).toBeTruthy()
-    expect(row.getByText(/^3 Dec 2026, 12:30\spm$/)).toBeTruthy()
+    // No active site: "Not assigned" in the warning colour (with the text, never colour alone).
+    expect(row.getByText('Not assigned').className).toContain('text-warning')
     // An employee without a start date shows a dash.
     expect(within(screen.getByRole('row', { name: /Omar Said/ })).getByText('—')).toBeTruthy()
-    const names = screen.getAllByRole('link', { name: /Khan|Said/ }).map((link) => link.textContent)
-    expect(names).toEqual(['Noor Khan', 'Omar Said'])
+    expect(listed()).toEqual(['Noor Khan', 'Omar Said'])
     expect(api.calls[0]).toMatchObject({ path: '/api/admin/employees', query: '' })
     expect(screen.queryByRole('button', { name: /new|add/i })).toBeNull()
   })
 
-  it.each([
-    ['Active', 'Active'],
-    ['Offboarding in progress', 'OffboardingInProgress'],
-    ['Inactive', 'Inactive'],
-  ])('offers the %s filter and sends %s to the server', async (label, status) => {
-    const api = serveEmployees([noor, omar])
+  it('AC-22.3 shows each active site as a chip', async () => {
+    serveEmployees([ana, ben], undefined, [depot, quay])
     renderApp('/employees')
-    await screen.findByText('Noor Khan')
 
-    fireEvent.click(screen.getByRole('button', { name: label }))
-
-    await vi.waitFor(() => expect(api.calls.at(-1)!.query).toBe(`?lifecycleStatus=${status}`))
+    const row = within(await screen.findByRole('row', { name: /Ana Active/ }))
+    expect(row.getByText('Auckland Depot').getAttribute('data-slot')).toBe('chip')
+    expect(row.getByText('Quay Kitchen').getAttribute('data-slot')).toBe('chip')
+    expect(within(screen.getByRole('row', { name: /Ben Busy/ })).queryByText('Auckland Depot')).toBeNull()
   })
 
-  it('sends the chosen lifecycle status to the server and marks the pill pressed', async () => {
-    const api = serveEmployees([noor, omar])
+  it('AC-22.1 loads the list once, without a filter, and shows each tab with its count; Current is the default', async () => {
+    const api = serveEmployees(everyone)
     renderApp('/employees')
     await screen.findByText('Noor Khan')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Onboarding in progress' }))
+    expect(api.calls.filter((call) => call.path === '/api/admin/employees')).toHaveLength(1)
+    expect(api.calls[0]!.query).toBe('')
+    expect(['Current', 'Active', 'Onboarding', 'Offboarding', 'Inactive'].map((label) => tab(label).textContent)).toEqual([
+      'Current 5',
+      'Active 2',
+      'Onboarding 2',
+      'Offboarding 1',
+      'Inactive 1',
+    ])
+    expect(tab('Current').getAttribute('aria-pressed')).toBe('true')
+    // Current holds everyone who is not Inactive.
+    expect(listed()).toEqual(['Noor Khan', 'Omar Said', 'Ana Active', 'Ben Busy', 'Olive Leaving'])
+  })
 
-    await vi.waitFor(() => expect(api.calls.at(-1)!.query).toBe('?lifecycleStatus=OnboardingInProgress'))
-    expect(screen.getByRole('button', { name: 'Onboarding in progress' }).getAttribute('aria-pressed')).toBe('true')
+  it.each([
+    ['Active', 'Active', ['Ana Active', 'Ben Busy']],
+    ['Onboarding', 'OnboardingInProgress', ['Noor Khan', 'Omar Said']],
+    ['Offboarding', 'OffboardingInProgress', ['Olive Leaving']],
+    ['Inactive', 'Inactive', ['Gone Away']],
+  ])('AC-22.1 the %s tab filters the loaded list without a new request and puts %s in the URL', async (label, status, names) => {
+    const api = serveEmployees(everyone)
+    const router = renderApp('/employees')
+    await screen.findByText('Noor Khan')
+    const requests = api.calls.length
 
-    fireEvent.click(screen.getByRole('button', { name: 'All' }))
-    await vi.waitFor(() => expect(api.calls.at(-1)!.query).toBe(''))
+    fireEvent.click(tab(label))
+
+    await vi.waitFor(() => expect(listed()).toEqual(names))
+    expect(tab(label).getAttribute('aria-pressed')).toBe('true')
+    expect(router.state.location.search).toEqual({ status })
+    expect(api.calls).toHaveLength(requests)
+
+    // Current is the default: it leaves no status in the URL.
+    fireEvent.click(tab('Current'))
+    await vi.waitFor(() => expect(listed()).toHaveLength(5))
+    expect(router.state.location.search).toEqual({})
+  })
+
+  it('AC-22.1 opens on the tab named in the URL', async () => {
+    serveEmployees(everyone)
+    renderApp('/employees?status=Inactive')
+    await screen.findByText('Gone Away')
+    expect(tab('Inactive').getAttribute('aria-pressed')).toBe('true')
+    expect(listed()).toEqual(['Gone Away'])
+  })
+
+  it('AC-22.1 an unknown status in the URL falls back to Current', async () => {
+    serveEmployees(everyone)
+    renderApp('/employees?status=Nonsense')
+    await screen.findByText('Noor Khan')
+    expect(tab('Current').getAttribute('aria-pressed')).toBe('true')
   })
 
   it('filters by name, email or position as the user types, without a new request', async () => {
@@ -97,12 +154,12 @@ describe('employee list', () => {
     expect(screen.getByText('Employees appear here when you activate a worker.')).toBeTruthy()
   })
 
-  it('explains an empty filtered list', async () => {
-    mockApi((_method, url) => ({ status: 200, body: url.search ? [] : [noor] }))
+  it('AC-22.4 explains an empty tab', async () => {
+    serveEmployees([noor])
     renderApp('/employees')
     await screen.findByText('Noor Khan')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Onboarding in progress' }))
+    fireEvent.click(tab('Inactive'))
 
     expect(await screen.findByText('No employees with this status')).toBeTruthy()
   })
@@ -145,53 +202,5 @@ describe('employee list', () => {
 
     expect((await screen.findByRole('link', { name: 'Employees' })).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('heading', { level: 1, name: 'Employees' })).toBeTruthy()
-  })
-})
-
-describe('employee list sites', () => {
-  const depot = { id: '11111111-1111-4111-8111-111111111111', name: 'Auckland Depot', address: '', isActive: true, createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' }
-  const quay = { ...depot, id: '22222222-2222-4222-8222-222222222222', name: 'Quay Kitchen' }
-  const atDepot = { ...noor, activeSites: [{ siteId: depot.id, siteName: depot.name }, { siteId: quay.id, siteName: quay.name }] }
-  const atQuay = { ...omar, activeSites: [{ siteId: quay.id, siteName: quay.name }] }
-
-  it('shows the active site names, or "None" when there are none', async () => {
-    serveEmployees([atDepot, { ...omar }], undefined, [depot, quay])
-    renderApp('/employees')
-
-    const row = within(await screen.findByRole('row', { name: /Noor Khan/ }))
-    expect(row.getByText('Auckland Depot, Quay Kitchen')).toBeTruthy()
-    expect(within(screen.getByRole('row', { name: /Omar Said/ })).getByText('None')).toBeTruthy()
-  })
-
-  it('sends the chosen site, combined with the lifecycle status, and clears it with "All sites"', async () => {
-    const api = serveEmployees([atDepot, atQuay], undefined, [depot, quay])
-    renderApp('/employees')
-    await screen.findByText('Noor Khan')
-    const filter = screen.getByRole('combobox', { name: 'Filter by site' })
-    await within(filter).findByRole('option', { name: 'Quay Kitchen' })
-
-    fireEvent.change(filter, { target: { value: quay.id } })
-    await vi.waitFor(() => expect(api.calls.at(-1)!.query).toBe(`?siteId=${quay.id}`))
-
-    fireEvent.click(screen.getByRole('button', { name: 'Onboarding in progress' }))
-    await vi.waitFor(() => expect(api.calls.at(-1)!.query).toBe(`?lifecycleStatus=OnboardingInProgress&siteId=${quay.id}`))
-
-    fireEvent.change(filter, { target: { value: depot.id } })
-    await vi.waitFor(() => expect(screen.queryByText('Omar Said')).toBeNull())
-    expect(await screen.findByText('Noor Khan')).toBeTruthy()
-
-    fireEvent.change(filter, { target: { value: '' } })
-    await vi.waitFor(() => expect(api.calls.at(-1)!.query).toBe('?lifecycleStatus=OnboardingInProgress'))
-  })
-
-  it('explains an empty result for a site', async () => {
-    serveEmployees([noor], undefined, [depot])
-    renderApp('/employees')
-    await screen.findByText('Noor Khan')
-    await within(screen.getByRole('combobox', { name: 'Filter by site' })).findByRole('option', { name: 'Auckland Depot' })
-
-    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by site' }), { target: { value: depot.id } })
-
-    expect(await screen.findByText('No employees at this site')).toBeTruthy()
   })
 })

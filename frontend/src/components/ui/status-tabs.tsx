@@ -5,6 +5,8 @@ export type StatusTab = Readonly<{
   label: string
   /** Shown beside the label when present. */
   count?: number
+  /** "warning" colours a count above zero: work that waits for the admin. */
+  tone?: 'warning'
 }>
 
 type Props = Readonly<{
@@ -34,7 +36,11 @@ export function StatusTabs({ tabs, value, onChange, label = 'Status filter' }: P
           >
             {tab.label}
             {tab.count !== undefined && ' '}
-            {tab.count !== undefined && <span className="text-xs font-medium text-muted-foreground tabular-nums">{tab.count}</span>}
+            {tab.count !== undefined && (
+              <span className={cn('text-xs font-medium tabular-nums', tab.tone === 'warning' && tab.count > 0 ? 'text-warning' : 'text-muted-foreground')}>
+                {tab.count}
+              </span>
+            )}
           </button>
         )
       })}

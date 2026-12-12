@@ -1,35 +1,70 @@
-import { Link } from '@tanstack/react-router'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
-import { formatDate, formatDateTime } from '@/features/hr/shared/format-date-time'
+import { formatDate } from '@/features/hr/shared/format-date-time'
 import type { EmployeeDetail } from './employees-api'
 
-export function EmployeeDetailsCard({ employee: e }: Readonly<{ employee: EmployeeDetail }>) {
+type Props = Readonly<{ employee: EmployeeDetail }>
+
+/** Side-panel rows: label beside value, an empty value reads "Not provided". */
+export function EmployeePersonalCard({ employee: e }: Props) {
   return (
-    <Card>
-      <CardHeader title="Employee details" />
-      <CardContent className="flex flex-col gap-4">
-        <p className="text-sm">
-          <Link to="/candidates/$candidateId" params={{ candidateId: e.candidateId }} className="font-medium text-accent hover:underline">
-            View the candidate record
-          </Link>
-        </p>
-        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Email">{e.email || null}</Field>
-          <Field label="Position">{e.positionTitle || null}</Field>
-          <Field label="Start date">{e.startDate ? formatDate(e.startDate) : null}</Field>
-          <Field label="Created">{formatDateTime(e.createdAt)}</Field>
-          <Field label="Updated">{formatDateTime(e.updatedAt)}</Field>
-          <Field label="Date of birth">{e.dateOfBirth ? formatDate(e.dateOfBirth) : null}</Field>
-          <Field label="Phone">{e.phone || null}</Field>
-          <Field label="Address">{e.address || null}</Field>
-          <Field label="Emergency contact name">{e.emergencyContactName || null}</Field>
-          <Field label="Emergency contact phone">{e.emergencyContactPhone || null}</Field>
-          <Field label="Emergency contact relationship">{e.emergencyContactRelationship || null}</Field>
-          {e.offboardingDate && <Field label="Offboarding date">{formatDate(e.offboardingDate)}</Field>}
-          {e.endDate && <Field label="End date">{formatDate(e.endDate)}</Field>}
+    <Card aria-label="Personal details">
+      <CardHeader title="Personal details" />
+      <CardContent className="py-2">
+        <dl>
+          <Field layout="inline" label="Date of birth">
+            {e.dateOfBirth ? formatDate(e.dateOfBirth) : null}
+          </Field>
+          <Field layout="inline" label="Address">
+            {e.address || null}
+          </Field>
+        </dl>
+      </CardContent>
+    </Card>
+  )
+}
+
+export function EmployeeEmergencyCard({ employee: e }: Props) {
+  return (
+    <Card aria-label="Emergency contact">
+      <CardHeader title="Emergency contact" />
+      <CardContent className="py-2">
+        <dl>
+          <Field layout="inline" label="Name">
+            {e.emergencyContactName || null}
+          </Field>
+          <Field layout="inline" label="Relationship">
+            {e.emergencyContactRelationship || null}
+          </Field>
+          <Field layout="inline" label="Phone">
+            {e.emergencyContactPhone || null}
+          </Field>
+        </dl>
+      </CardContent>
+    </Card>
+  )
+}
+
+/** The offboarding dates and notes, only once offboarding has been started. */
+export function EmployeeOffboardingCard({ employee: e }: Props) {
+  if (!e.offboardingDate && !e.endDate && !e.offboardingNotes) return null
+  return (
+    <Card aria-label="Offboarding">
+      <CardHeader title="Offboarding" />
+      <CardContent className="py-2">
+        <dl>
+          {e.offboardingDate && (
+            <Field layout="inline" label="Offboarding date">
+              {formatDate(e.offboardingDate)}
+            </Field>
+          )}
+          {e.endDate && (
+            <Field layout="inline" label="End date">
+              {formatDate(e.endDate)}
+            </Field>
+          )}
           {e.offboardingNotes && (
-            <Field label="Offboarding notes">
+            <Field layout="inline" label="Offboarding notes">
               <span className="break-words whitespace-pre-wrap">{e.offboardingNotes}</span>
             </Field>
           )}

@@ -15,56 +15,105 @@ function rowOf(name: string) {
 }
 
 describe('candidate list', () => {
-  it('AC-13.19 shows every column, in the order the server sent, with times in NZ time', async () => {
+  it('AC-22.13 shows avatar, name with email, job role, status, next step, submitted and created dates, in the order the server sent', async () => {
     const api = serve([ada, grace])
     renderApp('/candidates')
 
     const row = within(await screen.findByRole('row', { name: /Ada Lovelace/ }))
+    expect(row.getByText('AL')).toBeTruthy()
     expect(row.getByText('ada@example.com')).toBeTruthy()
     expect(row.getByText('Engineer')).toBeTruthy()
     expect(row.getByText('Pending review').className).toContain('bg-warning-soft')
-    expect(row.getByText(/^3 Dec 2026, 12:30\spm$/)).toBeTruthy()
-    expect(row.getByText(/^1 Dec 2026, 1:00\spm$/)).toBeTruthy()
-    // A candidate that has not submitted yet has no submission time.
+    // The admin's own work is in the accent colour, waiting on someone else is muted.
+    expect(row.getByText('Review details').className).toContain('text-accent')
+    // NZ day: 2026-12-02 23:30 UTC is 3 Dec in Auckland.
+    expect(row.getByText('3 Dec 2026')).toBeTruthy()
+    expect(row.getByText('1 Dec 2026')).toBeTruthy()
+    // A candidate that has not submitted yet has no submission date.
     expect(rowOf('Grace Hopper').getByText('Invited').className).toContain('bg-warning-soft')
+    expect(rowOf('Grace Hopper').getByText('Waiting for details').className).toContain('text-muted-foreground')
     expect(rowOf('Grace Hopper').getByText('—')).toBeTruthy()
     const names = screen.getAllByRole('link', { name: /Lovelace|Hopper/ }).map((link) => link.textContent)
     expect(names).toEqual(['Ada Lovelace', 'Grace Hopper'])
     expect(api.calls[0]).toMatchObject({ path: '/api/admin/candidates', query: '' })
   })
 
-  it('AC-13.19 sends the chosen status to the server and marks the pill pressed', async () => {
-    const api = serve([ada, grace])
+  it('AC-22.12 loads the list once and shows All plus a tab per status with counts; Pending review and Ready for activation are warning-toned', async () => {
+    const api = serve([ada, grace, { ...grace, id: 'g-2', fullName: 'Grace Two', status: 'ReadyForActivation' }])
     renderApp('/candidates')
     await screen.findByText('Ada Lovelace')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Invited' }))
-
-    await screen.findByText('Grace Hopper')
-    expect(screen.queryByText('Ada Lovelace')).toBeNull()
-    expect(api.calls.at(-1)!.query).toBe('?status=Invited')
-    expect(screen.getByRole('button', { name: 'Invited' }).getAttribute('aria-pressed')).toBe('true')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Contract ready' }))
-    expect(await screen.findByText('No candidates with this status')).toBeTruthy()
-    expect(api.calls.at(-1)!.query).toBe('?status=ContractReady')
-    expect(screen.queryByRole('button', { name: 'Add a candidate' })).toBeNull()
-
-    fireEvent.click(screen.getByRole('button', { name: 'All' }))
-    await screen.findByText('Ada Lovelace')
-    expect(api.calls.at(-1)!.query).toBe('')
+    expect(api.calls.filter((call) => call.path === '/api/admin/candidates')).toHaveLength(1)
+    const tabs = within(screen.getByRole('navigation', { name: 'Status filter' }))
+    expect(tabs.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'All 3',
+      'Invited 1',
+      'Details submitted 0',
+      'Pending review 1',
+      'Contract ready 0',
+      'Contract signed 0',
+      'Ready for activation 1',
+      'Active 0',
+      'Rejected 0',
+    ])
+    const warning = tabs.getByRole('button', { name: /^Pending review/ }).querySelector('span')!
+    expect(warning.className).toContain('text-warning')
+    expect(tabs.getByRole('button', { name: /^Invited/ }).querySelector('span')!.className).toContain('text-muted-foreground')
+    // A warning count that is zero stays muted.
+    expect(tabs.getByRole('button', { name: /^Details submitted/ }).querySelector('span')!.className).toContain('text-muted-foreground')
   })
 
-  it('AC-16.14 filters by Ready for activation', async () => {
-    const api = serve([ada, { ...grace, status: 'ReadyForActivation' }])
-    renderApp('/candidates')
+  it('AC-22.12 a status tab filters the loaded list without a new request and keeps its status in the URL', async () => {
+    const api = serve([ada, grace])
+    const router = renderApp('/candidates')
     await screen.findByText('Ada Lovelace')
+    const requests = api.calls.length
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ready for activation' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Invited/ }))
+
+    await vi.waitFor(() => expect(screen.queryByText('Ada Lovelace')).toBeNull())
+    expect(screen.getByText('Grace Hopper')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Invited/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(router.state.location.search).toEqual({ status: 'Invited' })
+
+    fireEvent.click(screen.getByRole('button', { name: /^Contract ready/ }))
+    expect(await screen.findByText('No candidates with this status')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Add a candidate' })).toBeNull()
+
+    // All is the default: it leaves no status in the URL.
+    fireEvent.click(screen.getByRole('button', { name: /^All/ }))
+    await screen.findByText('Ada Lovelace')
+    expect(router.state.location.search).toEqual({})
+    expect(api.calls).toHaveLength(requests)
+  })
+
+  it('AC-22.12 opens on the tab named in the URL (AC-16.14: Ready for activation)', async () => {
+    serve([ada, { ...grace, status: 'ReadyForActivation' }])
+    renderApp('/candidates?status=ReadyForActivation')
 
     await screen.findByText('Grace Hopper')
     expect(screen.queryByText('Ada Lovelace')).toBeNull()
-    expect(api.calls.at(-1)!.query).toBe('?status=ReadyForActivation')
+    expect(screen.getByRole('button', { name: /^Ready for activation/ }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('AC-22.12 an unknown status in the URL falls back to All', async () => {
+    serve([ada, grace])
+    renderApp('/candidates?status=Nonsense')
+
+    await screen.findByText('Ada Lovelace')
+    expect(screen.getByRole('button', { name: /^All/ }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('AC-22.12 the counts follow the search', async () => {
+    serve([ada, grace])
+    renderApp('/candidates')
+    await screen.findByText('Ada Lovelace')
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search candidates' }), { target: { value: 'admiral' } })
+
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: /^All/ }).textContent).toBe('All 1'))
+    expect(screen.getByRole('button', { name: /^Pending review/ }).textContent).toBe('Pending review 0')
+    expect(screen.getByRole('button', { name: /^Invited/ }).textContent).toBe('Invited 1')
   })
 
   it('filters by name, email or position as the user types, without a new request', async () => {
@@ -87,11 +136,15 @@ describe('candidate list', () => {
     expect(api.calls).toHaveLength(requests)
   })
 
-  it('opens the candidate on a row click and on the name link', async () => {
+  it('AC-22.13 opens the candidate through the name link only', async () => {
     serve([ada, grace], undefined, (id) => detailOf({ ...(id === grace.id ? grace : ada) }))
     const router = renderApp('/candidates')
 
+    // A click elsewhere in the row does nothing: the name link is the one way in.
     fireEvent.click(await screen.findByText('Engineer'))
+    expect(router.state.location.pathname).toBe('/candidates')
+
+    fireEvent.click(screen.getByRole('link', { name: 'Ada Lovelace' }))
     await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/candidates/${ada.id}`))
     // The detail page loads the candidate it was opened for, not just any candidate.
     expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeTruthy()

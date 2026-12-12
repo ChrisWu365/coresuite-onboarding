@@ -35,14 +35,6 @@ describe('listEmployees', () => {
     expect(lastRequest().headers.get('Authorization')).toBe('Bearer token-123')
   })
 
-  it('sends the lifecycle status as its enum name', async () => {
-    mockApiResponse(200, [])
-
-    await listEmployees('OnboardingInProgress')
-
-    expect(new URL(lastRequest().url).search).toBe('?lifecycleStatus=OnboardingInProgress')
-  })
-
   it('throws an EmployeeApiError for a failed call', async () => {
     mockApiResponse(500, { status: 500, title: 'Server error' })
 

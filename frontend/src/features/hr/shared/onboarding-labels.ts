@@ -20,13 +20,13 @@ export const kiwiSaverOptions: readonly { value: KiwiSaverStatus; label: string 
   { value: 'NotEligible', label: 'Not eligible' },
 ]
 
-/** The five health declarations, in the order the wizard asks them. */
-export const healthQuestions: readonly { key: HealthQuestionKey; label: string }[] = [
-  { key: 'communicableIllness', label: 'Do you have a communicable illness or infectious disease?' },
-  { key: 'skinCondition', label: 'Do you have a skin condition that could affect food handling?' },
-  { key: 'allergies', label: 'Do you have any allergies?' },
-  { key: 'chillerFitness', label: 'Are you fit to work in chiller or cold-storage areas?' },
-  { key: 'manualLifting', label: 'Are you able to do manual lifting?' },
+/** The five health declarations, in the order the wizard asks them; `topic` names one in a sentence ("Allergies and manual lifting"). */
+export const healthQuestions: readonly { key: HealthQuestionKey; label: string; topic: string }[] = [
+  { key: 'communicableIllness', label: 'Do you have a communicable illness or infectious disease?', topic: 'communicable illness' },
+  { key: 'skinCondition', label: 'Do you have a skin condition that could affect food handling?', topic: 'skin condition' },
+  { key: 'allergies', label: 'Do you have any allergies?', topic: 'allergies' },
+  { key: 'chillerFitness', label: 'Are you fit to work in chiller or cold-storage areas?', topic: 'chiller fitness' },
+  { key: 'manualLifting', label: 'Are you able to do manual lifting?', topic: 'manual lifting' },
 ]
 
 export const labelOf = <T extends string>(options: readonly { value: T; label: string }[], value: T) =>

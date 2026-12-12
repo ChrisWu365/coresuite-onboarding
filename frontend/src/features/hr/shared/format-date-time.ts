@@ -16,3 +16,10 @@ const dateFormatter = new Intl.DateTimeFormat('en-NZ', { timeZone: 'UTC', dateSt
 export function formatDate(isoDate: string): string {
   return dateFormatter.format(new Date(`${isoDate}T00:00:00Z`))
 }
+
+const nzDateFormatter = new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', dateStyle: 'medium' })
+
+/** The NZ calendar day of an ISO-8601 UTC timestamp, without the time (list columns). */
+export function formatNzDate(iso: string): string {
+  return nzDateFormatter.format(new Date(iso))
+}

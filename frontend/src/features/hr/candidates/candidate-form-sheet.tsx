@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
+import { FormSection } from '@/components/ui/form-section'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { CandidateApiError } from '@/api/candidate-api-error'
@@ -28,7 +29,7 @@ export function CandidateFormSheet({ open, onClose }: Props) {
 
   return (
     <Sheet open={open} onOpenChange={(next) => !next && close()}>
-      <SheetContent>
+      <SheetContent className="overflow-y-auto data-[side=right]:sm:max-w-[480px]">
         <SheetHeader>
           <SheetTitle>{created ? 'Candidate created' : 'New candidate'}</SheetTitle>
           <SheetDescription>
@@ -98,14 +99,20 @@ function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
 
   return (
     <form onSubmit={(event) => void onSubmit(event)} noValidate className="flex flex-1 flex-col">
-      <div className="flex flex-col gap-4 px-4">
-        <TextField id="candidate-full-name" label="Preferred name" error={errors.fullName?.message} maxLength={100} registration={form.register('fullName')} />
-        <TextField id="candidate-email" label="Email" type="email" error={errors.email?.message} maxLength={320} registration={form.register('email')} />
-        <TextField id="candidate-mobile" label="Mobile phone (optional)" type="tel" error={errors.mobilePhone?.message} maxLength={50} registration={form.register('mobilePhone')} />
-        <TextField id="candidate-position" label="Job role" error={errors.positionTitle?.message} maxLength={200} registration={form.register('positionTitle')} />
-        <TextField id="candidate-pay-rate" label="Pay rate (NZD per hour)" inputMode="decimal" error={errors.payRate?.message} maxLength={8} registration={form.register('payRate')} />
-        <TextField id="candidate-start-date" label="Start date" type="date" error={errors.startDate?.message} maxLength={10} registration={form.register('startDate')} />
-        <ContractTemplateSelect id="candidate-template" registration={form.register('contractTemplateId')} />
+      <div className="flex flex-col gap-5 px-4">
+        <FormSection title="Candidate">
+          <TextField id="candidate-full-name" label="Preferred name" error={errors.fullName?.message} maxLength={100} registration={form.register('fullName')} />
+          <TextField id="candidate-email" label="Email" type="email" error={errors.email?.message} maxLength={320} registration={form.register('email')} />
+          <TextField id="candidate-mobile" label="Mobile phone (optional)" type="tel" error={errors.mobilePhone?.message} maxLength={50} registration={form.register('mobilePhone')} />
+        </FormSection>
+        <FormSection title="Offer">
+          <TextField id="candidate-position" label="Job role" error={errors.positionTitle?.message} maxLength={200} registration={form.register('positionTitle')} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextField id="candidate-pay-rate" label="Pay rate (NZD per hour)" inputMode="decimal" error={errors.payRate?.message} maxLength={8} registration={form.register('payRate')} />
+            <TextField id="candidate-start-date" label="Start date" type="date" error={errors.startDate?.message} maxLength={10} registration={form.register('startDate')} />
+          </div>
+          <ContractTemplateSelect id="candidate-template" registration={form.register('contractTemplateId')} />
+        </FormSection>
         <div className="flex items-center gap-2">
           <input id="candidate-review" type="checkbox" className="size-4 accent-accent" {...form.register('requireReviewBeforeContract')} />
           <Label htmlFor="candidate-review">Review the details before the agreement is generated</Label>

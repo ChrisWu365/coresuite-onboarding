@@ -13,11 +13,12 @@ export type OnboardingSource = Pick<
   'dateOfBirth' | 'phone' | 'address' | 'emergencyContactName' | 'emergencyContactPhone' | 'emergencyContactRelationship' | 'onboarding'
 >
 
-function Group({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
+// "compact" is for a narrow side panel: one column, labels beside the values.
+function Group({ title, compact = false, children }: Readonly<{ title: string; compact?: boolean; children: ReactNode }>) {
   return (
     <section aria-label={title} className="flex flex-col gap-3">
       <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</dl>
+      <dl className={compact ? 'flex flex-col' : 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'}>{children}</dl>
     </section>
   )
 }
@@ -29,12 +30,14 @@ export function RightToWorkGroup({
   workRightsStatus,
   visaExpiryDate,
   expired = false,
-}: Readonly<{ workRightsStatus: Onboarding['workRightsStatus']; visaExpiryDate: Onboarding['visaExpiryDate']; expired?: boolean }>) {
+  compact = false,
+}: Readonly<{ workRightsStatus: Onboarding['workRightsStatus']; visaExpiryDate: Onboarding['visaExpiryDate']; expired?: boolean; compact?: boolean }>) {
+  const layout = compact ? 'inline' : 'stacked'
   return (
-    <Group title="Right to work">
-      <Field label="Status">{workRightsStatus ? labelOf(workRightsOptions, workRightsStatus) : null}</Field>
+    <Group title="Right to work" compact={compact}>
+      <Field label="Status" layout={layout}>{workRightsStatus ? labelOf(workRightsOptions, workRightsStatus) : null}</Field>
       {(visaExpiryDate || workRightsStatus === 'WorkVisa' || workRightsStatus === 'StudentVisa') && (
-        <Field label="Visa expiry date">
+        <Field label="Visa expiry date" layout={layout}>
           {visaExpiryDate && (
             <span className={expired ? 'font-medium text-danger' : undefined}>
               {formatDate(visaExpiryDate)}
@@ -53,14 +56,15 @@ export function RightToWorkGroup({
 
 type TaxAndBank = Pick<Onboarding, 'irdNumber' | 'taxCode' | 'kiwiSaverStatus' | 'kiwiSaverRate' | 'bankAccount'>
 
-export function TaxAndBankGroup({ o }: Readonly<{ o: TaxAndBank }>) {
+export function TaxAndBankGroup({ o, compact = false }: Readonly<{ o: TaxAndBank; compact?: boolean }>) {
+  const layout = compact ? 'inline' : 'stacked'
   return (
-    <Group title="Tax and bank">
-      <Field label="IRD number">{o.irdNumber}</Field>
-      <Field label="Tax code">{o.taxCode}</Field>
-      <Field label="KiwiSaver">{o.kiwiSaverStatus ? labelOf(kiwiSaverOptions, o.kiwiSaverStatus) : null}</Field>
-      {o.kiwiSaverRate != null && <Field label="KiwiSaver rate">{`${Number(o.kiwiSaverRate)} %`}</Field>}
-      <Field label="Bank account">{o.bankAccount}</Field>
+    <Group title="Tax and bank" compact={compact}>
+      <Field label="IRD number" layout={layout}>{o.irdNumber}</Field>
+      <Field label="Tax code" layout={layout}>{o.taxCode}</Field>
+      <Field label="KiwiSaver" layout={layout}>{o.kiwiSaverStatus ? labelOf(kiwiSaverOptions, o.kiwiSaverStatus) : null}</Field>
+      {o.kiwiSaverRate != null && <Field label="KiwiSaver rate" layout={layout}>{`${Number(o.kiwiSaverRate)} %`}</Field>}
+      <Field label="Bank account" layout={layout}>{o.bankAccount}</Field>
     </Group>
   )
 }
