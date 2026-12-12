@@ -23,7 +23,7 @@ To guarantee zero-defect business logic, all code must satisfy the layers of ver
 - **Pitfalls**: in-memory timestamps have 100 ns precision, PostgreSQL keeps microseconds (compare with a tolerance or reload); a test that corrupts stored data restores it in `finally`.
 
 ## 4. Browser End-to-End Tests (Playwright)
-- E2E tests live in `frontend/e2e/` and use `@playwright/test` (Chromium only). They run against the **real Compose stack** through Caddy (`https://localhost`), never against mocks or the Vite dev server.
+- E2E tests live in `frontend/e2e/` and use `@playwright/test` (Chromium only). They run against the **real Compose stack** through Caddy (`https://localhost`), never against mocks or the Vite dev server. The only difference from production is `docker-compose.e2e.yml`, which raises the public per-IP rate limits (every spec calls from one IP); rate limiting itself is tested in backend integration tests with small limits, never in E2E specs, and specs never retry on 429.
 - Keep this layer thin: **one happy-path journey per user-facing slice** plus the access-control journey (sign in, sign out). Business rules, validation and edge cases belong in unit and integration tests, which are faster and more precise.
 - Locate elements by role, label or visible text (`getByRole`, `getByLabel`, `getByText`), not by CSS classes or test ids.
 - Tests share one database and one seeded admin, so they run with a single worker and must create uniquely named data rather than depend on a clean database.

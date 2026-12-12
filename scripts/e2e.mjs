@@ -3,7 +3,7 @@
 //
 // Usage (from the repo root): node scripts/e2e.mjs
 // 1. Stops the human's local stack (the folder's default Compose project) if any of its services run.
-// 2. Builds and starts the isolated project `coresuite-e2e` and waits for https://localhost/api/health = 200.
+// 2. Builds and starts the isolated project `coresuite-e2e` (docker-compose.yml plus docker-compose.e2e.yml) and waits for https://localhost/api/health = 200.
 // 3. Runs Playwright (`npm run e2e` in frontend/) with the stack's ADMIN_EMAIL / ADMIN_PASSWORD, taken from
 //    `docker compose config` (so .env quoting, comments and `$` interpolation resolve exactly as for the stack);
 //    the values are passed through the environment only and never printed.
@@ -20,6 +20,8 @@ import path from 'node:path'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const E2E_PROJECT = 'coresuite-e2e'
+// The E2E stack layers docker-compose.e2e.yml (higher public rate limits: every spec calls from one client IP).
+const E2E_COMPOSE = ['compose', '-p', E2E_PROJECT, '-f', 'docker-compose.yml', '-f', 'docker-compose.e2e.yml']
 const HEALTH_URL = 'https://localhost/api/health'
 const HEALTH_TIMEOUT_SECONDS = 180
 
@@ -97,7 +99,7 @@ try {
   // RESEND_API_KEY is forced empty (a shell variable beats .env in Compose): the E2E stack never sends real mail, so the
   // background sender cannot issue a fresh H&S link behind a test's back and the run stays deterministic.
   const upEnv = { ...process.env, RESEND_API_KEY: '' }
-  if (run('docker', ['compose', '-p', E2E_PROJECT, 'up', '-d', '--build'], { env: upEnv }) !== 0) throw new Error('Could not start the E2E stack.')
+  if (run('docker', [...E2E_COMPOSE, 'up', '-d', '--build'], { env: upEnv }) !== 0) throw new Error('Could not start the E2E stack.')
   console.log(`Waiting for ${HEALTH_URL} ...`)
   if (!(await waitForHealth())) {
     throw new Error(interrupted ? 'Interrupted.' : `${HEALTH_URL} did not return 200 within ${HEALTH_TIMEOUT_SECONDS} s.`)
@@ -109,7 +111,7 @@ try {
   if (exitCode === 0) {
     // The api writes its startup entry only when it starts, and its first start raced Loki's readiness (export never
     // waits, AC-18.10). Restarted now, Loki is certainly up, so the entry the check looks for exists.
-    if (run('docker', ['compose', '-p', E2E_PROJECT, 'restart', 'api']) !== 0 || !(await waitForHealth())) {
+    if (run('docker', [...E2E_COMPOSE, 'restart', 'api']) !== 0 || !(await waitForHealth())) {
       exitCode = 1
       throw new Error('The api did not come back after its restart.')
     }
@@ -122,7 +124,7 @@ try {
   console.error(error.message)
 } finally {
   // Cleanup failures are reported and fail the run, but never skip the local-stack restart.
-  if (run('docker', ['compose', '-p', E2E_PROJECT, 'down', '-v']) !== 0) {
+  if (run('docker', [...E2E_COMPOSE, 'down', '-v']) !== 0) {
     console.error(`Could not remove the ${E2E_PROJECT} stack; remove it by hand.`)
     exitCode ||= 1
   }

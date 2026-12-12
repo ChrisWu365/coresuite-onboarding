@@ -87,3 +87,28 @@ test('AC-18.3 Prometheus keeps 15 days and Loki 7 days', () => {
   assert.match(loki, /retention_period:\s*168h/);
   assert.match(loki, /retention_enabled:\s*true/);
 });
+
+test('the E2E override only raises the public rate limits of the api, and the production file sets none', () => {
+  const override = readFileSync(new URL('../docker-compose.e2e.yml', import.meta.url), 'utf8');
+  const settings = override
+    .split(/\r?\n/)
+    .filter((line) => line.trim() !== '' && !line.trim().startsWith('#'))
+    .map((line) => line.trim());
+  assert.deepEqual(settings, [
+    'services:',
+    'api:',
+    'environment:',
+    'RateLimiting__LookupsPerMinute: "1000"',
+    'RateLimiting__UploadsPerMinute: "1000"',
+    'RateLimiting__WritesPerMinute: "1000"',
+  ]);
+  assert.doesNotMatch(compose, /RateLimiting__/);
+});
+
+test('the E2E override is used by CI and scripts/e2e.mjs, and the deploy never copies it to the VPS', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci-cd.yml', import.meta.url), 'utf8');
+  assert.match(block(block(workflow, 0, 'jobs'), 2, 'e2e'), /COMPOSE_FILE:\s*docker-compose\.yml:docker-compose\.e2e\.yml/);
+  assert.doesNotMatch(block(block(workflow, 0, 'jobs'), 2, 'deploy'), /docker-compose\.e2e\.yml/);
+  const runner = readFileSync(new URL('./e2e.mjs', import.meta.url), 'utf8');
+  assert.match(runner, /'-f', 'docker-compose\.yml', '-f', 'docker-compose\.e2e\.yml'/);
+});

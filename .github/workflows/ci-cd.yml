@@ -99,6 +99,9 @@ jobs:
   # Browser tests against the real Compose stack (Caddy + API + Postgres), built from this commit.
   e2e:
     runs-on: ubuntu-latest
+    env:
+      # Every docker compose command of this job layers the E2E override (higher public rate limits, see the file).
+      COMPOSE_FILE: docker-compose.yml:docker-compose.e2e.yml
     steps:
       - uses: actions/checkout@v4
       - name: Free runner disk space
