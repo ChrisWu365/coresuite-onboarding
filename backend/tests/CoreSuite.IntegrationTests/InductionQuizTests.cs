@@ -11,7 +11,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Scoring a quiz on the server and the read confirmation of a version without one (AC-16.3 to AC-16.5).</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class InductionQuizTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

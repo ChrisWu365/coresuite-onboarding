@@ -10,7 +10,7 @@ using static CoreSuite.IntegrationTests.EmployeeSiteKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Deactivating a site that still has active assignments: confirm first, then end them all with it.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Workforce)]
 public class SiteDeactivationTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

@@ -5,7 +5,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class CandidateLinkResendConcurrencyTests(ApiFactory factory)
 {
     private async Task<(Guid Id, string Token)> ExpiredCandidateAsync()

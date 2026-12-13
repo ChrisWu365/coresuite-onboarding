@@ -6,7 +6,7 @@ using static CoreSuite.IntegrationTests.OutboxKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The sender sends up to 100 due jobs in one batch request and stores a new link only for an accepted email.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class EmailOutboxBatchTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

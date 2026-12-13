@@ -10,7 +10,7 @@ namespace CoreSuite.IntegrationTests;
 /// The overview built from exact data in a fresh database (the shared one holds rows of every other test, so names, order and
 /// zero counts cannot be asserted there).
 /// </summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class DashboardOverviewSeededTests(ApiFactory factory)
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;

@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Lockout after repeated wrong passwords, and refresh tokens of users who may no longer sign in.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class AccountSecurityTests(ApiFactory factory)
 {
     internal const string Password = "Aa1!Sup3r-secret";

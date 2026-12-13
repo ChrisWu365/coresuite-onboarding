@@ -10,7 +10,7 @@ using static CoreSuite.IntegrationTests.EmailTemplateKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Previewing and test-sending unsaved wording: sample data, the signed-in admin only, nothing saved.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class EmailTemplatePreviewTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

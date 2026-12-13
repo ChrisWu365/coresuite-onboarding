@@ -11,7 +11,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Replacing the profile of an employee: what is stored, what is refused, what is audited.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Workforce)]
 public class EmployeesUpdateTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

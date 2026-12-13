@@ -12,7 +12,7 @@ using static CoreSuite.IntegrationTests.ReviewTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>"Approve and generate contract": the admin's side of the review branch, and the agreement as the admin sees it.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class CandidateApproveTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

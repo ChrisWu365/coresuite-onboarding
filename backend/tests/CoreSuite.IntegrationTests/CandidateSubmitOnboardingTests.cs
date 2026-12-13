@@ -10,7 +10,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Submitting what the wizard stored: complete data submits, anything missing is a 400 naming the first missing field.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class CandidateSubmitOnboardingTests(ApiFactory factory)
 {
     private async Task<(Guid Id, string Token)> NewCandidateAsync()

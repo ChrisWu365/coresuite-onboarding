@@ -11,7 +11,7 @@ using Testcontainers.PostgreSql;
 
 namespace CoreSuite.IntegrationTests;
 
-/// <summary>Boots the API against a real PostgreSQL 16 container shared by every test in the collection.</summary>
+/// <summary>Boots the API against a real PostgreSQL 16 container shared by every test in one collection (see ApiCollections.cs).</summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string SpaOrigin = "http://localhost:5173";
@@ -106,7 +106,7 @@ public sealed class RecordingEmailSender : IEmailSender
     private int _attempts;
 
     /// <summary>Runs after the call is counted and before it succeeds; a test makes it wait on a gate or throw. Reset it when done.
-    /// Shared by every test of the collection, so it is safe only because the shared collection runs its tests serially.</summary>
+    /// Shared by every test of the collection, so it is safe only because the tests of one collection run serially.</summary>
     public Func<Task>? BeforeSend { get; set; }
 
     public async Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null)
@@ -178,7 +178,7 @@ public sealed class FakePdfConverter : IPdfConverter
     public IReadOnlyCollection<byte[]> Received => _received;
 
     /// <summary>Runs before the conversion succeeds; a test makes it throw <see cref="PdfConversionException"/>. Reset it when done.
-    /// Shared by every test of the collection, so it is safe only because the shared collection runs its tests serially.</summary>
+    /// Shared by every test of the collection, so it is safe only because the tests of one collection run serially.</summary>
     public Func<Task>? BeforeConvert { get; set; }
 
     public async Task<byte[]> ConvertDocxToPdfAsync(byte[] docx, CancellationToken ct)
@@ -191,10 +191,4 @@ public sealed class FakePdfConverter : IPdfConverter
 
         return OutputOverride ?? System.Text.Encoding.ASCII.GetBytes(Output);
     }
-}
-
-[CollectionDefinition(Name)]
-public sealed class SharedApiDefinition : ICollectionFixture<ApiFactory>
-{
-    public const string Name = "Api";
 }

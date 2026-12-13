@@ -14,7 +14,7 @@ namespace CoreSuite.IntegrationTests;
 /// (AC-18.7) is tested on the same host: every <c>WithWebHostBuilder</c> host builds an EF service provider and more than 20 per
 /// process fail, so one host serves both.
 /// </summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class ObservabilityExportTests(ApiFactory factory)
 {
     private const int Lookups = 3;

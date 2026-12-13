@@ -4,7 +4,7 @@ using static CoreSuite.IntegrationTests.ContractTemplateKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Every contract template endpoint is for administrators only, and a refused request changes nothing.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 [Trait("AC", "AC-12.15")]
 public class ContractTemplateAuthorizationTests(ApiFactory factory)
 {

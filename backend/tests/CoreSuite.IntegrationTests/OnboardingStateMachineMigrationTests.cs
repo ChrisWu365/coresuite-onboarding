@@ -9,7 +9,7 @@ using Npgsql;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The data migration of slice 13 maps the old candidate statuses onto the new list and loses nothing (AC-13.6).</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class OnboardingStateMachineMigrationTests(ApiFactory factory)
 {
     private sealed record Row(string Status, bool RequireReview);

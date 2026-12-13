@@ -8,7 +8,7 @@ using static CoreSuite.IntegrationTests.OutboxKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The admin regenerates an employee's H&amp;S link, or queues it for email.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class HsLinkEndpointTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

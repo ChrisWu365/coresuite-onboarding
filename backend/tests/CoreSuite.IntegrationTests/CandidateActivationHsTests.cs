@@ -9,7 +9,7 @@ using static CoreSuite.IntegrationTests.InductionKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>What the activation does with H&amp;S: the onboarding results become Acknowledged rows, what is newer becomes Pending.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class CandidateActivationHsTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

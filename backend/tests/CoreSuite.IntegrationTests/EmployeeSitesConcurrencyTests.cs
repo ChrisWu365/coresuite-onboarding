@@ -7,7 +7,7 @@ using static CoreSuite.IntegrationTests.EmployeeSiteKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Assignments run in turn with the changes they depend on, and the database refuses a duplicate that slips through.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Workforce)]
 public class EmployeeSitesConcurrencyTests(ApiFactory factory)
 {
     [Fact]

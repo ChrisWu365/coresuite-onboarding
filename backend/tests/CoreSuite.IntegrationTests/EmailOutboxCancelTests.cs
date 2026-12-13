@@ -7,7 +7,7 @@ using static CoreSuite.IntegrationTests.OutboxKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Copying a new H&amp;S link cancels the employee's waiting and failed link emails.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 [Trait("AC", "AC-05.23")]
 public class EmailOutboxCancelTests(ApiFactory factory)
 {

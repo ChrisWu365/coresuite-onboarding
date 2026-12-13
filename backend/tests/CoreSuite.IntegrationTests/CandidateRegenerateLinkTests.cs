@@ -10,7 +10,7 @@ using static CoreSuite.IntegrationTests.CandidatesApiTests;
 
 namespace CoreSuite.IntegrationTests;
 
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class CandidateRegenerateLinkTests(ApiFactory factory)
 {
     private static readonly TimeSpan ClockTolerance = TimeSpan.FromSeconds(5);

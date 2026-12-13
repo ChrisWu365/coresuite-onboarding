@@ -7,7 +7,7 @@ using static CoreSuite.IntegrationTests.ContractTemplateKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Deactivating and reactivating a template.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class ContractTemplateActiveTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

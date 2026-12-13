@@ -7,7 +7,7 @@ using static CoreSuite.IntegrationTests.ContractTemplateKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The template list and detail, and the 404s of every template-addressed endpoint.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class ContractTemplateReadTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

@@ -10,7 +10,7 @@ using static CoreSuite.IntegrationTests.HsPortalKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Acknowledging through the link locks the employee (shared) and then the acknowledgement row.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class HsPortalConcurrencyTests(ApiFactory factory)
 {
     private async Task<(Guid DocumentId, Guid EmployeeId, Guid AckId, string Token)> SetUpAsync()

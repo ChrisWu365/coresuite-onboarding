@@ -14,7 +14,7 @@ namespace CoreSuite.IntegrationTests;
 /// The sender claims a job with <c>FOR UPDATE SKIP LOCKED</c> and share-locks the employee; the link endpoints share-lock
 /// the employee; queuing an email upserts, so it waits for a sender that holds the pending job.
 /// </summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class EmailOutboxConcurrencyTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

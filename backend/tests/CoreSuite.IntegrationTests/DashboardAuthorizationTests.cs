@@ -3,7 +3,7 @@ using System.Net;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The dashboard endpoints are for administrators only.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class DashboardAuthorizationTests(ApiFactory factory)
 {
     public static TheoryData<string> Urls => [.. DashboardKit.AllUrls];

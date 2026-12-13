@@ -14,7 +14,7 @@ using static CoreSuite.IntegrationTests.SigningKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>After the induction: the candidate's summary and downloads, and what the admin sees (AC-16.13 to AC-16.16).</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class InductionAfterTests(ApiFactory factory) : IAsyncLifetime
 {
     public Task InitializeAsync() => Task.CompletedTask;

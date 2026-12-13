@@ -8,7 +8,7 @@ using static CoreSuite.IntegrationTests.EmployeeSiteKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>An assignment and a deactivation of the same site never leave an active assignment on an inactive site.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Workforce)]
 public class SiteDeactivationConcurrencyTests(ApiFactory factory)
 {
     [Fact]

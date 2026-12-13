@@ -6,7 +6,7 @@ using static CoreSuite.IntegrationTests.ContractKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Send runs under the contract's row lock, with the email inside it (AC-04.19).</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class ContractSendConcurrencyTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
