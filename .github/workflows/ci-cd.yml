@@ -112,7 +112,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Unit tests with coverage
         timeout-minutes: 15
-        run: npx vitest run --coverage --reporter=default --reporter=hanging-process --reporter=github-actions
+        # Through the npm script, never npx: it runs only the locked, installed Vitest (Sonar githubactions:S6505).
+        run: npm run test:coverage -- --reporter=default --reporter=hanging-process --reporter=github-actions
       - uses: actions/upload-artifact@v4
         with:
           name: frontend-coverage
