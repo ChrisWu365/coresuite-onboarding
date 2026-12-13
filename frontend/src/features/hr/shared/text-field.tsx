@@ -49,5 +49,3 @@ export function TextField({ id, label, registration, error, hint, type, maxLengt
     </Field>
   )
 }
-
-export const selectClass = 'h-9 w-full rounded-lg border border-input bg-transparent px-2 text-base md:text-sm'

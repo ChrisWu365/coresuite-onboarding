@@ -1,15 +1,16 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { PortalCard, PortalFailed, PortalLoading } from '@/features/hr/shared/portal-states'
+import { Alert } from '@/components/ui/alert'
+import { PortalFailed, PortalLoading, PortalState } from '@/features/hr/shared/portal-states'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { tooManyAttemptsMessage } from '@/features/hr/shared/too-many-attempts'
 import { getHsPortal, hsPortalKey, HsPortalApiError, type HsPortal, type HsPortalBlock } from './hs-portal-api'
 import { HsPortalItemCard } from './hs-portal-item'
 
-const blockMessages: Record<HsPortalBlock, { title: string; text: string }> = {
-  invalid: { title: 'This link is not valid', text: 'Check that you copied the whole link, or ask HR to send it again.' },
-  expired: { title: 'This link has expired, ask HR for a new one', text: 'Nothing has been changed.' },
-  locked: { title: 'This link is no longer active', text: 'There is nothing more to do here.' },
+const blockMessages: Record<HsPortalBlock, { tone: 'danger' | 'warning' | 'neutral'; title: string; text: string }> = {
+  invalid: { tone: 'danger', title: 'This link is not valid', text: 'Check that you copied the whole link, or ask HR to send it again.' },
+  expired: { tone: 'warning', title: 'This link has expired, ask HR for a new one', text: 'Nothing has been changed.' },
+  locked: { tone: 'neutral', title: 'This link is no longer active', text: 'There is nothing more to do here.' },
 }
 
 /** The anonymous H&S page of an employee: their documents and the acknowledge action. */
@@ -21,11 +22,11 @@ export function HsPortalPage({ token }: Readonly<{ token: string }>) {
   const block = blocked ?? (query.error instanceof HsPortalApiError ? query.error.block : undefined)
   let content
   if (block) {
-    const { title, text } = blockMessages[block]
+    const { tone, title, text } = blockMessages[block]
     content = (
-      <PortalCard title={title}>
-        <p className="text-sm text-slate-600">{text}</p>
-      </PortalCard>
+      <PortalState tone={tone} title={title}>
+        <p className="text-sm text-body">{text}</p>
+      </PortalState>
     )
   } else if (query.data) {
     content = <HsPortalContent portal={query.data} token={token} onBlocked={setBlocked} refetch={() => void query.refetch()} />
@@ -40,7 +41,8 @@ export function HsPortalPage({ token }: Readonly<{ token: string }>) {
     content = <PortalLoading />
   }
 
-  return <main className="mx-auto flex max-w-2xl flex-col gap-6 p-6">{content}</main>
+  // The frame (header and column) comes from the root route.
+  return content
 }
 
 type ContentProps = Readonly<{ portal: HsPortal; token: string; onBlocked: (block: HsPortalBlock) => void; refetch: () => void }>
@@ -51,18 +53,14 @@ function HsPortalContent({ portal, token, onBlocked, refetch }: ContentProps) {
   const [refreshed, setRefreshed] = useState(false)
   return (
     <>
-      <section className="flex flex-col gap-2 rounded-lg border border-slate-200/80 bg-white p-6 shadow-xs">
-        <h1 className="text-xl font-semibold">Hello {portal.firstName}</h1>
-        <p className="text-sm text-slate-600">Please read each document and acknowledge it.</p>
-        <p className="text-xs text-slate-500">This link expires {formatDateTime(portal.expiresAt)}.</p>
-      </section>
-      {refreshed && (
-        <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-          This document has been updated. The list has been refreshed.
-        </p>
-      )}
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-title tracking-[-0.01em] text-foreground">Hello {portal.firstName}</h1>
+        <p className="text-sm text-body">Please read each document and acknowledge it.</p>
+        <p className="text-[13px] text-muted-foreground">This link expires {formatDateTime(portal.expiresAt)}.</p>
+      </div>
+      {refreshed && <Alert tone="warning" title="This document has been updated. The list has been refreshed." />}
       {portal.items.length === 0 ? (
-        <p className="text-sm text-slate-600">You have no H&amp;S documents to acknowledge.</p>
+        <p className="text-sm text-body">You have no H&amp;S documents to acknowledge.</p>
       ) : (
         <ul className="flex flex-col gap-4">
           {portal.items.map((item) => (

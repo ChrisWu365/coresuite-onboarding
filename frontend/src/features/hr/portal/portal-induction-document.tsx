@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { PortalCard } from '@/features/hr/shared/portal-states'
+import { StatusBadge } from '@/features/hr/shared/status-badge'
 import { DownloadButton } from './download-button'
 import { inductionErrorMessage } from './induction-errors'
 import { PdfViewer } from './pdf-viewer'
@@ -27,17 +29,15 @@ function ReadConfirm({ token, item, enabled, onDone, onBlock }: Readonly<{ token
 
   return (
     <div className="flex flex-col gap-2">
-      {!enabled && <p className="text-sm text-slate-600">Scroll to the end of the document to continue.</p>}
+      {!enabled && <p className="text-sm text-body">Scroll to the end of the document to continue.</p>}
       {error && (
-        <p role="alert" className="text-sm text-rose-700">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
-      <div>
-        <Button type="button" disabled={!enabled || pending} onClick={() => void confirm()}>
-          {pending ? 'Saving…' : 'I have read this document'}
-        </Button>
-      </div>
+      <Button type="button" size="lg" className="w-full" disabled={!enabled || pending} onClick={() => void confirm()}>
+        {pending ? 'Saving…' : 'I have read this document'}
+      </Button>
     </div>
   )
 }
@@ -55,16 +55,14 @@ export function InductionDocument({
   const done = () => onCompleted(item.versionId)
 
   return (
-    <section aria-label={item.title} className="flex flex-col gap-3 rounded-lg border border-slate-200/80 p-3 sm:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">
-          {item.title} <span className="font-normal text-slate-500">version {Number(item.version)}</span>
-        </h2>
-        {item.completed && <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">Completed</span>}
-      </div>
-      <PdfViewer load={load} label={item.title} noun="document" hint="Download it below" onBlock={onBlock} onReachedEnd={markEnd} />
+    <PortalCard
+      title={`${item.title} version ${Number(item.version)}`}
+      level={2}
+      ariaLabel={item.title}
+      meta={item.completed && <StatusBadge kind="inductionDocument" status="Completed" />}
+    >
+      {!item.completed && <PdfViewer load={load} label={item.title} noun="document" hint="Download it below" onBlock={onBlock} onReachedEnd={markEnd} />}
       <DownloadButton
-        variant="secondary"
         fetchBlob={load}
         fileName={`${item.title}.pdf`}
         label="Download document"
@@ -76,6 +74,6 @@ export function InductionDocument({
         ) : (
           <ReadConfirm token={token} item={item} enabled={reachedEnd} onDone={done} onBlock={onBlock} />
         ))}
-    </section>
+    </PortalCard>
   )
 }

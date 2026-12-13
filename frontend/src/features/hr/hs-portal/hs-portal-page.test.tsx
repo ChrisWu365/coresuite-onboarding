@@ -4,47 +4,9 @@ import { getAccessToken, signIn } from '@/auth/userManager'
 import * as saveBlob from '@/features/hr/shared/save-blob'
 import { isPublicPath } from '@/routes/__root'
 import { renderApp } from '@/test/render-app'
-import type { HsPortal, HsPortalItem } from './hs-portal-api'
+import { itemOf, portalOf, serve, token, base } from '@/test/hs-portal'
 
 vi.mock('@/auth/userManager')
-
-const token = 'hs-tok_123'
-const base = `/api/public/hs/${token}`
-
-const itemOf = (over: Partial<HsPortalItem> = {}): HsPortalItem => ({
-  id: 'a-1',
-  title: 'Fire safety',
-  description: 'Know the exits.',
-  version: 2,
-  status: 'Pending',
-  // 2026-12-05 23:30 UTC is 6 Dec 12:30 pm in Auckland (NZDT, UTC+13).
-  assignedAt: '2026-12-05T23:30:00Z',
-  acknowledgedAt: null,
-  ...over,
-})
-
-const portalOf = (items: HsPortalItem[]): HsPortal => ({ firstName: 'Ada', expiresAt: '2026-12-13T00:00:00Z', items })
-
-type Reply = { status: number; body?: unknown; blob?: boolean }
-type Handlers = { get?: () => Reply; content?: () => Reply; ack?: () => Reply }
-
-function serve(handlers: Handlers) {
-  const calls: { method: string; path: string; authorization: string | null }[] = []
-  vi.mocked(fetch).mockImplementation((input) => {
-    const request = input as Request
-    const path = new URL(request.url).pathname
-    calls.push({ method: request.method, path, authorization: request.headers.get('Authorization') })
-    let reply: Reply = { status: 500 }
-    if (request.method === 'GET' && path === base) reply = handlers.get?.() ?? reply
-    else if (request.method === 'GET' && path.endsWith('/content')) reply = handlers.content?.() ?? reply
-    else if (request.method === 'POST') reply = handlers.ack?.() ?? reply
-    if (reply.blob) return Promise.resolve(new Response('%PDF-1.4', { status: 200, headers: { 'Content-Type': 'application/pdf' } }))
-    return Promise.resolve(
-      new Response(reply.body === undefined ? null : JSON.stringify(reply.body), { status: reply.status, headers: { 'Content-Type': 'application/json' } }),
-    )
-  })
-  return calls
-}
 
 beforeEach(() => {
   vi.mocked(fetch).mockReset()
@@ -89,13 +51,13 @@ describe('AC-05.11a the employee list', () => {
 
     expect(await screen.findByText(/This link expires 13 Dec 2026, 1:00 pm/)).toBeTruthy()
     const pending = within(screen.getByRole('heading', { name: /Fire safety/ }).closest('li')!)
-    expect(pending.getByText('v2')).toBeTruthy()
+    expect(pending.getByRole('heading', { name: 'Fire safety v2' })).toBeTruthy()
     expect(pending.getByText('Know the exits.')).toBeTruthy()
-    expect(pending.getByText('Pending').className).toContain('bg-amber-50')
+    expect(pending.getByText('Pending').className).toContain('bg-warning-soft')
     expect(pending.getByText(/Assigned 6 Dec 2026, 12:30 pm/)).toBeTruthy()
     expect(pending.getByRole('button', { name: 'I have read and acknowledge' })).toBeTruthy()
     const done = within(screen.getByRole('heading', { name: /Manual handling/ }).closest('li')!)
-    expect(done.getByText('Acknowledged').className).toContain('bg-emerald-50')
+    expect(done.getByText('Acknowledged').className).toContain('bg-success-soft')
     expect(done.getByText(/Acknowledged 6 Dec 2026, 2:00 pm/)).toBeTruthy()
     expect(done.queryByRole('button', { name: 'I have read and acknowledge' })).toBeNull()
     expect(done.getByRole('button', { name: 'Download PDF' })).toBeTruthy()
@@ -167,8 +129,8 @@ describe('AC-05.12 acknowledging', () => {
     listed = [itemOf({ id: 'a-3', version: 3 })]
     fireEvent.click(button)
 
-    expect(await screen.findByText('v3')).toBeTruthy()
-    expect(screen.queryByText('v2')).toBeNull()
+    expect(await screen.findByRole('heading', { name: / v3$/ })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: / v2$/ })).toBeNull()
     expect(calls.filter((call) => call.method === 'GET')).toHaveLength(2)
   })
 
@@ -202,59 +164,3 @@ describe('AC-05.12 acknowledging', () => {
   })
 })
 
-describe('AC-05.15 blocked links', () => {
-  it.each([
-    [404, undefined, 'This link is not valid'],
-    [403, { reason: 'expired' }, 'This link has expired, ask HR for a new one'],
-    [403, { reason: 'locked' }, 'This link is no longer active'],
-  ])('shows the matching message for %i %j and nothing about the documents', async (status, body, title) => {
-    serve({ get: () => ({ status, body }) })
-
-    open()
-
-    expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
-    expect(screen.queryByText(/Fire safety/)).toBeNull()
-    expect(screen.queryByRole('complementary')).toBeNull()
-  })
-
-  it('shows the too-many-attempts message on 429', async () => {
-    serve({ get: () => ({ status: 429, body: { title: 'Too Many Requests' } }) })
-
-    open()
-
-    expect((await screen.findByRole('alert')).textContent).toBe('Too many attempts. Please wait a minute and try again.')
-  })
-
-  it('does not treat an unrecognised 403 as a block', async () => {
-    serve({ get: () => ({ status: 403, body: { reason: 'other' } }) })
-    open()
-    expect(await screen.findByText('Something went wrong')).toBeTruthy()
-  })
-})
-
-describe('items that disappear', () => {
-  it('AC-05.20 tells the employee the list was refreshed after a 409 superseded', async () => {
-    let listed = [itemOf()]
-    serve({ get: () => ({ status: 200, body: portalOf(listed) }), ack: () => ({ status: 409, body: { errors: { status: ['superseded'] } } }) })
-    open()
-    const button = await screen.findByRole('button', { name: 'I have read and acknowledge' })
-
-    listed = [itemOf({ id: 'a-3', version: 3 })]
-    fireEvent.click(button)
-
-    expect((await screen.findByRole('status')).textContent).toBe('This document has been updated. The list has been refreshed.')
-    expect(await screen.findByText('v3')).toBeTruthy()
-  })
-
-  it('AC-05.15 shows "This link is not valid" when the PDF is gone and the refreshed list is 404 too', async () => {
-    let listed: Reply = { status: 200, body: portalOf([itemOf()]) }
-    serve({ get: () => listed, content: () => ({ status: 404 }) })
-    open()
-    const button = await screen.findByRole('button', { name: 'Download PDF' })
-
-    listed = { status: 404 }
-    fireEvent.click(button)
-
-    expect(await screen.findByRole('heading', { name: 'This link is not valid' })).toBeTruthy()
-  })
-})

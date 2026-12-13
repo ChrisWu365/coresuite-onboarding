@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Lock } from 'lucide-react'
 import { useState } from 'react'
-import { PortalCard, PortalFailed, PortalLoading } from '@/features/hr/shared/portal-states'
+import { PortalCard, PortalFailed, PortalLoading, PortalState } from '@/features/hr/shared/portal-states'
 import { tooManyAttemptsMessage } from '@/features/hr/shared/too-many-attempts'
 import { inductionErrorMessage } from './induction-errors'
 import { PortalApiError, type PortalBlock } from './portal-api'
@@ -9,17 +10,18 @@ import { getInduction, inductionQueryKey, signInduction, type Induction } from '
 import { PortalBlocked } from './portal-states'
 import { SignatureForm } from './signature-form'
 import { SignedAcknowledgementDownload, SignedAgreementDownload } from './signed-agreement'
+import { SuccessBanner } from './success-banner'
 
 export const declarationText =
   "I have read and understood the Health and Safety documents above. I will follow them and the site's food safety and hygiene rules."
 
-/** AC-16.1: step 3 shown where the wizard's steps are shown. */
+/** AC-16.1 / AC-25.9: step 3 shown where the wizard's steps are shown, as the page heading outside a card. */
 function InductionHeading() {
   return (
-    <>
-      <p className="text-sm font-medium text-indigo-600">Step 3</p>
-      <h1 className="text-xl font-semibold">Health &amp; Safety induction</h1>
-    </>
+    <div className="flex flex-col gap-1">
+      <p className="text-[13px] font-semibold text-muted-foreground">Step 3</p>
+      <h1 className="text-title tracking-[-0.01em] text-foreground">Health &amp; Safety induction</h1>
+    </div>
   )
 }
 
@@ -47,13 +49,20 @@ export function PortalInduction({ token, emailSent = true }: Readonly<{ token: s
 
   if (signed) {
     return (
-      <PortalCard title="Your onboarding is complete">
-        <p role="status" className="text-sm text-slate-600">
+      <PortalState
+        tone="success"
+        title="Your onboarding is complete"
+        action={
+          <>
+            <SignedAgreementDownload token={token} />
+            <SignedAcknowledgementDownload token={token} />
+          </>
+        }
+      >
+        <p role="status" className="text-sm text-body">
           Thank you. HR will be in touch about your start. Your signed documents are ready to download.
         </p>
-        <SignedAgreementDownload token={token} />
-        <SignedAcknowledgementDownload token={token} />
-      </PortalCard>
+      </PortalState>
     )
   }
   if (moved) return <PortalBlocked token={token} block={moved} onBlock={setMoved} />
@@ -70,13 +79,12 @@ export function PortalInduction({ token, emailSent = true }: Readonly<{ token: s
   const induction = query.data
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs sm:p-6">
+    <>
       <InductionHeading />
-      <section aria-label="Your agreement is signed" className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 sm:p-4">
-        <h2 className="text-base font-semibold">Your agreement is signed</h2>
+      <SuccessBanner title="Your agreement is signed">
         <SignedAgreementDownload token={token} emailSent={emailSent} />
-      </section>
-      <p className="text-sm text-slate-600">
+      </SuccessBanner>
+      <p className="text-sm text-body">
         {induction.items.length === 0
           ? 'No Health and Safety documents were assigned to you. Sign the declaration below to finish.'
           : 'Read each document to the end, then answer its questions. When every document is done, sign the declaration at the bottom of the page.'}
@@ -84,8 +92,7 @@ export function PortalInduction({ token, emailSent = true }: Readonly<{ token: s
       {induction.items.map((item) => (
         <InductionDocument key={item.versionId} token={token} item={item} onCompleted={markCompleted} onBlock={setMoved} />
       ))}
-      <section aria-label="Declaration" className="flex flex-col gap-3 border-t border-slate-200 pt-4">
-        <h2 className="text-base font-semibold">Declaration</h2>
+      <PortalCard title="Declaration" level={2} ariaLabel="Declaration">
         {induction.allCompleted ? (
           <SignatureForm
             ariaLabel="Sign the declaration"
@@ -99,9 +106,12 @@ export function PortalInduction({ token, emailSent = true }: Readonly<{ token: s
             }}
           />
         ) : (
-          <p className="text-sm text-slate-600">Complete every document above to unlock the declaration.</p>
+          <p className="flex items-center gap-2.5 rounded-card bg-divider p-3.5 text-sm text-body">
+            <Lock aria-hidden="true" className="size-[18px] shrink-0" />
+            Complete every document above to unlock the declaration.
+          </p>
         )}
-      </section>
-    </section>
+      </PortalCard>
+    </>
   )
 }

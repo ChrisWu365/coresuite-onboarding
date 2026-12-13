@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { errorMessage } from '@/api/api-field-error'
 import { Button } from '@/components/ui/button'
+import { PortalCard } from '@/features/hr/shared/portal-states'
+import { StatusBadge } from '@/features/hr/shared/status-badge'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { saveBlob } from '@/features/hr/shared/save-blob'
 import { acknowledgeHsPortalItem, downloadHsPortalItem, HsPortalApiError, type HsPortalBlock, type HsPortalItem } from './hs-portal-api'
@@ -39,37 +41,29 @@ export function HsPortalItemCard({ token, item, onAcknowledged, onSuperseded, on
   const pending = item.status === 'Pending'
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-slate-200/80 bg-white p-6 shadow-xs">
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="text-base font-semibold">
-          {item.title} <span className="font-normal text-slate-500">v{item.version}</span>
-        </h2>
-        <span
-          className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${pending ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}
-        >
-          {item.status}
-        </span>
-      </div>
-      {item.description && <p className="text-sm text-slate-600">{item.description}</p>}
-      <p className="text-xs text-slate-500">
-        Assigned {formatDateTime(item.assignedAt)}
-        {item.acknowledgedAt && ` · Acknowledged ${formatDateTime(item.acknowledgedAt)}`}
-      </p>
-      {error && (
-        <p role="alert" className="text-sm text-rose-700">
-          {error}
+    <li>
+      <PortalCard title={`${item.title} v${item.version}`} level={2} meta={<StatusBadge kind="hsAcknowledgement" status={item.status} />}>
+        {item.description && <p className="text-sm text-body">{item.description}</p>}
+        <p className="text-[13px] text-muted-foreground">
+          Assigned {formatDateTime(item.assignedAt)}
+          {item.acknowledgedAt && ` · Acknowledged ${formatDateTime(item.acknowledgedAt)}`}
         </p>
-      )}
-      <div className="flex gap-2">
-        <Button type="button" variant="secondary" disabled={busy} onClick={() => void download()}>
-          Download PDF
-        </Button>
-        {pending && (
-          <Button type="button" disabled={busy} onClick={() => void acknowledge()}>
-            I have read and acknowledge
-          </Button>
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
         )}
-      </div>
+        <div className="flex flex-col gap-2.5">
+          <Button type="button" size="lg" variant="secondary" className="w-full" disabled={busy} onClick={() => void download()}>
+            Download PDF
+          </Button>
+          {pending && (
+            <Button type="button" size="lg" className="w-full" disabled={busy} onClick={() => void acknowledge()}>
+              I have read and acknowledge
+            </Button>
+          )}
+        </div>
+      </PortalCard>
     </li>
   )
 }

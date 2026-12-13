@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { FieldPath, FieldValues, UseFormReturn } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
+import { PortalCard } from '@/features/hr/shared/portal-states'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
 import { PortalApiError, type PortalBlock, type PortalForm, type PortalStep } from './portal-api'
 
@@ -40,36 +41,35 @@ type ShellProps = Readonly<{
   children: ReactNode
 }>
 
-/** One step's frame: heading, fields, the form-level error and the Back / Next buttons (stacked on a phone). */
+/** One step's card: heading, fields, the form-level error, then Next above Back (full-width 48 px buttons). */
 export function StepShell({ title, onSubmit, onBack, pending, rootError, children }: ShellProps) {
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault()
-        onSubmit()
-      }}
-      className="flex flex-col gap-4 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs sm:p-6"
-    >
-      <h2 className="text-base font-semibold">{title}</h2>
-      {children}
-      {rootError && (
-        <p role="alert" className="text-sm text-rose-700">
-          {rootError}
-        </p>
-      )}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-        {onBack ? (
-          <Button type="button" variant="secondary" disabled={pending} onClick={onBack}>
-            Back
-          </Button>
-        ) : (
-          <span />
+    <PortalCard title={title} level={2}>
+      <form
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          onSubmit()
+        }}
+        className="flex flex-col gap-4"
+      >
+        {children}
+        {rootError && (
+          <p role="alert" className="text-sm text-danger">
+            {rootError}
+          </p>
         )}
-        <Button type="submit" disabled={pending}>
-          {pending ? 'Saving…' : 'Next'}
-        </Button>
-      </div>
-    </form>
+        <div className="flex flex-col gap-2.5 pt-1">
+          <Button type="submit" size="lg" className="w-full" disabled={pending}>
+            {pending ? 'Saving…' : 'Next'}
+          </Button>
+          {onBack && (
+            <Button type="button" size="lg" variant="secondary" className="w-full" disabled={pending} onClick={onBack}>
+              Back
+            </Button>
+          )}
+        </div>
+      </form>
+    </PortalCard>
   )
 }

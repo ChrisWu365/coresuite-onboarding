@@ -69,7 +69,7 @@ describe('step 3, the declaration', () => {
     expect(screen.getByLabelText('Signature drawing area')).toBeTruthy()
   })
 
-  it('AC-16.8 shows the server field errors and keeps the form', async () => {
+  it('AC-16.8 AC-25.10 shows the server field errors and keeps the form', async () => {
     await open({ inductionSign: () => ({ status: 400, body: { title: 'x', errors: { induction: ['Complete every Health and Safety document before signing the declaration.'] } } }) }, done)
     fireEvent.click(declaration())
     draw()
@@ -90,7 +90,7 @@ describe('step 3, the declaration', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('may already be finished')
   })
 
-  it('AC-16.11 says nothing was saved on a server error, and signing can be retried', async () => {
+  it('AC-16.11 AC-25.10 says nothing was saved on a server error, and signing can be retried', async () => {
     await open({ inductionSign: () => ({ status: 500 }) }, done)
     fireEvent.click(declaration())
     draw()

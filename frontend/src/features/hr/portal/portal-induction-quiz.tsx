@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { inductionErrorMessage, listNumbers } from './induction-errors'
+import { OptionTile } from './option-tile'
 import { PortalApiError, type PortalBlock } from './portal-api'
 import { submitQuiz, type InductionItem, type QuizResult } from './portal-induction-api'
 
@@ -48,40 +49,36 @@ export function InductionQuiz({
         if (enabled && complete && !pending) void submit()
       }}
     >
-      {!enabled && <p className="text-sm text-slate-600">Scroll to the end of the document to unlock its quiz.</p>}
+      {!enabled && <p className="text-sm text-body">Scroll to the end of the document to unlock its quiz.</p>}
       {item.questions.map((question, index) => (
-        <fieldset key={question.text + index} disabled={!enabled || pending} className="flex flex-col gap-2">
-          <legend className="text-sm font-medium">{`${index + 1}. ${question.text}`}</legend>
+        <fieldset key={question.text + index} disabled={!enabled || pending} className="flex min-w-0 flex-col gap-2">
+          <legend className="mb-2 font-semibold text-foreground">{`${index + 1}. ${question.text}`}</legend>
           {question.options.map((option, optionIndex) => (
-            <label key={option + optionIndex} className="flex items-start gap-3 text-sm">
-              <input
-                type="radio"
-                name={`${item.versionId}-${index}`}
-                className="mt-0.5 size-4 shrink-0"
-                checked={answers[index] === optionIndex}
-                onChange={() => choose(index, optionIndex)}
-              />
-              <span>{option}</span>
-            </label>
+            <OptionTile
+              key={option + optionIndex}
+              name={`${item.versionId}-${index}`}
+              checked={answers[index] === optionIndex}
+              onChange={() => choose(index, optionIndex)}
+            >
+              {option}
+            </OptionTile>
           ))}
         </fieldset>
       ))}
       {failed && (
-        <p role="alert" className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+        <p role="alert" className="rounded-card border border-warning-border bg-warning-soft p-3 text-sm text-warning">
           {Number(failed.correctCount)} of {Number(failed.questionCount)} correct. Check question
           {failed.wrongQuestionNumbers.length === 1 ? '' : 's'} {listNumbers(failed.wrongQuestionNumbers.map(Number))} and try again.
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-rose-700">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
-      <div>
-        <Button type="submit" disabled={!enabled || !complete || pending}>
-          {pending ? 'Checking…' : 'Submit answers'}
-        </Button>
-      </div>
+      <Button type="submit" size="lg" className="w-full" disabled={!enabled || !complete || pending}>
+        {pending ? 'Checking…' : 'Submit answers'}
+      </Button>
     </form>
   )
 }

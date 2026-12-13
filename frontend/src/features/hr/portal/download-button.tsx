@@ -2,14 +2,13 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { saveBlob } from '@/features/hr/shared/save-blob'
 
-/** A portal download button with its own pending state and error line. */
+/** A portal download button (full width, secondary) with its own pending state and error line. */
 export function DownloadButton({
   fetchBlob,
   fileName,
   label,
   errorText,
-  variant,
-}: Readonly<{ fetchBlob: () => Promise<Blob>; fileName: string; label: string; errorText: string; variant?: 'secondary' }>) {
+}: Readonly<{ fetchBlob: () => Promise<Blob>; fileName: string; label: string; errorText: string }>) {
   const [downloading, setDownloading] = useState(false)
   const [error, setError] = useState<string>()
 
@@ -28,15 +27,13 @@ export function DownloadButton({
   return (
     <div className="flex flex-col gap-2">
       {error && (
-        <p role="alert" className="text-sm text-rose-700">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
-      <div>
-        <Button type="button" variant={variant} disabled={downloading} onClick={() => void download()}>
-          {downloading ? 'Downloading…' : label}
-        </Button>
-      </div>
+      <Button type="button" size="lg" variant="secondary" className="w-full" disabled={downloading} onClick={() => void download()}>
+        {downloading ? 'Downloading…' : label}
+      </Button>
     </div>
   )
 }

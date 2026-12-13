@@ -24,8 +24,6 @@ const RAW_FILE_INPUT = {
     "JSXOpeningElement[name.name='input']:has(JSXAttribute[name.name='type']:matches([value.value='file'], [value.expression.value='file'], [value.expression.quasis.0.value.raw='file'][value.expression.expressions.length=0]))",
   message: 'Use FileInput from @/components/ui/file-input instead of a raw <input type="file">.',
 }
-// Portals keep their old styling and raw inputs until slice 25.
-const PORTALS = ['src/features/hr/portal/**', 'src/features/hr/hs-portal/**', 'src/features/hr/shared/portal-states.tsx']
 const TOKEN_SCOPE = ['src/features/**/*.{ts,tsx}', 'src/components/layout/**/*.{ts,tsx}', 'src/routes/**/*.{ts,tsx}']
 
 export default tseslint.config(
@@ -89,7 +87,6 @@ export default tseslint.config(
     // Also guards raw file inputs here, because a later `no-restricted-syntax` object would replace this one
     // for the files both cover (flat config does not merge rule options).
     files: TOKEN_SCOPE,
-    ignores: PORTALS,
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -104,7 +101,7 @@ export default tseslint.config(
   {
     // Every file upload goes through the shared FileInput (AC-21.13). Files in TOKEN_SCOPE are covered above.
     files: ['src/**/*.tsx'],
-    ignores: ['src/components/ui/**', ...PORTALS, ...TOKEN_SCOPE],
+    ignores: ['src/components/ui/**', ...TOKEN_SCOPE],
     rules: { 'no-restricted-syntax': ['error', RAW_FILE_INPUT] },
   },
   {

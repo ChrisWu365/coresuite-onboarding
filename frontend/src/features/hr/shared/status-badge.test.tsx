@@ -47,6 +47,7 @@ const expected: Record<StatusKind, Row[]> = {
     ['Acknowledged', 'Acknowledged', 'success'],
     ['Superseded', 'Superseded', 'neutral'],
   ],
+  inductionDocument: [['Completed', 'Completed', 'success']],
   email: [
     ['Pending', 'Pending', 'warning'],
     ['Sent', 'Sent', 'success'],

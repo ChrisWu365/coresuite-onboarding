@@ -82,7 +82,7 @@ export function SignaturePad({ onChange }: Readonly<{ onChange: (png: string | n
         width={padWidth}
         height={padHeight}
         aria-label="Signature drawing area"
-        className="w-full rounded-md border border-slate-300 bg-white"
+        className="w-full rounded-card border border-dashed border-border-strong bg-surface"
         // `touch-action: none` stops the page from scrolling while the finger draws.
         style={{ touchAction: 'none' }}
         onPointerDown={start}
@@ -91,8 +91,9 @@ export function SignaturePad({ onChange }: Readonly<{ onChange: (png: string | n
         onPointerCancel={end}
         onPointerLeave={end}
       />
-      <div>
-        <Button type="button" variant="secondary" onClick={clear}>
+      <div className="flex items-center justify-between gap-3 text-[13px] text-muted-foreground">
+        <span>Sign with your finger or mouse</span>
+        <Button type="button" variant="ghost" size="sm" className="text-accent" onClick={clear}>
           Clear
         </Button>
       </div>

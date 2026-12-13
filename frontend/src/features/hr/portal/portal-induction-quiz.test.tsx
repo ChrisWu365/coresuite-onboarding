@@ -27,7 +27,7 @@ describe('step 3, the quiz', () => {
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Submit answers' }).disabled).toBe(false)
   })
 
-  it('AC-16.3 on a fail shows the score and the wrong question numbers, keeps the form and retries at once', async () => {
+  it('AC-16.3 AC-25.10 on a fail shows the score and the wrong question numbers, keeps the form and retries at once', async () => {
     let attempt = 0
     const calls = await openQuiz((_body, versionId) => {
       attempt += 1
@@ -88,7 +88,7 @@ describe('step 3, the quiz', () => {
     expect(await screen.findByRole('heading', { name: 'Link expired for your security' })).toBeTruthy()
   })
 
-  it('AC-16.3 shows a generic message on a server error', async () => {
+  it('AC-16.3 AC-25.10 shows a generic message on a server error', async () => {
     await openQuiz(() => ({ status: 500 }))
     answer(1, 'Yes')
     answer(2, '10 C')

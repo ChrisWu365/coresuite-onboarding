@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Field } from '@/components/ui/field'
 import { formatDate, formatDateTime } from '@/features/hr/shared/format-date-time'
 import { PortalCard, PortalFailed, PortalLoading } from '@/features/hr/shared/portal-states'
 import { saveBlob } from '@/features/hr/shared/save-blob'
@@ -11,6 +10,7 @@ import { downloadPortalAgreement, getPortalAgreement, PortalApiError, type Porta
 import { PortalInduction } from './portal-induction'
 import { PortalBlocked } from './portal-states'
 import { SignForm } from './sign-form'
+import { SummaryRows } from './summary-rows'
 
 const draftFileName = 'Employment agreement (unsigned draft).pdf'
 
@@ -62,29 +62,31 @@ export function PortalAgreementView({ token }: Readonly<{ token: string }>) {
   const agreement = query.data
 
   return (
-    <PortalCard title="Your employment agreement">
-      <p className="text-sm text-slate-600">
-        Your details are complete. Read the agreement below, then sign it at the bottom of the page.
-      </p>
-      <dl className="grid gap-4 sm:grid-cols-2">
-        <Field label="Agreement">{agreement.title}</Field>
-        <Field label="Job role">{agreement.jobRole}</Field>
-        <Field label="Pay rate">{`$${Number(agreement.payRate).toFixed(2)} per hour`}</Field>
-        <Field label="Start date">{formatDate(agreement.startDate)}</Field>
-        <Field label="Generated">{formatDateTime(agreement.generatedAt)}</Field>
-      </dl>
-      {downloadError && (
-        <p role="alert" className="text-sm text-rose-700">
-          {downloadError}
-        </p>
-      )}
-      <AgreementViewer token={token} onBlock={setMoved} onLoaded={rememberDraft} />
-      <div>
-        <Button type="button" disabled={downloading} onClick={() => void download()}>
+    <>
+      <PortalCard title="Your employment agreement">
+        <p className="text-sm text-body">Your details are complete. Read the agreement below, then sign it at the bottom of the page.</p>
+        <SummaryRows
+          rows={[
+            { label: 'Agreement', value: agreement.title },
+            { label: 'Job role', value: agreement.jobRole },
+            { label: 'Pay rate', value: `$${Number(agreement.payRate).toFixed(2)} per hour` },
+            { label: 'Start date', value: formatDate(agreement.startDate) },
+            { label: 'Generated', value: formatDateTime(agreement.generatedAt) },
+          ]}
+        />
+        {downloadError && (
+          <p role="alert" className="text-sm text-danger">
+            {downloadError}
+          </p>
+        )}
+        <AgreementViewer token={token} onBlock={setMoved} onLoaded={rememberDraft} />
+        <Button type="button" size="lg" variant="secondary" className="w-full" disabled={downloading} onClick={() => void download()}>
           {downloading ? 'Downloading…' : 'Download unsigned draft'}
         </Button>
-      </div>
-      <SignForm token={token} onSigned={setSigned} onBlock={setMoved} />
-    </PortalCard>
+      </PortalCard>
+      <PortalCard title="Sign the agreement" level={2}>
+        <SignForm token={token} onSigned={setSigned} onBlock={setMoved} />
+      </PortalCard>
+    </>
   )
 }

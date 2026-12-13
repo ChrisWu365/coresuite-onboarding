@@ -18,6 +18,8 @@ const buttonVariants = cva(
         md: "h-9 px-3.5 text-sm",
         sm: "h-8 px-2.5 text-[13px]",
         icon: "size-9",
+        // The public portals' touch size: callers add `w-full`.
+        lg: "h-12 px-4 text-base",
       },
     },
     defaultVariants: {

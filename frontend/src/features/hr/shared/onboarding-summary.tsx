@@ -73,30 +73,35 @@ export function TaxAndBankGroup({ o, compact = false }: Readonly<{ o: TaxAndBank
  * Everything the candidate entered, grouped like the wizard. With `highlight` (the admin view) the health answers
  * that need a follow-up and an expired visa stand out. IRD number and bank account are shown in full: payroll needs them.
  */
-export function OnboardingSummary({ source: s, highlight = false }: Readonly<{ source: OnboardingSource; highlight?: boolean }>) {
+export function OnboardingSummary({
+  source: s,
+  highlight = false,
+  compact = false,
+}: Readonly<{ source: OnboardingSource; highlight?: boolean; compact?: boolean }>) {
   const o = s.onboarding
+  const layout = compact ? 'inline' : 'stacked'
   const expired = highlight && o.visaExpired
   return (
     <div className="flex flex-col gap-6">
-      <Group title="Identity">
-        <Field label="Legal first name">{o.legalFirstName}</Field>
-        <Field label="Legal middle name">{o.legalMiddleName}</Field>
-        <Field label="Legal last name">{o.legalLastName}</Field>
-        <Field label="Date of birth">{s.dateOfBirth ? formatDate(s.dateOfBirth) : null}</Field>
-        <Field label="Address">{s.address}</Field>
-        <Field label="Mobile phone">{s.phone}</Field>
-        <Field label="Emergency contact name">{s.emergencyContactName}</Field>
-        <Field label="Emergency contact relationship">{s.emergencyContactRelationship}</Field>
-        <Field label="Emergency contact phone">{s.emergencyContactPhone}</Field>
+      <Group title="Identity" compact={compact}>
+        <Field label="Legal first name" layout={layout}>{o.legalFirstName}</Field>
+        <Field label="Legal middle name" layout={layout}>{o.legalMiddleName}</Field>
+        <Field label="Legal last name" layout={layout}>{o.legalLastName}</Field>
+        <Field label="Date of birth" layout={layout}>{s.dateOfBirth ? formatDate(s.dateOfBirth) : null}</Field>
+        <Field label="Address" layout={layout}>{s.address}</Field>
+        <Field label="Mobile phone" layout={layout}>{s.phone}</Field>
+        <Field label="Emergency contact name" layout={layout}>{s.emergencyContactName}</Field>
+        <Field label="Emergency contact relationship" layout={layout}>{s.emergencyContactRelationship}</Field>
+        <Field label="Emergency contact phone" layout={layout}>{s.emergencyContactPhone}</Field>
       </Group>
-      <RightToWorkGroup workRightsStatus={o.workRightsStatus} visaExpiryDate={o.visaExpiryDate} expired={expired} />
-      <TaxAndBankGroup o={o} />
-      <Group title="Health declarations">
+      <RightToWorkGroup workRightsStatus={o.workRightsStatus} visaExpiryDate={o.visaExpiryDate} expired={expired} compact={compact} />
+      <TaxAndBankGroup o={o} compact={compact} />
+      <Group title="Health declarations" compact={compact}>
         {healthQuestions.map(({ key, label }) => {
           const answer = o.health?.[key]
           const flagged = highlight && answer?.needsFollowUp
           return (
-            <Field key={key} label={label}>
+            <Field key={key} label={label} layout={layout}>
               {answer && (
                 <span className={flagged ? 'block rounded-control border border-warning-border bg-warning-soft px-2 py-1' : undefined}>
                   {answer.yes ? 'Yes' : 'No'}
