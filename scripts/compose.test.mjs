@@ -48,12 +48,17 @@ test('AC-18.15 every service caps its Docker log at 10 MB x 3 json-file files', 
 });
 
 test('AC-18.15 Prometheus, Loki and Grafana are pinned, limited, restarted and on the internal observability network', () => {
-  const images = { prometheus: 'prom/prometheus', loki: 'grafana/loki', grafana: 'grafana/grafana' };
-  for (const [name, image] of Object.entries(images)) {
+  const images = {
+    prometheus: { image: 'prom/prometheus', memory: '256m' },
+    loki: { image: 'grafana/loki', memory: '256m' },
+    grafana: { image: 'grafana/grafana', memory: '512m' },
+  };
+  for (const [name, { image, memory }] of Object.entries(images)) {
     const service = block(services(), 2, name);
     const tag = new RegExp(`image:\\s*${image}:(\\S+)`).exec(service)?.[1];
     assert.ok(tag && /^v?\d+\.\d+\.\d+$/.test(tag), `${name} image tag must be a pinned version`);
-    assert.match(service, /mem_limit:\s*256m/);
+    // Anchored at the service's key indent, so a commented-out line does not count.
+    assert.match(service, new RegExp(`^ {4}mem_limit:\\s*${memory}$`, 'm'), `${name} memory limit must be ${memory}`);
     assert.match(service, /restart:\s*unless-stopped/);
     assert.ok(networksOf(service).includes('observability'), `${name} is not on observability`);
   }
@@ -79,6 +84,10 @@ test('AC-18.12 Grafana takes its admin password from GRAFANA_ADMIN_PASSWORD, wit
   assert.match(grafana, /GF_SECURITY_ADMIN_PASSWORD:\s*\$\{GRAFANA_ADMIN_PASSWORD:\?/);
   assert.match(grafana, /GF_AUTH_ANONYMOUS_ENABLED:\s*"false"/);
   assert.match(grafana, /GF_USERS_ALLOW_SIGN_UP:\s*"false"/);
+});
+
+test('AC-18.15 Grafana installs no default app plugins', () => {
+  assert.match(block(services(), 2, 'grafana'), /^ {6}GF_PLUGINS_PREINSTALL_DISABLED:\s*"true"$/m);
 });
 
 test('AC-18.3 Prometheus keeps 15 days and Loki 7 days', () => {

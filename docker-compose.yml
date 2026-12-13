@@ -163,6 +163,9 @@ services:
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
       GF_NEWS_NEWS_FEED_ENABLED: "false"
+      # No default app plugins (Logs/Traces/Metrics Drilldown, Profiles): the provisioned dashboard and Explore need
+      # none, and their ~330 MB of plugin files, cached under the memory limit, made Grafana thrash the disk.
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
@@ -172,7 +175,9 @@ services:
     networks:
       - observability
       - grafana_ui
-    mem_limit: 256m
+    # Measured idle without plugins: ~280 MB own memory, peak ~300 MB; 256 MB starved it (no swap, so the kernel
+    # evicted its program files and it re-read them from disk nonstop, starving every other container of I/O).
+    mem_limit: 512m
     logging: *default-logging
 
 networks:
