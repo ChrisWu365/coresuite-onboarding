@@ -210,10 +210,15 @@ jobs:
         run: npm ci --ignore-scripts
       # Vitest and the backend build / tests are independent; running them side by side takes the
       # frontend tests off the critical path. The exit code is read back before the analysis ends.
+      # A run once hung without a trace (run 49042558011, 2026-12-13; cause unknown). `timeout` bounds it at 15 minutes
+      # (exit 124, or 137 if it had to kill), shorter than the backend analysis plus the wait below, so a hang ends as a
+      # timeout. Vitest is called directly so the signal reaches it, not npm. Reporters: `default` logs each finished
+      # file, `hanging-process` names what keeps Vitest from exiting, `github-actions` keeps the failure annotations
+      # (an explicit --reporter replaces Vitest's CI default). The exit file is written whole, through a rename.
       - name: Start frontend unit tests with coverage (background)
         working-directory: frontend
         run: |
-          (npm run test:coverage > vitest.log 2>&1; echo $? > vitest.exit) &
+          (timeout --kill-after=30s 15m node_modules/.bin/vitest run --coverage --reporter=default --reporter=hanging-process --reporter=github-actions > vitest.log 2>&1; echo $? > vitest.exit.tmp; mv vitest.exit.tmp vitest.exit) &
       - name: Install SonarScanner for .NET
         run: dotnet tool install --global dotnet-sonarscanner --version 12.1.0
       - name: Analyse backend
@@ -240,13 +245,22 @@ jobs:
           --test-reporter=spec --test-reporter-destination=stdout
           --test-reporter=lcov --test-reporter-destination=scripts-lcov.info
           'scripts/*.test.mjs' 'deploy/*.test.mjs'
+      # The log is printed in every case, so a hang or a timeout still shows how far Vitest got.
       - name: Wait for frontend unit tests
         working-directory: frontend
-        timeout-minutes: 10
+        timeout-minutes: 12
         run: |
-          until [ -f vitest.exit ]; do sleep 2; done
+          for _ in $(seq 1 300); do [ -f vitest.exit ] && break; sleep 2; done
           cat vitest.log
-          exit "$(cat vitest.exit)"
+          if [ ! -f vitest.exit ]; then
+            echo "::error::Vitest did not finish within 10 minutes of the backend analysis; the log above shows the last finished files."
+            exit 1
+          fi
+          code="$(cat vitest.exit)"
+          if [ "$code" = 124 ] || [ "$code" = 137 ]; then
+            echo "::error::Vitest was stopped after 15 minutes (exit $code); the log above shows the last finished files and any hanging process."
+          fi
+          exit "$code"
       - name: Wait for quality gate
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
