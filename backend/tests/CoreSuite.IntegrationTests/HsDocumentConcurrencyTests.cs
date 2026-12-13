@@ -10,7 +10,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Changes to one H&amp;S document run in turn, and the database refuses a duplicate version number.</summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class HsDocumentConcurrencyTests(ApiFactory factory)
 {
     private const string UniqueVersionIndex = "ux_hs_document_versions_hs_document_id_version";

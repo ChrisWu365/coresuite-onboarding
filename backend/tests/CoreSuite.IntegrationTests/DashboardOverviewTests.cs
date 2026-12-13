@@ -15,7 +15,7 @@ namespace CoreSuite.IntegrationTests;
 /// The overview through the API on the shared database: other tests leave rows behind, so each test compares the counts
 /// before and after its own change (exact names and order are in <see cref="DashboardOverviewSeededTests"/>).
 /// </summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class DashboardOverviewTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

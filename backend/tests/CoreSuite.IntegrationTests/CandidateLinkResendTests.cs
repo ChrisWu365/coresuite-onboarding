@@ -8,7 +8,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>A candidate whose link expired asks for a new one (Slice 11).</summary>
-[Collection(ApiCollections.Onboarding)]
+[Collection(ApiCollections.Onboarding), Trait(ApiCollections.Trait, ApiCollections.Onboarding)]
 public class CandidateLinkResendTests(ApiFactory factory)
 {
     private static string ResendUrl(string token) => $"{PortalUrl}/{token}/resend-link";

@@ -6,7 +6,7 @@ using static CoreSuite.IntegrationTests.HsDocumentKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>An <c>Active</c> employee is still offered contracts and H&amp;S documents.</summary>
-[Collection(ApiCollections.Workforce)]
+[Collection(ApiCollections.Workforce), Trait(ApiCollections.Trait, ApiCollections.Workforce)]
 public class EmployeeActiveEligibilityTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

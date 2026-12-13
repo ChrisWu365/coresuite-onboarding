@@ -10,7 +10,7 @@ using static CoreSuite.IntegrationTests.OutboxKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The three senders render from the stored templates; the seeded wording is the text sent before templates existed.</summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class EmailTemplateSenderTests(ApiFactory factory)
 {
     private const string ExpiresFormat = "d MMMM yyyy HH:mm 'UTC'";

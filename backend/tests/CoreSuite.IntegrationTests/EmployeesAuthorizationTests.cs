@@ -4,7 +4,7 @@ using static CoreSuite.IntegrationTests.EmployeeTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The employee endpoints are for administrators only, and a refused request changes nothing.</summary>
-[Collection(ApiCollections.Workforce)]
+[Collection(ApiCollections.Workforce), Trait(ApiCollections.Trait, ApiCollections.Workforce)]
 public class EmployeesAuthorizationTests(ApiFactory factory)
 {
     private async Task AssertAllRefusedAsync(HttpClient client, HttpStatusCode expected)

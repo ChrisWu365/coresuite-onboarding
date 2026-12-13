@@ -7,7 +7,7 @@ using static CoreSuite.IntegrationTests.ReviewTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>What a caller sees when a business rule throws instead of returning a failed result.</summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class ErrorHandlingTests(ApiFactory factory)
 {
     [Fact]

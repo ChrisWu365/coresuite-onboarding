@@ -170,7 +170,7 @@ describe('documentation of the secrets', () => {
   it('AC-18.16 .env.example, deploy/README.md and the deploy job name every required secret', () => {
     const example = read('.env.example');
     const readme = read('deploy/README.md');
-    const workflow = read('.github/workflows/ci-cd.yml');
+    const workflow = read('.github/workflows/deploy.yml');
     for (const name of REQUIRED) {
       assert.match(example, new RegExp(`^${name}=`, 'm'), `.env.example lacks ${name}`);
       assert.ok(readme.includes(`\`${name}\``), `deploy/README.md lacks ${name}`);

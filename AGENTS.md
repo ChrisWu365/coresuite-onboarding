@@ -72,7 +72,7 @@ To prevent scope creep and endless back-and-forth questions, strictly obey these
    - Work on one feature branch per slice (`feat/<NN>-<slice-name>`, e.g. `feat/08-email-templates`), never directly on `main`. Fixes after a merge go on a new branch (`fix/<NN>-<keyword>`), which also gets a `code-auditor` pass on its diff before it is merged (§7 step 4; no retrospective).
    - After the human approves Human Gate 2: commit (through `git-committer`, §7 step 8), merge the branch into `main`, and push. This triggers GitHub Actions and the SonarCloud quality gate. Deploying to the VPS is manual (since 2026-12-11; `deploy/README.md`): only the human starts it.
    - Watch the pipeline in the background and continue with the hand-over: run `node scripts/watch-run.mjs <id>` as a background command (it polls every 30 s, prints the conclusion and every job, and exits non-zero unless the run succeeded; not `gh run watch`, which can exit before the run ends), and never discard its output or exit code; report the result when it finishes. If it fails, fix it on a new branch and repeat.
-   - **Pipeline check first**: the first step of every session is `gh run list --branch main --limit 1`. A failed run is fixed before any other work, so no slice starts on a broken `main`.
+   - **Pipeline check first**: the first step of every session is `gh run list --workflow ci.yml --branch main --limit 1`. A failed run is fixed before any other work, so no slice starts on a broken `main`.
 
 ---
 

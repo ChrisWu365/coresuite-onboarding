@@ -9,7 +9,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Two requests with the same link at the same moment (a double click, two tabs) must not both take effect.</summary>
-[Collection(ApiCollections.Onboarding)]
+[Collection(ApiCollections.Onboarding), Trait(ApiCollections.Trait, ApiCollections.Onboarding)]
 public class CandidatePortalConcurrencyTests(ApiFactory factory)
 {
     private const int Parallel = 6;

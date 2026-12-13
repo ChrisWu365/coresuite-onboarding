@@ -12,7 +12,7 @@ using static CoreSuite.IntegrationTests.OutboxKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The sender: issues a link, emails it, and records the outcome of every attempt.</summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class EmailOutboxProcessorTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

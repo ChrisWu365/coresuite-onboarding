@@ -1,0 +1,424 @@
+# Continuous integration: every check, on every pull request and every push to main. It never touches production.
+# A push to main also publishes the images its E2E job tested; deploy.yml promotes those images, by commit, only after
+# this workflow succeeded for that commit (build once, deploy the tested artifact).
+#
+# Job graph (all start at once except sonar and publish-images):
+#   backend ─────────────┐
+#   backend-tests ×4 ────┼─→ sonar (analysis + quality gate; pushes to main only)
+#   frontend-tests ──────┤
+#   scripts-tests ───────┘
+#   frontend
+#   e2e ─→ publish-images (push to main only)
+name: CI
+
+on:
+  push:
+    branches: [main]
+    # Documentation-only changes cannot affect the build, tests or images.
+    paths-ignore: ['docs/**', '**/*.md']
+  pull_request:
+    paths-ignore: ['docs/**', '**/*.md']
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # A newer push to a pull request makes the older run moot. A started run on main is never cancelled (each one
+  # publishes images); GitHub keeps at most one waiting run per group, so a newer push replaces a still-queued one.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  SONAR_SCANNER_VERSION: 12.1.0
+
+jobs:
+  # The zero-warning gate (-warnaserror also fails on MSBuild and NuGet warnings, which TreatWarningsAsErrors in
+  # Directory.Build.props does not cover), and the check that the committed OpenAPI document is current.
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-backend
+      - name: Build (warnings as errors)
+        run: dotnet build backend/CoreSuite.slnx -warnaserror
+      # The build regenerates openapi.json; the committed copy must match it, or the frontend types drift.
+      - name: OpenAPI document is up to date
+        run: |
+          git diff --exit-code -- backend/src/CoreSuite.Api/openapi.json || {
+            echo "::error file=backend/src/CoreSuite.Api/openapi.json::openapi.json is stale. Build the backend and commit the regenerated file."
+            exit 1
+          }
+
+  # Every backend test runs once, with coverage, here; the sonar job only reads the reports. The integration tests are
+  # split by xUnit collection (ApiCollections.cs), one runner each, selected by the Collection trait. Each collection
+  # has its own PostgreSQL container (Testcontainers; Docker is preinstalled on the runner).
+  backend-tests:
+    name: backend-tests (${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      # Every shard reports its own failures; one red shard does not hide the others.
+      fail-fast: false
+      matrix:
+        include:
+          # Everything outside the three collections (the unit tests, and any future test project), so no test can
+          # fall between the shards.
+          - shard: unit
+            project: backend/CoreSuite.slnx
+            filter: Collection!=onboarding&Collection!=workforce&Collection!=compliance
+          - shard: onboarding
+            project: backend/tests/CoreSuite.IntegrationTests
+            filter: Collection=onboarding
+          - shard: workforce
+            project: backend/tests/CoreSuite.IntegrationTests
+            filter: Collection=workforce
+          - shard: compliance
+            project: backend/tests/CoreSuite.IntegrationTests
+            filter: Collection=compliance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-backend
+      - name: Test with coverage
+        env:
+          PROJECT: ${{ matrix.project }}
+          FILTER: ${{ matrix.filter }}
+        # The collector ships with Microsoft.NET.Test.Sdk. Coverage feeds the quality gate's new-code condition.
+        run: >-
+          dotnet test "$PROJECT" ${FILTER:+--filter "$FILTER"}
+          --collect "Code Coverage;Format=Xml" --results-directory "$RUNNER_TEMP/coverage"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-coverage-${{ matrix.shard }}
+          path: ${{ runner.temp }}/coverage/**/*.xml
+          if-no-files-found: error
+          retention-days: 7 # long enough to re-run only a failed sonar job later
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-frontend
+      - run: npm run lint
+      - run: npm run type-check
+      # Regenerates schema.d.ts from the committed openapi.json (checked in the backend job), so together the two
+      # jobs prove the whole contract chain is fresh. The build regenerates routeTree.gen.ts.
+      - run: npm run generate-api
+      - run: npm run build
+      - name: Generated files are up to date
+        run: |
+          stale=$(git diff --name-only -- src/api/schema.d.ts src/routeTree.gen.ts)
+          if [ -n "$stale" ]; then
+            for f in $stale; do echo "::error file=$f::$f is stale. Run 'npm run generate-api' / 'npm run build' and commit the regenerated file."; done
+            git diff -- src/api/schema.d.ts src/routeTree.gen.ts
+            exit 1
+          fi
+
+  # Vitest with coverage on its own runner: next to the backend tests it took 413-570 s instead of ~120 s and once hung
+  # without a trace (run 49042558011). Reporters: `default` logs each finished file, `hanging-process` names what keeps
+  # Vitest from exiting, `github-actions` keeps the failure annotations (an explicit --reporter replaces the CI default).
+  frontend-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-frontend
+      - name: Unit tests with coverage
+        timeout-minutes: 15
+        # Through the npm script, never npx: it runs only the locked, installed Vitest (Sonar githubactions:S6505).
+        run: npm run test:coverage -- --reporter=default --reporter=hanging-process --reporter=github-actions
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 7
+
+  # Tests of the repository scripts (render-env.mjs, apply-env.sh, check-observability.mjs, ...). Node built-ins only,
+  # so no install. The lcov report of the scripts under test feeds the quality gate.
+  scripts-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+      - name: Script tests with coverage
+        run: >-
+          node --test --experimental-test-coverage --test-coverage-exclude='**/*.test.mjs'
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=lcov --test-reporter-destination=scripts-lcov.info
+          'scripts/*.test.mjs' 'deploy/*.test.mjs'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scripts-coverage
+          path: scripts-lcov.info
+          if-no-files-found: error
+          retention-days: 7
+
+  # Browser tests against the real Compose stack (Caddy + API + Postgres + observability), with the images built from
+  # this commit. On a push to main these exact images are handed to publish-images.
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # Every docker compose command of this job layers the E2E override (higher public rate limits, see the file).
+      COMPOSE_FILE: docker-compose.yml:docker-compose.e2e.yml
+      # With IMAGE_REPO (next step) the names docker-compose.yml gives the api and web images, so `compose up --no-build`
+      # runs the images built here.
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Free runner disk space
+        # Loki stops accepting logs while its disk is over 90% full (-ingester.wal-disk-full-threshold, kept at its
+        # default: on the VPS it protects the disk Postgres shares). After the image builds the runner's disk passed
+        # 90% and the startup entry check failed (run 48766760645). This job builds everything inside Docker, so the
+        # runner's preinstalled Android, .NET, Haskell and CodeQL toolchains are not needed.
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+      # GHCR requires a lowercase repository name. Set here, not in the job's env: a job-level value would win over it.
+      - name: Image repository
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: echo "IMAGE_REPO=ghcr.io/${REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup-frontend
+      - name: Install Chromium for Playwright
+        # The locally installed, lockfile-pinned binary: npx could fetch an unpinned package on demand.
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+        working-directory: frontend
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # Layers come from the GitHub Actions cache: only the layers after a changed lockfile or source file are rebuilt.
+      # The build summary and build record are off: they would publish the whole event payload (including the pusher's
+      # email) in the run log and as a downloadable artifact. No provenance / SBOM attestations: each would be an extra
+      # GHCR package version, and publish-images keeps a fixed number of versions (one per commit) for rollbacks.
+      - name: Build api image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_SUMMARY: false
+          DOCKER_BUILD_RECORD_UPLOAD: false
+        with:
+          context: backend
+          file: backend/src/CoreSuite.Api/Dockerfile
+          load: true
+          tags: ${{ env.IMAGE_REPO }}/api:${{ env.IMAGE_TAG }}
+          provenance: false
+          sbom: false
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - name: Build web image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_SUMMARY: false
+          DOCKER_BUILD_RECORD_UPLOAD: false
+        with:
+          context: .
+          file: frontend/Dockerfile
+          load: true
+          tags: ${{ env.IMAGE_REPO }}/web:${{ env.IMAGE_TAG }}
+          provenance: false
+          sbom: false
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+      - name: Start the stack
+        run: |
+          # Throwaway credentials for this run only; the admin password must satisfy the Identity password policy.
+          {
+            echo "DOMAIN=localhost"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "ADMIN_EMAIL=admin@example.com"
+            echo "ADMIN_PASSWORD=Aa1!$(openssl rand -hex 12)"
+            echo "DATA_ENCRYPTION_KEY=$(openssl rand -base64 32)"
+            echo "GRAFANA_ADMIN_PASSWORD=$(openssl rand -hex 16)"
+          } > .env
+          docker compose up -d --no-build
+          for i in $(seq 1 60); do
+            if curl -ksf https://localhost/.well-known/openid-configuration > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo "::error::The stack did not become ready in time."
+          exit 1
+      - name: Run Playwright tests
+        working-directory: frontend
+        run: |
+          set -a; . ../.env; set +a
+          npm run e2e
+      # After the specs the api has served requests and started once: both must have reached Prometheus and Loki,
+      # queried through Grafana on the loopback address (AC-18.17).
+      - name: Check that metrics and logs arrive
+        run: |
+          set -a; . ./.env; set +a
+          # The api writes its startup entry only when it starts, and its first start raced Loki's readiness (export
+          # never waits, AC-18.10). Restarted now, Loki is certainly up, so the entry the check looks for exists.
+          docker compose restart api
+          for i in $(seq 1 60); do
+            if curl -ksf https://localhost/api/health > /dev/null; then break; fi
+            sleep 2
+          done
+          node scripts/check-observability.mjs
+      - name: Container logs
+        if: failure()
+        run: |
+          df -h /
+          docker compose logs --no-color --tail 200
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 7
+      # The tested images themselves, not a rebuild, go to publish-images.
+      - name: Save the tested images
+        if: github.event_name == 'push'
+        run: docker save "$IMAGE_REPO/api:$IMAGE_TAG" "$IMAGE_REPO/web:$IMAGE_TAG" | gzip -1 > "$RUNNER_TEMP/images.tar.gz"
+      - if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: images
+          path: ${{ runner.temp }}/images.tar.gz
+          if-no-files-found: error
+          compression-level: 0 # already gzipped
+          retention-days: 1
+
+  # Pushes the images e2e tested, tagged with the commit, to GHCR. Its own job so that only it holds packages: write,
+  # and never on a pull request. A published image is not yet deployable: deploy.yml also requires this whole run to
+  # have succeeded (sonar included) for the commit.
+  publish-images:
+    needs: [e2e]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: images
+          path: ${{ runner.temp }}
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push the images
+        env:
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ github.sha }}
+        run: |
+          repo="ghcr.io/${REPOSITORY,,}"
+          gunzip -c "$RUNNER_TEMP/images.tar.gz" | docker load
+          docker push "$repo/api:$TAG"
+          docker push "$repo/web:$TAG"
+      # Every push to main adds two images; keep the newest 20 of each (enough to roll back weeks) and delete the rest.
+      - name: Remove old api images
+        uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5.0.0
+        with:
+          package-name: ${{ github.event.repository.name }}/api
+          package-type: container
+          min-versions-to-keep: 20
+      - name: Remove old web images
+        uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5.0.0
+        with:
+          package-name: ${{ github.event.repository.name }}/web
+          package-type: container
+          min-versions-to-keep: 20
+
+  # Analysis only: SonarScanner for .NET must wrap a build (begin, build, end in one job), but the tests ran in the
+  # jobs above, so this job reads their coverage reports instead of running the suites again.
+  sonar:
+    needs: [backend-tests, frontend-tests, scripts-tests]
+    # On main only. SonarCloud cannot analyse this project's pull requests ("Could not find the pullrequest", PRs #1
+    # and #2): the project is not bound to the GitHub repository. Every test above still runs on pull requests, and
+    # main's analysis gates the deploy (human, 2026-12-13).
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history for accurate blame / new-code detection
+          persist-credentials: false
+      - uses: ./.github/actions/setup-backend
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      # Sonar downloads its analyzer plugins on every run unless they are cached.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.sonar/cache
+          key: sonar-${{ runner.os }}-${{ env.SONAR_SCANNER_VERSION }}
+      # The TypeScript analysis resolves types through frontend/node_modules.
+      - uses: ./.github/actions/setup-frontend
+      - name: Install SonarScanner for .NET
+        run: dotnet tool install --global dotnet-sonarscanner --version "$SONAR_SCANNER_VERSION"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '*-coverage*'
+          path: ${{ runner.temp }}/coverage
+      - name: Analyse
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          COVERAGE: ${{ runner.temp }}/coverage
+        run: |
+          # lcov paths are relative to frontend/; Sonar resolves them from the repository root.
+          sed -i 's|^SF:src/|SF:frontend/src/|' "$COVERAGE/frontend-coverage/lcov.info"
+          dotnet sonarscanner begin \
+            /o:"$SONAR_ORGANIZATION" \
+            /k:"$SONAR_PROJECT_KEY" \
+            /d:sonar.host.url="https://sonarcloud.io" \
+            /d:sonar.token="$SONAR_TOKEN" \
+            /d:sonar.qualitygate.wait=true \
+            /d:sonar.exclusions="**/Migrations/**,frontend/src/api/schema.d.ts,frontend/src/routeTree.gen.ts,docs/design/**" \
+            /d:sonar.coverage.exclusions="scripts/**/*.test.mjs,deploy/**/*.test.mjs,frontend/e2e/**,frontend/*.config.ts,frontend/src/main.tsx,frontend/src/**/*.test.ts,frontend/src/**/*.test.tsx,frontend/src/test/**,frontend/src/**/__mocks__/**" \
+            /d:sonar.javascript.lcov.reportPaths="$COVERAGE/frontend-coverage/lcov.info,$COVERAGE/scripts-coverage/scripts-lcov.info" \
+            /d:sonar.cs.vscoveragexml.reportsPaths="$COVERAGE/backend-coverage-*/**/*.xml"
+          dotnet build backend/CoreSuite.slnx
+          dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+      # The scanner only prints PASSED/FAILED; list what failed so the log is actionable.
+      - name: Explain quality gate failure
+        if: failure()
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          api() { curl -sS -u "$SONAR_TOKEN:" "https://sonarcloud.io/api/$1"; }
+          SEL="branch=$BRANCH"
+          echo "## Failed gate conditions"
+          api "qualitygates/project_status?projectKey=$KEY&$SEL" | jq -r '.projectStatus.conditions[]? | select(.status != "OK") | "\(.metricKey): actual=\(.actualValue) \(.comparator) threshold=\(.errorThreshold)"'
+          echo "## Open issues"
+          api "issues/search?componentKeys=$KEY&$SEL&resolved=false&ps=100" | jq -r '.issues[]? | "\(.severity) \(.rule) \(.component | split(":") | last):\(.line // "-") \(.message)"'
+          echo "## Security hotspots to review"
+          api "hotspots/search?projectKey=$KEY&$SEL&status=TO_REVIEW&ps=100" | jq -r '.hotspots[]? | "\(.ruleKey) \(.component | split(":") | last):\(.line // "-") \(.message)"'
+          echo "## Coverage per file"
+          api "measures/component_tree?component=$KEY&$SEL&metricKeys=coverage,uncovered_lines,lines_to_cover&qualifiers=FIL&ps=200" | jq -r '.components[]? | "\(.path) \([.measures[]? | "\(.metric)=\(.value)"] | join(" "))"'

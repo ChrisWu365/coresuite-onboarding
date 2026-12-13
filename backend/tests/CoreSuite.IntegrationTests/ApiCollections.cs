@@ -9,26 +9,33 @@ namespace CoreSuite.IntegrationTests;
 [CollectionDefinition(Name)]
 public sealed class OnboardingApiDefinition : ICollectionFixture<ApiFactory>
 {
-    public const string Name = "Api: onboarding";
+    public const string Name = "onboarding";
 }
 
 /// <summary>Employees (read, update, email, encryption, uploads, eligibility) and sites with their assignments.</summary>
 [CollectionDefinition(Name)]
 public sealed class WorkforceApiDefinition : ICollectionFixture<ApiFactory>
 {
-    public const string Name = "Api: workforce";
+    public const string Name = "workforce";
 }
 
 /// <summary>Health and safety documents, email outbox and templates, dashboard, offboarding, and platform concerns (identity, errors, observability, migrations).</summary>
 [CollectionDefinition(Name)]
 public sealed class ComplianceApiDefinition : ICollectionFixture<ApiFactory>
 {
-    public const string Name = "Api: compliance and platform";
+    public const string Name = "compliance";
 }
 
-/// <summary>Names for <c>[Collection]</c>, so a typo cannot silently create a fourth collection with a fourth container.</summary>
+/// <summary>
+/// Names for <c>[Collection]</c>, so a typo cannot silently create a fourth collection with a fourth container. Every test class
+/// also carries <c>[Trait(ApiCollections.Trait, &lt;the same name&gt;)]</c>: CI runs each collection on its own runner with
+/// <c>dotnet test --filter Collection=&lt;name&gt;</c>, and xUnit exposes traits, not collections, to that filter.
+/// <c>CollectionTraitTests</c> fails for a class whose trait is missing or differs, which CI would otherwise never run.
+/// </summary>
 public static class ApiCollections
 {
+    public const string Trait = "Collection";
+
     public const string Onboarding = OnboardingApiDefinition.Name;
 
     public const string Workforce = WorkforceApiDefinition.Name;

@@ -6,7 +6,7 @@ using static CoreSuite.IntegrationTests.EmployeeOffboardingKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The offboarding endpoints are for administrators only, and a refused request changes nothing.</summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class EmployeeOffboardingAuthorizationTests(ApiFactory factory)
 {
     private async Task AssertRefusedAsync(HttpClient client, HttpStatusCode expected)

@@ -7,7 +7,7 @@ using static CoreSuite.IntegrationTests.HsDocumentKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The background loop around the processor (the host's own copy is off in the tests).</summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class EmailOutboxWorkerTests(ApiFactory factory)
 {
     private static IConfiguration Settings(bool enabled) =>

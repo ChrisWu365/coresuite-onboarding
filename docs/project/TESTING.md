@@ -47,7 +47,7 @@ I ran these on my machine on 2026-12-11, on the slice 18 branch:
 
 ## Quality gates
 
-CI ([`.github/workflows/ci-cd.yml`](../../.github/workflows/ci-cd.yml)) blocks on all of these:
+CI ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) blocks on all of these:
 - the zero-warning build;
 - a stale OpenAPI document or stale generated frontend files;
 - any failing test suite;

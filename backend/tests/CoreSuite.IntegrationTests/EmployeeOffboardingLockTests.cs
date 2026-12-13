@@ -12,7 +12,7 @@ namespace CoreSuite.IntegrationTests;
 /// Where the request updates the held row itself without changing a key, <c>FOR KEY SHARE</c> is held (a stronger lock
 /// would also block the request's own UPDATE and pass without the handler's lock).
 /// </summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class EmployeeOffboardingLockTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

@@ -8,7 +8,7 @@ using static CoreSuite.IntegrationTests.HsDocumentKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Assigning and retargeting queue one link email job per employee, in the caller's transaction.</summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class EmailOutboxQueueTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

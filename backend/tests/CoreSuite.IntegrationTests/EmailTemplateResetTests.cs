@@ -5,7 +5,7 @@ using static CoreSuite.IntegrationTests.EmailTemplateKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Resetting a template to the predefined wording.</summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class EmailTemplateResetTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

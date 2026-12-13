@@ -29,7 +29,7 @@ internal static class SignOutKit
     });
 }
 
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class SignOutTests(ApiFactory factory)
 {
     [Fact]
