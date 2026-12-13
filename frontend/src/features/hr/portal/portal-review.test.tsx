@@ -12,6 +12,8 @@ beforeEach(() => {
 })
 
 const submitted = { status: 200, body: { status: 'PendingReview', submittedAt: '2026-12-03T01:00:00Z' } }
+// AC-25.7: the upload form is revealed by "Add a document".
+const addDocument = () => fireEvent.click(screen.getByRole('button', { name: 'Add a document' }))
 const submitButton = () => screen.getByRole('button', { name: 'Submit my details' })
 
 async function open(extra: Parameters<typeof serveWizard>[1] = {}) {
@@ -22,6 +24,17 @@ async function open(extra: Parameters<typeof serveWizard>[1] = {}) {
 }
 
 describe('the review step', () => {
+  it('AC-25.7 lists the uploaded files with their type (no table) and offers Add a document above Submit, Back last', async () => {
+    await open()
+
+    const documents = within(screen.getByRole('region', { name: 'Documents' }))
+    expect(documents.getByText('visa.pdf')).toBeTruthy()
+    expect(screen.queryByRole('table')).toBeNull()
+    const buttons = screen.getAllByRole('button').map((button) => button.textContent)
+    expect(buttons.indexOf('Add a document')).toBeLessThan(buttons.indexOf('Submit my details'))
+    expect(buttons.indexOf('Submit my details')).toBeLessThan(buttons.indexOf('Back'))
+  })
+
   it('AC-10.7 shows every saved answer in groups, without the admin flags', async () => {
     await open()
 
@@ -108,6 +121,7 @@ describe('the review step', () => {
 
   it('AC-10.6 swaps in the state page when an extra document upload gets 403 locked', async () => {
     await open({ upload: () => ({ status: 403, body: { reason: 'locked' } }) })
+    addDocument()
     fireEvent.change(screen.getByLabelText('PDF file'), { target: { files: [new File(['%PDF-1.4'], 'cert.pdf', { type: 'application/pdf' })] } })
 
     fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
@@ -126,6 +140,7 @@ describe('the review step', () => {
 
   it('AC-02.38 shows the fixed message when the extra upload gets 429, and not the server detail', async () => {
     await open({ upload: () => ({ status: 429, body: { title: 'Too Many Requests', detail: 'Rate limit exceeded for this client.' } }) })
+    addDocument()
     fireEvent.change(screen.getByLabelText('PDF file'), { target: { files: [new File(['%PDF-1.4'], 'cert.pdf', { type: 'application/pdf' })] } })
 
     fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
@@ -134,8 +149,10 @@ describe('the review step', () => {
     expect(screen.queryByText(/Rate limit exceeded/)).toBeNull()
   })
 
-  it('offers only the four candidate types and says a type is replaced', async () => {
+  it('AC-25.7 offers only the four candidate types and says a type is replaced, once "Add a document" is pressed', async () => {
     await open()
+    expect(screen.queryByLabelText('Document type')).toBeNull()
+    addDocument()
 
     expect(within(screen.getByLabelText('Document type')).getAllByRole('option').map((option) => option.textContent)).toEqual([
       'Candidate documents',
@@ -149,6 +166,7 @@ describe('the review step', () => {
 
   it('refreshes the documents after an extra upload', async () => {
     const wizard = await open({ upload: () => ({ status: 201, body: completeForm.documents[0] }) })
+    addDocument()
     fireEvent.change(screen.getByLabelText('PDF file'), { target: { files: [new File(['%PDF-1.4'], 'cert.pdf', { type: 'application/pdf' })] } })
 
     fireEvent.click(screen.getByRole('button', { name: 'Upload' }))

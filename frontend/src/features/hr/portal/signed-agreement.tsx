@@ -1,3 +1,4 @@
+import { Alert } from '@/components/ui/alert'
 import { downloadSignedPortalAgreement } from './portal-api'
 import { DownloadButton } from './download-button'
 import { downloadSignedAcknowledgement } from './portal-induction-api'
@@ -7,9 +8,7 @@ export function SignedAgreementDownload({ token, emailSent = true }: Readonly<{ 
   return (
     <div className="flex flex-col gap-3">
       {!emailSent && (
-        <p role="note" className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-          We could not email you a copy of the signed agreement. Please download it here and keep it.
-        </p>
+        <Alert role="note" tone="warning" title="We could not email you a copy of the signed agreement. Please download it here and keep it." />
       )}
       <DownloadButton
         fetchBlob={() => downloadSignedPortalAgreement(token)}

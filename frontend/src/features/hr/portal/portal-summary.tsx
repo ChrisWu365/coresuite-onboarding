@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
-import { Field } from '@/components/ui/field'
 import { documentTypeLabelByCode } from '@/features/hr/shared/document-types'
 import { formatDate, formatDateTime } from '@/features/hr/shared/format-date-time'
 import { healthQuestions, kiwiSaverOptions, labelOf, workRightsOptions } from '@/features/hr/shared/onboarding-labels'
+import { PortalCard } from '@/features/hr/shared/portal-states'
 import type { PortalSummary } from './portal-api'
 import { SignedAcknowledgementDownload, SignedAgreementDownload } from './signed-agreement'
+import { SuccessBanner } from './success-banner'
+import { SummaryRows, type SummaryRow } from './summary-rows'
 
 const statusText: Record<PortalSummary['status'], string> = {
   Draft: 'In progress',
@@ -18,12 +19,11 @@ const statusText: Record<PortalSummary['status'], string> = {
   Rejected: 'Closed',
 }
 
-function Group({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
+function Group({ title, rows }: Readonly<{ title: string; rows: readonly SummaryRow[] }>) {
   return (
-    <section aria-label={title} className="flex flex-col gap-3 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs sm:p-6">
-      <h2 className="text-base font-semibold">{title}</h2>
-      <dl className="grid gap-4 sm:grid-cols-2">{children}</dl>
-    </section>
+    <PortalCard title={title} level={2} ariaLabel={title}>
+      <SummaryRows rows={rows} />
+    </PortalCard>
   )
 }
 
@@ -38,84 +38,81 @@ export function PortalSummaryView({ token, summary: s }: Readonly<{ token: strin
   const visaStatus = s.workRightsStatus === 'WorkVisa' || s.workRightsStatus === 'StudentVisa'
   return (
     <>
-      <section className="flex flex-col gap-2 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs sm:p-6">
-        <h1 className="text-xl font-semibold">Your submitted details</h1>
-        <p role="status" className="text-sm font-medium text-slate-800">
+      <PortalCard title="Your submitted details">
+        <p role="status" className="text-sm font-medium text-foreground">
           {statusText[s.status]}
         </p>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className="text-slate-500">Preferred name</dt>
-          <dd>{s.fullName}</dd>
-          <dt className="text-slate-500">Job role</dt>
-          <dd>{s.positionTitle}</dd>
-          {s.submittedAt && (
-            <>
-              <dt className="text-slate-500">Submitted</dt>
-              <dd>{formatDateTime(s.submittedAt)}</dd>
-            </>
-          )}
-        </dl>
-        <p className="text-xs text-slate-500">These details are read-only. Contact HR if something needs to change.</p>
-      </section>
+        <SummaryRows
+          rows={[
+            { label: 'Preferred name', value: s.fullName },
+            { label: 'Job role', value: s.positionTitle },
+            ...(s.submittedAt ? [{ label: 'Submitted', value: formatDateTime(s.submittedAt) }] : []),
+          ]}
+        />
+        <p className="text-xs text-muted-foreground">These details are read-only. Contact HR if something needs to change.</p>
+      </PortalCard>
       {s.hasSignedHsAcknowledgement && (
-        <section aria-label="Your onboarding is complete" className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 shadow-xs sm:p-6">
-          <h2 className="text-base font-semibold">Your onboarding is complete</h2>
+        <SuccessBanner title="Your onboarding is complete">
           {s.hasSignedAgreement && <SignedAgreementDownload token={token} />}
           <SignedAcknowledgementDownload token={token} />
-        </section>
+        </SuccessBanner>
       )}
       {s.hasSignedAgreement && !s.hasSignedHsAcknowledgement && (
-        <section aria-label="Your agreement is signed" className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 shadow-xs sm:p-6">
-          <h2 className="text-base font-semibold">Your agreement is signed</h2>
+        <SuccessBanner title="Your agreement is signed">
           <SignedAgreementDownload token={token} />
-        </section>
+        </SuccessBanner>
       )}
-      <Group title="Your details">
-        <Field label="Legal first name">{s.legalFirstName}</Field>
-        <Field label="Legal middle name">{s.legalMiddleName}</Field>
-        <Field label="Legal last name">{s.legalLastName}</Field>
-        <Field label="Date of birth">{s.dateOfBirth ? formatDate(s.dateOfBirth) : null}</Field>
-        <Field label="Address">{s.address}</Field>
-        <Field label="Mobile phone">{s.phone}</Field>
-        <Field label="Emergency contact name">{s.emergencyContactName}</Field>
-        <Field label="Emergency contact relationship">{s.emergencyContactRelationship}</Field>
-        <Field label="Emergency contact phone">{s.emergencyContactPhone}</Field>
-      </Group>
-      <Group title="Right to work">
-        <Field label="Status">{s.workRightsStatus ? labelOf(workRightsOptions, s.workRightsStatus) : null}</Field>
-        {(visaStatus || s.visaExpiryDate) && <Field label="Visa expiry date">{s.visaExpiryDate ? formatDate(s.visaExpiryDate) : null}</Field>}
-      </Group>
-      <Group title="Tax and bank">
-        <Field label="IRD number">{masked(5, s.irdNumberLast3)}</Field>
-        <Field label="Tax code">{s.taxCode}</Field>
-        <Field label="KiwiSaver">{s.kiwiSaverStatus ? labelOf(kiwiSaverOptions, s.kiwiSaverStatus) : null}</Field>
-        {s.kiwiSaverRate != null && <Field label="KiwiSaver rate">{`${Number(s.kiwiSaverRate)} %`}</Field>}
-        <Field label="Bank account">{masked(4, s.bankAccountLast4)}</Field>
-      </Group>
-      <Group title="Health declarations">
-        {healthQuestions.map(({ key, label }) => (
-          <Field key={key} label={label}>
-            {s.health ? (s.health[key] ? 'Yes' : 'No') : null}
-          </Field>
-        ))}
-      </Group>
-      <section aria-label="Documents" className="flex flex-col gap-3 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs sm:p-6">
-        <h2 className="text-base font-semibold">Documents</h2>
+      <Group
+        title="Your details"
+        rows={[
+          { label: 'Legal first name', value: s.legalFirstName },
+          { label: 'Legal middle name', value: s.legalMiddleName },
+          { label: 'Legal last name', value: s.legalLastName },
+          { label: 'Date of birth', value: s.dateOfBirth ? formatDate(s.dateOfBirth) : null },
+          { label: 'Address', value: s.address },
+          { label: 'Mobile phone', value: s.phone },
+          { label: 'Emergency contact name', value: s.emergencyContactName },
+          { label: 'Emergency contact relationship', value: s.emergencyContactRelationship },
+          { label: 'Emergency contact phone', value: s.emergencyContactPhone },
+        ]}
+      />
+      <Group
+        title="Right to work"
+        rows={[
+          { label: 'Status', value: s.workRightsStatus ? labelOf(workRightsOptions, s.workRightsStatus) : null },
+          ...(visaStatus || s.visaExpiryDate ? [{ label: 'Visa expiry date', value: s.visaExpiryDate ? formatDate(s.visaExpiryDate) : null }] : []),
+        ]}
+      />
+      <Group
+        title="Tax and bank"
+        rows={[
+          { label: 'IRD number', value: masked(5, s.irdNumberLast3) },
+          { label: 'Tax code', value: s.taxCode },
+          { label: 'KiwiSaver', value: s.kiwiSaverStatus ? labelOf(kiwiSaverOptions, s.kiwiSaverStatus) : null },
+          ...(s.kiwiSaverRate != null ? [{ label: 'KiwiSaver rate', value: `${Number(s.kiwiSaverRate)} %` }] : []),
+          { label: 'Bank account', value: masked(4, s.bankAccountLast4) },
+        ]}
+      />
+      <Group
+        title="Health declarations"
+        rows={healthQuestions.map(({ key, label }) => ({ label, value: s.health ? (s.health[key] ? 'Yes' : 'No') : null }))}
+      />
+      <PortalCard title="Documents" level={2} ariaLabel="Documents">
         {s.documents.length === 0 ? (
-          <p className="text-sm text-slate-500">No documents uploaded.</p>
+          <p className="text-sm text-muted-foreground">No documents uploaded.</p>
         ) : (
           <ul className="flex flex-col gap-2 text-sm">
             {s.documents.map((document, index) => (
               <li key={`${document.originalFileName}-${document.uploadedAt}-${index}`} className="flex flex-col gap-0.5">
-                <span className="break-all font-medium">{document.originalFileName}</span>
-                <span className="text-xs text-slate-500">
+                <span className="font-medium break-all text-foreground">{document.originalFileName}</span>
+                <span className="text-xs text-muted-foreground">
                   {documentTypeLabelByCode(document.documentTypeCode)}, uploaded {formatDateTime(document.uploadedAt)}
                 </span>
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </PortalCard>
     </>
   )
 }

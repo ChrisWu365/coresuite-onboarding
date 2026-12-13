@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { formatSize } from '@/features/hr/shared/documents-section'
 import { candidateDocumentTypes, documentTypeLabel } from '@/features/hr/shared/document-types'
 import { DocumentUploadForm } from '@/features/hr/shared/document-upload-form'
@@ -11,8 +13,10 @@ type Props = Readonly<{
   onBlocked: (block: PortalBlock) => void
 }>
 
-/** The candidate's own documents (metadata only: the portal has no download) and the upload form. */
+/** The candidate's own documents (metadata only: the portal has no download); "Add a document" reveals the upload form. */
 export function PortalDocuments({ token, documents, onUploaded, onBlocked }: Props) {
+  const [adding, setAdding] = useState(false)
+
   async function upload(typeId: number, file: File) {
     try {
       const saved = await uploadPortalDocument(token, typeId, file)
@@ -26,36 +30,30 @@ export function PortalDocuments({ token, documents, onUploaded, onBlocked }: Pro
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs sm:p-6">
-      <h2 className="text-base font-semibold">Documents</h2>
-      <p className="text-sm text-slate-600">Your proof of right to work is listed here. You can add other documents, such as qualifications, or leave this empty.</p>
+    <section aria-label="Documents" className="flex flex-col gap-3">
+      <h3 className="text-sm font-semibold text-foreground">Documents</h3>
+      <p className="text-sm text-body">Your proof of right to work is listed here. You can add other documents, such as qualifications, or leave this empty.</p>
       {documents.length === 0 ? (
-        <p className="text-sm text-slate-600">No documents uploaded.</p>
+        <p className="text-sm text-muted-foreground">No documents uploaded.</p>
       ) : (
-        <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-slate-200/80 text-left text-xs font-medium text-slate-500">
-              <th className="py-2 pr-3">Type</th>
-              <th className="py-2 pr-3">File</th>
-              <th className="py-2 pr-3">Size</th>
-              <th className="py-2">Uploaded</th>
-            </tr>
-          </thead>
-          <tbody>
-            {documents.map((document) => (
-              <tr key={document.id} className="border-b border-slate-100 last:border-0">
-                <td className="py-2 pr-3">{documentTypeLabel(document.documentTypeId)}</td>
-                <td className="py-2 pr-3 break-all">{document.originalFileName}</td>
-                <td className="py-2 pr-3">{formatSize(document.sizeBytes)}</td>
-                <td className="py-2">{formatDateTime(document.updatedAt)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        </div>
+        <ul className="flex flex-col">
+          {documents.map((document) => (
+            <li key={document.id} className="flex flex-col gap-0.5 border-t border-divider py-2 first:border-t-0 first:pt-0">
+              <span className="font-medium break-all text-foreground">{document.originalFileName}</span>
+              <span className="text-xs text-muted-foreground">
+                {documentTypeLabel(document.documentTypeId)} · {formatSize(document.sizeBytes)} · uploaded {formatDateTime(document.updatedAt)}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
-      <DocumentUploadForm types={candidateDocumentTypes} upload={upload} />
+      {adding ? (
+        <DocumentUploadForm types={candidateDocumentTypes} upload={upload} />
+      ) : (
+        <Button type="button" size="lg" variant="secondary" className="w-full" onClick={() => setAdding(true)}>
+          Add a document
+        </Button>
+      )}
     </section>
   )
 }

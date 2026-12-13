@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { errorMessage } from '@/api/api-field-error'
 import { CandidateApiError } from '@/api/candidate-api-error'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { OnboardingSummary } from '@/features/hr/shared/onboarding-summary'
+import { PortalCard } from '@/features/hr/shared/portal-states'
 import { PortalApiError, submitPortalForm, type PortalBlock, type PortalForm, type PortalSubmitted } from './portal-api'
 import { PortalDocuments } from './portal-documents'
 import { stepOfField, wizardSteps, type WizardStep } from './wizard-steps'
@@ -41,33 +43,31 @@ export function ReviewStep({ token, form, onBack, onGoTo, onUploaded, onSubmitte
   }
 
   return (
-    <>
-      <section className="flex flex-col gap-4 rounded-lg border border-slate-200/80 bg-white p-4 shadow-xs sm:p-6">
-        <h2 className="text-base font-semibold">Review your details</h2>
-        <p className="text-sm text-slate-600">Check everything below, then submit. You can go back to change a step.</p>
-        <OnboardingSummary source={form} />
-      </section>
+    <PortalCard title="Review your details" level={2}>
+      <p className="text-sm text-body">Check everything below, then submit. You can go back to change a step.</p>
+      <OnboardingSummary source={form} compact />
       <PortalDocuments token={token} documents={form.documents} onUploaded={onUploaded} onBlocked={onBlocked} />
       {problem && (
-        <div role="alert" className="flex flex-col gap-2 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
-          <p>{problem.message}</p>
-          {problem.step && (
-            <div>
+        <Alert
+          tone="danger"
+          title={problem.message}
+          action={
+            problem.step && (
               <Button type="button" variant="secondary" onClick={() => onGoTo(problem.step!)}>
                 Go to {wizardSteps.find((step) => step.key === problem.step)!.label.toLowerCase()}
               </Button>
-            </div>
-          )}
-        </div>
+            )
+          }
+        />
       )}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-        <Button type="button" variant="secondary" disabled={pending} onClick={onBack}>
-          Back
-        </Button>
-        <Button type="button" disabled={pending} onClick={() => void submit()}>
+      <div className="flex flex-col gap-2.5 pt-1">
+        <Button type="button" size="lg" className="w-full" disabled={pending} onClick={() => void submit()}>
           {pending ? 'Submitting…' : 'Submit my details'}
         </Button>
+        <Button type="button" size="lg" variant="secondary" className="w-full" disabled={pending} onClick={onBack}>
+          Back
+        </Button>
       </div>
-    </>
+    </PortalCard>
   )
 }

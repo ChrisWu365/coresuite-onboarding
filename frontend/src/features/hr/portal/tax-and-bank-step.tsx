@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
+import { NativeSelect } from '@/components/ui/native-select'
 import { kiwiSaverOptions } from '@/features/hr/shared/onboarding-labels'
 import { saveTaxAndBank } from './portal-api'
 import { taxAndBankFields, taxAndBankSchema, type TaxAndBankValues } from './step-schemas'
-import { Field, selectClass, TextField } from '@/features/hr/shared/text-field'
+import { Field, TextField } from '@/features/hr/shared/text-field'
 import { runSave, StepShell, type StepProps } from './step-shell'
 import { kiwiSaverRates, taxCodes } from './tax-codes'
 
@@ -47,35 +48,35 @@ export function TaxAndBankStep({ token, form: saved, onSaved, onBack, onBlocked 
         registration={form.register('irdNumber')}
       />
       <Field id="portal-taxCode" label="Tax code" error={errors.taxCode?.message} hint="The code from your IR330 form.">
-        <select id="portal-taxCode" className={selectClass} aria-invalid={!!errors.taxCode} {...form.register('taxCode')}>
+        <NativeSelect id="portal-taxCode" aria-invalid={!!errors.taxCode} {...form.register('taxCode')}>
           <option value="">Choose…</option>
           {taxCodes.map((code) => (
             <option key={code} value={code}>
               {code}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </Field>
       <Field id="portal-kiwiSaverStatus" label="KiwiSaver" error={errors.kiwiSaverStatus?.message}>
-        <select id="portal-kiwiSaverStatus" className={selectClass} aria-invalid={!!errors.kiwiSaverStatus} {...form.register('kiwiSaverStatus')}>
+        <NativeSelect id="portal-kiwiSaverStatus" aria-invalid={!!errors.kiwiSaverStatus} {...form.register('kiwiSaverStatus')}>
           <option value="">Choose…</option>
           {kiwiSaverOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </Field>
       {enrolled && (
         <Field id="portal-kiwiSaverRate" label="KiwiSaver contribution rate" error={errors.kiwiSaverRate?.message}>
-          <select id="portal-kiwiSaverRate" className={selectClass} aria-invalid={!!errors.kiwiSaverRate} {...form.register('kiwiSaverRate')}>
+          <NativeSelect id="portal-kiwiSaverRate" aria-invalid={!!errors.kiwiSaverRate} {...form.register('kiwiSaverRate')}>
             <option value="">Choose…</option>
             {kiwiSaverRates.map((rate) => (
               <option key={rate} value={rate}>
                 {rate} %
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
       )}
       <TextField

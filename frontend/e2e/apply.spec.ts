@@ -49,6 +49,9 @@ test('an unknown link shows that it is not valid, without any sign-in', async ({
     await expect(page.getByRole('heading', { name: 'This link is not valid' })).toBeVisible()
     await expect(page).toHaveURL(/\/apply\/this-token-does-not-exist$/)
     await expect(page.getByRole('navigation')).toBeHidden()
+    // AC-25.1 / AC-25.11: the portal frame (product header, secure link) around one state card.
+    await expect(page.getByRole('banner').getByText('CoreSuite')).toBeVisible()
+    await expect(page.getByRole('banner').getByText('Secure link')).toBeVisible()
   } finally {
     await page.context().close()
   }
@@ -94,6 +97,7 @@ test('the candidate completes the wizard on a phone, the admin reviews and gener
     await expect(candidate.getByText(/This link expires /)).toBeVisible()
     await stepIs(candidate, 'Step 1 of 5: Your details')
     await expect(field(candidate, 'Mobile phone')).toHaveValue('021 555 0123')
+    // AC-25.15: no horizontal scroll at 360 px.
     await expectNoHorizontalScroll(candidate)
 
     // Step 1: an empty step is not saved; then the identity.
@@ -146,7 +150,12 @@ test('the candidate completes the wizard on a phone, the admin reviews and gener
     // Step 5: review, then submit.
     await stepIs(candidate, 'Step 5 of 5: Review and submit')
     await expect(candidate.getByText('049091850')).toBeVisible()
-    await expect(candidate.getByRole('row', { name: /visa\.png/ })).toBeVisible()
+    // AC-25.7: the documents are a list (not a table); "Add a document" reveals the upload form.
+    await expect(candidate.getByRole('region', { name: 'Documents' }).getByText('visa.png')).toBeVisible()
+    await expect(candidate.getByLabel('Document type')).toHaveCount(0)
+    await candidate.getByRole('button', { name: 'Add a document' }).click()
+    await expect(candidate.getByLabel('Document type')).toBeVisible()
+    // AC-25.15: no horizontal scroll at 360 px.
     await expectNoHorizontalScroll(candidate)
     await candidate.getByRole('button', { name: 'Submit my details' }).click()
     await expect(candidate.getByRole('heading', { name: 'Thank you, your details have been submitted' })).toBeVisible()

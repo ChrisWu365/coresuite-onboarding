@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { HealthStep } from './health-step'
 import { IdentityStep } from './identity-step'
+import { PortalIntro } from './portal-intro'
 import { portalQueryKey, type PortalBlock, type PortalForm, type PortalStep, type PortalSubmitted } from './portal-api'
 import { ReviewStep } from './review-step'
 import { RightToWorkStep } from './right-to-work-step'
@@ -53,7 +54,9 @@ export function PortalWizard({ token, form: observed, onSubmitted, onBlocked }: 
 
   return (
     <>
-      <StepIndicator current={step} completed={form.completedSteps} />
+      <PortalIntro form={observed}>
+        <StepIndicator current={step} completed={form.completedSteps} />
+      </PortalIntro>
       {step === 'Identity' && <IdentityStep {...common} />}
       {step === 'RightToWork' && <RightToWorkStep {...common} />}
       {step === 'TaxAndBank' && <TaxAndBankStep {...common} />}
@@ -69,6 +72,7 @@ export function PortalWizard({ token, form: observed, onSubmitted, onBlocked }: 
           onBlocked={onBlocked}
         />
       )}
+      <p className="text-center text-xs text-muted-foreground">Your progress is saved at every step.</p>
     </>
   )
 }

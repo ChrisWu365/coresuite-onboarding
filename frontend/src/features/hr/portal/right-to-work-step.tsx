@@ -1,14 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
+import { Check } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
 import { errorMessage } from '@/api/api-field-error'
-import { Input } from '@/components/ui/input'
+import { FileInput } from '@/components/ui/file-input'
+import { NativeSelect } from '@/components/ui/native-select'
 import { workRightsOptions } from '@/features/hr/shared/onboarding-labels'
 import { rightToWorkDocumentTypeId } from '@/features/hr/shared/document-types'
 import { PortalApiError, saveRightToWork, uploadPortalDocument } from './portal-api'
 import { proofFileProblem } from '@/features/hr/shared/proof-file'
 import { rightToWorkFields, rightToWorkSchema, type RightToWorkValues } from './step-schemas'
-import { Field, selectClass, TextField } from '@/features/hr/shared/text-field'
+import { Field, TextField } from '@/features/hr/shared/text-field'
 import { runSave, StepShell, type StepProps } from './step-shell'
 
 const isVisa = (status: string) => status === 'WorkVisa' || status === 'StudentVisa'
@@ -52,9 +54,8 @@ export function RightToWorkStep({ token, form: saved, onSaved, onBack, onBlocked
   return (
     <StepShell title="Right to work in New Zealand" onSubmit={() => void onSubmit()} onBack={onBack} pending={isSubmitting} rootError={errors.root?.message}>
       <Field id="portal-status" label="Right to work status" error={errors.status?.message}>
-        <select
+        <NativeSelect
           id="portal-status"
-          className={selectClass}
           aria-invalid={!!errors.status}
           aria-describedby={errors.status ? 'portal-status-error' : undefined}
           {...form.register('status')}
@@ -65,7 +66,7 @@ export function RightToWorkStep({ token, form: saved, onSaved, onBack, onBlocked
               {option.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </Field>
       {isVisa(status) && (
         <TextField
@@ -76,24 +77,20 @@ export function RightToWorkStep({ token, form: saved, onSaved, onBack, onBlocked
           registration={form.register('visaExpiryDate')}
         />
       )}
-      <Field
+      <FileInput
         id="portal-proof"
         label="Proof of right to work"
-        error={proofError}
         hint="A passport, NZ driver licence or visa grant letter. PDF, JPEG or PNG, up to 10 MB. On a phone you can take a photo."
-      >
-        <Input
-          id="portal-proof"
-          type="file"
-          accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"
-          aria-invalid={!!proofError}
-          aria-describedby={proofError ? 'portal-proof-error' : undefined}
-          onChange={(event) => setFile(event.target.files?.[0])}
-        />
-      </Field>
+        accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"
+        error={proofError}
+        onChange={(event) => setFile(event.target.files?.[0])}
+      />
       {proof && !file && (
-        <p className="text-sm text-slate-600">
-          Uploaded: <span className="break-all">{proof.originalFileName}</span>. Choose another file to replace it.
+        <p className="flex items-start gap-2 text-[13px] font-medium text-success">
+          <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <span>
+            Uploaded: <span className="break-all">{proof.originalFileName}</span>. Choose another file to replace it.
+          </span>
         </p>
       )}
     </StepShell>

@@ -26,6 +26,8 @@ test('an unknown H&S link shows that it is not valid, without any sign-in', asyn
     await expect(page.getByRole('heading', { name: 'This link is not valid' })).toBeVisible()
     await expect(page).toHaveURL(/\/hs\/this-token-does-not-exist$/)
     await expect(page.getByRole('navigation')).toBeHidden()
+    // AC-25.1: the portal frame.
+    await expect(page.getByRole('banner').getByText('Secure link')).toBeVisible()
   } finally {
     await page.context().close()
   }

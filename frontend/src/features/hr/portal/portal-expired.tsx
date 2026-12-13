@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { PortalCard } from '@/features/hr/shared/portal-states'
+import { PortalState } from '@/features/hr/shared/portal-states'
 import { tooManyAttemptsMessage } from '@/features/hr/shared/too-many-attempts'
 import { PortalApiError, resendPortalLink, type PortalBlock } from './portal-api'
 
@@ -34,26 +34,29 @@ export function PortalExpired({ token, onBlock }: Readonly<{ token: string; onBl
   }
 
   return (
-    <PortalCard title="Link expired for your security">
-      <p className="text-sm text-slate-600">For your security, this link is no longer valid. We can email you a new one.</p>
+    <PortalState
+      tone="warning"
+      title="Link expired for your security"
+      action={
+        !sent && (
+          <Button size="lg" className="w-full" disabled={pending} onClick={() => void resend()}>
+            Send me a new link
+          </Button>
+        )
+      }
+    >
+      <p className="text-sm text-body">For your security, this link is no longer valid. We can email you a new one.</p>
       {sent ? (
-        <p role="status" className="text-sm text-slate-600">
+        <p role="status" className="text-sm text-body">
           {sentMessage}
         </p>
       ) : (
-        <>
-          {problem && (
-            <p role="alert" className="text-sm text-rose-700">
-              {problem}
-            </p>
-          )}
-          <div>
-            <Button disabled={pending} onClick={() => void resend()}>
-              Send me a new link
-            </Button>
-          </div>
-        </>
+        problem && (
+          <p role="alert" className="text-sm text-danger">
+            {problem}
+          </p>
+        )
       )}
-    </PortalCard>
+    </PortalState>
   )
 }

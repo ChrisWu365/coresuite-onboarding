@@ -157,7 +157,7 @@ export function PdfViewer({
 
   if (failed) {
     return (
-      <div className="flex flex-col items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+      <div className="flex flex-col items-start gap-2 rounded-card border border-warning-border bg-warning-soft p-3 text-sm text-warning">
         <p>
           We could not show the {noun} on this page. {hint} to read it, or try again.
         </p>
@@ -169,15 +169,15 @@ export function PdfViewer({
   }
   if (!pdf) {
     return (
-      <p role="status" className="text-sm text-slate-600">
+      <p role="status" className="text-sm text-body">
         Loading the {noun}…
       </p>
     )
   }
   return (
-    <div ref={container} aria-label={`${label} pages`} role="group" className="flex max-h-[70vh] flex-col gap-3 overflow-y-auto rounded-md border border-slate-200 bg-slate-100 p-2">
+    <div ref={container} aria-label={`${label} pages`} role="group" className="flex max-h-[70vh] flex-col gap-3 overflow-y-auto rounded-lg border border-border bg-divider p-2">
       {Array.from({ length: pdf.numPages }, (_, index) => (
-        <canvas key={index} aria-label={`${label} page ${index + 1} of ${pdf.numPages}`} className="w-full bg-white shadow-xs" style={{ aspectRatio: '1 / 1.414' }} />
+        <canvas key={index} aria-label={`${label} page ${index + 1} of ${pdf.numPages}`} className="w-full bg-surface" style={{ aspectRatio: '1 / 1.414' }} />
       ))}
       <div ref={sentinel} aria-hidden="true" data-testid="pdf-end" className="h-px shrink-0" />
     </div>

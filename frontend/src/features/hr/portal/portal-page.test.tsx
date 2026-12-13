@@ -97,7 +97,7 @@ describe('states', () => {
 
     open()
 
-    const row = await screen.findByRole('row', { name: /visa.pdf/ })
+    const row = (await screen.findByText('visa.pdf')).closest('li')!
     expect(row.textContent).toContain('Right to work proof')
     expect(row.textContent).toContain('2.0 KB')
     expect(screen.queryByRole('button', { name: /Download/ })).toBeNull()

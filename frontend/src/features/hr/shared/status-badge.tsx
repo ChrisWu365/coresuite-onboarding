@@ -14,6 +14,8 @@ type StatusOf = {
   // A pending row of an older H&S version reads "Superseded".
   hsAcknowledgement: Schemas['HsAcknowledgementStatus'] | 'Superseded'
   email: Schemas['EmailOutboxStatus']
+  // A document of the candidate's H&S induction (public portal) the candidate has finished.
+  inductionDocument: 'Completed'
 }
 
 export type StatusKind = keyof StatusOf
@@ -61,6 +63,7 @@ const entries: { [K in StatusKind]: Record<StatusOf[K], Entry> } = {
     Acknowledged: { label: 'Acknowledged', tone: 'success' },
     Superseded: { label: 'Superseded', tone: 'neutral' },
   },
+  inductionDocument: { Completed: { label: 'Completed', tone: 'success' } },
   email: {
     Pending: { label: 'Pending', tone: 'warning' },
     Sent: { label: 'Sent', tone: 'success' },

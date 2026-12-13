@@ -2,6 +2,7 @@ import { Outlet, createRootRoute, useLocation } from '@tanstack/react-router'
 import { callbackPath, getAccessToken, signIn } from '@/auth/userManager'
 import { useAttentionCounts } from '@/api/attention-counts-api'
 import { AppShell } from '@/components/layout/app-shell'
+import { PortalFrame } from '@/components/layout/portal-frame'
 
 // The public portals (candidate, H&S) live under these prefixes: anonymous, outside the admin shell.
 const publicPrefixes = ['/apply/', '/hs/']
@@ -23,8 +24,14 @@ export const Route = createRootRoute({
 
 function RootLayout() {
   const pathname = useLocation({ select: (location) => location.pathname })
-  if (pathname === callbackPath || isPublicPath(pathname)) {
-    return <Outlet />
+  if (pathname === callbackPath) return <Outlet />
+  // The portals carry their own frame: the product header and one narrow column, no shell.
+  if (isPublicPath(pathname)) {
+    return (
+      <PortalFrame>
+        <Outlet />
+      </PortalFrame>
+    )
   }
   return <AdminLayout pathname={pathname} />
 }
