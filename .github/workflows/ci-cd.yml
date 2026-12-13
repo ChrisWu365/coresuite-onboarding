@@ -385,7 +385,16 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # The server is provisioned once with deploy/bootstrap-vps.sh; deploys never install software.
-          if ! ssh -i ~/.ssh/id_deploy "$VPS" 'docker compose version >/dev/null 2>&1 && test -d ~/coresuite'; then
+          # ssh exits 255 when the connection itself fails (unreachable host, changed host key, rejected key); any other
+          # non-zero code comes from the remote check. Told apart so a stale VPS_KNOWN_HOSTS is not reported as an
+          # unprovisioned server (2026-12-13).
+          status=0
+          ssh -i ~/.ssh/id_deploy "$VPS" 'docker compose version >/dev/null 2>&1 && test -d ~/coresuite' || status=$?
+          if [ "$status" -eq 255 ]; then
+            echo "::error::SSH to the VPS failed (exit 255; the ssh error is printed above). Check the production secrets VPS_HOST (reachable, port 22 open), VPS_KNOWN_HOSTS (matches the server's current host key; a new VM has a new key) and VPS_SSH_KEY / VPS_USER (key authorised for that user). See deploy/README.md, 'New VM'."
+            exit 1
+          fi
+          if [ "$status" -ne 0 ]; then
             echo "::error::VPS is not provisioned: 'docker compose' must work for the deploy user and ~/coresuite must exist. Run deploy/bootstrap-vps.sh on the server (see the header of that file)."
             exit 1
           fi
