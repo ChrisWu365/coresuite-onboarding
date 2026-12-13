@@ -6,7 +6,20 @@ The VPS runs the Compose stack in `~/coresuite`. It is provisioned once with `de
 
 GitHub → Actions → **CI/CD** → **Run workflow** → branch `main`, tick **deploy** → **Run workflow**. The run repeats every check (build, tests, E2E, Sonar); the `deploy` job runs only when all of them pass. A run started from any other branch, or without the box ticked, deploys nothing. CLI: `gh workflow run ci-cd.yml --ref main -f deploy=true`.
 
-On a new VM: run `deploy/bootstrap-vps.sh` there first, then update `VPS_HOST`, `VPS_KNOWN_HOSTS` (and `VPS_USER` / `VPS_SSH_KEY` if they changed) and `DOMAIN` in the `production` environment. A new VM has an empty database, so the encryption key and database password guards accept the current secrets.
+### New VM
+
+1. Run `deploy/bootstrap-vps.sh` there first (header of that file).
+2. Open the firewall: on Azure the VM's network security group must allow inbound TCP 80 and 443 from source **Any**. Let's Encrypt validates over port 80 from the internet, and the deploy job's last step checks `https://<DOMAIN>/api/health` from a GitHub runner; a rule limited to your own IP fails both. Port 22 must be reachable from GitHub's runners for the deploy job.
+3. Build `VPS_KNOWN_HOSTS` on the VM itself, not with `ssh-keyscan` from Windows (it fails on OpenSSH's `sntrup761` key exchange):
+
+   ```bash
+   echo "<VPS_HOST> $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"
+   ```
+
+   with `<VPS_HOST>` written exactly as in the `VPS_HOST` secret (host name or IP).
+4. Update `VPS_HOST`, `VPS_KNOWN_HOSTS` (and `VPS_USER` / `VPS_SSH_KEY` if they changed) and `DOMAIN` in the `production` environment.
+
+A new VM has an empty database, so the encryption key and database password guards accept the current secrets. If the deploy job fails with "SSH to the VPS failed (exit 255)", the connection never reached the server: check these secrets, step 3 above first (every new VM has a new host key). "VPS is not provisioned" means SSH worked but step 1 is missing.
 
 ## Metrics, logs and alerts (Grafana)
 
