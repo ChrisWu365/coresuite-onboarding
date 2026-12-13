@@ -14,7 +14,7 @@ using static CoreSuite.IntegrationTests.ReviewTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>An administrator uploading a document for a candidate, from submission until conversion.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class CandidateAdminUploadTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

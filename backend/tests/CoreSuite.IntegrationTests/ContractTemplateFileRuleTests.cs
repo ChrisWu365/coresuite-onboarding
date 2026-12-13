@@ -5,7 +5,7 @@ using static CoreSuite.IntegrationTests.ContractTemplateKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>What a template file must contain, checked on create, new version and preview alike; a refused upload stores nothing.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class ContractTemplateFileRuleTests(ApiFactory factory)
 {
     private static string Para(string text) => $"<w:p><w:r><w:t>{text}</w:t></w:r></w:p>";

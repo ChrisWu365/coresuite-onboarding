@@ -10,7 +10,7 @@ using static CoreSuite.IntegrationTests.HsPortalKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Acknowledging an H&amp;S item through the public link.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class HsPortalAcknowledgeTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

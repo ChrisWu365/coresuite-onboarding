@@ -8,7 +8,7 @@ using static CoreSuite.IntegrationTests.EmailTemplateKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The four seeded templates and how they are listed and read.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class EmailTemplateReadTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

@@ -7,7 +7,7 @@ using static CoreSuite.IntegrationTests.HsDocumentKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The H&amp;S acknowledgement rows of one employee.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class HsEmployeeAcknowledgementsTests(ApiFactory factory)
 {
     private static string UrlOf(Guid employeeId) => $"/api/admin/employees/{employeeId}/hs-acknowledgements";

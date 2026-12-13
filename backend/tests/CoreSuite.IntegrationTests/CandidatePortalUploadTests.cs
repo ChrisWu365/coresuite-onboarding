@@ -16,7 +16,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>What a candidate may upload through the link, and what happens to the file and its row.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class CandidatePortalUploadTests(ApiFactory factory)
 {
     private async Task<(Guid Id, string Token)> NewCandidateAsync()

@@ -12,7 +12,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>One email, one person: candidates and employees may not share an address (rejected candidates excepted).</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class CandidateDuplicateEmailTests(ApiFactory factory)
 {
     private const string DuplicateMessage = "A candidate or employee with this email already exists.";

@@ -11,7 +11,7 @@ namespace CoreSuite.IntegrationTests;
 /// The retry endpoints lock the failed job (or every failed job) and handle a queue insert that takes the pending slot
 /// between their check and their save.
 /// </summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 [Trait("AC", "AC-05.21")]
 public class EmailOutboxAdminConcurrencyTests(ApiFactory factory)
 {

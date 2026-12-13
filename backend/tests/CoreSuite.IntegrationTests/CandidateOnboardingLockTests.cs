@@ -12,7 +12,7 @@ namespace CoreSuite.IntegrationTests;
 /// row from another transaction (it conflicts only with the handler's <c>FOR UPDATE</c>, see 03-verification section 3):
 /// the request must still be waiting after two seconds and succeed once the lock is released.
 /// </summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class CandidateOnboardingLockTests(ApiFactory factory)
 {
     private const int Parallel = 6;

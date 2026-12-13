@@ -17,7 +17,7 @@ using static CoreSuite.IntegrationTests.ReviewTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The activation of a worker (Slice 17): one Active employee per candidate, what moves, what is audited, who may.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class CandidateActivationTests(ApiFactory factory)
 {
     private static readonly TimeSpan ClockTolerance = TimeSpan.FromSeconds(5);

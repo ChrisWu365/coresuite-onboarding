@@ -12,7 +12,7 @@ using static CoreSuite.IntegrationTests.CandidatesApiTests;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>What the candidate endpoints must refuse: bad input, unknown ids and a status that forbids the action.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class CandidatesGuardTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

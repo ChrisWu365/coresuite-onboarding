@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CoreSuite.IntegrationTests;
 
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Workforce)]
 public class SitesApiTests(ApiFactory factory)
 {
     public const string SitesUrl = "/api/admin/sites";

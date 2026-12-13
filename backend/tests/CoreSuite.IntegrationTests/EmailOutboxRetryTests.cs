@@ -7,7 +7,7 @@ using static CoreSuite.IntegrationTests.EmailOutboxAdminKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Retrying one failed email, and retrying all of them.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 [Trait("AC", "AC-05.21")]
 public class EmailOutboxRetryTests(ApiFactory factory)
 {

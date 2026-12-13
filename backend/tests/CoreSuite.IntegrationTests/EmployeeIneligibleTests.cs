@@ -15,7 +15,7 @@ namespace CoreSuite.IntegrationTests;
 /// An employee whose status is not eligible for H&amp;S work (offboarding or inactive) gets no link, no link email, no
 /// assignment and no portal access. Needs a lifecycle status past <c>Active</c>, which Slice 06 introduced.
 /// </summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Workforce)]
 public class EmployeeIneligibleTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

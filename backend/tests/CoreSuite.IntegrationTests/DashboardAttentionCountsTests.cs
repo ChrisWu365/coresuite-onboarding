@@ -5,7 +5,7 @@ using static CoreSuite.IntegrationTests.DashboardKit;
 
 namespace CoreSuite.IntegrationTests;
 
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class DashboardAttentionCountsTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

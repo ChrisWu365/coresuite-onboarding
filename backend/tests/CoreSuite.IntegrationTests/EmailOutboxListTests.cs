@@ -5,7 +5,7 @@ using static CoreSuite.IntegrationTests.EmailOutboxAdminKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The admin list of email jobs: filter, order, paging, and what it never shows.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 [Trait("AC", "AC-05.21")]
 public class EmailOutboxListTests(ApiFactory factory)
 {

@@ -14,7 +14,7 @@ namespace CoreSuite.IntegrationTests;
 /// addresses. The production defaults are 30 lookups, 10 uploads and 120 step saves / submissions a minute per link and
 /// 300 / 100 / 1,200 a minute per IP, asserted through the constants the defaults come from.
 /// </summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public partial class PublicRateLimitTests(ApiFactory factory)
 {
     private const int Lookups = 3;

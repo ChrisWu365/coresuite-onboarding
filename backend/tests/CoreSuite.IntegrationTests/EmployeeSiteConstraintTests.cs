@@ -8,7 +8,7 @@ using static CoreSuite.IntegrationTests.EmployeeSiteKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The database refuses rows the entity would never produce, whatever writes the table.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Workforce)]
 public class EmployeeSiteConstraintTests(ApiFactory factory)
 {
     private static readonly DateOnly Start = new(2027, 3, 1);

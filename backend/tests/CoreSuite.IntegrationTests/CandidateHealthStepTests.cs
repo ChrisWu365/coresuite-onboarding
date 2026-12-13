@@ -9,7 +9,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Wizard step 4: the five health declarations.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class CandidateHealthStepTests(ApiFactory factory)
 {
     private async Task<(Guid Id, string Token)> NewCandidateAsync()

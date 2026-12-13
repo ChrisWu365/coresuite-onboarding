@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The batch claim skips a job another sender holds and the batch waits for a change of any of its employees.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class EmailOutboxBatchLockTests(ApiFactory factory)
 {
     private async Task<(Guid EmployeeId, Guid JobId)> EmployeeWithJobAsync(HttpClient admin)

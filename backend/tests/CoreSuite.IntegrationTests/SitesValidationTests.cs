@@ -11,7 +11,7 @@ using static CoreSuite.IntegrationTests.SitesApiTests;
 
 namespace CoreSuite.IntegrationTests;
 
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Workforce)]
 public class SitesValidationTests(ApiFactory factory)
 {
     private const string DuplicateMessage = "A site with this name already exists.";

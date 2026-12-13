@@ -12,7 +12,7 @@ using static CoreSuite.IntegrationTests.SigningKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The completion email: its attachments, its cap, its template and the admin's retry (AC-16.12).</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class InductionEmailTests(ApiFactory factory) : IAsyncLifetime
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

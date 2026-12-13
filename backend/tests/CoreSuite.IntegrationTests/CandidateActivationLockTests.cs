@@ -11,7 +11,7 @@ using static CoreSuite.IntegrationTests.InductionKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Simultaneous activations, and the row locks of the activation: the candidate's agreement and the H&amp;S document rows.</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class CandidateActivationLockTests(ApiFactory factory)
 {
     private const int Rounds = 5;

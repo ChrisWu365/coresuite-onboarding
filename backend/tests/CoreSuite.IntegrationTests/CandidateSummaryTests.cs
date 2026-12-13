@@ -11,7 +11,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The read-only view a finished candidate gets from the same link (Slice 11).</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class CandidateSummaryTests(ApiFactory factory)
 {
     private static string SummaryUrl(string token) => $"{PortalUrl}/{token}/summary";

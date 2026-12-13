@@ -12,7 +12,7 @@ namespace CoreSuite.IntegrationTests;
 /// Candidate rows written before ciphertexts were bound to their row can no longer be decrypted; a single one
 /// would make the candidate list fail. The migration that ships the new format removes them.
 /// </summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class MigrationDataCleanupTests(ApiFactory factory)
 {
     [Fact]

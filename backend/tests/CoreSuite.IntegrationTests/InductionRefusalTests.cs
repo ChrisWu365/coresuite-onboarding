@@ -6,7 +6,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>What every induction endpoint refuses, and that a refusal changes nothing (AC-16.10, AC-16.13).</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class InductionRefusalTests(ApiFactory factory)
 {
     public static TheoryData<string> Endpoints() => ["get", "pdf", "quiz", "read", "sign"];

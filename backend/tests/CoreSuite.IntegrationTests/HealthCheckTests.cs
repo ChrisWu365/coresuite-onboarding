@@ -2,7 +2,7 @@ using System.Net;
 
 namespace CoreSuite.IntegrationTests;
 
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class HealthCheckTests(ApiFactory factory)
 {
     [Fact]

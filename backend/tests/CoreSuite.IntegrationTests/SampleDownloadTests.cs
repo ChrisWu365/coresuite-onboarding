@@ -10,7 +10,7 @@ using static CoreSuite.IntegrationTests.ContractTemplateKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The two sample downloads and the refusal of an unedited sample on every upload route (slice 20).</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Onboarding)]
 public class SampleDownloadTests(ApiFactory factory)
 {
     private const string ContractSampleUrl = "/api/admin/contract-templates/sample";

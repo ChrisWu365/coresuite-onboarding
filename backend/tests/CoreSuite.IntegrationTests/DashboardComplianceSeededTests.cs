@@ -6,7 +6,7 @@ using static CoreSuite.IntegrationTests.DashboardSeed;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Contract and H&amp;S task rows built from exact data in a fresh database (names, order, oldest time and sub-line).</summary>
-[Collection(SharedApiDefinition.Name)]
+[Collection(ApiCollections.Compliance)]
 public class DashboardComplianceSeededTests(ApiFactory factory)
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
