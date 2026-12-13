@@ -60,7 +60,7 @@ GitHub Actions runs two workflows. They follow "build once, deploy the tested ar
 3. **frontend:** lint, type-check, build, and a check that the generated files are current.
 4. **frontend-tests** and **scripts-tests:** Vitest and the deploy-script tests, with coverage.
 5. **e2e:** builds the api and web images (layers cached between runs), starts the full stack, runs Playwright, then checks that telemetry arrives.
-6. **sonar:** starts when the test jobs finish. It reads their coverage reports and waits for the SonarCloud quality gate; it runs no tests itself.
+6. **sonar** (pushes to `main` only): starts when the test jobs finish. It reads their coverage reports and waits for the SonarCloud quality gate; it runs no tests itself.
 7. **publish-images** (pushes to `main` only): pushes the images the e2e job tested to GitHub Container Registry, tagged with the commit SHA, and keeps the newest 20.
 
 Actions are pinned to commit SHAs (Dependabot proposes updates weekly), the runner image and Node version are pinned, and NuGet restores in locked mode from `packages.lock.json`.

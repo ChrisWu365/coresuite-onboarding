@@ -4,7 +4,7 @@
 #
 # Job graph (all start at once except sonar and publish-images):
 #   backend ─────────────┐
-#   backend-tests ×4 ────┼─→ sonar (analysis + quality gate)
+#   backend-tests ×4 ────┼─→ sonar (analysis + quality gate; pushes to main only)
 #   frontend-tests ──────┤
 #   scripts-tests ───────┘
 #   frontend
@@ -354,8 +354,10 @@ jobs:
   # jobs above, so this job reads their coverage reports instead of running the suites again.
   sonar:
     needs: [backend-tests, frontend-tests, scripts-tests]
-    # Secrets are not available to pull requests from forks; every test above still runs for them.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # On main only. SonarCloud cannot analyse this project's pull requests ("Could not find the pullrequest", PRs #1
+    # and #2): the project is not bound to the GitHub repository. Every test above still runs on pull requests, and
+    # main's analysis gates the deploy (human, 2026-12-13).
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -408,12 +410,10 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           KEY: ${{ vars.SONAR_PROJECT_KEY }}
-          BRANCH: ${{ github.head_ref || github.ref_name }}
-          EVENT: ${{ github.event_name }}
-          PR_NUMBER: ${{ github.event.number }}
+          BRANCH: ${{ github.ref_name }}
         run: |
           api() { curl -sS -u "$SONAR_TOKEN:" "https://sonarcloud.io/api/$1"; }
-          if [ "$EVENT" = "pull_request" ]; then SEL="pullRequest=$PR_NUMBER"; else SEL="branch=$BRANCH"; fi
+          SEL="branch=$BRANCH"
           echo "## Failed gate conditions"
           api "qualitygates/project_status?projectKey=$KEY&$SEL" | jq -r '.projectStatus.conditions[]? | select(.status != "OK") | "\(.metricKey): actual=\(.actualValue) \(.comparator) threshold=\(.errorThreshold)"'
           echo "## Open issues"
