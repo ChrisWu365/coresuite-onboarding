@@ -31,9 +31,9 @@ cd frontend && npm ci && npx playwright install chromium
 | `gotenberg` | `gotenberg/gotenberg:8.30.0` | 512 MB | Internal `converter` network only |
 | `prometheus` | `prom/prometheus:v3.16.0` | 256 MB | Internal `observability` network only |
 | `loki` | `grafana/loki:3.7.11` | 256 MB | Internal `observability` network only |
-| `grafana` | `grafana/grafana:13.3.3` | 256 MB | `127.0.0.1:3000` only |
+| `grafana` | `grafana/grafana:13.3.3` | 512 MB | `127.0.0.1:3000` only |
 
-- **Memory:** the limits add up to about 3.5 GB, sized for a 2 vCPU / 4 GB VM.
+- **Memory:** the limits add up to about 3.75 GB, sized for a 2 vCPU / 4 GB VM. The VM has no swap, so a container held at its limit does not swap: the kernel evicts its cached program files and it re-reads them from disk, slowing every container. Size a limit above the service's measured peak.
 - **Container logs:** every container's Docker log is capped at 3 × 10 MB.
 - **Persistent volumes:** the database, the encrypted file storage, the signing and data-protection keys, Caddy's certificates, and the Prometheus, Loki and Grafana data.
 
