@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.WebUtilities;
 
 namespace CoreSuite.IntegrationTests;
 
-[Collection(ApiCollections.Onboarding)]
+[Collection(ApiCollections.Onboarding), Trait(ApiCollections.Trait, ApiCollections.Onboarding)]
 public class ConnectEndpointTests(ApiFactory factory)
 {
     [Fact]

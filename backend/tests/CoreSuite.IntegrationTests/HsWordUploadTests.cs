@@ -11,7 +11,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>A Word upload becomes the PDF that is stored (AC-15.1 to AC-15.4); a converter failure changes nothing.</summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class HsWordUploadTests(ApiFactory factory)
 {
     private static readonly byte[] ConvertedPdf = Encoding.ASCII.GetBytes(FakePdfConverter.Output);

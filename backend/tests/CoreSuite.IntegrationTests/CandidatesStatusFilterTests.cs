@@ -8,7 +8,7 @@ using static CoreSuite.IntegrationTests.CandidatesApiTests;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The status filter of the candidate list accepts the names of the statuses and nothing else.</summary>
-[Collection(ApiCollections.Onboarding)]
+[Collection(ApiCollections.Onboarding), Trait(ApiCollections.Trait, ApiCollections.Onboarding)]
 public class CandidatesStatusFilterTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

@@ -51,18 +51,29 @@ Compose refuses to start if a required value is missing. In production, `.env` i
 
 ## CI/CD
 
-GitHub Actions ([`.github/workflows/ci-cd.yml`](../../.github/workflows/ci-cd.yml)) runs on every push to `main` and on pull requests:
+GitHub Actions runs two workflows. They follow "build once, deploy the tested artifact": the images that reach the server are the ones the E2E tests ran against.
 
-1. **backend:** zero-warning build, a check that the committed `openapi.json` is current, tests.
-2. **frontend:** lint, type-check, unit tests, build, a check that the generated files are current.
-3. **e2e:** build and start the full stack, run Playwright, then check that telemetry arrives.
-4. **sonar:** SonarCloud analysis with coverage, and the quality gate.
-5. **deploy:** manual only (Run workflow on `main` with *deploy* ticked), and only after the other jobs pass. It:
-   - builds and pushes the images to GitHub Container Registry;
+**CI** ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) runs on every push to `main` and on pull requests. Its jobs start in parallel:
+
+1. **backend:** zero-warning build, and a check that the committed `openapi.json` is current.
+2. **backend-tests:** four runners at once. One runs the unit tests, and each of the other three runs one integration-test collection against its own PostgreSQL container. Each uploads its coverage.
+3. **frontend:** lint, type-check, build, and a check that the generated files are current.
+4. **frontend-tests** and **scripts-tests:** Vitest and the deploy-script tests, with coverage.
+5. **e2e:** builds the api and web images (layers cached between runs), starts the full stack, runs Playwright, then checks that telemetry arrives.
+6. **sonar:** starts when the test jobs finish. It reads their coverage reports and waits for the SonarCloud quality gate; it runs no tests itself.
+7. **publish-images** (pushes to `main` only): pushes the images the e2e job tested to GitHub Container Registry, tagged with the commit SHA, and keeps the newest 20.
+
+Actions are pinned to commit SHAs (Dependabot proposes updates weekly), the runner image and Node version are pinned, and NuGet restores in locked mode from `packages.lock.json`.
+
+**Deploy** ([`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml)) is manual. It builds and tests nothing. It:
+   - picks the newest commit on `main` whose CI run succeeded, or the commit you name (that is how a rollback works; it does not revert database migrations), and refuses one without a green CI run;
+   - checks that the commit's images exist;
    - renders `.env` from secrets;
    - copies the Compose and monitoring config to the server over SSH;
-   - runs `docker compose up`;
+   - pulls the images and runs `docker compose up`;
    - checks the public health endpoint.
+
+Only one deploy runs at a time, and none is cancelled halfway.
 
 Deployment was made manual in December 2026, after the test VM was deleted to save cost. **No instance is running at the moment.**
 

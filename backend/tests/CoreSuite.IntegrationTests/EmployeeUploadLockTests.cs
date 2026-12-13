@@ -10,7 +10,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>An employee upload runs in turn with other changes to the same employee.</summary>
-[Collection(ApiCollections.Workforce)]
+[Collection(ApiCollections.Workforce), Trait(ApiCollections.Trait, ApiCollections.Workforce)]
 public class EmployeeUploadLockTests(ApiFactory factory)
 {
     [Fact]

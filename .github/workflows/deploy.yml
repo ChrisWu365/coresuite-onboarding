@@ -1,0 +1,180 @@
+# Manual deployment to the VPS (there may be no VPS running, so nothing deploys automatically; deploy/README.md).
+# It builds and tests nothing: it promotes images that ci.yml built, tested end to end and published for one commit
+# on main, and only when that commit's CI run succeeded. Deploying an older commit is a rollback of the code only:
+# the api applies EF migrations at startup and never reverts them, so roll back only to a commit with the same
+# migrations, or restore a database backup as well.
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit on main to deploy (blank = the newest commit whose CI run succeeded)
+        type: string
+        required: false
+
+# One deploy at a time, and a running deploy is never cancelled halfway. A second one waits for it; GitHub keeps at
+# most one waiting run, so a third dispatch replaces the waiting second one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Runtime secrets and the VPS credentials live in the 'production' environment; its branch policy lets only main
+    # deploy, so a run started from another branch stops here with no secrets.
+    environment: production
+    permissions:
+      contents: read
+      actions: read # find the commit's CI run
+      packages: read # check the images exist; the VPS pulls them with this token
+    steps:
+      - name: Choose the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REQUESTED: ${{ inputs.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [ -n "$REQUESTED" ]; then
+            if ! [[ "$REQUESTED" =~ ^[0-9a-fA-F]{7,40}$ ]]; then
+              echo "::error::The sha input must be a commit hash (7 to 40 hex characters)."
+              exit 1
+            fi
+            sha=$(gh api "repos/$REPOSITORY/commits/$REQUESTED" --jq .sha) || {
+              echo "::error::'$REQUESTED' is not a commit of this repository."
+              exit 1
+            }
+            runs=$(gh api "repos/$REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&branch=main&event=push&status=success&per_page=1" --jq .total_count)
+            if [ "$runs" -eq 0 ]; then
+              echo "::error::Commit $sha has no successful CI run on main, so it has no tested images. Deploy a commit whose CI run passed."
+              exit 1
+            fi
+          else
+            sha=$(gh run list -R "$REPOSITORY" --workflow ci.yml --branch main --event push --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+            if [ -z "$sha" ]; then
+              echo "::error::No CI run on main has succeeded yet, so there are no tested images to deploy."
+              exit 1
+            fi
+            # A documentation-only commit starts no CI run, and the newest one may still be running or have failed.
+            if [ "$sha" != "$HEAD_SHA" ]; then
+              echo "::notice::Deploying $sha, the newest commit with a successful CI run; main is at $HEAD_SHA."
+            fi
+          fi
+          echo "Deploying $sha"
+          echo "DEPLOY_SHA=$sha" >> "$GITHUB_ENV"
+          echo "IMAGE_REPO=ghcr.io/${REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      # The compose file, observability config and deploy scripts of the same commit as the images.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+
+      # Before the VPS is touched: a missing or invalid secret fails the deploy here. The payload (mode 600, runner temp)
+      # is deleted at the end of the job; values never reach a command line.
+      - name: Render the production .env
+        env:
+          DOMAIN: ${{ secrets.DOMAIN }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          DATA_ENCRYPTION_KEY: ${{ secrets.DATA_ENCRYPTION_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+          IMAGE_TAG: ${{ env.DEPLOY_SHA }}
+        run: |
+          umask 077
+          node scripts/render-env.mjs > "$RUNNER_TEMP/env-payload"
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Images are kept for the newest 20 commits (ci.yml, publish-images); an older commit cannot be deployed.
+      - name: Check the images exist
+        run: |
+          for image in api web; do
+            docker manifest inspect "$IMAGE_REPO/$image:$DEPLOY_SHA" > /dev/null || {
+              echo "::error::$IMAGE_REPO/$image:$DEPLOY_SHA is not in GHCR (older than the 20 kept images, or published before deploys moved to deploy.yml)."
+              exit 1
+            }
+          done
+
+      - name: Configure SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # ~/coresuite/.env is rewritten from the payload on every deploy (deploy/apply-env.sh; see deploy/README.md).
+      - name: Deploy to VPS
+        env:
+          VPS: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # The server is provisioned once with deploy/bootstrap-vps.sh; deploys never install software.
+          # ssh exits 255 when the connection itself fails (unreachable host, changed host key, rejected key); any other
+          # non-zero code comes from the remote check. Told apart so a stale VPS_KNOWN_HOSTS is not reported as an
+          # unprovisioned server (2026-12-13).
+          status=0
+          ssh -i ~/.ssh/id_deploy "$VPS" 'docker compose version >/dev/null 2>&1 && test -d ~/coresuite' || status=$?
+          if [ "$status" -eq 255 ]; then
+            echo "::error::SSH to the VPS failed (exit 255; the ssh error is printed above). Check the production secrets VPS_HOST (reachable, port 22 open), VPS_KNOWN_HOSTS (matches the server's current host key; a new VM has a new key) and VPS_SSH_KEY / VPS_USER (key authorised for that user). See deploy/README.md, 'New VM'."
+            exit 1
+          fi
+          if [ "$status" -ne 0 ]; then
+            echo "::error::VPS is not provisioned: 'docker compose' must work for the deploy user and ~/coresuite must exist. Run deploy/bootstrap-vps.sh on the server (see the header of that file)."
+            exit 1
+          fi
+          scp -i ~/.ssh/id_deploy deploy/apply-env.sh "$VPS:~/coresuite/"
+          # Secrets go over stdin; the script refuses a changed encryption key or database password before writing.
+          ssh -i ~/.ssh/id_deploy "$VPS" 'bash ~/coresuite/apply-env.sh' < "$RUNNER_TEMP/env-payload"
+          # Only after the guard passed, so a refused deploy leaves the server's compose file unchanged too.
+          scp -i ~/.ssh/id_deploy docker-compose.yml "$VPS:~/coresuite/docker-compose.yml"
+          # Prometheus, Loki and Grafana config, bind-mounted by the compose file (Slice 18). Replaced as a whole, so a
+          # file deleted from the repository does not linger on the server.
+          ssh -i ~/.ssh/id_deploy "$VPS" 'rm -rf ~/coresuite/observability'
+          scp -r -i ~/.ssh/id_deploy observability "$VPS:~/coresuite/observability"
+          # Token goes over stdin so it never appears in a process argument list.
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/id_deploy "$VPS" "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
+          ssh -i ~/.ssh/id_deploy "$VPS" "
+            set -e
+            trap 'docker logout ghcr.io' EXIT
+            cd ~/coresuite
+            docker compose pull
+            docker compose up -d --no-build --remove-orphans
+            # Their config is bind-mounted from ./observability, which was just replaced: recreate them so they read
+            # the new files (up -d alone leaves them running on the old ones when only the config changed).
+            docker compose up -d --no-build --force-recreate prometheus loki grafana
+            docker image prune -f
+          "
+
+      # A green deploy must mean a reachable site: curl verifies the certificate against the public CAs, so a Caddy that
+      # serves only its internal-CA site (wrong DOMAIN, failed Let's Encrypt order) fails the job instead of passing
+      # silently (outage of 2026-12-07). Up to 3 minutes (--retry-max-time) for the api to start and Caddy to obtain a certificate.
+      - name: Check the public site
+        env:
+          DOMAIN: ${{ secrets.DOMAIN }}
+        run: |
+          curl --fail --silent --show-error --output /dev/null --max-time 10 \
+            --retry 17 --retry-delay 10 --retry-max-time 180 --retry-all-errors "https://$DOMAIN/api/health"
+
+      - name: Remove the rendered .env payload
+        if: always()
+        run: rm -f "$RUNNER_TEMP/env-payload"

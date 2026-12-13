@@ -10,7 +10,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Changing an employee's email keeps one email, one person (AC-03.33).</summary>
-[Collection(ApiCollections.Workforce)]
+[Collection(ApiCollections.Workforce), Trait(ApiCollections.Trait, ApiCollections.Workforce)]
 public class EmployeeEmailUpdateTests(ApiFactory factory)
 {
     private const string TakenMessage = "Another employee or candidate with this email already exists.";

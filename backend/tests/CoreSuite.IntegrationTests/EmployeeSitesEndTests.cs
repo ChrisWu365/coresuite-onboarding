@@ -6,7 +6,7 @@ using static CoreSuite.IntegrationTests.EmployeeSiteKit;
 
 namespace CoreSuite.IntegrationTests;
 
-[Collection(ApiCollections.Workforce)]
+[Collection(ApiCollections.Workforce), Trait(ApiCollections.Trait, ApiCollections.Workforce)]
 public class EmployeeSitesEndTests(ApiFactory factory)
 {
     [Fact]

@@ -17,7 +17,7 @@ using static CoreSuite.IntegrationTests.SigningKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Signing the agreement through the portal: the happy paths and everything the sealed copy and the records must show.</summary>
-[Collection(ApiCollections.Onboarding)]
+[Collection(ApiCollections.Onboarding), Trait(ApiCollections.Trait, ApiCollections.Onboarding)]
 public class CandidateSignAgreementTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

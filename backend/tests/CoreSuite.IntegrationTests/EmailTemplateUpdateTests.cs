@@ -8,7 +8,7 @@ using static CoreSuite.IntegrationTests.EmailTemplateKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Saving a template: the next email uses it, bad wording is refused, and a stale copy cannot overwrite a newer one.</summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class EmailTemplateUpdateTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

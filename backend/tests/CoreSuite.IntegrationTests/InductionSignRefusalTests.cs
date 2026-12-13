@@ -10,7 +10,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>What the declaration refuses, what a failure leaves behind and how concurrent signings behave (AC-16.8, AC-16.10, AC-16.11).</summary>
-[Collection(ApiCollections.Onboarding)]
+[Collection(ApiCollections.Onboarding), Trait(ApiCollections.Trait, ApiCollections.Onboarding)]
 public class InductionSignRefusalTests(ApiFactory factory) : IAsyncLifetime
 {
     public Task InitializeAsync() => Task.CompletedTask;

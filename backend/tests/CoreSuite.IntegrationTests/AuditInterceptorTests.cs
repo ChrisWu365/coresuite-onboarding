@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CoreSuite.IntegrationTests;
 
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class AuditInterceptorTests(ApiFactory factory)
 {
     private static readonly TimeSpan ClockTolerance = TimeSpan.FromSeconds(1);

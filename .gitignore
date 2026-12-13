@@ -69,5 +69,5 @@ dist/
 # Temporary files for AI agent; the plan file is the versioned hand-over between sessions
 .ai/*
 !.ai/current-plan.md
-# Coverage of the deploy script tests (CI sonar job)
+# Coverage of the script tests (CI scripts-tests job)
 scripts-lcov.info

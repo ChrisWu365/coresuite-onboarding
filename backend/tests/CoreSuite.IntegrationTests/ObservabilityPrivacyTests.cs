@@ -7,7 +7,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>AC-18.9: the whole candidate journey and a failed sign-in leave no personal value in any log entry.</summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class ObservabilityPrivacyTests(ApiFactory factory)
 {
     [Fact]

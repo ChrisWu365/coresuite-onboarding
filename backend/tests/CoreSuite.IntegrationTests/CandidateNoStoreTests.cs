@@ -9,7 +9,7 @@ namespace CoreSuite.IntegrationTests;
 /// The candidate portal, the admin candidate endpoints and the document download return IRD numbers, bank accounts,
 /// health answers and identity documents, so no browser or proxy may keep a copy of any response (success or error).
 /// </summary>
-[Collection(ApiCollections.Onboarding)]
+[Collection(ApiCollections.Onboarding), Trait(ApiCollections.Trait, ApiCollections.Onboarding)]
 public class CandidateNoStoreTests(ApiFactory factory)
 {
     private static void AssertNoStore(HttpResponseMessage response)

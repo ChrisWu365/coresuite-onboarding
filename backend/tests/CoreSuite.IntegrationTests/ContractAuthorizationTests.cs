@@ -4,7 +4,7 @@ using static CoreSuite.IntegrationTests.ContractKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The contract endpoints are for administrators only, and a refused request changes nothing.</summary>
-[Collection(ApiCollections.Onboarding)]
+[Collection(ApiCollections.Onboarding), Trait(ApiCollections.Trait, ApiCollections.Onboarding)]
 [Trait("AC", "AC-04.18")]
 public class ContractAuthorizationTests(ApiFactory factory)
 {

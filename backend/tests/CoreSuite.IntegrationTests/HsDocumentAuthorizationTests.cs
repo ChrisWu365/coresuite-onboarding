@@ -6,7 +6,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The H&amp;S document endpoints are for administrators only, and a refused request changes nothing.</summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 [Trait("AC", "AC-05.16")]
 [Trait("AC", "AC-15.13")]
 public class HsDocumentAuthorizationTests(ApiFactory factory)

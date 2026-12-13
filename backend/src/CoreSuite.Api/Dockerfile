@@ -4,11 +4,12 @@ WORKDIR /src
 
 # Restore first so the package layer stays cached until a project file changes.
 COPY global.json Directory.Build.props Directory.Packages.props ./
-COPY src/CoreSuite.Api/CoreSuite.Api.csproj src/CoreSuite.Api/
-COPY src/CoreSuite.SharedKernel/CoreSuite.SharedKernel.csproj src/CoreSuite.SharedKernel/
-COPY src/Modules/CoreSuite.Modules.Identity/CoreSuite.Modules.Identity.csproj src/Modules/CoreSuite.Modules.Identity/
-COPY src/Modules/CoreSuite.Modules.Hr/CoreSuite.Modules.Hr.csproj src/Modules/CoreSuite.Modules.Hr/
-RUN dotnet restore src/CoreSuite.Api/CoreSuite.Api.csproj
+# Each project with its packages.lock.json: the image restores exactly the locked package graph.
+COPY src/CoreSuite.Api/CoreSuite.Api.csproj src/CoreSuite.Api/packages.lock.json src/CoreSuite.Api/
+COPY src/CoreSuite.SharedKernel/CoreSuite.SharedKernel.csproj src/CoreSuite.SharedKernel/packages.lock.json src/CoreSuite.SharedKernel/
+COPY src/Modules/CoreSuite.Modules.Identity/CoreSuite.Modules.Identity.csproj src/Modules/CoreSuite.Modules.Identity/packages.lock.json src/Modules/CoreSuite.Modules.Identity/
+COPY src/Modules/CoreSuite.Modules.Hr/CoreSuite.Modules.Hr.csproj src/Modules/CoreSuite.Modules.Hr/packages.lock.json src/Modules/CoreSuite.Modules.Hr/
+RUN dotnet restore src/CoreSuite.Api/CoreSuite.Api.csproj --locked-mode
 
 # The analyzer settings (.editorconfig) apply to the compile, not the restore, so they join the sources.
 COPY .editorconfig ./

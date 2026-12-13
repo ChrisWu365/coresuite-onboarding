@@ -9,7 +9,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The security and startup log entries of Slice 18: what each says and, as important, what it never says.</summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class ObservabilityLogTests(ApiFactory factory)
 {
     private const string ClientIp = "198.51.100.77";

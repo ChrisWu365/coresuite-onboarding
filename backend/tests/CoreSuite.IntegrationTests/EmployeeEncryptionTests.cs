@@ -5,7 +5,7 @@ using static CoreSuite.IntegrationTests.EmployeeTestKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The personal fields of an employee are ciphertext in the database, bound to their row and column.</summary>
-[Collection(ApiCollections.Workforce)]
+[Collection(ApiCollections.Workforce), Trait(ApiCollections.Trait, ApiCollections.Workforce)]
 public class EmployeeEncryptionTests(ApiFactory factory)
 {
     private static readonly string[] EncryptedColumns =

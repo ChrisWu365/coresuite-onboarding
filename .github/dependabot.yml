@@ -1,0 +1,11 @@
+# Keeps the SHA-pinned actions in .github/ current: one grouped pull request a week. npm, NuGet and Docker images are
+# updated by hand for now (human, 2026-12-13).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ['/', '/.github/actions/*']
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

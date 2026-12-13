@@ -12,7 +12,7 @@ using static CoreSuite.IntegrationTests.SigningKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>What the sign and download routes refuse, and that a refusal changes nothing.</summary>
-[Collection(ApiCollections.Onboarding)]
+[Collection(ApiCollections.Onboarding), Trait(ApiCollections.Trait, ApiCollections.Onboarding)]
 public class CandidateSignAgreementRefusalTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

@@ -5,7 +5,7 @@ using static CoreSuite.IntegrationTests.HsDocumentKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Publishing a new version re-targets the earlier assignees, and the lists show the counts of the current version.</summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class HsRetargetTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

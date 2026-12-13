@@ -6,7 +6,7 @@ using static CoreSuite.IntegrationTests.ContractTemplateKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Publishing further versions of a template; versions are immutable.</summary>
-[Collection(ApiCollections.Onboarding)]
+[Collection(ApiCollections.Onboarding), Trait(ApiCollections.Trait, ApiCollections.Onboarding)]
 public class ContractTemplatePublishTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

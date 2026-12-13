@@ -15,7 +15,7 @@ using static CoreSuite.IntegrationTests.SigningKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>Signing the H&amp;S declaration: the happy paths, every record and the PDF it leaves (AC-16.6 to AC-16.9, AC-16.11).</summary>
-[Collection(ApiCollections.Onboarding)]
+[Collection(ApiCollections.Onboarding), Trait(ApiCollections.Trait, ApiCollections.Onboarding)]
 public class InductionSignTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

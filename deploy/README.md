@@ -4,7 +4,16 @@ The VPS runs the Compose stack in `~/coresuite`. It is provisioned once with `de
 
 ## Deploying
 
-GitHub → Actions → **CI/CD** → **Run workflow** → branch `main`, tick **deploy** → **Run workflow**. The run repeats every check (build, tests, E2E, Sonar); the `deploy` job runs only when all of them pass. A run started from any other branch, or without the box ticked, deploys nothing. CLI: `gh workflow run ci-cd.yml --ref main -f deploy=true`.
+GitHub → Actions → **Deploy** → **Run workflow** → branch `main` → **Run workflow**. CLI: `gh workflow run deploy.yml --ref main`.
+
+The deploy builds and tests nothing. Every push to `main` runs **CI** (`.github/workflows/ci.yml`), which builds the api and web images once, runs the E2E tests against them and publishes them to GHCR tagged with the commit SHA. The deploy promotes those images:
+
+- **sha** left blank deploys the newest commit on `main` whose CI run succeeded. If that is not the head of `main` (the head's run is still going or failed, or it changed only documentation), the run says so in a notice.
+- **sha** set to an older commit is a rollback: `gh workflow run deploy.yml --ref main -f sha=<commit>`. GHCR keeps the images of the newest 20 commits.
+- A commit without a successful CI run on `main`, or whose images are gone, is refused before the VPS is contacted.
+- **A rollback does not revert the database.** The api applies EF Core migrations when it starts and never migrates down, so older code would run on the newer schema. Roll back only to a commit with the same migrations (`git diff --stat <commit> main -- '**/Migrations/**'` is empty), or restore a database backup as well.
+- Only one deploy runs at a time, and a running deploy is never cancelled. A second one waits; a third dispatch replaces the waiting second one.
+- The `production` environment lets only `main` deploy, so a run started from another branch gets no secrets.
 
 ### New VM
 
@@ -63,4 +72,4 @@ Do this before merging Slice 09 to `main`:
 3. Add the four `VPS_*` secrets to `production` with the same values as the repository secrets.
 4. Check the names (values are never shown): `gh secret list --env production`.
 5. Merge. If a value was mistyped, the deploy fails safely: a missing secret before the VPS is contacted, a different encryption key or database password before `.env` is written. Fix the secret and re-run the job.
-6. After a green deploy, delete every repository-level copy of these secrets (Settings → Secrets and variables → Actions; keep `SONAR_TOKEN`, which the `sonar` job needs) so only `production` holds them; repository secrets are readable by any workflow run on any branch. Keep the offline backup of `DATA_ENCRYPTION_KEY`.
+6. After a green deploy, delete every repository-level copy of these secrets (Settings → Secrets and variables → Actions; keep `SONAR_TOKEN`, which CI's `sonar` job needs) so only `production` holds them; repository secrets are readable by any workflow run on any branch. Keep the offline backup of `DATA_ENCRYPTION_KEY`.

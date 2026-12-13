@@ -7,7 +7,7 @@ using static CoreSuite.IntegrationTests.EmailTemplateKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The "agreement ready" template: predefined wording, preview and reset (Slice 08 rules).</summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 [Trait("AC", "AC-13.21")]
 public class EmailTemplateAgreementReadyTests(ApiFactory factory)
 {

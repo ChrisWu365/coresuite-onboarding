@@ -9,7 +9,7 @@ using static CoreSuite.IntegrationTests.CandidatesApiTests;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The startup backfill of email fingerprints for rows that predate the column.</summary>
-[Collection(ApiCollections.Compliance)]
+[Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
 public class EmailFingerprintBackfillTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

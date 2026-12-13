@@ -7,7 +7,7 @@ using static CoreSuite.IntegrationTests.EmailOutboxAdminKit;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The history rows an administrator's retry of a failed candidate email leaves (AC-16.12).</summary>
-[Collection(ApiCollections.Onboarding)]
+[Collection(ApiCollections.Onboarding), Trait(ApiCollections.Trait, ApiCollections.Onboarding)]
 public class InductionEmailRetryAuditTests(ApiFactory factory) : IAsyncLifetime
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
