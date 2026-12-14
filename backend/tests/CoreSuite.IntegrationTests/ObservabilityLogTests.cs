@@ -179,4 +179,18 @@ public class ObservabilityLogTests(ApiFactory factory)
         Assert.Contains(factory.EmailSender.Sent, mail => mail.To == email && mail.Kind == "OnboardingComplete");
         Assert.Contains(factory.EmailSender.Sent, mail => mail.Kind == "TemplateTest");
     }
+
+    [Fact]
+    [Trait("AC", "AC-18.4")]
+    public async Task An_outbox_poll_writes_no_entry_per_sql_command()
+    {
+        // Started first, so the host's startup migrations stay outside the capture.
+        await factory.DrainOutboxAsync();
+        using var capture = factory.Logs.Start();
+
+        // The worker polls every 5 s; one Information entry per command filled Loki with about 17,000 SQL entries a day.
+        await factory.DrainOutboxAsync();
+
+        Assert.DoesNotContain(factory.Logs.Entries, entry => entry.Category == "Microsoft.EntityFrameworkCore.Database.Command");
+    }
 }

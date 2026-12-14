@@ -37,7 +37,7 @@
 
 ## 3. Drift & Tech Debt Watch
 
-- **Log volume**: EF `Database.Command` entries at Information go to Loki (levels unchanged, AC-18.4). Revisit if Loki gets near its 256 MB memory limit, or if its disk use grows faster than 7 days of retention can absorb.
+- **Log volume**: EF `Database.Command` entries at Information go to Loki (levels unchanged, AC-18.4). Revisit if Loki gets near its 256 MB memory limit, or if its disk use grows faster than 7 days of retention can absorb. *Follow-up 2026-12-14: resolved, `Database.Command` at Warning (`fix/18-log-noise`).*
 - **Unbounded security entries**: under a 429 or failed-sign-in flood, the entries are bounded only by the 2048-entry export queue and the Docker log cap. Revisit if an attack fills Loki.
 - **Startup entry after a full-stack restart**: if Loki is not ready yet, the api's single startup entry can be lost in production. CI avoids this by restarting the api. Revisit if the startup entry is ever used for alerting.
 - **Alerts are shown in Grafana only**: there is no notification channel yet. Revisit when someone has to be paged.
