@@ -24,7 +24,7 @@ Status: **CONFIRMED** (Human Gate 1a, 2026-12-11, all recommended defaults: Graf
 - **AC-18.3** Prometheus keeps metrics for 15 days and Loki keeps logs for 7 days, then deletes them on their own.
 
 ### Logs
-- **AC-18.4** Every API log entry the current levels allow (Information and above; `Microsoft.AspNetCore` at Warning, as today) is sent to Loki over OTLP with its level, category, message and structured fields, and, inside a request, the request's trace id. The console output stays as it is.
+- **AC-18.4** Every API log entry the current levels allow (Information and above; `Microsoft.AspNetCore` at Warning, as today; `Microsoft.EntityFrameworkCore.Database.Command` at Warning, so the outbox poll does not write one entry per SQL command: changed by the human 2026-12-14, `fix/18-log-noise`) is sent to Loki over OTLP with its level, category, message and structured fields, and, inside a request, the request's trace id. The console output stays as it is.
 - **AC-18.5** On start, the API writes one Information entry with the version (the deployed image tag, `dev` locally), the environment, whether email is on or off, and the PDF converter address. It never contains a secret value.
 - **AC-18.6** A failed sign-in (wrong password or unknown account) writes one Warning entry with the client IP address, never the email address entered. A locked-out attempt also keeps the existing lockout entry (which has no IP), so it writes both; the login page's answer is unchanged.
 - **AC-18.7** A request rejected by a rate limit (429) writes one Warning entry with the policy name, the route template and the client IP address.
