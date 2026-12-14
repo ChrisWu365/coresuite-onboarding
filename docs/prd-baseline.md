@@ -90,3 +90,12 @@ The approved prototypes, tokens and component rules are in `docs/design/` (human
 Decisions (human, 2026-12-13): every page is redesigned, including the public candidate and H&S portals; the employee detail page shows all sections without tabs; the dashboard becomes an operational workspace without trend charts; no new pagination.
 
 To be delivered as slices 21-25 (`docs/slices/21-design-system-and-shell.md` to `25-public-portals-redesign.md`): the design system and shell first, then people, the dashboard, the remaining admin screens and the public portals (five slices instead of seven: human, 2026-12-13).
+
+## 12. Rehire and Person Identity (added 2026-12-14)
+Casual and site-based workers often leave and come back. Today a person who has been offboarded can never be onboarded again: an `Inactive` employee keeps their email forever, and a new candidate with that email is refused. Rehiring must be possible: the returning person goes through the candidate flow again (a new employment agreement, a fresh right-to-work check and current bank and tax details are needed anyway) and becomes a new employee record linked to their earlier one. A person still employed (not `Inactive`) cannot be onboarded a second time.
+
+After an employee's email is changed, their original candidate record still holds the old address and blocks it for new candidates, so one person holds two addresses. The candidate record stays as evidence of what was submitted and is never rewritten; once it has become an employee, the employee record alone stands for the person's current email.
+
+Assignment end dates are facts the business plans ahead (the end of a project, a rotation to another site), so an end date may lie in the future and takes effect on that date. An offboarding date cannot lie before the employee's start date.
+
+Raised by the human, 2026-12-14, after using the offboarding and candidate screens. To be delivered as slices 26 (rehire and one email per person, `docs/slices/26-rehire-and-person-identity.md`) and 27 (dates, `docs/slices/27-assignment-and-offboarding-dates.md`): split at Gate 1b (human, 2026-12-14).

@@ -11,7 +11,7 @@ using static CoreSuite.IntegrationTests.PortalTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
-/// <summary>One email, one person: candidates and employees may not share an address (rejected candidates excepted).</summary>
+/// <summary>One email, one person: candidates and employed people may not share an address (rejected candidates, activated candidates and ended employees excepted).</summary>
 [Collection(ApiCollections.Onboarding), Trait(ApiCollections.Trait, ApiCollections.Onboarding)]
 public class CandidateDuplicateEmailTests(ApiFactory factory)
 {
@@ -44,7 +44,8 @@ public class CandidateDuplicateEmailTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-02.36")]
-    public async Task Creating_a_candidate_with_the_email_of_an_employee_returns_409()
+    [Trait("AC", "AC-26.2")]
+    public async Task Creating_a_candidate_with_the_email_of_an_employed_employee_says_the_person_is_still_employed()
     {
         using var admin = await AdminAsync();
         var employee = await factory.NewEmployeeAsync(admin);
@@ -52,7 +53,33 @@ public class CandidateDuplicateEmailTests(ApiFactory factory)
 
         using var response = await PostCreateAsync(admin, email);
 
-        await AssertFieldErrorAsync(response, HttpStatusCode.Conflict, "email", DuplicateMessage);
+        await AssertFieldErrorAsync(response, HttpStatusCode.Conflict, "email", "This person is still employed. Complete their offboarding first.");
+    }
+
+    [Fact]
+    [Trait("AC", "AC-26.7")]
+    [Trait("AC", "AC-26.8")]
+    public async Task An_activated_candidates_stored_email_no_longer_blocks_once_the_employee_has_moved_to_another_address()
+    {
+        using var admin = await AdminAsync();
+        var (candidateId, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
+        var oldEmail = (await factory.CandidateAsync(candidateId)).Email;
+        var employee = await ActivateOkAsync(admin, candidateId);
+        await factory.QueryAsync(async db =>
+        {
+            var row = await db.Employees.SingleAsync(e => e.Id == employee.Id);
+            row.UpdateProfile(
+                row.FullName, UniqueEmail("moved"), row.PositionTitle,
+                new EmployeeProfile(
+                    row.DateOfBirth, row.Phone, row.Address, row.EmergencyContactName, row.EmergencyContactPhone,
+                    row.EmergencyContactRelationship, row.StartDate));
+            return await db.SaveChangesAsync();
+        });
+
+        using var response = await PostCreateAsync(admin, oldEmail);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(oldEmail, (await factory.CandidateAsync(candidateId)).Email);
     }
 
     [Fact]
@@ -74,6 +101,7 @@ public class CandidateDuplicateEmailTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-02.36")]
+    [Trait("AC", "AC-26.5")]
     public async Task Two_simultaneous_creates_with_one_email_give_one_201_and_one_409()
     {
         using var admin = await AdminAsync();
@@ -98,6 +126,7 @@ public class CandidateDuplicateEmailTests(ApiFactory factory)
     [Fact]
     [Trait("AC", "AC-02.37")]
     [Trait("AC", "AC-17.10")]
+    [Trait("AC", "AC-26.4")]
     public async Task Activating_a_candidate_whose_email_belongs_to_an_employee_returns_409_under_status_and_creates_no_employee()
     {
         using var admin = await AdminAsync();

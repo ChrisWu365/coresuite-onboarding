@@ -81,6 +81,27 @@ describe('candidate header', () => {
   })
 })
 
+describe('previous employment notice', () => {
+  it('AC-26.1 shows who the person was and until when, with a link to the former record', async () => {
+    await open({ previousEmployment: { id: 'emp-old', fullName: 'Noor Khan', endDate: '2026-11-30' } })
+
+    expect(screen.getByText('Previously employed: Noor Khan, until 30 Nov 2026')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'View previous record' }).getAttribute('href')).toBe('/employees/emp-old')
+  })
+
+  it('AC-26.1 leaves "until" out when the former employment has no end date', async () => {
+    await open({ previousEmployment: { id: 'emp-old', fullName: 'Noor Khan', endDate: null } })
+
+    expect(screen.getByText('Previously employed: Noor Khan')).toBeTruthy()
+  })
+
+  it('AC-26.1 shows no notice for a new person', async () => {
+    await open({ previousEmployment: null })
+
+    expect(screen.queryByText(/Previously employed/)).toBeNull()
+  })
+})
+
 describe('onboarding progress', () => {
   it.each<[CandidateDetail['status'], string]>([
     ['Invited', 'Details'],

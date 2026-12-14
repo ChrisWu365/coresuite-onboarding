@@ -18,7 +18,7 @@ namespace CoreSuite.Modules.Hr.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("hr")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -914,6 +914,10 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("position_title");
 
+                    b.Property<Guid?>("PreviousEmployeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("previous_employee_id");
+
                     b.Property<DateOnly?>("StartDate")
                         .HasColumnType("date")
                         .HasColumnName("start_date");
@@ -999,10 +1003,18 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_employees_candidate_id");
 
+                    b.HasIndex("PreviousEmployeeId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_employees_previous_employee_id");
+
                     b.HasIndex("email_fingerprint")
                         .IsUnique()
                         .HasDatabaseName("ux_employees_email_fingerprint")
-                        .HasFilter("email_fingerprint IS NOT NULL");
+                        .HasFilter("email_fingerprint IS NOT NULL AND lifecycle_status <> 'Inactive'");
+
+                    b.HasIndex(new[] { "email_fingerprint" }, "ix_employees_email_fingerprint_inactive")
+                        .HasDatabaseName("ix_employees_email_fingerprint_inactive")
+                        .HasFilter("lifecycle_status = 'Inactive'");
 
                     b.ToTable("employees", "hr");
                 });
@@ -1511,6 +1523,11 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasForeignKey("CoreSuite.Modules.Hr.Employees.Employee", "CandidateId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("PreviousEmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Employees.EmployeeSite", b =>

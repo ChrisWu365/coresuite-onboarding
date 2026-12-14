@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Alert } from '@/components/ui/alert'
+import { formatDate } from '@/features/hr/shared/format-date-time'
 import { healthQuestions } from '@/features/hr/shared/onboarding-labels'
 import type { CandidateDetail } from './candidates-api'
 
@@ -19,6 +20,17 @@ export function CandidateAlerts({ candidate: c }: Readonly<{ candidate: Candidat
           action={
             <Link to="/employees/$employeeId" params={{ employeeId: c.convertedEmployeeId }} className="font-medium text-accent hover:underline">
               View employee
+            </Link>
+          }
+        />
+      )}
+      {c.previousEmployment && (
+        <Alert
+          tone="info"
+          title={`Previously employed: ${c.previousEmployment.fullName}${c.previousEmployment.endDate ? `, until ${formatDate(c.previousEmployment.endDate)}` : ''}`}
+          action={
+            <Link to="/employees/$employeeId" params={{ employeeId: c.previousEmployment.id }} className="font-medium text-accent hover:underline">
+              View previous record
             </Link>
           }
         />

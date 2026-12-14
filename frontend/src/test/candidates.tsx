@@ -99,6 +99,7 @@ export function detailOf(over: Partial<CandidateDetail> = {}): CandidateDetail {
     agreement: null,
     signature: null,
     induction: null,
+    previousEmployment: null,
     ...over,
   }
 }

@@ -94,7 +94,7 @@ internal static class EmailFingerprintBackfill
     private static async Task CollectClashAsync(HrDbContext db, Guid id, string fingerprint, SortedSet<Guid> clashing, CancellationToken ct)
     {
         clashing.Add(id);
-        var holders = await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM hr.employees WHERE email_fingerprint = {fingerprint}").ToListAsync(ct);
+        var holders = await db.EmployedWithFingerprint(fingerprint).Select(employee => employee.Id).ToListAsync(ct);
         clashing.UnionWith(holders);
     }
 

@@ -30,6 +30,7 @@ public class EmployeeEmailUpdateTests(ApiFactory factory)
     [InlineData("{0}")]
     [InlineData("  {0}  ")]
     [Trait("AC", "AC-03.33")]
+    [Trait("AC", "AC-26.9")]
     public async Task Changing_the_email_to_another_employees_returns_409_under_email_and_changes_nothing(string pattern)
     {
         using var admin = await AdminAsync();
@@ -46,6 +47,7 @@ public class EmployeeEmailUpdateTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-03.33")]
+    [Trait("AC", "AC-26.9")]
     public async Task Changing_the_email_to_a_non_rejected_candidates_returns_409_but_a_rejected_ones_is_free()
     {
         using var admin = await AdminAsync();
@@ -60,6 +62,56 @@ public class EmployeeEmailUpdateTests(ApiFactory factory)
         await AssertFieldErrorAsync(blocked, HttpStatusCode.Conflict, "email", TakenMessage);
         Assert.Equal(HttpStatusCode.OK, free.StatusCode);
         Assert.Equal(rejected.Candidate.Email, await EmailOfAsync(employee.Id));
+    }
+
+    [Fact]
+    [Trait("AC", "AC-26.7")]
+    [Trait("AC", "AC-26.9")]
+    public async Task An_activated_candidates_old_email_is_free_for_another_employee_once_its_employee_has_moved_away()
+    {
+        using var admin = await AdminAsync();
+        var (candidateId, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);
+        var oldEmail = (await factory.CandidateAsync(candidateId)).Email;
+        var mover = await ActivateOkAsync(admin, candidateId);
+        var other = await factory.NewEmployeeAsync(admin);
+        using var away = await PutEmailAsync(admin, mover.Id, UniqueEmail("away"));
+
+        // The source candidate still stores the old address but is activated, so it no longer counts.
+        using var taken = await PutEmailAsync(admin, other.Id, oldEmail);
+
+        Assert.Equal(HttpStatusCode.OK, away.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, taken.StatusCode);
+        Assert.Equal(oldEmail, await EmailOfAsync(other.Id));
+    }
+
+    [Fact]
+    [Trait("AC", "AC-26.8")]
+    public async Task After_an_email_change_the_old_address_can_be_invited_again()
+    {
+        using var admin = await AdminAsync();
+        var employee = await factory.NewEmployeeAsync(admin);
+        var oldEmail = await EmailOfAsync(employee.Id);
+        using var away = await PutEmailAsync(admin, employee.Id, UniqueEmail("away"));
+
+        var created = await CreateAsync(admin, oldEmail);
+
+        Assert.Equal(HttpStatusCode.OK, away.StatusCode);
+        Assert.Equal(oldEmail, created.Candidate.Email);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-26.9")]
+    public async Task Changing_the_email_to_an_address_held_only_by_an_inactive_employee_is_allowed()
+    {
+        using var admin = await AdminAsync();
+        var former = await factory.NewInactiveEmployeeAsync(admin);
+        var formerEmail = await EmailOfAsync(former.Id);
+        var employee = await factory.NewEmployeeAsync(admin);
+
+        using var response = await PutEmailAsync(admin, employee.Id, formerEmail);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(formerEmail, await EmailOfAsync(employee.Id));
     }
 
     [Fact]

@@ -27,7 +27,7 @@ Status: **CONFIRMED** (Human Gate 1a, 2026-12-08: interim Convert removed; newer
 - **AC-17.7** Idempotent: given a candidate that already has an employee (activated, or converted by the interim Convert), a second activation answers 200 with the same employee and changes nothing (no new rows, no audit entries). Two simultaneous activations create exactly one employee.
 - **AC-17.8** Given a candidate in any other status, activation answers 409 and changes nothing.
 - **AC-17.9** Given the candidate's visa expiry date is before today (NZ), activation answers 409 `right_to_work_expired` and changes nothing.
-- **AC-17.10** Given an employee with the candidate's email already exists, activation answers 409 `employee_email_taken` and changes nothing.
+- **AC-17.10** Given an employee with the candidate's email already exists, activation answers 409 `employee_email_taken` and changes nothing. *(Superseded in part by AC-26.4, slice 26: only an employed employee blocks; a former one is linked as the rehire's previous record.)*
 - **AC-17.11** Not signed in 401; unknown candidate 404.
 
 ### Replacing the interim Convert

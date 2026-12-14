@@ -90,6 +90,20 @@ describe('validation', () => {
     expect(sheet.queryByText('Could not create the candidate. Please try again.')).toBeNull()
   })
 
+  it('AC-26.2 shows the still-employed conflict (409) under the email field', async () => {
+    const message = 'This person is still employed. Complete their offboarding first.'
+    serve([], () => ({ status: 409, body: { status: 409, title: 'Conflict', errors: { email: [message] } } }))
+    renderApp('/candidates')
+    const sheet = await openNewCandidate()
+
+    fill(sheet)
+    submit(sheet)
+
+    const error = await sheet.findByText(message)
+    expect(error.id).toBe(sheet.getByLabelText('Email').getAttribute('aria-describedby'))
+    expect(sheet.queryByText('Could not create the candidate. Please try again.')).toBeNull()
+  })
+
   it('shows a general message for errors that belong to no field', async () => {
     serve([], () => ({ status: 500, body: { status: 500, title: 'Server error' } }))
     renderApp('/candidates')

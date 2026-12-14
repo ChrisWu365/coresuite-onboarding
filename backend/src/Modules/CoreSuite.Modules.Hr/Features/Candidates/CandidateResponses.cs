@@ -61,10 +61,12 @@ public sealed record CandidateDetail(
     IReadOnlyList<LockedHsVersion> HsDocuments,
     CandidateAgreement? Agreement,
     CandidateSignatureResponse? Signature,
-    CandidateInduction? Induction)
+    CandidateInduction? Induction,
+    PreviousEmploymentInfo? PreviousEmployment)
 {
     internal static CandidateDetail From(
-        Candidate candidate, IEnumerable<AuditLog> history, IReadOnlyList<DocumentResponse> documents, CandidateAgreementInfo agreement) => new(
+        Candidate candidate, IEnumerable<AuditLog> history, IReadOnlyList<DocumentResponse> documents, CandidateAgreementInfo agreement,
+        PreviousEmploymentInfo? previousEmployment) => new(
         candidate.Id,
         candidate.FullName,
         candidate.Email,
@@ -92,8 +94,15 @@ public sealed record CandidateDetail(
         agreement.HsDocuments,
         agreement.Agreement,
         agreement.Signature,
-        agreement.Induction);
+        agreement.Induction,
+        previousEmployment);
 }
+
+/// <summary>
+/// The candidate's most recent ended employment, found by email address. <c>EndDate</c> is the date that employment
+/// ended, <c>null</c> while not set.
+/// </summary>
+public sealed record PreviousEmploymentInfo(Guid Id, string FullName, DateOnly? EndDate);
 
 /// <summary>
 /// The only response that carries the submission link. The token in <c>SubmissionUrl</c> is not stored,
@@ -111,6 +120,14 @@ internal static class CandidateErrors
     // AC-02.36: reported under "email" so the create form shows it next to the field.
     public static readonly Error DuplicateEmail = new(
         ErrorKind.Conflict, "candidate_duplicate_email", "A candidate or employee with this email already exists.", "email");
+
+    // The email belongs to a person who is still employed: offboarding comes first, then a rehire is possible.
+    public static readonly Error EmailEmployed = new(
+        ErrorKind.Conflict, "candidate_email_employed", "This person is still employed. Complete their offboarding first.", "email");
+
+    // Reported under "status" like EmployeeEmailTaken: the activation has no field of its own.
+    public static readonly Error FormerEmployeeRehired = new(
+        ErrorKind.Conflict, "former_employee_rehired", "This former employee has already been rehired.", "status");
 
     public static readonly Error AgreementDocumentLocked = new(
         ErrorKind.Conflict, "agreement_document_locked", "The agreement was generated for this candidate; its document cannot be replaced.");

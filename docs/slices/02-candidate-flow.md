@@ -70,7 +70,7 @@ Status: **CONFIRMED** (as implemented; reverse-engineered from the code and test
 
 ### Robustness cycle (CONFIRMED by the human 2026-12-04; closes GAP-02.1, 02.2, 02.5)
 - **AC-02.35** Given a candidate under review, When the admin requests changes, Then the link expiry is reset to 7 days from that moment.
-- **AC-02.36** Given an employee or any candidate that is not `Rejected` with the same email (case-insensitive, trimmed), When the admin creates a candidate with that email, Then `409` under `errors.email` and nothing is created; two simultaneous creates with one email give one `201` and one `409`.
+- **AC-02.36** Given an employee or any candidate that is not `Rejected` with the same email (case-insensitive, trimmed), When the admin creates a candidate with that email, Then `409` under `errors.email` and nothing is created; two simultaneous creates with one email give one `201` and one `409`. *(Superseded in part by AC-26.2 and AC-26.7, slice 26: only an employed employee or an open, not yet activated candidate blocks the email.)*
 - **AC-02.37** Given an approved candidate whose email already belongs to an employee, When converted, Then `409` under `errors.status` and no employee is created.
 - **AC-02.38** Given one client IP, When it exceeds 30 public link lookups or 10 public uploads per minute, Then `429` with `Retry-After`; the portal shows "Too many attempts. Please wait a minute and try again."
 - **AC-02.39** Given a candidate id that does not exist, When the admin opens its detail page, Then "Candidate not found." with a link back to the list and no Retry button.

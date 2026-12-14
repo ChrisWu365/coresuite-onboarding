@@ -84,6 +84,37 @@ public class EmailFingerprintTests(ApiFactory factory)
         }
     }
 
+    [Fact]
+    [Trait("AC", "AC-26.1")]
+    public async Task The_former_employee_lookup_uses_the_index_and_never_decrypts_other_rows()
+    {
+        // An ended employee whose email cannot be decrypted but carries a fingerprint: the rehire lookup and the candidate
+        // detail find it by fingerprint alone (and read only its name and end date), so a decrypting scan would throw on it.
+        using var admin = await AdminAsync();
+        var (candidateId, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.Invited);
+        var strayId = Guid.NewGuid();
+        var strayEmail = UniqueEmail("former");
+        await factory.QueryAsync(db => db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO hr.employees (id, candidate_id, full_name, email, email_fingerprint, position_title, lifecycle_status, end_date, created_at, updated_at)
+            VALUES ({strayId}, {candidateId}, 'Former Stray', 'not-a-valid-ciphertext', {Expected(strayEmail)}, 'Site Manager', 'Inactive', '2026-03-31', now(), now())
+            """));
+        try
+        {
+            using var created = await PostCreateAsync(admin, strayEmail.ToUpperInvariant());
+            var link = (await created.Content.ReadFromJsonAsync<CoreSuite.Modules.Hr.Features.Candidates.CandidateLinkResponse>())!;
+            var detail = await admin.GetFromJsonAsync<CoreSuite.Modules.Hr.Features.Candidates.CandidateDetail>($"{CandidatesUrl}/{link.Candidate.Id}");
+
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            Assert.Equal(strayId, detail!.PreviousEmployment!.Id);
+            Assert.Equal("Former Stray", detail.PreviousEmployment.FullName);
+        }
+        finally
+        {
+            await factory.QueryAsync(db => db.Database.ExecuteSqlAsync($"DELETE FROM hr.employees WHERE id = {strayId}"));
+        }
+    }
+
     private static Task<HttpResponseMessage> PostCreateAsync(HttpClient client, string email) =>
         client.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email, positionTitle = "Cook", payRate = 25.5m, startDate = CandidatesApiTests.FutureStartDate, sendEmail = false });
 }

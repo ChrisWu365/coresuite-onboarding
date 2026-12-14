@@ -3,6 +3,7 @@ using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Features.Documents;
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Features.Employees;
@@ -38,6 +39,17 @@ public sealed record EmployeeHistoryEntry(
         new(log.Action, log.FromStatus, log.ToStatus, log.Reason, log.Actor, log.OccurredAt);
 }
 
+/// <summary>
+/// A link to another employment record of the same person. <c>StartDate</c> and <c>EndDate</c> are the dates of that
+/// record, <c>null</c> while not set.
+/// </summary>
+public sealed record EmployeeLink(Guid Id, string FullName, DateOnly? StartDate, DateOnly? EndDate);
+
+/// <summary>
+/// An employee detail. <c>RehireOf</c> is the earlier, ended employment this one continues (<c>null</c> for a first
+/// employment); <c>RehiredAs</c> is the later employment that continues this ended one (<c>null</c> if the person
+/// was not rehired).
+/// </summary>
 public sealed record EmployeeDetail(
     Guid Id,
     string FullName,
@@ -60,13 +72,17 @@ public sealed record EmployeeDetail(
     IReadOnlyList<DocumentResponse> Documents,
     IReadOnlyList<EmployeeHistoryEntry> History,
     IReadOnlyList<EmployeeSiteResponse> Assignments,
-    EmployeePayrollResponse? Payroll)
+    EmployeePayrollResponse? Payroll,
+    EmployeeLink? RehireOf,
+    EmployeeLink? RehiredAs)
 {
     internal static EmployeeDetail From(
         Employee employee,
         IReadOnlyList<DocumentResponse> documents,
         IEnumerable<AuditLog> history,
-        IReadOnlyList<EmployeeSiteResponse> assignments) => new(
+        IReadOnlyList<EmployeeSiteResponse> assignments,
+        EmployeeLink? rehireOf,
+        EmployeeLink? rehiredAs) => new(
         employee.Id,
         employee.FullName,
         employee.Email,
@@ -88,7 +104,9 @@ public sealed record EmployeeDetail(
         documents,
         [.. history.Select(EmployeeHistoryEntry.From)],
         assignments,
-        EmployeePayrollResponse.From(employee, DateTimeOffset.UtcNow));
+        EmployeePayrollResponse.From(employee, DateTimeOffset.UtcNow),
+        rehireOf,
+        rehiredAs);
 }
 
 /// <summary>
@@ -140,7 +158,19 @@ internal static class EmployeeQueries
             .ThenBy(log => log.Id)
             .ToListAsync(ct);
 
+        // Both links are indexed lookups (the primary key, and ux_employees_previous_employee_id) of one row each.
+        var rehireOf = employee.PreviousEmployeeId is { } previousId
+            ? await db.LinkAsync(row => row.Id == previousId, ct)
+            : null;
+        var rehiredAs = await db.LinkAsync(row => row.PreviousEmployeeId == employee.Id, ct);
+
         return EmployeeDetail.From(
-            employee, await db.ListEmployeeDocumentsAsync(employee.Id, ct), history, await db.ListAssignmentsOfAsync(employee.Id, ct));
+            employee, await db.ListEmployeeDocumentsAsync(employee.Id, ct), history, await db.ListAssignmentsOfAsync(employee.Id, ct),
+            rehireOf, rehiredAs);
     }
+
+    private static Task<EmployeeLink?> LinkAsync(this HrDbContext db, Expression<Func<Employee, bool>> match, CancellationToken ct) =>
+        db.Employees.AsNoTracking().Where(match)
+            .Select(row => new EmployeeLink(row.Id, row.FullName, row.StartDate, row.EndDate))
+            .SingleOrDefaultAsync(ct);
 }

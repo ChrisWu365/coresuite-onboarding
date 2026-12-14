@@ -68,6 +68,9 @@ public sealed partial class Employee : AuditableEntity
     /// <summary>The candidate this employee was activated from.</summary>
     public Guid CandidateId { get; private set; }
 
+    /// <summary>The ended employment this one continues (a rehire); <c>null</c> for a first employment.</summary>
+    public Guid? PreviousEmployeeId { get; private set; }
+
     public string FullName { get; private set; } = string.Empty;
 
     public string Email { get; private set; } = string.Empty;
@@ -100,6 +103,20 @@ public sealed partial class Employee : AuditableEntity
 
     /// <summary>Optional notes of the offboarding (at most 2000 characters); encrypted at rest, never written to the audit log.</summary>
     public string? OffboardingNotes { get; private set; }
+
+    /// <summary>
+    /// Records that this employment continues an ended one (a rehire). Called once, by the activation, before the first save.
+    /// The earlier record is not changed: it learns of the link only by being pointed at.
+    /// </summary>
+    public void ContinueEmployment(Guid previousEmployeeId)
+    {
+        if (previousEmployeeId == Guid.Empty || previousEmployeeId == Id)
+        {
+            throw new ArgumentException("A rehire continues another employee record.", nameof(previousEmployeeId));
+        }
+
+        PreviousEmployeeId = previousEmployeeId;
+    }
 
     /// <summary>
     /// Creates the employee of a candidate, starting its onboarding, with the profile and the payroll details it brings
