@@ -60,7 +60,9 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "percentunit"
+          "unit": "percentunit",
+          "min": 0,
+          "custom": { "axisSoftMax": 0.05 }
         },
         "overrides": []
       },
@@ -135,7 +137,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "dotnet_process_memory_working_set_bytes{job=\"coresuite-api\"}",
+          "expr": "max(dotnet_process_memory_working_set_bytes{job=\"coresuite-api\"})",
           "legendFormat": "working set"
         }
       ]

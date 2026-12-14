@@ -23,6 +23,11 @@ test('AC-18.11 the CoreSuite API dashboard has the agreed panels and log search'
   const logs = dashboard.panels.find((p) => p.type === 'logs');
   assert.equal(logs.datasource.uid, 'loki');
   assert.match(logs.targets[0].expr, /service_name="coresuite-api"/);
+  const panel = (title) => dashboard.panels.find((p) => p.title === title);
+  // With no errors every point is 0; without a fixed range Grafana stretched that flat line over a 0-10,000 % axis.
+  assert.deepEqual(panel('5xx ratio').fieldConfig.defaults, { unit: 'percentunit', min: 0, custom: { axisSoftMax: 0.05 } });
+  // Every restart is a new instance series; one api runs at a time, so max() joins them without doubling the overlap.
+  assert.match(panel('Runtime memory').targets[0].expr, /^max\(dotnet_process_memory_working_set_bytes\{job="coresuite-api"\}\)$/);
 });
 
 test('AC-18.13 the four alert rules have the agreed thresholds and no notification channel', () => {
