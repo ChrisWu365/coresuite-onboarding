@@ -6,6 +6,8 @@ A web application that takes a New Zealand labour-hire worker from invitation to
 
 > **Status:** an independent portfolio project that I built and maintain with AI coding tools (see [How it was built](#how-it-was-built)). Every name, email address and document in the repository is test data. The workflows are designed with reference to New Zealand employment, privacy and health and safety legislation, as documented in the [compliance specification](docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md). The project has had no independent legal review or security assessment, and should not be treated as evidence of legal compliance or as legal advice.
 
+[The problem](#the-problem) · [Workflow](#the-onboarding-workflow) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Testing](#testing-and-quality) · [Getting started](#getting-started) · [How it was built](#how-it-was-built)
+
 ## The problem
 
 Labour-hire agencies place workers in food-manufacturing plants and warehouses at short notice. Onboarding each worker often means:
