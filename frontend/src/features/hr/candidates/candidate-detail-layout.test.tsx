@@ -145,11 +145,16 @@ describe('onboarding progress', () => {
 })
 
 describe('candidate alerts', () => {
-  it('AC-22.18 a Pending review candidate with follow-up health answers gets a warning naming how many and which', async () => {
+  it('AC-22.18 AC-28.6 a Pending review candidate with follow-up health answers gets a warning naming how many, and which once the health group is shown', async () => {
     await open({ status: 'PendingReview', onboarding: completeOnboarding })
 
     const alert = within(screen.getByText('2 health answers need follow-up').closest('[data-slot="alert"]') as HTMLElement)
+    expect(alert.getByText('Check them before you approve.')).toBeTruthy()
+    expect(alert.queryByText(/allergies/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show health declarations' }))
     expect(alert.getByText('allergies and manual lifting. Check them before you approve.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Hide health declarations' }))
+    expect(alert.getByText('Check them before you approve.')).toBeTruthy()
   })
 
   it('AC-22.18 uses the server\'s needsFollowUp: no alert when no answer is flagged, and none outside Pending review', async () => {
@@ -178,6 +183,8 @@ describe('candidate columns', () => {
     await open({ status: 'PendingReview', onboarding: completeOnboarding })
 
     for (const group of ['Identity', 'Right to work', 'Tax and bank', 'Health declarations']) expect(screen.getByRole('region', { name: group })).toBeTruthy()
+    expect(screen.queryByText('Needs follow-up')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show health declarations' }))
     expect(screen.getAllByText('Needs follow-up')).toHaveLength(2)
     expect(screen.queryByRole('region', { name: 'Signature' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'H&S induction' })).toBeNull()

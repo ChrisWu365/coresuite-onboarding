@@ -32,7 +32,7 @@ describe('employee history', () => {
     await open({ history: [entry(1), entry(2), entry(3)] })
 
     expect(within(screen.getByRole('list', { name: 'History' })).getAllByRole('listitem')).toHaveLength(3)
-    expect(screen.queryByRole('button', { name: /Show/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Show all \d+ events$/ })).toBeNull()
   })
 })
 

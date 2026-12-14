@@ -106,8 +106,13 @@ describe('employee detail columns', () => {
     await open()
 
     const personal = within(screen.getByRole('region', { name: 'Personal details' }))
+    expect(personal.getByText('•• ••• 1990')).toBeTruthy() // AC-28.2
+    expect(personal.getByText('•••, Auckland')).toBeTruthy()
+    fireEvent.click(personal.getByRole('button', { name: 'Show personal details' }))
     expect(personal.getByText('2 Apr 1990')).toBeTruthy()
     expect(personal.getByText('1 Queen Street, Auckland')).toBeTruthy()
+    fireEvent.click(personal.getByRole('button', { name: 'Hide personal details' }))
+    expect(personal.getByText('•• ••• 1990')).toBeTruthy()
     const emergency = within(screen.getByRole('region', { name: 'Emergency contact' }))
     expect(emergency.getByText('Charles Babbage')).toBeTruthy()
     expect(emergency.getByText('Friend')).toBeTruthy()
@@ -138,9 +143,12 @@ describe('employee detail columns', () => {
 
     const card = within(screen.getByRole('region', { name: 'Payroll & right to work' }))
     expect(card.getByText('Read-only')).toBeTruthy()
+    expect(card.getByText('••••••850')).toBeTruthy() // AC-28.2
+    fireEvent.click(card.getByRole('button', { name: 'Show tax and bank details' }))
     expect(card.getByText('049091850')).toBeTruthy()
     expect(card.getByText('New Zealand citizen')).toBeTruthy()
-    expect(card.queryByRole('button')).toBeNull()
+    expect(card.queryByRole('textbox')).toBeNull()
+    expect(card.getAllByRole('button').every((button) => /^(Show|Hide) /.test(button.getAttribute('aria-label') ?? ''))).toBe(true) // read-only: the only buttons are reveal toggles
   })
 })
 

@@ -45,8 +45,11 @@ describe('employee detail', () => {
     expect(screen.getByText('noor@example.com')).toBeTruthy()
     expect(screen.getByText('Chef')).toBeTruthy()
     expect(screen.getByText('3 Dec 2026')).toBeTruthy()
-    expect(screen.getByText('2 Apr 1990')).toBeTruthy()
+    expect(screen.getByText('•• ••• 1990')).toBeTruthy() // AC-28.2
     expect(screen.getByText('021 555 0100')).toBeTruthy()
+    expect(screen.getByText('•••, Auckland')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Show personal details' }))
+    expect(screen.getByText('2 Apr 1990')).toBeTruthy()
     expect(screen.getByText('1 Queen Street, Auckland')).toBeTruthy()
     expect(screen.getByText('Charles Babbage')).toBeTruthy()
     expect(screen.getByText('021 555 0199')).toBeTruthy()

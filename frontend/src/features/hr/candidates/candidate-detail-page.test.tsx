@@ -43,8 +43,11 @@ describe('candidate detail', () => {
     expect(screen.getByText('Changes requested')).toBeTruthy()
     expect(screen.getByText('ada@example.com')).toBeTruthy()
     expect(screen.getByText('Engineer')).toBeTruthy()
-    expect(screen.getByText('2 Apr 1990')).toBeTruthy()
+    expect(screen.getByText('•• ••• 1990')).toBeTruthy() // AC-28.2
     expect(screen.getByText('021 555 0100')).toBeTruthy()
+    expect(screen.getByText('•••, Auckland')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Show identity details' }))
+    expect(screen.getByText('2 Apr 1990')).toBeTruthy()
     expect(screen.getByText('1 Queen Street, Auckland')).toBeTruthy()
     expect(screen.getByText('Charles Babbage')).toBeTruthy()
     expect(screen.getByText('021 555 0199')).toBeTruthy()
