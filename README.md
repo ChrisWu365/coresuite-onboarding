@@ -50,6 +50,40 @@ After activation, HR uses the admin app to:
 
 The **dashboard** shows the review and activation queues, the headcount per site and recent activity.
 
+## Screenshots
+
+Taken from a test deployment with test data. Email addresses, the server address and personal links are redacted.
+
+**Admin app**
+
+| Dashboard | Candidate review |
+|---|---|
+| ![Dashboard with workforce counts, site allocation and recent activity](docs/screenshots/web/dashboard.png) | ![Candidate record with the onboarding progress bar and submitted details](docs/screenshots/web/candidate-detail.png) |
+| **Employee record** | **H&S document with quiz** |
+| ![Employee record with site assignments, contracts and H&S acknowledgements](docs/screenshots/web/employee-detail.png) | ![H&S document with its quiz and version history](docs/screenshots/web/hs-document-detail.png) |
+
+**Emails the candidate receives on their phone**
+
+<p>
+  <img src="docs/screenshots/email/01-invitation.jpg" alt="Invitation email with a personal link" width="190">
+  <img src="docs/screenshots/email/02-agreement-ready.jpg" alt="Email saying the employment agreement is ready to sign" width="190">
+  <img src="docs/screenshots/email/04-signed-pdf-certificate.jpg" alt="Signed agreement PDF with its Certificate of Completion" width="190">
+  <img src="docs/screenshots/email/05-onboarding-complete.jpg" alt="Onboarding complete email with the signed documents attached" width="190">
+</p>
+
+<details>
+<summary>More screenshots</summary>
+
+| | |
+|---|---|
+| ![Candidate list with the new candidate form](docs/screenshots/web/candidates.png) | ![Employee list](docs/screenshots/web/employees.png) |
+| ![Contract template upload with a merged preview](docs/screenshots/web/contract-templates.png) | ![H&S document upload with the quiz editor](docs/screenshots/web/hs-documents.png) |
+| ![Sites list](docs/screenshots/web/sites.png) | ![Site detail with assignments](docs/screenshots/web/site-detail.png) |
+| ![Email templates list](docs/screenshots/web/email-templates.png) | ![Email template editor with a preview](docs/screenshots/web/email-template-detail.png) |
+| ![Email outbox](docs/screenshots/web/email-outbox.png) | ![Signed agreement email with the PDF attached](docs/screenshots/email/03-agreement-signed.jpg) |
+
+</details>
+
 ## Engineering highlights
 
 | Area | What was done | Why |
