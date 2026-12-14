@@ -84,6 +84,10 @@ Taken from a test deployment with test data. Email addresses, the server address
 
 ![Grafana dashboard with request rate and p95 latency by route, 5xx ratio, runtime memory, emails sent and failed, and API logs](docs/screenshots/observability/grafana-dashboard.png)
 
+**SonarCloud analysis of `main`**
+
+![SonarCloud summary for main: quality gate passed, A ratings for security, reliability and maintainability, 94.5% coverage and 0.3% duplication](docs/screenshots/quality/sonarcloud-summary.png)
+
 <details>
 <summary>More screenshots</summary>
 
