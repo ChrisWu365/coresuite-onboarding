@@ -99,3 +99,10 @@ After an employee's email is changed, their original candidate record still hold
 Assignment end dates are facts the business plans ahead (the end of a project, a rotation to another site), so an end date may lie in the future and takes effect on that date. An offboarding date cannot lie before the employee's start date.
 
 Raised by the human, 2026-12-14, after using the offboarding and candidate screens. To be delivered as slices 26 (rehire and one email per person, `docs/slices/26-rehire-and-person-identity.md`) and 27 (dates, `docs/slices/27-assignment-and-offboarding-dates.md`): split at Gate 1b (human, 2026-12-14).
+
+## 13. Masking Personal Details on Admin Pages (added 2026-12-15)
+The admin candidate and employee pages show every personal detail in full; anyone looking over the admin's shoulder, or at a screenshot or screen share, sees all of it. Three display levels apply: L1 (names, emails, phone numbers, work history) stays visible; L2 (IRD number, bank account, date of birth, address, visa expiry, signer IP) is partly masked; L3 (health declarations; the app stores no medical records or criminal record details) is hidden, showing only its completion status. L2 and L3 are masked by default and the admin reveals them on purpose, card by card, when the work needs them (payroll set-up, a health follow-up).
+
+This is display masking: the API still returns the full values to the signed-in admin (human decision, 2026-12-15; server-side masking with an audited reveal endpoint was offered as the root-cause option and not chosen for now). The candidate's own portal is unchanged: it already masks a finished candidate's summary on the server (AC-11.12).
+
+Raised by the human, 2026-12-15, before public screenshots of the product. Delivered as slice 28 (`docs/slices/28-pii-masking.md`).

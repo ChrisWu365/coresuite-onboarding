@@ -169,11 +169,13 @@ test('the candidate completes the wizard on a phone, the admin reviews and gener
     await expect(page.getByRole('heading', { name })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Candidate', exact: true }).getByText('$31.25 per hour')).toBeVisible()
     const tax = page.getByRole('region', { name: 'Tax and bank' })
-    await expect(tax.getByText('049091850')).toBeVisible()
-    await expect(tax.getByText('12-3456-7890123-000')).toBeVisible()
+    await tax.getByRole('button', { name: 'Show tax and bank details' }).click() // AC-28.5
+    await expect(tax.getByText('049091850', { exact: true })).toBeVisible()
+    await expect(tax.getByText('12-3456-7890123-000', { exact: true })).toBeVisible()
     await expect(tax.getByText('3.5 %')).toBeVisible()
     await expect(page.getByRole('region', { name: 'Right to work' }).getByText('Work visa')).toBeVisible()
     const health = page.getByRole('region', { name: 'Health declarations' })
+    await health.getByRole('button', { name: 'Show health declarations' }).click() // AC-28.5
     await expect(health.getByText('Needs follow-up')).toHaveCount(1)
     await expect(health.getByText('Peanuts')).toBeVisible()
     const proofRow = page.getByRole('row', { name: /visa\.png/ })
@@ -206,6 +208,7 @@ test('the candidate completes the wizard on a phone, the admin reviews and gener
 
   // Admin: review again, approve and generate the agreement.
   await page.reload()
+  await page.getByRole('region', { name: 'Identity' }).getByRole('button', { name: 'Show identity details' }).click() // AC-28.5
   await expect(page.getByText('2 Queen Street, Auckland')).toBeVisible()
   await approveAndGenerate(page)
   await expect(page.locator('h1 + span')).toHaveText('Contract ready')

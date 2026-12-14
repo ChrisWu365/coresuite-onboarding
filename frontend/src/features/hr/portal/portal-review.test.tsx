@@ -45,6 +45,14 @@ describe('the review step', () => {
     expect(screen.queryByText('Needs follow-up')).toBeNull()
   })
 
+  it('AC-28.8 the candidate\'s own review shows IRD, bank account, date of birth and health in full, with no Show or Hide button', async () => {
+    await open()
+
+    expect(within(screen.getByRole('region', { name: 'Tax and bank' })).getByText('12-3456-7890123-000')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Identity' })).getByText('2 Apr 1990')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^(Show|Hide) / })).toBeNull()
+  })
+
   it('AC-10.7 submits without a body and shows the confirmation', async () => {
     const wizard = await open({ submit: () => submitted })
 

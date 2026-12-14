@@ -12,8 +12,8 @@ export function EmployeePayrollCard({ employee }: Readonly<{ employee: EmployeeD
       <CardHeader title="Payroll & right to work" actions={<Badge tone="neutral">Read-only</Badge>} />
       {payroll ? (
         <CardContent className="flex flex-col gap-4">
-          <RightToWorkGroup compact workRightsStatus={payroll.workRightsStatus} visaExpiryDate={payroll.visaExpiryDate} expired={payroll.visaExpired} />
-          <TaxAndBankGroup compact o={payroll} />
+          <RightToWorkGroup compact masked workRightsStatus={payroll.workRightsStatus} visaExpiryDate={payroll.visaExpiryDate} expired={payroll.visaExpired} />
+          <TaxAndBankGroup compact masked o={payroll} />
         </CardContent>
       ) : (
         <EmptyState title="No payroll or right-to-work details were recorded for this employee." />

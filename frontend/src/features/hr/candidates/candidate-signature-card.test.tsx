@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId, detailOf, serveDetail } from '@/test/candidates'
@@ -29,11 +29,27 @@ describe('the signature card', () => {
     renderApp(`/candidates/${detailId}`)
 
     const card = await screen.findByRole('region', { name: 'Signature' })
+    fireEvent.click(within(card).getByRole('button', { name: 'Show signature details' }))
     for (const text of ['8 December 2026 14:05 NZDT', '203.0.113.7', 'TestBrowser/1.0', 'Typed', 'Augusta Lovelace', 'a'.repeat(64), 'b'.repeat(64)]) {
       expect(card.textContent).toContain(text)
     }
     expect(card.textContent).toContain('(UTC)')
     expect(screen.getByRole('button', { name: 'Download signed agreement PDF' })).toBeTruthy()
+  })
+
+  it('AC-28.2 AC-28.5 masks the IP address and user agent until Show and masks them again on Hide', async () => {
+    serveDetail(detailOf({ status: 'ContractSigned', signature }))
+    renderApp(`/candidates/${detailId}`)
+
+    const card = within(await screen.findByRole('region', { name: 'Signature' }))
+    expect(card.getByText('203.0.•••.•••')).toBeTruthy()
+    expect(card.getByText('TestBrowser/1.0 •••')).toBeTruthy()
+    expect(card.queryByText('203.0.113.7')).toBeNull()
+    fireEvent.click(card.getByRole('button', { name: 'Show signature details' }))
+    expect(card.getByText('203.0.113.7')).toBeTruthy()
+    expect(card.getByText('TestBrowser/1.0')).toBeTruthy()
+    fireEvent.click(card.getByRole('button', { name: 'Hide signature details' }))
+    expect(card.getByText('203.0.•••.•••')).toBeTruthy()
   })
 
   it('AC-14.10 downloads the sealed PDF through the admin document endpoint', async () => {

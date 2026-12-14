@@ -2,16 +2,18 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
-import { formatDateTime } from '@/features/hr/shared/format-date-time'
+import { RevealToggle, useReveal } from '@/features/hr/shared/reveal-toggle'
 import { saveBlob } from '@/features/hr/shared/save-blob'
 import { downloadHsAcknowledgement, type CandidateDetail } from './candidates-api'
+import { SignerEvidenceFields } from './signer-evidence-fields'
 
 const hash = 'font-mono text-xs break-all'
 
-/** AC-16.14: the evidence of the candidate's H&S declaration and an admin download of the signed acknowledgement. */
+/** AC-16.14: the evidence of the candidate's H&S declaration and an admin download of the signed acknowledgement. AC-28.2: IP address and user agent are partly masked until Show. */
 export function CandidateInductionCard({ candidate }: Readonly<{ candidate: CandidateDetail }>) {
   const [downloading, setDownloading] = useState(false)
   const [error, setError] = useState<string>()
+  const reveal = useReveal()
   const induction = candidate.induction
   if (!induction) return null
 
@@ -29,15 +31,10 @@ export function CandidateInductionCard({ candidate }: Readonly<{ candidate: Cand
 
   return (
     <Card aria-label="H&S induction">
-      <CardHeader title="H&S induction" />
+      <CardHeader title="H&S induction" actions={<RevealToggle what="H&S induction details" shown={reveal.shown} onToggle={reveal.toggle} />} />
       <CardContent className="flex flex-col gap-4">
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Signed at (UTC)">{formatDateTime(induction.signedAt)}</Field>
-          <Field label="Signed at (New Zealand)">{induction.signedAtNz}</Field>
-          <Field label="Method">{induction.method}</Field>
-          <Field label="Typed name">{induction.typedName}</Field>
-          <Field label="IP address">{induction.ipAddress}</Field>
-          <Field label="User agent">{induction.userAgent}</Field>
+          <SignerEvidenceFields evidence={induction} shown={reveal.shown} />
           <Field label="Acknowledgement PDF SHA-256">
             <span className={hash}>{induction.pdfSha256}</span>
           </Field>

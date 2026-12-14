@@ -1,22 +1,25 @@
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { formatDate } from '@/features/hr/shared/format-date-time'
+import { maskAddress, maskDate } from '@/features/hr/shared/mask'
+import { RevealToggle, useReveal } from '@/features/hr/shared/reveal-toggle'
 import type { EmployeeDetail } from './employees-api'
 
 type Props = Readonly<{ employee: EmployeeDetail }>
 
-/** Side-panel rows: label beside value, an empty value reads "Not provided". */
+/** Side-panel rows: label beside value, an empty value reads "Not provided". AC-28.2: date of birth and address are partly masked until Show. */
 export function EmployeePersonalCard({ employee: e }: Props) {
+  const reveal = useReveal()
   return (
     <Card aria-label="Personal details">
-      <CardHeader title="Personal details" />
+      <CardHeader title="Personal details" actions={(e.dateOfBirth || e.address) && <RevealToggle what="personal details" shown={reveal.shown} onToggle={reveal.toggle} />} />
       <CardContent className="py-2">
         <dl>
           <Field layout="inline" label="Date of birth">
-            {e.dateOfBirth ? formatDate(e.dateOfBirth) : null}
+            {e.dateOfBirth ? (reveal.shown ? formatDate(e.dateOfBirth) : maskDate(e.dateOfBirth)) : null}
           </Field>
           <Field layout="inline" label="Address">
-            {e.address || null}
+            {e.address ? (reveal.shown ? e.address : maskAddress(e.address)) : null}
           </Field>
         </dl>
       </CardContent>

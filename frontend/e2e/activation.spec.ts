@@ -47,6 +47,7 @@ test('AC-17.16 the candidate completes the portal, the admin finds them in the a
 
   // AC-17.2: what HR verifies is on the page, with the signed PDFs, and the confirmation names the action.
   await expect(page.locator('h1 + span')).toHaveText('Ready for activation')
+  await page.getByRole('region', { name: 'Tax and bank' }).getByRole('button', { name: 'Show tax and bank details' }).click() // AC-28.5
   await expect(page.getByText('049091850', { exact: true })).toBeVisible()
   await expect(page.getByText('12-3456-7890123-000', { exact: true })).toBeVisible()
   const [signedPdf] = await Promise.all([
@@ -70,6 +71,7 @@ test('AC-17.16 the candidate completes the portal, the admin finds them in the a
   await expect(page.locator('h1 + span')).toHaveText('Active')
   const payroll = page.getByRole('region', { name: 'Payroll & right to work' })
   await expect(payroll.getByText('New Zealand citizen')).toBeVisible()
+  await payroll.getByRole('button', { name: 'Show tax and bank details' }).click() // AC-28.5
   await expect(payroll.getByText('049091850', { exact: true })).toBeVisible()
   await expect(payroll.getByText('12-3456-7890123-000', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Activate/ })).toBeHidden() // AC-17.13

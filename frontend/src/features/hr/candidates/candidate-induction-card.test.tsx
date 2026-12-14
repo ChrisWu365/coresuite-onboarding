@@ -39,10 +39,26 @@ describe('the induction on the candidate detail', () => {
     expect(agreement.getByText(/Read confirmed /)).toBeTruthy()
     expect(agreement.getByText('Not completed')).toBeTruthy()
     const card = await screen.findByRole('region', { name: 'H&S induction' })
+    fireEvent.click(within(card).getByRole('button', { name: 'Show H&S induction details' }))
     for (const text of ['8 December 2026 14:05 NZDT', '203.0.113.7', 'TestBrowser/1.0', 'Typed', 'Augusta Lovelace', 'c'.repeat(64)]) {
       expect(card.textContent).toContain(text)
     }
     expect(card.textContent).toContain('(UTC)')
+  })
+
+  it('AC-28.2 AC-28.5 masks the signer IP address and user agent until Show and masks them again on Hide', async () => {
+    serveDetail(detailOf({ status: 'ReadyForActivation', induction }))
+    renderApp(`/candidates/${detailId}`)
+
+    const card = within(await screen.findByRole('region', { name: 'H&S induction' }))
+    expect(card.getByText('203.0.•••.•••')).toBeTruthy()
+    expect(card.getByText('TestBrowser/1.0 •••')).toBeTruthy()
+    expect(card.queryByText('203.0.113.7')).toBeNull()
+    fireEvent.click(card.getByRole('button', { name: 'Show H&S induction details' }))
+    expect(card.getByText('203.0.113.7')).toBeTruthy()
+    expect(card.getByText('TestBrowser/1.0')).toBeTruthy()
+    fireEvent.click(card.getByRole('button', { name: 'Hide H&S induction details' }))
+    expect(card.getByText('203.0.•••.•••')).toBeTruthy()
   })
 
   it('AC-16.14 words a single attempt in the singular', async () => {
