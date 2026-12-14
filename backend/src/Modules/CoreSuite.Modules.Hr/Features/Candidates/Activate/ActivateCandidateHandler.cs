@@ -55,6 +55,13 @@ public sealed class ActivateCandidateHandler(HrDbContext db, ICurrentUser curren
             return Result.Failure<EmployeeResponse>(CandidateErrors.EmployeeEmailTaken);
         }
 
+        // A returning person: the new record continues their most recent ended one. Read under the same email lock, so
+        // no other activation of this address can pick it at the same moment.
+        if (await db.FormerEmployeeIdAsync(protector.FingerprintOf(employee.Email), ct) is { } former)
+        {
+            employee.ContinueEmployment(former);
+        }
+
         db.Employees.Add(employee);
         foreach (var document in await db.Documents.Where(row => row.CandidateId == candidate.Id).ToListAsync(ct))
         {
@@ -82,6 +89,27 @@ public sealed class ActivateCandidateHandler(HrDbContext db, ICurrentUser curren
             // unreachable for two ordinary requests; the unique index guarantees one employee per candidate whatever
             // wrote the other row, and the second request is a repeat: it answers with that employee.
             return await AfterLostRaceAsync(transaction, candidate.Id, ct);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: EmployeeConfiguration.UniqueEmailIndex,
+        })
+        {
+            // The email lock makes this unreachable for two ordinary requests; the unique index still refuses whatever
+            // wrote the other employed row. Leaving here rolls the activation back.
+            return Result.Failure<EmployeeResponse>(CandidateErrors.EmployeeEmailTaken);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: EmployeeConfiguration.UniquePreviousEmployeeIndex,
+        })
+        {
+            // Another hire linked the same former record after it was read above. The email lock makes this unreachable
+            // for two activations of one address; the unique index covers a former record whose address was edited
+            // meanwhile. Nothing is stored (leaving rolls the transaction back) and the admin may try again.
+            return Result.Failure<EmployeeResponse>(CandidateErrors.FormerEmployeeRehired);
         }
 
         // The employee row exists now, so the set-based H&S rows (foreign key) can follow, inside the same transaction.

@@ -10393,7 +10393,8 @@
           "hsDocuments",
           "agreement",
           "signature",
-          "induction"
+          "induction",
+          "previousEmployment"
         ],
         "type": "object",
         "properties": {
@@ -10559,6 +10560,16 @@
               },
               {
                 "$ref": "#/components/schemas/CandidateInduction"
+              }
+            ]
+          },
+          "previousEmployment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PreviousEmploymentInfo"
               }
             ]
           }
@@ -11842,7 +11853,9 @@
           "documents",
           "history",
           "assignments",
-          "payroll"
+          "payroll",
+          "rehireOf",
+          "rehiredAs"
         ],
         "type": "object",
         "properties": {
@@ -11965,8 +11978,29 @@
                 "$ref": "#/components/schemas/EmployeePayrollResponse"
               }
             ]
+          },
+          "rehireOf": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EmployeeLink"
+              }
+            ]
+          },
+          "rehiredAs": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EmployeeLink"
+              }
+            ]
           }
-        }
+        },
+        "description": "An employee detail. `RehireOf` is the earlier, ended employment this one continues (`null` for a first\nemployment); `RehiredAs` is the later employment that continues this ended one (`null` if the person\nwas not rehired)."
       },
       "EmployeeHistoryEntry": {
         "required": [
@@ -12068,6 +12102,39 @@
           }
         },
         "description": "One H&amp;S document version an employee has to acknowledge, or has acknowledged."
+      },
+      "EmployeeLink": {
+        "required": [
+          "id",
+          "fullName",
+          "startDate",
+          "endDate"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "endDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        },
+        "description": "A link to another employment record of the same person. `StartDate` and `EndDate` are the dates of that\nrecord, `null` while not set."
       },
       "EmployeePayrollResponse": {
         "required": [
@@ -13067,6 +13134,31 @@
           "Health"
         ],
         "description": "The four saved steps of the candidate wizard; the fifth step, review, only submits."
+      },
+      "PreviousEmploymentInfo": {
+        "required": [
+          "id",
+          "fullName",
+          "endDate"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "endDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        },
+        "description": "The candidate's most recent ended employment, found by email address. `EndDate` is the date that employment\nended, `null` while not set."
       },
       "ProblemDetails": {
         "type": "object",

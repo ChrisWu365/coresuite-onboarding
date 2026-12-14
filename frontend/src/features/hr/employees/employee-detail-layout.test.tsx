@@ -55,6 +55,30 @@ describe('employee header', () => {
   })
 })
 
+describe('rehire links', () => {
+  const link = { id: 'emp-other', fullName: 'Noor Khan (earlier)', startDate: '2026-01-05', endDate: '2026-11-30' }
+
+  it('AC-26.6 a rehired employee links to the earlier record', async () => {
+    await open({ rehireOf: link })
+
+    expect(screen.getByRole('link', { name: 'Rehire of Noor Khan (earlier)' }).getAttribute('href')).toBe('/employees/emp-other')
+    expect(screen.queryByText(/Rehired as/)).toBeNull()
+  })
+
+  it('AC-26.6 an earlier record links to the newer one', async () => {
+    await open({ rehiredAs: { ...link, fullName: 'Noor Khan (new)' } })
+
+    expect(screen.getByRole('link', { name: 'Rehired as Noor Khan (new)' }).getAttribute('href')).toBe('/employees/emp-other')
+    expect(screen.queryByText(/Rehire of/)).toBeNull()
+  })
+
+  it('AC-26.6 an employee with no rehire has neither link', async () => {
+    await open({ rehireOf: null, rehiredAs: null })
+
+    expect(screen.queryByText(/Rehire/)).toBeNull()
+  })
+})
+
 describe('employee detail columns', () => {
   it('AC-22.7 puts the operational records in the main column and the reference panels in the side column', async () => {
     await open({ payroll: null })

@@ -70,8 +70,13 @@ public sealed class CreateCandidateHandler(HrDbContext db, ICurrentUser currentU
         {
             var email = request.Email.Trim();
             await db.LockEmailAsync(email, ct);
-            if (await db.EmployeeHasEmailAsync(protector, email, null, ct)
-                || await db.OpenCandidateHasEmailAsync(protector, email, null, ct))
+            // A person who left (Inactive) may be invited again; one still employed must be offboarded first.
+            if (await db.EmployeeHasEmailAsync(protector, email, null, ct))
+            {
+                return Result.Failure<CandidateLinkResponse>(CandidateErrors.EmailEmployed);
+            }
+
+            if (await db.OpenCandidateHasEmailAsync(protector, email, null, ct))
             {
                 return Result.Failure<CandidateLinkResponse>(CandidateErrors.DuplicateEmail);
             }

@@ -11,6 +11,18 @@ import type { EmployeeDetail } from './employees-api'
 
 type Props = Readonly<{ employee: EmployeeDetail; breadcrumb: readonly ReactNode[]; onEdit: () => void }>
 
+/** AC-26.6: a " · " separator and a link to the other record of a rehired person. */
+function EmployeeRecordLink({ label, link }: Readonly<{ label: string; link: NonNullable<EmployeeDetail['rehireOf']> }>) {
+  return (
+    <>
+      {' · '}
+      <Link to="/employees/$employeeId" params={{ employeeId: link.id }} className="font-medium text-accent hover:underline">
+        {`${label} ${link.fullName}`}
+      </Link>
+    </>
+  )
+}
+
 /** AC-22.5: identity, status, where they work and how to reach them, and the page's actions. */
 export function EmployeeHeader({ employee: e, breadcrumb, onEdit }: Props) {
   const sites = e.assignments.filter((assignment) => assignment.isActive)
@@ -32,6 +44,8 @@ export function EmployeeHeader({ employee: e, breadcrumb, onEdit }: Props) {
           <Link to="/candidates/$candidateId" params={{ candidateId: e.candidateId }} className="font-medium text-accent hover:underline">
             Candidate record
           </Link>
+          {e.rehireOf && <EmployeeRecordLink label="Rehire of" link={e.rehireOf} />}
+          {e.rehiredAs && <EmployeeRecordLink label="Rehired as" link={e.rehiredAs} />}
         </>
       }
       actions={

@@ -161,6 +161,7 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
     }
 
     [Fact]
+    [Trait("AC", "AC-26.3")]
     public async Task Every_employee_column_is_either_on_the_plain_text_list_or_a_ciphertext_column()
     {
         var properties = await factory.QueryAsync(db => Task.FromResult(db.Model.FindEntityType(typeof(Employee))!.GetProperties()
@@ -170,7 +171,7 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
         // The complete list of employee columns stored as plain text. A new personal field must not be added
         // here: list it in Employee.ProtectedFields and ignore the property in EmployeeConfiguration instead.
         Assert.Equal(
-            ["CandidateId", "CreatedAt", "CreatedBy", "EndDate", "FullName", "Id", "LifecycleStatus", "OffboardingDate", "PositionTitle", "StartDate", "UpdatedAt", "UpdatedBy"],
+            ["CandidateId", "CreatedAt", "CreatedBy", "EndDate", "FullName", "Id", "LifecycleStatus", "OffboardingDate", "PositionTitle", "PreviousEmployeeId", "StartDate", "UpdatedAt", "UpdatedBy"],
             properties.Where(property => !property.Shadow).Select(property => property.Name).Order(StringComparer.Ordinal));
 
         // Every other column is a text shadow property that only FieldEncryptionInterceptor writes.

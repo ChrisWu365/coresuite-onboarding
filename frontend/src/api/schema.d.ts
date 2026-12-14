@@ -6913,6 +6913,7 @@ export interface components {
             agreement: null | components["schemas"]["CandidateAgreement"];
             signature: null | components["schemas"]["CandidateSignatureResponse"];
             induction: null | components["schemas"]["CandidateInduction"];
+            previousEmployment: null | components["schemas"]["PreviousEmploymentInfo"];
         };
         /**
          * @description What the candidate sees when opening the link: who the form is for, what they entered before, the reviewer's
@@ -7391,6 +7392,11 @@ export interface components {
              */
             version: number | string;
         };
+        /**
+         * @description An employee detail. `RehireOf` is the earlier, ended employment this one continues (`null` for a first
+         *     employment); `RehiredAs` is the later employment that continues this ended one (`null` if the person
+         *     was not rehired).
+         */
         EmployeeDetail: {
             /** Format: uuid */
             id: string;
@@ -7422,6 +7428,8 @@ export interface components {
             history: components["schemas"]["EmployeeHistoryEntry"][];
             assignments: components["schemas"]["EmployeeSiteResponse"][];
             payroll: null | components["schemas"]["EmployeePayrollResponse"];
+            rehireOf: null | components["schemas"]["EmployeeLink"];
+            rehiredAs: null | components["schemas"]["EmployeeLink"];
         };
         EmployeeHistoryEntry: {
             action: string;
@@ -7465,6 +7473,19 @@ export interface components {
              * @description When the employee acknowledged it (UTC); empty while pending.
              */
             acknowledgedAt: null | string;
+        };
+        /**
+         * @description A link to another employment record of the same person. `StartDate` and `EndDate` are the dates of that
+         *     record, `null` while not set.
+         */
+        EmployeeLink: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+            /** Format: date */
+            startDate: null | string;
+            /** Format: date */
+            endDate: null | string;
         };
         /**
          * @description The payroll and right-to-work details copied from the candidate when the worker was activated; read-only.
@@ -7836,6 +7857,17 @@ export interface components {
          * @enum {unknown}
          */
         OnboardingStep: "Identity" | "RightToWork" | "TaxAndBank" | "Health";
+        /**
+         * @description The candidate's most recent ended employment, found by email address. `EndDate` is the date that employment
+         *     ended, `null` while not set.
+         */
+        PreviousEmploymentInfo: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+            /** Format: date */
+            endDate: null | string;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;

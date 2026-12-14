@@ -67,6 +67,8 @@ export function employeeDetailOf(over: Partial<EmployeeDetail> = {}): EmployeeDe
     history: [],
     assignments: [],
     payroll: null,
+    rehireOf: null,
+    rehiredAs: null,
     ...over,
   }
 }

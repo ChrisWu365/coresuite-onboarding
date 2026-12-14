@@ -11,7 +11,11 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
 
     public const string UniqueEmailIndex = "ux_employees_email_fingerprint";
 
+    public const string InactiveEmailIndex = "ix_employees_email_fingerprint_inactive";
+
     public const string UniqueCandidateIndex = "ux_employees_candidate_id";
+
+    public const string UniquePreviousEmployeeIndex = "ux_employees_previous_employee_id";
 
     public void Configure(EntityTypeBuilder<Employee> builder)
     {
@@ -34,6 +38,14 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
             .HasForeignKey<Employee>(employee => employee.CandidateId)
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(employee => employee.CandidateId).IsUnique().HasDatabaseName(UniqueCandidateIndex);
+
+        // A record is rehired at most once; returns form a chain of records, each pointing at the one before.
+        builder.Property(employee => employee.PreviousEmployeeId).HasColumnName("previous_employee_id");
+        builder.HasOne<Employee>()
+            .WithMany()
+            .HasForeignKey(employee => employee.PreviousEmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(employee => employee.PreviousEmployeeId).IsUnique().HasDatabaseName(UniquePreviousEmployeeIndex);
 
         // Personal information: the plain property is not mapped. The column is a shadow property holding
         // ciphertext, written and read by FieldEncryptionInterceptor. A plain property that is neither ignored
@@ -62,9 +74,15 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
                 builder.Property<string>(index.Column).HasColumnName(index.Column).HasMaxLength(BlindIndex.Length).IsRequired(false);
             }
         }
-        // The last line of defence behind the advisory lock of PersonEmails: two employees never share an address.
+        // The last line of defence behind the advisory lock of PersonEmails: two employed people never share an address.
+        // Inactive is final, so an ended employee frees the address and no status change can break the index.
         builder.HasIndex(PersonEmails.IndexColumn).IsUnique().HasDatabaseName(UniqueEmailIndex)
-            .HasFilter("email_fingerprint IS NOT NULL");
+            .HasFilter("email_fingerprint IS NOT NULL AND lifecycle_status <> 'Inactive'");
+
+        // Serves the former-employee lookup of a rehire (PersonEmails.FormerEmployeeIdAsync): the unique index above holds
+        // employed rows only. A named index, so it is not merged with the unique one on the same column.
+        builder.HasIndex([PersonEmails.IndexColumn], InactiveEmailIndex).HasDatabaseName(InactiveEmailIndex)
+            .HasFilter("lifecycle_status = 'Inactive'");
 
         builder.Property(employee => employee.CreatedAt).HasColumnName("created_at");
         builder.Property(employee => employee.CreatedBy).HasColumnName("created_by").HasMaxLength(100);
