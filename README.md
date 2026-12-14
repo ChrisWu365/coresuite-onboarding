@@ -71,6 +71,19 @@ Taken from a test deployment with test data. Email addresses, the server address
   <img src="docs/screenshots/email/05-onboarding-complete.jpg" alt="Onboarding complete email with the signed documents attached" width="190">
 </p>
 
+**The candidate portal on a phone**
+
+<p>
+  <img src="docs/screenshots/portal/01-your-details.jpg" alt="Portal step 1: the candidate's legal name, date of birth and address" width="190">
+  <img src="docs/screenshots/portal/02-right-to-work.jpg" alt="Portal step 2: right to work status and proof upload" width="190">
+  <img src="docs/screenshots/portal/04-review-and-submit.jpg" alt="Portal step 5: review all details before submitting" width="190">
+  <img src="docs/screenshots/portal/05-onboarding-complete.jpg" alt="Onboarding complete page with the signed documents to download" width="190">
+</p>
+
+**Grafana dashboard for the API**
+
+![Grafana dashboard with request rate and p95 latency by route, 5xx ratio, runtime memory, emails sent and failed, and API logs](docs/screenshots/observability/grafana-dashboard.png)
+
 <details>
 <summary>More screenshots</summary>
 
@@ -81,6 +94,9 @@ Taken from a test deployment with test data. Email addresses, the server address
 | ![Sites list](docs/screenshots/web/sites.png) | ![Site detail with assignments](docs/screenshots/web/site-detail.png) |
 | ![Email templates list](docs/screenshots/web/email-templates.png) | ![Email template editor with a preview](docs/screenshots/web/email-template-detail.png) |
 | ![Email outbox](docs/screenshots/web/email-outbox.png) | ![Signed agreement email with the PDF attached](docs/screenshots/email/03-agreement-signed.jpg) |
+| <img src="docs/screenshots/portal/03-health-declarations.jpg" alt="Portal step 4: health declarations" width="190"> | |
+
+![Grafana Explore with the API's structured logs in Loki](docs/screenshots/observability/grafana-loki-logs.png)
 
 </details>
 
