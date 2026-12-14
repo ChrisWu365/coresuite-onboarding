@@ -75,7 +75,7 @@ Actions are pinned to commit SHAs (Dependabot proposes updates weekly), the runn
 
 Only one deploy runs at a time, and none is cancelled halfway.
 
-Deployment was made manual in December 2026, after the test VM was deleted to save cost. **No instance is running at the moment.**
+Deployment was made manual in December 2026 to save cost. The demo instance runs on an Azure VM that is stopped when not in use and started, and redeployed if needed, on demand.
 
 ## Monitoring and logs
 
