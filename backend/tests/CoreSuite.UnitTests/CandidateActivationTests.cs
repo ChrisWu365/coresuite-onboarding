@@ -146,7 +146,7 @@ public class CandidateActivationTests
 
         Assert.Throws<DomainException>(employee.Activate);
         Assert.Equal(LifecycleStatus.Active, employee.LifecycleStatus);
-        employee.StartOffboarding(new DateOnly(2027, 1, 31), null);
+        employee.StartOffboarding(new DateOnly(2027, 1, 31), null, Today);
         Assert.Equal(LifecycleStatus.OffboardingInProgress, employee.LifecycleStatus);
         Assert.Throws<DomainException>(employee.Activate);
     }
@@ -158,7 +158,7 @@ public class CandidateActivationTests
         var legacy = Employee.Create(Guid.CreateVersion7(), "Old Row", "old@example.com", "Cook");
 
         Assert.Equal(LifecycleStatus.OnboardingInProgress, legacy.LifecycleStatus);
-        legacy.StartOffboarding(new DateOnly(2027, 1, 31), null);
+        legacy.StartOffboarding(new DateOnly(2027, 1, 31), null, Today);
         Assert.Equal(LifecycleStatus.OffboardingInProgress, legacy.LifecycleStatus);
     }
 }

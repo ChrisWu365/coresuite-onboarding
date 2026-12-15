@@ -34,13 +34,16 @@ public class EmployeeSiteConstraintTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task An_active_row_with_an_end_date_is_refused()
+    [Trait("AC", "AC-26.10")]
+    public async Task An_open_row_may_carry_a_scheduled_end_date()
     {
         var (employeeId, siteId) = await NewPairAsync();
 
-        await AssertViolationAsync(
-            () => factory.QueryAsync(db => InsertAsync(db, employeeId, siteId, true, Start.AddDays(1))),
-            PostgresErrorCodes.CheckViolation, "ck_employee_sites_active_matches_end");
+        await factory.QueryAsync(db => InsertAsync(db, employeeId, siteId, true, Start.AddDays(1)));
+
+        var row = Assert.Single(await factory.AssignmentsOfAsync(employeeId));
+        Assert.True(row.IsActive);
+        Assert.Equal(Start.AddDays(1), row.EndDate);
     }
 
     [Fact]
@@ -54,14 +57,15 @@ public class EmployeeSiteConstraintTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task An_update_that_breaks_the_flag_and_end_date_pairing_is_refused()
+    [Trait("AC", "AC-26.11")]
+    public async Task An_update_that_closes_a_row_without_an_end_date_is_refused()
     {
         var (employeeId, siteId) = await NewPairAsync();
         await factory.QueryAsync(db => InsertAsync(db, employeeId, siteId, true, null));
 
         await AssertViolationAsync(
             () => factory.QueryAsync(db => db.Database.ExecuteSqlAsync(
-                $"UPDATE hr.employee_sites SET end_date = {Start} WHERE employee_id = {employeeId}")),
+                $"UPDATE hr.employee_sites SET is_active = false WHERE employee_id = {employeeId}")),
             PostgresErrorCodes.CheckViolation, "ck_employee_sites_active_matches_end");
     }
 

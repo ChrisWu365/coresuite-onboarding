@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,9 +24,10 @@ public sealed class ListSiteAssignmentsHandler(HrDbContext db)
             return Result.Failure<IReadOnlyList<SiteAssignmentResponse>>(SiteErrors.NotFound);
         }
 
+        var today = WorkCalendar.Today(DateTimeOffset.UtcNow);
         var rows = await db.EmployeeSites.AsNoTracking()
             .Where(row => row.SiteId == siteId)
-            .OrderByDescending(row => row.IsActive)
+            .OrderByDescending(EmployeeSite.ActiveOn(today))
             .ThenByDescending(row => row.StartDate)
             .ThenByDescending(row => row.Id)
             .ToListAsync(ct);
@@ -44,6 +46,6 @@ public sealed class ListSiteAssignmentsHandler(HrDbContext db)
             row.RoleAtSite,
             row.StartDate,
             row.EndDate,
-            row.IsActive))]);
+            row.IsActiveOn(today)))]);
     }
 }

@@ -39,15 +39,21 @@ public sealed class EndAssignmentHandler(HrDbContext db, ICurrentUser currentUse
             return Result.Failure<EmployeeSiteResponse>(EmployeeSiteErrors.AssignmentNotFound);
         }
 
-        // Checked against the New Zealand calendar day, which is ahead of UTC for most of the day.
-        if (request.EndDate > WorkCalendar.Today(DateTimeOffset.UtcNow))
+        // The New Zealand calendar day, which is ahead of UTC for most of the day.
+        var today = WorkCalendar.Today(DateTimeOffset.UtcNow);
+
+        // A scheduled end that has passed means the assignment is already over: the close is saved now (committed even
+        // though the request is refused, as a rollback would discard it) and no audit row is written (AC-26.11, AC-27.1).
+        if (assignment.CloseIfLapsed(today))
         {
-            return Result.Failure<EmployeeSiteResponse>(EmployeeSiteErrors.EndInFuture);
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(CancellationToken.None);
+            return Result.Failure<EmployeeSiteResponse>(EmployeeSite.AlreadyEnded);
         }
 
         try
         {
-            assignment.End(request.EndDate);
+            assignment.End(request.EndDate, today);
         }
         catch (DomainException exception)
         {
@@ -59,6 +65,6 @@ public sealed class EndAssignmentHandler(HrDbContext db, ICurrentUser currentUse
         await db.SaveChangesAsync(ct);
         // Not cancellable: once COMMIT is on its way, abandoning it would leave the outcome unknown.
         await transaction.CommitAsync(CancellationToken.None);
-        return Result.Success(EmployeeSiteResponse.From(assignment, siteName));
+        return Result.Success(EmployeeSiteResponse.From(assignment, siteName, today));
     }
 }

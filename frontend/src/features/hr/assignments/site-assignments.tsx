@@ -11,7 +11,7 @@ import { EmptyCell } from '@/features/hr/shared/empty-cell'
 import { formatDate } from '@/features/hr/shared/format-date-time'
 import { LoadError } from '@/components/ui/load-error'
 import { AssignSiteDialog } from './assign-site-dialog'
-import { StatusBadge } from '@/features/hr/shared/status-badge'
+import { AssignmentStatus } from './assignment-status'
 import type { SiteAssignment } from './assignments-api'
 import { EndAssignmentDialog } from './end-assignment-dialog'
 import { useSiteAssignments } from './use-site-assignments'
@@ -82,7 +82,7 @@ export function SiteAssignments({ siteId, isActive }: Props) {
                 <TableCell>{formatDate(a.startDate)}</TableCell>
                 <TableCell>{a.endDate ? formatDate(a.endDate) : <span className="text-muted-foreground">Ongoing</span>}</TableCell>
                 <TableCell>
-                  <StatusBadge kind="assignment" status={a.isActive ? 'Active' : 'Ended'} />
+                  <AssignmentStatus isActive={a.isActive} endDate={a.endDate} />
                 </TableCell>
                 <TableCell className="text-right">
                   {a.isActive && (

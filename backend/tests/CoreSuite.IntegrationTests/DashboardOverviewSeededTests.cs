@@ -201,7 +201,7 @@ public class DashboardOverviewSeededTests(ApiFactory factory)
             await AddActiveEmployeeAsync(db, "Zoe-unassigned");
             await AddActiveEmployeeAsync(db, "Abe-unassigned");
             var ended = db.EmployeeSites.Local.Single(row => row.EmployeeId == leaver.Id);
-            ended.End(new DateOnly(2025, 4, 1));
+            ended.End(new DateOnly(2025, 4, 1), new DateOnly(2025, 4, 2));
         });
 
         Assert.Equal(

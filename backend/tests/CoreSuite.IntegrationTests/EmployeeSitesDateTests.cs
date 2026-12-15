@@ -6,7 +6,7 @@ using static CoreSuite.IntegrationTests.EmployeeTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
-/// <summary>Assignment dates: no start before the employee's own start, no end in the future.</summary>
+/// <summary>Assignment dates: no start before the employee's own start, a future end date is a scheduled end (AC-03.32 is superseded by AC-26.10).</summary>
 [Collection(ApiCollections.Workforce), Trait(ApiCollections.Trait, ApiCollections.Workforce)]
 public class EmployeeSitesDateTests(ApiFactory factory)
 {
@@ -66,31 +66,40 @@ public class EmployeeSitesDateTests(ApiFactory factory)
     }
 
     [Fact]
-    [Trait("AC", "AC-03.32")]
-    public async Task An_end_date_after_today_in_Auckland_returns_400_and_keeps_the_assignment_active()
+    [Trait("AC", "AC-26.10")]
+    public async Task An_end_date_after_today_in_Auckland_is_accepted_and_keeps_the_assignment_active()
     {
         using var admin = await AdminAsync();
         var employee = await factory.NewEmployeeAsync(admin);
         var assignment = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id, "2025-03-01");
+        var tomorrow = NzToday().AddDays(1);
 
-        using var response = await EndAsync(admin, employee.Id, assignment.Id, NzToday().AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        using var response = await EndAsync(admin, employee.Id, assignment.Id, tomorrow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.NotNull(await ErrorAsync(response, "endDate"));
-        Assert.True(Assert.Single(await factory.AssignmentsOfAsync(employee.Id)).IsActive);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var row = Assert.Single(await factory.AssignmentsOfAsync(employee.Id));
+        Assert.True(row.IsActive);
+        Assert.Equal(tomorrow, row.EndDate);
     }
 
     [Fact]
-    [Trait("AC", "AC-03.32")]
-    public async Task An_end_date_of_today_in_Auckland_is_allowed()
+    [Trait("AC", "AC-26.10")]
+    [Trait("AC", "AC-26.11")]
+    public async Task An_end_date_of_today_keeps_the_assignment_active_and_yesterday_closes_it()
     {
         using var admin = await AdminAsync();
         var employee = await factory.NewEmployeeAsync(admin);
-        var assignment = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id, "2025-03-01");
+        var today = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id, "2025-03-01");
+        var yesterday = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id, "2025-03-01");
 
-        using var response = await EndAsync(admin, employee.Id, assignment.Id, NzToday().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        using var onToday = await EndAsync(admin, employee.Id, today.Id, NzToday().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        using var onYesterday = await EndAsync(admin, employee.Id, yesterday.Id, NzToday().AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, onToday.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, onYesterday.StatusCode);
+        var rows = (await factory.AssignmentsOfAsync(employee.Id)).ToDictionary(row => row.Id);
+        Assert.True(rows[today.Id].IsActive);
+        Assert.False(rows[yesterday.Id].IsActive);
     }
 
     [Theory]

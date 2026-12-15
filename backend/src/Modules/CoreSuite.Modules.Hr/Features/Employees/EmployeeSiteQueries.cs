@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.Employees;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Features.Employees;
@@ -11,9 +12,10 @@ internal static class EmployeeSiteQueries
     public static async Task<IReadOnlyList<EmployeeSiteResponse>> ListAssignmentsOfAsync(
         this HrDbContext db, Guid employeeId, CancellationToken ct)
     {
+        var today = WorkCalendar.Today(DateTimeOffset.UtcNow);
         var rows = await db.EmployeeSites.AsNoTracking()
             .Where(row => row.EmployeeId == employeeId)
-            .OrderByDescending(row => row.IsActive)
+            .OrderByDescending(EmployeeSite.ActiveOn(today))
             .ThenByDescending(row => row.StartDate)
             .ThenByDescending(row => row.Id)
             .ToListAsync(ct);
@@ -23,15 +25,16 @@ internal static class EmployeeSiteQueries
             .Where(site => siteIds.Contains(site.Id))
             .ToDictionaryAsync(site => site.Id, site => site.Name, ct);
 
-        return [.. rows.Select(row => EmployeeSiteResponse.From(row, names[row.SiteId]))];
+        return [.. rows.Select(row => EmployeeSiteResponse.From(row, names[row.SiteId], today))];
     }
 
     /// <summary>The active sites of several employees in one query, so a list does not query once per employee.</summary>
     public static async Task<ILookup<Guid, ActiveSiteResponse>> ListActiveSitesAsync(
-        this HrDbContext db, IReadOnlyCollection<Guid> employeeIds, CancellationToken ct)
+        this HrDbContext db, IReadOnlyCollection<Guid> employeeIds, DateOnly today, CancellationToken ct)
     {
         var rows = await db.EmployeeSites.AsNoTracking()
-            .Where(row => row.IsActive && employeeIds.Contains(row.EmployeeId))
+            .Where(EmployeeSite.ActiveOn(today))
+            .Where(row => employeeIds.Contains(row.EmployeeId))
             .Join(db.Sites, row => row.SiteId, site => site.Id, (row, site) => new { row.EmployeeId, SiteId = site.Id, site.Name })
             .OrderBy(row => row.Name)
             .ThenBy(row => row.SiteId)
