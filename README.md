@@ -54,7 +54,7 @@ The **dashboard** shows the review and activation queues, the headcount per site
 
 ## Screenshots
 
-Taken from a test deployment with test data. Email addresses, the server address and personal links are redacted.
+Taken from the test deployment on an Azure VM, with test data. The address bar keeps the Azure domain but hides the host name; email addresses and personal links are redacted.
 
 **Admin app**
 
