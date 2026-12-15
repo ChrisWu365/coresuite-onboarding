@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { EmptyCell } from '@/features/hr/shared/empty-cell'
 import { formatDate } from '@/features/hr/shared/format-date-time'
 import { AssignSiteDialog } from './assign-site-dialog'
-import { StatusBadge } from '@/features/hr/shared/status-badge'
+import { AssignmentStatus } from './assignment-status'
 import type { Assignment } from './assignments-api'
 import { EndAssignmentDialog } from './end-assignment-dialog'
 
@@ -60,7 +60,7 @@ export function EmployeeAssignments({ employeeId, assignments }: Readonly<{ empl
                 <TableCell>{formatDate(a.startDate)}</TableCell>
                 <TableCell>{a.endDate ? formatDate(a.endDate) : <EmptyCell />}</TableCell>
                 <TableCell>
-                  <StatusBadge kind="assignment" status={a.isActive ? 'Active' : 'Ended'} />
+                  <AssignmentStatus isActive={a.isActive} endDate={a.endDate} />
                 </TableCell>
                 <TableCell>
                   {a.isActive && (

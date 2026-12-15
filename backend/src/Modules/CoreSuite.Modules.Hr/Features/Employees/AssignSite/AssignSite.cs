@@ -58,6 +58,16 @@ public sealed class AssignSiteHandler(HrDbContext db, ICurrentUser currentUser)
             return Result.Failure<EmployeeSiteResponse>(EmployeeSiteErrors.StartBeforeEmployeeStart);
         }
 
+        // An open row whose scheduled end has passed is closed (and saved) before the check: the stored flag only changes
+        // when something writes the row, and the unique index on open rows would otherwise refuse a valid new assignment.
+        // A scheduled end that has not passed stays open and is answered with already_assigned below (AC-26.15).
+        var today = WorkCalendar.Today(DateTimeOffset.UtcNow);
+        var lapsed = (await db.LockOpenAssignmentsAtSiteAsync(employeeId, site.Id, ct)).Count(row => row.CloseIfLapsed(today));
+        if (lapsed > 0)
+        {
+            await db.SaveChangesAsync(ct);
+        }
+
         if (await db.EmployeeSites.AnyAsync(row => row.EmployeeId == employeeId && row.SiteId == site.Id && row.IsActive, ct))
         {
             return Result.Failure<EmployeeSiteResponse>(EmployeeSiteErrors.AlreadyAssigned);
@@ -91,6 +101,6 @@ public sealed class AssignSiteHandler(HrDbContext db, ICurrentUser currentUser)
 
         // Not cancellable: once COMMIT is on its way, abandoning it would leave the outcome unknown.
         await transaction.CommitAsync(CancellationToken.None);
-        return Result.Success(EmployeeSiteResponse.From(assignment, site.Name));
+        return Result.Success(EmployeeSiteResponse.From(assignment, site.Name, today));
     }
 }

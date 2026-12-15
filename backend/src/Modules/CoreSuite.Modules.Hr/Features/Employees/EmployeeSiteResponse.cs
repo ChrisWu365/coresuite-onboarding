@@ -13,8 +13,9 @@ public sealed record EmployeeSiteResponse(
     DateOnly? EndDate,
     bool IsActive)
 {
-    internal static EmployeeSiteResponse From(EmployeeSite row, string siteName) =>
-        new(row.Id, row.EmployeeId, row.SiteId, siteName, row.RoleAtSite, row.StartDate, row.EndDate, row.IsActive);
+    /// <summary>IsActive is derived for <paramref name="today"/>: the stored flag stays set through a scheduled end date.</summary>
+    internal static EmployeeSiteResponse From(EmployeeSite row, string siteName, DateOnly today) =>
+        new(row.Id, row.EmployeeId, row.SiteId, siteName, row.RoleAtSite, row.StartDate, row.EndDate, row.IsActiveOn(today));
 }
 
 /// <summary>Expected business failures of the assignment slices; the controller maps each to its HTTP status.</summary>
@@ -28,10 +29,6 @@ internal static class EmployeeSiteErrors
     // AC-03.31: an assignment cannot start before the employee did.
     public static readonly Error StartBeforeEmployeeStart = new(
         ErrorKind.Validation, "start_before_employee_start", "The start date cannot be before the employee's start date.", "startDate");
-
-    // AC-03.32: an end date is a fact that has happened, so it cannot lie in the future.
-    public static readonly Error EndInFuture = new(
-        ErrorKind.Validation, "end_in_future", "The end date cannot be in the future.", "endDate");
 
     // AC-06.10: an offboarded employee is not given new work.
     public static readonly Error EmployeeInactive = new(ErrorKind.Conflict, "employee_inactive", "The employee is inactive.");

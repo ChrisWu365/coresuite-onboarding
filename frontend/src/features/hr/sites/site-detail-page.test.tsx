@@ -92,6 +92,16 @@ describe('site detail page', () => {
     expect(within(section.getByRole('row', { name: /Omar Said/ })).queryByText('Ongoing')).toBeNull()
   })
 
+  it('AC-27.2 shows "Ends <date>" for an active assignment with a scheduled end and offers End again', async () => {
+    serveSite(depot, [{ ...active, endDate: '2026-12-22' }, ended])
+    const section = await open()
+
+    const first = within(await section.findByRole('row', { name: /Noor Khan/ }))
+    expect(first.getByText('Ends 22 Dec 2026')).toBeTruthy()
+    expect(first.getByRole('button', { name: 'End assignment of Noor Khan' })).toBeTruthy()
+    expect(within(section.getByRole('row', { name: /Omar Said/ })).queryByText(/^Ends /)).toBeNull()
+  })
+
   it('AC-24.15 offers Assign employee in the Assignments card header as the primary action, and End on active rows only', async () => {
     serveSite()
     const section = await open()

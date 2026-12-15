@@ -8,6 +8,8 @@ public class EmployeeSiteTests
 {
     private static readonly DateOnly Start = new(2027, 3, 1);
 
+    private static readonly DateOnly Today = Start.AddDays(100);
+
     private static EmployeeSite NewAssignment(string? role = "Cook") =>
         EmployeeSite.Create(Guid.NewGuid(), new Site("Head Office", null), role, Start);
 
@@ -58,7 +60,7 @@ public class EmployeeSiteTests
     {
         var assignment = NewAssignment();
 
-        assignment.End(Start.AddDays(10));
+        assignment.End(Start.AddDays(10), Today);
 
         Assert.Equal(Start.AddDays(10), assignment.EndDate);
         Assert.False(assignment.IsActive);
@@ -69,7 +71,7 @@ public class EmployeeSiteTests
     {
         var assignment = NewAssignment();
 
-        assignment.End(Start);
+        assignment.End(Start, Today);
 
         Assert.Equal(Start, assignment.EndDate);
         Assert.False(assignment.IsActive);
@@ -79,9 +81,9 @@ public class EmployeeSiteTests
     public void A_second_End_is_refused_and_keeps_the_first_end_date()
     {
         var assignment = NewAssignment();
-        assignment.End(Start.AddDays(5));
+        assignment.End(Start.AddDays(5), Today);
 
-        var exception = Assert.Throws<DomainException>(() => assignment.End(Start.AddDays(9)));
+        var exception = Assert.Throws<DomainException>(() => assignment.End(Start.AddDays(9), Today));
 
         Assert.Equal(EmployeeSite.AlreadyEnded.Message, exception.Message);
         Assert.Equal(Start.AddDays(5), assignment.EndDate);
@@ -92,7 +94,7 @@ public class EmployeeSiteTests
     {
         var assignment = NewAssignment();
 
-        var exception = Assert.Throws<DomainException>(() => assignment.End(Start.AddDays(-1)));
+        var exception = Assert.Throws<DomainException>(() => assignment.End(Start.AddDays(-1), Today));
 
         Assert.Equal(EmployeeSite.EndBeforeStart.Message, exception.Message);
         Assert.Null(assignment.EndDate);

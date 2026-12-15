@@ -22,7 +22,7 @@ type Props = Readonly<{
   onClose: () => void
 }>
 
-/** Ends an active assignment on a chosen last day (not before the start). Closing is blocked while saving. */
+/** Ends an active assignment on a chosen last day (not before the start; a future day schedules the end). Closing is blocked while saving. */
 export function EndAssignmentDialog({ assignment, siteId, onClose }: Props) {
   const queryClient = useQueryClient()
   // ISO dates compare correctly as text.
@@ -56,7 +56,7 @@ export function EndAssignmentDialog({ assignment, siteId, onClose }: Props) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>End assignment</DialogTitle>
-          <DialogDescription>The end date is the last day of the assignment. This cannot be undone.</DialogDescription>
+          <DialogDescription>The end date is the last day of the assignment. A future date keeps it active until then.</DialogDescription>
         </DialogHeader>
         <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)}>
           <div className="flex flex-col gap-1.5">

@@ -179,6 +179,20 @@ describe('start offboarding', () => {
     expect(within(dialog).getByText('Notes are invalid.')).toBeTruthy()
   })
 
+  it('AC-26.16 shows the offboarding_before_start error on the date field and keeps the dialog open', async () => {
+    const message = 'The offboarding date cannot be before the start date.'
+    const { dialog } = await openStartDialog(() => ({
+      status: 400,
+      body: { title: 'Bad', code: 'offboarding_before_start', errors: { offboardingDate: [message] } },
+    }))
+    setDate(dialog, '2026-01-01')
+
+    submitStart(dialog)
+
+    expect((await within(dialog).findByText(message)).getAttribute('role')).toBe('alert')
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
   it('closes on Cancel', async () => {
     const { dialog } = await openStartDialog()
 

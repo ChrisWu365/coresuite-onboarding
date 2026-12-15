@@ -18,6 +18,9 @@ public sealed partial class Employee
 {
     public const int OffboardingNotesMaxLength = 2000;
 
+    public static readonly Error OffboardingBeforeStart = new(
+        ErrorKind.Validation, "offboarding_before_start", "The offboarding date cannot be before the employee's start date.", "offboardingDate");
+
     private StateMachine<LifecycleStatus, EmployeeTrigger>? _machine;
 
     private StateMachine<LifecycleStatus, EmployeeTrigger>.TriggerWithParameters<DateOnly, string?>? _startOffboardingTrigger;
@@ -34,8 +37,19 @@ public sealed partial class Employee
     /// <c>OnboardingInProgress</c> or <c>Active</c> to <c>OffboardingInProgress</c> (a hire who
     /// withdraws before starting leaves too). Blank <paramref name="notes"/> are stored as none.
     /// </summary>
-    public void StartOffboarding(DateOnly offboardingDate, string? notes) =>
+    public void StartOffboarding(DateOnly offboardingDate, string? notes, DateOnly today)
+    {
+        // Checked only for a transition the machine would allow, so an employee in the wrong status keeps the 409
+        // "transition refused" instead of a date error. A start date still ahead (a hire who withdraws) or none at all
+        // accepts any date: the date is then the day the person stopped being expected, not a day worked.
+        if (Machine.CanFire(EmployeeTrigger.StartOffboarding)
+            && StartDate is { } start && start <= today && offboardingDate < start)
+        {
+            throw new DomainException(OffboardingBeforeStart);
+        }
+
         Machine.Fire(_startOffboardingTrigger!, offboardingDate, notes);
+    }
 
     /// <summary>
     /// <c>OffboardingInProgress</c> to <c>Inactive</c> (final); the offboarding date becomes the employee's end date. Ending the

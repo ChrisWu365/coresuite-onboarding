@@ -68,6 +68,24 @@ describe('employee site assignments', () => {
     expect(section.getByRole('link', { name: 'Auckland Depot' }).getAttribute('href')).toBe(`/sites/${depot.id}`)
   })
 
+  it('AC-27.2 shows "Ends <date>" and keeps End for an active assignment with a scheduled end only', async () => {
+    serve([{ ...active, endDate: '2026-12-22' }, { ...ended, siteName: 'Quay Kitchen' }])
+    const section = await open()
+
+    const first = within(section.getByRole('row', { name: /Auckland Depot/ }))
+    expect(first.getByText('Ends 22 Dec 2026')).toBeTruthy()
+    expect(first.getByText('Active')).toBeTruthy()
+    expect(first.getByRole('button', { name: 'End assignment at Auckland Depot' })).toBeTruthy()
+    expect(within(section.getByRole('row', { name: /Quay Kitchen/ })).queryByText(/^Ends /)).toBeNull()
+  })
+
+  it('shows no "Ends" text for an active assignment without an end date', async () => {
+    serve([active])
+    const section = await open()
+
+    expect(section.queryByText(/^Ends /)).toBeNull()
+  })
+
   it('says so when the employee has no assignment', async () => {
     serve([])
     const section = await open()

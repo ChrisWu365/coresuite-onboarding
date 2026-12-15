@@ -49,6 +49,16 @@ describe('end assignment dialog', () => {
     expect(keys).toContainEqual(siteAssignmentsKey('s-1'))
   })
 
+  it('AC-27.2 accepts a date far in the future and submits it unchanged', async () => {
+    const { posts, onClose } = setup()
+    enter('2099-01-31')
+    submit()
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(posts).toEqual([{ path: '/api/admin/employees/e-1/sites/a-1/end', body: { endDate: '2099-01-31' } }])
+    expect(screen.queryByText(/future/i, { selector: '[role="alert"]' })).toBeNull()
+  })
+
   it('accepts the start date itself as the last day', async () => {
     const { posts, onClose } = setup()
     enter('2026-12-07')
@@ -90,6 +100,18 @@ describe('end assignment dialog', () => {
       body: { title: 'Conflict', errors: { status: ['This assignment has already ended.'] } },
     }))
     enter('2026-12-20')
+    submit()
+
+    expect((await dialog().findByRole('alert')).textContent).toBe('This assignment has already ended.')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('AC-27.2 shows the assignment_ended 409 (the end date has already passed) as the form-level message', async () => {
+    const { onClose } = setup(() => ({
+      status: 409,
+      body: { title: 'Conflict', code: 'assignment_ended', errors: { status: ['This assignment has already ended.'] } },
+    }))
+    enter('2099-01-31')
     submit()
 
     expect((await dialog().findByRole('alert')).textContent).toBe('This assignment has already ended.')

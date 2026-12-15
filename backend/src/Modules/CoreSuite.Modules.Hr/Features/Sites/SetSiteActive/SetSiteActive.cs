@@ -34,7 +34,10 @@ public sealed class SetSiteActiveHandler(HrDbContext db, ICurrentUser currentUse
         }
         else
         {
-            var assignments = await db.LockActiveAssignmentsAsync(site.Id, ct);
+            // A row whose scheduled end has passed is already over: it is closed quietly (no audit row) and neither counted
+            // for the confirmation nor "ended" again.
+            var today = WorkCalendar.Today(DateTimeOffset.UtcNow);
+            var assignments = (await db.LockActiveAssignmentsAsync(site.Id, ct)).Where(row => !row.CloseIfLapsed(today)).ToList();
             if (assignments.Count > 0 && !request.EndActiveAssignments)
             {
                 return Result.Failure<SiteResponse>(SiteErrors.HasActiveAssignments(assignments.Count));
@@ -57,9 +60,8 @@ public sealed class SetSiteActiveHandler(HrDbContext db, ICurrentUser currentUse
         var today = WorkCalendar.Today(now);
         foreach (var assignment in assignments)
         {
-            // Through the entity's own rule. Today, or the start date for an assignment that has not started yet:
-            // it may not end before it starts.
-            assignment.End(today > assignment.StartDate ? today : assignment.StartDate);
+            // Through the entity's own rule: ends today at the latest, never before the start.
+            assignment.Close(today);
             db.AddEmployeeAction(assignment.EmployeeId, EmployeeAuditActions.SiteAssignmentEnded, actor, now, site.Name);
         }
     }

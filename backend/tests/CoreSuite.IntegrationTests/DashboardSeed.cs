@@ -95,7 +95,7 @@ internal static class DashboardSeed
     public static async Task<Employee> AddOffboardingEmployeeAsync(HrDbContext db, string name, DateOnly lastDay, DateOnly? visaExpiry = null)
     {
         var employee = await AddActiveEmployeeAsync(db, name, visaExpiry);
-        employee.StartOffboarding(lastDay, null);
+        employee.StartOffboarding(lastDay, null, EmployeeSiteKit.NzToday());
         await db.SaveChangesAsync();
         return employee;
     }

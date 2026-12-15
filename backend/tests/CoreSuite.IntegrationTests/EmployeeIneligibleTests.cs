@@ -109,7 +109,7 @@ public class EmployeeIneligibleTests(ApiFactory factory)
         await using var transaction = await db.Database.BeginTransactionAsync();
         // The status flips through the entity inside a transaction that is not committed yet.
         var held = await db.Employees.SingleAsync(row => row.Id == employee.Id);
-        held.StartOffboarding(new DateOnly(2026, 3, 31), null);
+        held.StartOffboarding(new DateOnly(2026, 3, 31), null, EmployeeSiteKit.NzToday());
         await db.SaveChangesAsync();
 
         var run = factory.ProcessAsync();

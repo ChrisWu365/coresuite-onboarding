@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using CoreSuite.Modules.Hr;
 using Microsoft.EntityFrameworkCore;
@@ -125,5 +126,26 @@ public class EmployeeSitesConcurrencyTests(ApiFactory factory)
 
         using var response = await request.WaitAsync(TimeSpan.FromSeconds(30));
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-26.11")]
+    public async Task Assigning_waits_for_the_row_lock_of_a_lapsed_open_assignment_of_the_same_site()
+    {
+        using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
+        var employee = await factory.NewEmployeeAsync(admin);
+        var site = await admin.NewSiteAsync();
+        var assignment = await AssignOkAsync(admin, employee.Id, site.Id);
+        (await EndAsync(admin, employee.Id, assignment.Id, NzToday().AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))).Dispose();
+        await factory.QueryAsync(db => db.Database.ExecuteSqlAsync(
+            $"UPDATE hr.employee_sites SET end_date = {NzToday().AddDays(-1)} WHERE id = {assignment.Id}"));
+
+        // FOR KEY SHARE does not block the handler's own UPDATE of the row (no key column changes), only its FOR UPDATE lock.
+        using var response = await factory.SendWhileHeldAsync(
+            db => db.Database.ExecuteSqlAsync($"SELECT id FROM hr.employee_sites WHERE id = {assignment.Id} FOR KEY SHARE"),
+            () => AssignAsync(admin, employee.Id, AssignBody(site.Id)));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(2, (await factory.AssignmentsOfAsync(employee.Id)).Count);
     }
 }

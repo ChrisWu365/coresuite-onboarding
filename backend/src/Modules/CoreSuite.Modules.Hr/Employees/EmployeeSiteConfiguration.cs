@@ -13,8 +13,8 @@ internal sealed class EmployeeSiteConfiguration : IEntityTypeConfiguration<Emplo
     {
         builder.ToTable("employee_sites", table =>
         {
-            // The flag and the end date can never disagree, and an assignment cannot end before it starts.
-            table.HasCheckConstraint("ck_employee_sites_active_matches_end", "is_active = (end_date IS NULL)");
+            // Closed rows carry an end date; an open row may carry a scheduled future one. An assignment cannot end before it starts.
+            table.HasCheckConstraint("ck_employee_sites_active_matches_end", "is_active OR end_date IS NOT NULL");
             table.HasCheckConstraint("ck_employee_sites_end_after_start", "end_date IS NULL OR end_date >= start_date");
         });
         builder.HasKey(row => row.Id);

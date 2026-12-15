@@ -7,7 +7,7 @@ namespace CoreSuite.Modules.Hr.Employees;
 /// One employee working at one site, from a start date until it is ended. A one-way flag rather than a status
 /// machine: an assignment is active until <see cref="End"/>, never reopened (a new assignment is a new row).
 /// </summary>
-public sealed class EmployeeSite : AuditableEntity
+public sealed partial class EmployeeSite : AuditableEntity
 {
     public const int RoleMaxLength = 100;
 
@@ -66,10 +66,14 @@ public sealed class EmployeeSite : AuditableEntity
         };
     }
 
-    /// <summary>Ends the assignment; <paramref name="endDate"/> is the last day worked and may equal the start date.</summary>
-    public void End(DateOnly endDate)
+    /// <summary>
+    /// Admin ends (or reschedules the end of) the assignment; <paramref name="endDate"/> is the last day worked and may
+    /// equal the start date. A date that is not yet past leaves the row open; a past date closes it.
+    /// </summary>
+    public void End(DateOnly endDate, DateOnly today)
     {
-        if (!IsActive)
+        // A scheduled end that has passed is a closed assignment, even before the lapse is persisted.
+        if (!IsActive || EndDate < today)
         {
             throw new DomainException(AlreadyEnded);
         }
@@ -80,6 +84,34 @@ public sealed class EmployeeSite : AuditableEntity
         }
 
         EndDate = endDate;
+        IsActive = endDate >= today;
+    }
+
+    /// <summary>
+    /// Offboarding or site deactivation closes the row now: the end is the earlier of a scheduled end and
+    /// <paramref name="date"/>, never before the start.
+    /// </summary>
+    public void Close(DateOnly date)
+    {
+        if (!IsActive)
+        {
+            throw new DomainException(AlreadyEnded);
+        }
+
+        var end = EndDate is { } scheduled && scheduled < date ? scheduled : date;
+        EndDate = end > StartDate ? end : StartDate;
         IsActive = false;
+    }
+
+    /// <summary>Persists a scheduled end that has passed; returns whether the row changed.</summary>
+    public bool CloseIfLapsed(DateOnly today)
+    {
+        if (!IsActive || EndDate is not { } end || end >= today)
+        {
+            return false;
+        }
+
+        IsActive = false;
+        return true;
     }
 }

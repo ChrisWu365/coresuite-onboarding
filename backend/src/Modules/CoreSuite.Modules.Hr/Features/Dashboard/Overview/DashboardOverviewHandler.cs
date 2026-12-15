@@ -17,7 +17,7 @@ public sealed class DashboardOverviewHandler(HrDbContext db)
     {
         var now = DateTimeOffset.UtcNow;
         var today = WorkCalendar.Today(now);
-        var (sites, unassigned) = await SitesAsync(ct);
+        var (sites, unassigned) = await SitesAsync(today, ct);
         return new DashboardOverviewResponse(
             await WorkforceAsync(sites, unassigned, ct),
             await new OnboardingTasks(db).LoadAsync(now, ct),
@@ -26,11 +26,11 @@ public sealed class DashboardOverviewHandler(HrDbContext db)
             unassigned);
     }
 
-    private async Task<(IReadOnlyList<SiteAllocationItem> Sites, IReadOnlyList<UnassignedPerson> Unassigned)> SitesAsync(CancellationToken ct)
+    private async Task<(IReadOnlyList<SiteAllocationItem> Sites, IReadOnlyList<UnassignedPerson> Unassigned)> SitesAsync(DateOnly today, CancellationToken ct)
     {
         // Counted from the current assignments of Active employees only; an inactive site is not listed.
         var counts = await db.EmployeeSites.AsNoTracking()
-            .Where(assignment => assignment.IsActive)
+            .Where(EmployeeSite.ActiveOn(today))
             .Join(db.Employees.Where(employee => employee.LifecycleStatus == LifecycleStatus.Active),
                 assignment => assignment.EmployeeId, employee => employee.Id, (assignment, _) => assignment.SiteId)
             .GroupBy(siteId => siteId)
@@ -42,7 +42,7 @@ public sealed class DashboardOverviewHandler(HrDbContext db)
             .ToList();
         var unassigned = (await db.Employees.AsNoTracking()
                 .Where(employee => employee.LifecycleStatus == LifecycleStatus.Active
-                    && !db.EmployeeSites.Any(assignment => assignment.IsActive && assignment.EmployeeId == employee.Id))
+                    && !db.EmployeeSites.Where(EmployeeSite.ActiveOn(today)).Any(assignment => assignment.EmployeeId == employee.Id))
                 .Select(employee => new UnassignedPerson(employee.Id, employee.FullName))
                 .ToListAsync(ct))
             .OrderBy(person => person.FullName, StringComparer.OrdinalIgnoreCase).ThenBy(person => person.Id)

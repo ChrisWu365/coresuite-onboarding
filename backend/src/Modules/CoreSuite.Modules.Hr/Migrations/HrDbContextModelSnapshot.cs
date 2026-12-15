@@ -1081,7 +1081,7 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.ToTable("employee_sites", "hr", t =>
                         {
-                            t.HasCheckConstraint("ck_employee_sites_active_matches_end", "is_active = (end_date IS NULL)");
+                            t.HasCheckConstraint("ck_employee_sites_active_matches_end", "is_active OR end_date IS NOT NULL");
 
                             t.HasCheckConstraint("ck_employee_sites_end_after_start", "end_date IS NULL OR end_date >= start_date");
                         });

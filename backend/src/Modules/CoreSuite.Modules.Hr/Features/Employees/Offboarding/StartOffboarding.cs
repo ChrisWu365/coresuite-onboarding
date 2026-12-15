@@ -37,7 +37,7 @@ public sealed class StartOffboardingHandler(HrDbContext db, ICurrentUser current
         var from = employee.LifecycleStatus;
         try
         {
-            employee.StartOffboarding(request.OffboardingDate, request.Notes);
+            employee.StartOffboarding(request.OffboardingDate, request.Notes, WorkCalendar.Today(DateTimeOffset.UtcNow));
         }
         catch (DomainException exception)
         {
