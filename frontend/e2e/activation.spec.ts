@@ -77,6 +77,9 @@ test('AC-17.16 the candidate completes the portal, the admin finds them in the a
   await expect(page.getByRole('button', { name: /^Activate/ })).toBeHidden() // AC-17.13
   const contracts = page.getByRole('region', { name: 'Contracts' })
   await expect(contracts.getByText('Signed', { exact: true }).first()).toBeVisible()
+  // Regression guard: the signed row fits the card, so the signed PDF is not hidden behind a horizontal scrollbar.
+  await contracts.scrollIntoViewIfNeeded()
+  await expect(contracts.getByRole('button', { name: /^Download signed PDF of / }).first()).toBeInViewport()
 
   // AC-17.4: the onboarding H&S results are Acknowledged rows (no row stays Pending for what the candidate completed).
   const hs = page.getByRole('region', { name: 'H&S documents' })
