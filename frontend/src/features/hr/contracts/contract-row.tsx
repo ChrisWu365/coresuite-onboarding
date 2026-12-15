@@ -19,14 +19,14 @@ export function ContractRow({ contract, downloading, onDownload, onSend, onSign,
   const { unsignedDocument, signedDocument } = contract
   return (
     <TableRow>
-      <TableCell className="font-medium">{contract.title}</TableCell>
+      <TableCell className="font-medium whitespace-normal break-words">{contract.title}</TableCell>
       <TableCell>
         <StatusBadge kind="contract" status={contract.status} />
       </TableCell>
-      <TableCell>{contract.sentAt ? formatDateTime(contract.sentAt) : <EmptyCell />}</TableCell>
-      <TableCell>{contract.signedAt ? formatDateTime(contract.signedAt) : <EmptyCell />}</TableCell>
+      <TableCell className="whitespace-normal tabular-nums">{contract.sentAt ? formatDateTime(contract.sentAt) : <EmptyCell />}</TableCell>
+      <TableCell className="whitespace-normal tabular-nums">{contract.signedAt ? formatDateTime(contract.signedAt) : <EmptyCell />}</TableCell>
       <TableCell>
-        <div className="flex gap-2">
+        <div className="flex flex-col items-start gap-1">
           <Button
             variant="ghost"
             size="sm"
@@ -52,7 +52,7 @@ export function ContractRow({ contract, downloading, onDownload, onSend, onSign,
         </div>
       </TableCell>
       <TableCell>
-        <div className="flex gap-2">
+        <div className="flex flex-col items-start gap-1">
           {canSend(contract.status) && (
             <Button variant="ghost" size="sm" aria-label={`Send ${contract.title}`} onClick={() => onSend(contract)}>
               Send
