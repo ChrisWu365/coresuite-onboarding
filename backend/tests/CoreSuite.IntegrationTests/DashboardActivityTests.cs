@@ -116,4 +116,32 @@ public class DashboardActivityTests(ApiFactory factory)
         Assert.Equal(employeeName, items.Single(row => row.EntityId == contractId).SubjectName);
         Assert.Null(items.Single(row => row.EntityType == AuditLog.HsDocumentEntity).SubjectName);
     }
+
+    [Fact]
+    [Trait("AC", "AC-23.9")]
+    public async Task A_contract_event_is_named_after_its_candidate_until_assigned_then_after_its_employee()
+    {
+        var (items, candidateName, employeeName, onboardingId, assignedId) = await factory.InEmptyDatabaseAsync(async db =>
+        {
+            var start = DateTimeOffset.UtcNow.AddHours(-1);
+            var candidate = DashboardSeed.AddCandidate(db, "Priya Sharma", CandidateStatus.Invited, start);
+            var employee = await DashboardSeed.AddActiveEmployeeAsync(db, "Sam Taylor");
+            var documents = Enumerable.Range(0, 2).Select(i =>
+                Document.ForEmployee(employee.Id, DocumentTypeIds.EmploymentContracts, $"c{i}.pdf", "application/pdf", 1, $"key-{Guid.NewGuid():N}")).ToList();
+            db.Documents.AddRange(documents);
+            await db.SaveChangesAsync();
+            var onboarding = Contract.CreateForCandidate(candidate.Id, "Agreement", documents[0].Id);
+            var assigned = Contract.CreateForCandidate(candidate.Id, "Agreement", documents[1].Id);
+            assigned.AssignToEmployee(employee.Id);
+            db.Contracts.AddRange(onboarding, assigned);
+            db.AuditLogs.AddRange(
+                new AuditLog(AuditLog.ContractEntity, onboarding.Id, "Signed", null, null, null, "candidate", start.AddMinutes(1)),
+                new AuditLog(AuditLog.ContractEntity, assigned.Id, "Signed", null, null, null, "candidate", start.AddMinutes(2)));
+            await db.SaveChangesAsync();
+            return (await new RecentActivityHandler(db).HandleAsync(CancellationToken.None), candidate.FullName, employee.FullName, onboarding.Id, assigned.Id);
+        });
+
+        Assert.Equal(candidateName, items.Single(row => row.EntityId == onboardingId).SubjectName);
+        Assert.Equal(employeeName, items.Single(row => row.EntityId == assignedId).SubjectName);
+    }
 }

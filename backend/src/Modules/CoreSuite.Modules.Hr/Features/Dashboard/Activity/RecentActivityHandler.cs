@@ -24,10 +24,16 @@ public sealed class RecentActivityHandler(HrDbContext db)
             ids => db.Candidates.AsNoTracking().Where(candidate => ids.Contains(candidate.Id)).Select(candidate => new KeyValuePair<Guid, string>(candidate.Id, candidate.FullName)), ct);
         await AddNamesAsync(names, rows.Where(row => row.EntityType == AuditLog.EmployeeEntity).Select(row => row.EntityId).ToList(), AuditLog.EmployeeEntity,
             ids => db.Employees.AsNoTracking().Where(employee => ids.Contains(employee.Id)).Select(employee => new KeyValuePair<Guid, string>(employee.Id, employee.FullName)), ct);
-        // A contract event is named after its employee (an onboarding agreement has none yet). Other entity types stay unnamed.
+        // A contract event is named after its employee, or after its candidate while an onboarding agreement has no employee
+        // yet (AC-23.9); ck_contracts_has_owner guarantees one of the two joins matches. Other entity types stay unnamed.
         await AddNamesAsync(names, rows.Where(row => row.EntityType == AuditLog.ContractEntity).Select(row => row.EntityId).ToList(), AuditLog.ContractEntity,
-            ids => db.Contracts.AsNoTracking().Where(contract => ids.Contains(contract.Id))
-                .Join(db.Employees, contract => contract.EmployeeId, employee => (Guid?)employee.Id, (contract, employee) => new KeyValuePair<Guid, string>(contract.Id, employee.FullName)), ct);
+            ids => from contract in db.Contracts.AsNoTracking()
+                   where ids.Contains(contract.Id)
+                   join employee in db.Employees on contract.EmployeeId equals (Guid?)employee.Id into employees
+                   from employee in employees.DefaultIfEmpty()
+                   join candidate in db.Candidates on contract.CandidateId equals (Guid?)candidate.Id into candidates
+                   from candidate in candidates.DefaultIfEmpty()
+                   select new KeyValuePair<Guid, string>(contract.Id, employee != null ? employee.FullName : candidate!.FullName), ct);
 
         return [.. rows.Select(row => new ActivityItem(
             row.OccurredAt, row.Actor, row.Action, row.EntityType, row.EntityId, names.GetValueOrDefault((row.EntityType, row.EntityId))))];
