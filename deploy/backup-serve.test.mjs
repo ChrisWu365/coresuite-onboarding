@@ -1,7 +1,7 @@
 // Slice 36: deploy/backup-serve.sh, the only command the operator's backup key can run on the server.
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { sandbox } from './test-support.mjs';
+import { sandbox } from './fakes.test.mjs';
 
 const NAME = 'coresuite-20261216T133000Z.tar.age';
 const SUM = 'a'.repeat(64);

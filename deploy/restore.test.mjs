@@ -1,10 +1,10 @@
-// Slice 36: deploy/restore.sh with fake docker and age (test-support.mjs). The real cycle runs in CI's e2e job.
+// Slice 36: deploy/restore.sh with fake docker and age (fakes.test.mjs). The real cycle runs in CI's e2e job.
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { bashPath, sandbox, sha256 } from './test-support.mjs';
+import { bashPath, sandbox, sha256 } from './fakes.test.mjs';
 
 const KEY = 'data-key+/=';
 let box;

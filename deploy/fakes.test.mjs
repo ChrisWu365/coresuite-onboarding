@@ -1,5 +1,5 @@
 // Slice 36: the fake `docker`, `age` and `curl` that backup.test.mjs and restore.test.mjs put on PATH. CI's e2e job runs
-// the same scripts against the real stack; these fakes exist to make single steps fail.
+// the same scripts against the real stack; these fakes exist to make single steps fail. Holds no test itself; the name marks it as test code for SonarCloud.
 import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

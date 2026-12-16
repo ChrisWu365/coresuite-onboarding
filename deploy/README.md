@@ -69,16 +69,26 @@ Do this before the next deploy: a deploy over existing data is refused until the
    ```
 
 3. Run the **Deploy** workflow. It copies the backup scripts to the server and, if there is data, makes the first backup. To make one at any time: `bash ~/coresuite/backup.sh` as the deploy user.
-4. Fetch it by hand once. The server's host key must already be known (connect once with `ssh` and compare the fingerprint):
+4. Tell SSH on your computer where the backups are. Add this to `$HOME\.ssh\config` (create the file if it does not exist):
 
-   ```powershell
-   node scripts/fetch-backup.mjs --host <deploy-user>@<host> --key $HOME\.ssh\coresuite-backup --dir D:\coresuite-backups
+   ```text
+   Host coresuite-backup
+     HostName <host>
+     User <deploy-user>
+     IdentityFile ~/.ssh/coresuite-backup
    ```
 
-5. Let Windows do it every day, also when the computer was off at that time. Run this in the repository folder:
+5. Fetch the first backup by hand, in the folder that will hold them (outside the repository). The script uses the OpenSSH client that comes with Windows (`C:\Windows\System32\OpenSSH\ssh.exe`). The server's host key must already be known: connect once with `ssh coresuite-backup list` and compare the fingerprint.
 
    ```powershell
-   $action = New-ScheduledTaskAction -Execute (Get-Command node).Source -WorkingDirectory (Get-Location).Path -Argument "scripts/fetch-backup.mjs --host <deploy-user>@<host> --key `"$HOME\.ssh\coresuite-backup`" --dir `"D:\coresuite-backups`""
+   mkdir D:\coresuite-backups; cd D:\coresuite-backups
+   node <repository>\scripts\fetch-backup.mjs
+   ```
+
+6. Let Windows do it every day, also when the computer was off at that time:
+
+   ```powershell
+   $action = New-ScheduledTaskAction -Execute (Get-Command node).Source -WorkingDirectory D:\coresuite-backups -Argument '"<repository>\scripts\fetch-backup.mjs"'
    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -AllowStartIfOnBatteries
    Register-ScheduledTask -TaskName 'CoreSuite backup' -Action $action -Settings $settings -Trigger (New-ScheduledTaskTrigger -Daily -At 09:00)
    ```

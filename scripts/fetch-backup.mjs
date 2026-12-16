@@ -1,25 +1,29 @@
 #!/usr/bin/env node
 // Copies new backups from the server to this computer and removes old ones here (Slice 36; set-up: deploy/README.md).
-// Run every day by the Windows Task Scheduler:
+// Run every day by the Windows Task Scheduler, in the folder that holds the backups:
 //
-//   node scripts/fetch-backup.mjs --host <user>@<server> --key <ssh key file> --dir <folder for the backups>
+//   cd D:\coresuite-backups; node <repository>\scripts\fetch-backup.mjs
 //
+// The server, user and SSH key come from the host "coresuite-backup" in ~/.ssh/config. The script takes no arguments, so
+// nothing from a command line reaches ssh or a file path (SonarCloud S8701, S8705, S8707).
 // The SSH key can only list and send backups (deploy/backup-serve.sh), and the files are encrypted: neither the age
 // private key nor DATA_ENCRYPTION_KEY belongs on the disk that holds them. Shows a message on the screen, and exits 1,
-// when something is wrong. Uses ssh from PATH and Node built-ins only.
+// when something is wrong. Uses Node built-ins only.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { createWriteStream, existsSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { join, sep } from 'node:path';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { pathToFileURL } from 'node:url';
-import { parseArgs } from 'node:util';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const DAYS = 14;
 const MONTHS = 6;
 const STALE_HOURS = 36;
 const HOUR = 60 * 60 * 1000;
+// The system's own programs, not whatever PATH finds first.
+const SSH = process.platform === 'win32' ? 'C:\\Windows\\System32\\OpenSSH\\ssh.exe' : '/usr/bin/ssh';
+const POWERSHELL = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
 const NAME = /^coresuite-(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z\.tar\.age$/;
 
 /** The time in a backup's name, or null when this is not the name of a backup. */
@@ -58,10 +62,10 @@ export function parseList(text) {
 }
 
 /** Talks to backup-serve.sh over ssh. `get` writes to a stream; the others return the output as text. */
-export function sshServer({ host, key, command = 'ssh' }) {
+export function sshServer(command = SSH) {
   const start = (request) => {
     // Never asks for anything: an unknown host key or a missing key fails instead of waiting for an answer.
-    const args = ['-i', key, '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=20', '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=4', '--', host, request];
+    const args = ['-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=20', '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=4', 'coresuite-backup', request];
     const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     let stderr = '';
     child.stderr.setEncoding('utf8').on('data', (text) => { stderr += text; });
@@ -115,7 +119,6 @@ async function download(server, dir, { name, bytes, sha256 }) {
 
 /** One run: fetch what is new, confirm it to the server, remove what is old. Throws when the operator must act. */
 export async function fetchBackups({ server, dir, now = Date.now(), log = console.log }) {
-  mkdirSync(dir, { recursive: true });
   const offered = parseList(await server.list());
   const local = () => readdirSync(dir).filter((n) => backupTime(n) !== null);
   const keep = toKeep([...new Set([...local(), ...offered.map((b) => b.name)])], now);
@@ -146,15 +149,14 @@ export async function fetchBackups({ server, dir, now = Date.now(), log = consol
 export function showMessage(text, run = spawnSync) {
   if (process.platform !== 'win32') return;
   const script = "(New-Object -ComObject WScript.Shell).Popup($env:BACKUP_MESSAGE, 21600, 'CoreSuite backup', 48) | Out-Null";
-  run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { env: { ...process.env, BACKUP_MESSAGE: text }, stdio: 'ignore', windowsHide: true });
+  run(POWERSHELL, ['-NoProfile', '-NonInteractive', '-Command', script], { env: { ...process.env, BACKUP_MESSAGE: text }, stdio: 'ignore', windowsHide: true });
 }
 
 async function main() {
-  const { values } = parseArgs({ options: { host: { type: 'string' }, key: { type: 'string' }, dir: { type: 'string' } } });
-  if (!values.host || !values.key || !values.dir) {
-    throw new Error('Usage: node scripts/fetch-backup.mjs --host <user>@<server> --key <ssh key file> --dir <folder>');
-  }
-  await fetchBackups({ server: sshServer(values), dir: values.dir });
+  const dir = process.cwd();
+  const repository = fileURLToPath(new URL('..', import.meta.url));
+  if (`${dir}${sep}`.toLowerCase().startsWith(repository.toLowerCase())) throw new Error('Run this in the folder for the backups, not in the repository.');
+  await fetchBackups({ server: sshServer(), dir });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
