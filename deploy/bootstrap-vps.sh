@@ -20,7 +20,9 @@ id "$DEPLOY_USER" >/dev/null 2>&1 || { echo "User '$DEPLOY_USER' does not exist.
 
 # Both or neither, and the public half only: the private age key must never reach this server.
 if [[ -n "$BACKUP_RECIPIENT$FETCH_KEY_FILE" ]]; then
-  [[ "$BACKUP_RECIPIENT" =~ ^age1[0-9a-z]{58}$ ]] || { echo "The second argument must be an age public key (age1...)." >&2; exit 1; }
+  # Classic keys only: the age package of the server's distribution may be too old for post-quantum ones.
+  [[ "$BACKUP_RECIPIENT" != age1pq1* ]] || { echo "The second argument is a post-quantum age key (age1pq1...), which is not supported. Make a classic one: age-keygen -pq=false -o <file>" >&2; exit 1; }
+  [[ "$BACKUP_RECIPIENT" =~ ^age1[0-9a-z]{58}$ ]] || { echo "The second argument must be a classic age public key (age1..., 62 characters)." >&2; exit 1; }
   FETCH_KEY="$(cut -d ' ' -f 1,2 "$FETCH_KEY_FILE")"
   [[ "$FETCH_KEY" =~ ^ssh-ed25519\ [A-Za-z0-9+/=]+$ ]] || { echo "The third argument must be a file with one ssh-ed25519 public key." >&2; exit 1; }
 fi

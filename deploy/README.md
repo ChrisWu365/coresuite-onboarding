@@ -55,11 +55,13 @@ Do this before the next deploy: a deploy over existing data is refused until the
 
    ```powershell
    winget install FiloSottile.age
-   age-keygen -o E:\coresuite-age-key.txt
+   age-keygen -pq=false -o E:\coresuite-age-key.txt
    ssh-keygen -t ed25519 -f $HOME\.ssh\coresuite-backup
    ```
 
-   `age-keygen` prints the public key (`age1...`). Leave the passphrase of the SSH key empty: the daily task cannot type one, and the key can do nothing but fetch encrypted files.
+   `age-keygen` prints the public key (`age1...`, 62 characters). `-pq=false` is needed because newer versions of age make a post-quantum key by default (`age1pq1...`, about 2,000 characters), which the server script refuses: the age version a server installs may be too old for it. With an older age that does not know the option, leave it out. `age-keygen` does not overwrite a file: if you already made a post-quantum key, use another file name.
+
+   Leave the passphrase of the SSH key empty: the daily task cannot type one, and the key can do nothing but fetch encrypted files.
 
 2. Give the server the two **public** keys:
 
