@@ -11,13 +11,13 @@ The deploy builds and tests nothing. Every push to `main` runs **CI** (`.github/
 - **sha** left blank deploys the newest commit on `main` whose CI run succeeded. If that is not the head of `main` (the head's run is still going or failed, or it changed only documentation), the run says so in a notice.
 - **sha** set to an older commit is a rollback: `gh workflow run deploy.yml --ref main -f sha=<commit>`. GHCR keeps the images of the newest 20 commits.
 - A commit without a successful CI run on `main`, or whose images are gone, is refused before the VPS is contacted.
-- **A rollback does not revert the database.** The api applies EF Core migrations when it starts and never migrates down, so older code would run on the newer schema. Roll back only to a commit with the same migrations (`git diff --stat <commit> main -- '**/Migrations/**'` is empty), or restore a database backup as well.
+- **A rollback does not revert the database.** The api applies EF Core migrations when it starts and never migrates down, so older code would run on the newer schema. Roll back only to a commit with the same migrations (`git diff --stat <commit> main -- '**/Migrations/**'` is empty), or restore the backup made before that deploy as well ("Backups" below).
 - Only one deploy runs at a time, and a running deploy is never cancelled. A second one waits; a third dispatch replaces the waiting second one.
 - The `production` environment lets only `main` deploy, so a run started from another branch gets no secrets.
 
 ### New VM
 
-1. Run `deploy/bootstrap-vps.sh` there first (header of that file).
+1. Run `deploy/bootstrap-vps.sh` there first (header of that file), with the two public keys for backups ("Backups" below).
 2. Open the firewall: on Azure the VM's network security group must allow inbound TCP 80 and 443 from source **Any**. Let's Encrypt validates over port 80 from the internet, and the deploy job's last step checks `https://<DOMAIN>/api/health` from a GitHub runner; a rule limited to your own IP fails both. Port 22 must be reachable from GitHub's runners for the deploy job.
 3. Build `VPS_KNOWN_HOSTS` on the VM itself, not with `ssh-keyscan` from Windows (it fails on OpenSSH's `sntrup761` key exchange):
 
@@ -29,6 +29,101 @@ The deploy builds and tests nothing. Every push to `main` runs **CI** (`.github/
 4. Update `VPS_HOST`, `VPS_KNOWN_HOSTS` (and `VPS_USER` / `VPS_SSH_KEY` if they changed) and `DOMAIN` in the `production` environment.
 
 A new VM has an empty database, so the encryption key and database password guards accept the current secrets. If the deploy job fails with "SSH to the VPS failed (exit 255)", the connection never reached the server: check these secrets, step 3 above first (every new VM has a new host key). "VPS is not provisioned" means SSH worked but step 1 is missing.
+
+## Backups
+
+Every night at 02:30 New Zealand time, and before every deploy, `backup.sh` saves the database, the uploaded files and the sign-in keys into one encrypted file, `~/coresuite-backup/coresuite-<UTC time>.tar.age`. The server keeps those of the last 7 days, and never fewer than 7. Your computer fetches them once a day and keeps the last 14 days plus one per month for 6 months. Up to one day of work can be lost.
+
+Metrics, logs and TLS certificates are not in the backup; they build up again by themselves.
+
+### The keys, and where they belong
+
+| Key | Where it is kept | Never |
+|---|---|---|
+| age private key (opens the backups) | Offline, for example on a USB stick and on paper in a safe | on the server (except during a recovery), or on the disk that holds the backups |
+| `DATA_ENCRYPTION_KEY` (opens personal details and files inside a backup) | GitHub secret, plus the same offline place | in or next to a backup |
+| age public key (makes backups) | The server, `~/coresuite-backup/recipient.txt` | (not secret) |
+| SSH key that fetches backups | Your computer | used for anything else: it can only list and fetch backups |
+
+**A backup is useless without both the age private key and `DATA_ENCRYPTION_KEY`.** Check that you can read both before you rely on the backups.
+
+### Set-up (once)
+
+Do this before the next deploy: a deploy over existing data is refused until the server can make backups.
+
+1. On your computer, in PowerShell, install age and make the two key pairs (`E:` is the USB stick):
+
+   ```powershell
+   winget install FiloSottile.age
+   age-keygen -o E:\coresuite-age-key.txt
+   ssh-keygen -t ed25519 -f $HOME\.ssh\coresuite-backup
+   ```
+
+   `age-keygen` prints the public key (`age1...`). Leave the passphrase of the SSH key empty: the daily task cannot type one, and the key can do nothing but fetch encrypted files.
+
+2. Give the server the two **public** keys:
+
+   ```powershell
+   scp deploy/bootstrap-vps.sh $HOME\.ssh\coresuite-backup.pub root@<host>:/root/
+   ssh root@<host> 'bash /root/bootstrap-vps.sh <deploy-user> <age1...> /root/coresuite-backup.pub'
+   ```
+
+3. Run the **Deploy** workflow. It copies the backup scripts to the server and, if there is data, makes the first backup. To make one at any time: `bash ~/coresuite/backup.sh` as the deploy user.
+4. Fetch it by hand once. The server's host key must already be known (connect once with `ssh` and compare the fingerprint):
+
+   ```powershell
+   node scripts/fetch-backup.mjs --host <deploy-user>@<host> --key $HOME\.ssh\coresuite-backup --dir D:\coresuite-backups
+   ```
+
+5. Let Windows do it every day, also when the computer was off at that time. Run this in the repository folder:
+
+   ```powershell
+   $action = New-ScheduledTaskAction -Execute (Get-Command node).Source -WorkingDirectory (Get-Location).Path -Argument "scripts/fetch-backup.mjs --host <deploy-user>@<host> --key `"$HOME\.ssh\coresuite-backup`" --dir `"D:\coresuite-backups`""
+   $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -AllowStartIfOnBatteries
+   Register-ScheduledTask -TaskName 'CoreSuite backup' -Action $action -Settings $settings -Trigger (New-ScheduledTaskTrigger -Daily -At 09:00)
+   ```
+
+### When something is wrong
+
+- **A backup failed**: the server emails `ADMIN_EMAIL`. Without email, `~/coresuite-backup/last-result` says so, and `journalctl -u coresuite-backup` shows the reason.
+- **Your computer shows a message**: it could not reach the server, or the server's newest backup is older than 36 hours.
+- **The server emails that nothing was fetched for 7 days**: check the task *CoreSuite backup* in the Task Scheduler.
+- **A deploy stopped at the backup**: nothing was deployed. The log names the step that failed.
+
+### Restoring
+
+You need a machine with Docker, `age` and this repository at the version the backup names, or a newer one (the api then applies the missing migrations when it starts). On Windows, use Git Bash.
+
+1. Put the `.env` next to `docker-compose.yml`. Its `DATA_ENCRYPTION_KEY` must be the one the backup was made with; the script checks it.
+2. Get the images: `docker compose build`, or `docker compose pull` with `IMAGE_REPO` and `IMAGE_TAG` set.
+3. Run:
+
+   ```bash
+   bash deploy/restore.sh <backup.tar.age> --identity <age private key file>
+   ```
+
+It checks the keys and the backup before it changes anything, loads the data, compares the number of rows in every table, looks for the file of every document, and then starts the application.
+
+- `--replace-existing` is needed when the stack already holds data. **That data is deleted.**
+- `--real-recovery` is needed when `RESEND_API_KEY` is set, because the restored application then emails real people.
+
+**After losing the server**: set up a new VM (above), with the two public keys. Run the **Deploy** workflow: the server is empty, so it skips the backup and starts an empty application. Copy the backup and the age private key to the server, then:
+
+```bash
+bash ~/coresuite/restore.sh <backup.tar.age> --identity <age private key file> --real-recovery --replace-existing
+shred -u <age private key file>
+```
+
+**After a failed migration**: note the name of the backup the failed deploy made (its log shows it). Deploy the previous commit (`-f sha=<commit>`), then restore that backup with the two commands above. Everything entered since that backup is lost.
+
+### Rehearsal
+
+Do this once before relying on the backups, and again after larger changes.
+
+1. Clone the repository into a new folder, for example `coresuite-rehearsal`, so that it gets its own volumes. Use the newest `main`, which is newer than the backup: this also tries the migration of an older version. Stop your local stack if it runs: both use the same ports.
+2. Write an `.env` with the production `DATA_ENCRYPTION_KEY`, `DOMAIN=localhost`, **no `RESEND_API_KEY`**, and new values for the passwords (`ADMIN_PASSWORD` is not used: the accounts come from the backup). Get the images and restore your newest backup as above. Note how long it takes.
+3. On `https://localhost`, sign in with the production administrator's password, open one person's tax and bank details, download one file, and open one candidate link that is still open, with its host replaced by `localhost`.
+4. Delete the copy, because it holds real personal data: remove that stack with its volumes (`docker compose down -v` in the rehearsal folder only), then delete the folder with its `.env`.
 
 ## Metrics, logs and alerts (Grafana)
 

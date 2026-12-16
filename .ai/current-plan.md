@@ -40,7 +40,20 @@ Status: `TODO` / `IN_PROGRESS` / `DONE`. The next session continues the `IN_PROG
 - [x] 28 Masking personal details on admin pages — `DONE` ([retro](../docs/retrospectives/28-pii-masking.md))
 - [x] 27 Assignment and offboarding dates — `DONE` ([retro](../docs/retrospectives/27-assignment-and-offboarding-dates.md))
 
-Slices 26-27 deliver PRD §12 (split at Gate 1b, human 2026-12-14): 26 rehire and one email per person, then 27 dates. Both merged (26 on 2026-12-14, 27 on 2026-12-15). No slice is `TODO`: the next session asks the human which work comes next.
+Slices 26-27 deliver PRD §12 (split at Gate 1b, human 2026-12-14): 26 rehire and one email per person, then 27 dates. Both merged (26 on 2026-12-14, 27 on 2026-12-15). The multi-tenancy slices below are next.
+
+- [ ] 36 Backup and restore — `IN_PROGRESS` (Human Gate 2 approved 2026-12-17; in a pull request, merged when CI is green) ([doc](../docs/slices/36-backup-and-restore.md))
+- [ ] 29 Tenant foundation — `TODO` ([doc](../docs/slices/29-tenant-foundation.md))
+- [ ] 30 Tenant isolation in the database — `TODO` ([doc](../docs/slices/30-database-tenant-isolation.md))
+- [ ] 37 Tenant status and screens — `TODO` ([doc](../docs/slices/37-tenant-status-and-screens.md))
+- [ ] 31 Roles and permissions — `TODO` ([doc](../docs/slices/31-roles-and-permissions.md))
+- [ ] 32 Account security — `TODO` ([doc](../docs/slices/32-account-security.md))
+- [ ] 38 Two-factor sign-in — `TODO` ([doc](../docs/slices/38-two-factor-sign-in.md))
+- [ ] 33 Invitations and members — `TODO` ([doc](../docs/slices/33-invitations-and-members.md))
+- [ ] 34 Platform administration — `TODO` ([doc](../docs/slices/34-platform-administration.md))
+- [ ] 35 Custom roles — `TODO`, after the first customer, only when one needs it ([doc](../docs/slices/35-custom-roles.md))
+
+Slices 29-38 deliver PRD §14 (multi-tenancy; roadmap, order and decisions approved by the human, 2026-12-16). **The list order above is the delivery order, not the numbers.** 36 must be live before 29 is deployed. No second tenant can be created before 34, so each slice can ship alone. After 34 comes the launch checklist in PRD §14. Each slice's ACs are `DRAFT` until its own Gate 1a. Branch `feat/36-backup-and-restore` holds the planning docs (uncommitted); they are committed with slice 36's code.
 
 Slices 21-25 deliver PRD §11 (UI/UX redesign). The prototypes of every screen, the tokens and the component rules are in `docs/design/`. Order constraint: 21 before all others (shared components and shell); only 23 changes the API. A prototype change found during a slice is made in `docs/design/generator` and regenerated, never only in code. Branch `feat/21-design-system-and-shell` holds the planning docs (uncommitted); they are committed with slice 21's code.
 
@@ -48,9 +61,16 @@ Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seve
 
 ## Active design notes
 
-None.
+### Slice 36 Backup and restore (Gate 1b APPROVED by the human, 2026-12-16; age approved as a tool on the server, the human's computer and in CI)
+- No database, API or screen change, so no contract freeze. Built by the Main Session (the dev agents may write only under `backend/` and `frontend/`); `code-auditor` still audits.
+- `deploy/backup.sh` (server, run by a systemd timer at 02:30 Pacific/Auckland as the deploy user, and by `deploy.yml`): `pg_dump` first, then the `storage` and `keys` volumes, then a check that every `hr.documents` row of that dump has its file (up to 3 tries, because a replaced file is deleted). One age-encrypted file in `~/coresuite-backup`, renamed into place only when complete; everything of the last 7 days kept, never fewer than 7; `flock` against two runs; failure email through Resend to `ADMIN_EMAIL`.
+- `deploy/backup-serve.sh`: forced command of a separate SSH key; lists and sends backups, nothing else. `scripts/fetch-backup.mjs` (human's Windows computer, Task Scheduler): checksum, 14 daily + 6 monthly, message when the newest backup is older than 36 h. The server emails when nothing was fetched for 7 days.
+- `deploy/restore.sh`: checks backup, key and target before any change; refuses a database with data without confirmation, and refuses while email is on unless it is the real recovery; compares row counts and files afterwards.
+- `deploy.yml` backs up before it changes anything on the server. CI runs backup, delete, restore and check after the E2E specs.
+- Human steps after the merge: age key pair, re-run `bootstrap-vps.sh`, scheduled task, one rehearsal before slice 29 is deployed.
 
 ## Open items
+- Multi-tenancy facts for Phase 1 of slice 29 (read from the code, 2026-12-16): the api connects to PostgreSQL as the superuser `coresuite`, which ignores row-level security (slice 30). Raw SQL that EF filters cannot cover (`ExecuteSql` / `SqlQuery`): `EmployeeLocks`, `SiteLocks`, `PersonEmails` (advisory lock key), `EmailOutboxQueue` (2), `HsAssignments` (2), `HsLinkService`, `RetryFailedEmails`, `EmailTemplateSeeder`, `EmailFingerprintBackfill`. Expected, to be proven by a test: EF puts its filter outside a `FromSql`, so a `FOR UPDATE` inside it may lock other tenants' rows; put the tenant condition inside the SQL. Unique indexes that need the tenant: `ix_sites_name_lower`, `ix_contract_templates_title_lower`, `ux_email_templates_key` (and its `ON CONFLICT (key)`), `ux_employees_email_fingerprint`. Finbuckle: pin an exact 10.x version, raised on purpose, never 11 (human, 2026-12-16). For 10.1.3 NuGet marks the package Apache 2.0, but the README of that tag also mentions the maintenance fee, so check the licence shown at install.
 - Slice 27 facts (2026-12-15): `employee_sites.is_active` now means "not yet closed"; an open row may carry a scheduled end. "Active on day d" has one definition, `EmployeeSite.ActiveOn(day)` / `IsActiveOn(day)` (`Employees/EmployeeSite.ActiveOn.cs`): every read that means "active today" uses it; only the `AssignSite` pre-check and the `SiteLocks` queries use the stored flag ("open row"). A write that touches a lapsed row closes it quietly with `CloseIfLapsed` (no audit row); `End` / `Close` write the audit rows. `EndAssignment` commits a lapsed close and then answers 409 `assignment_ended` (the only commit-then-fail handler). Watch items and the `Slice27AssignmentDates` Down limit: retro §3.
 - Slice 28 (2026-12-15): personal-detail masking on admin pages is display only (PRD §13); the API still returns full values to the admin. Server-side masking with an audited reveal is the follow-up if a second admin role, an external auditor or a privacy review comes up (retro §3).
 - Production (2026-12-14): Grafana is **stopped** on the VM (`docker compose stop grafana`) to end its disk thrashing; Gotenberg restarted, previews work again. The next manual `deploy.yml` run brings Grafana back with the `fix/18-grafana-memory` settings (512 MB, no default plugins); afterwards check `docker stats --no-stream` (Grafana BlockIO flat, memory well under 512 MB), `cat /proc/pressure/io` (avg60 near 0) and `free -m` (available memory: limits now total 3.75 GB of 3.9 GB, no swap). Grafana 13 keeps no downloaded plugins in the `grafana_data` volume (checked on the VM: `/var/lib/grafana/plugins` empty), so no cleanup step is needed.

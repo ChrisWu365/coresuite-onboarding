@@ -184,6 +184,8 @@ jobs:
     env:
       # Every docker compose command of this job layers the E2E override (higher public rate limits, see the file).
       COMPOSE_FILE: docker-compose.yml:docker-compose.e2e.yml
+      # The name the stack has on the server (its folder is ~/coresuite): backup.sh finds the stack by it.
+      COMPOSE_PROJECT_NAME: coresuite
       # With IMAGE_REPO (next step) the names docker-compose.yml gives the api and web images, so `compose up --no-build`
       # runs the images built here.
       IMAGE_TAG: ${{ github.sha }}
@@ -279,6 +281,59 @@ jobs:
             sleep 2
           done
           node scripts/check-observability.mjs
+      # The whole way there and back (AC-36.16): set the runner up like the server, back up with the installed systemd
+      # service, fetch over the restricted SSH key, delete the stack with its data, restore, and look at the result.
+      - name: Create data to restore
+        working-directory: frontend
+        run: |
+          set -a; . ../.env; set +a
+          RESTORE_STATE="$RUNNER_TEMP/restore-state.json" npm run e2e -- restore.spec.ts --grep 'before the backup'
+      - name: Back up and fetch
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y age openssh-server
+          keys="$RUNNER_TEMP/backup-keys"
+          mkdir -m 700 "$keys"
+          age-keygen -o "$keys/age.txt"
+          ssh-keygen -q -t ed25519 -N '' -f "$keys/fetch"
+          sudo bash deploy/bootstrap-vps.sh "$USER" "$(age-keygen -y "$keys/age.txt")" "$keys/fetch.pub"
+          systemctl list-timers coresuite-backup.timer --no-pager
+          cp deploy/backup.sh deploy/backup-serve.sh ~/coresuite/
+          sudo systemctl start coresuite-backup.service || {
+            sudo journalctl -u coresuite-backup.service --no-pager
+            exit 1
+          }
+          sudo journalctl -u coresuite-backup.service --no-pager
+          sudo systemctl start ssh
+          ssh-keyscan -t ed25519 localhost >> ~/.ssh/known_hosts
+          # The key opens no shell (AC-36.4).
+          if ssh -i "$keys/fetch" -o IdentitiesOnly=yes -o BatchMode=yes "$USER@localhost" 'cat ~/coresuite-backup/recipient.txt'; then
+            echo "::error::The fetch key can do more than fetch backups."
+            exit 1
+          fi
+          node scripts/fetch-backup.mjs --host "$USER@localhost" --key "$keys/fetch" --dir "$RUNNER_TEMP/fetched"
+      - name: Delete everything and restore
+        run: |
+          docker compose down -v
+          backup=$(ls "$RUNNER_TEMP"/fetched/*.tar.age)
+          bash deploy/restore.sh "$backup" --identity "$RUNNER_TEMP/backup-keys/age.txt"
+          # Now there is data: a second restore must refuse (AC-36.10).
+          if output=$(bash deploy/restore.sh "$backup" --identity "$RUNNER_TEMP/backup-keys/age.txt" 2>&1) || ! grep -q 'already holds data' <<< "$output"; then
+            echo "$output"
+            echo "::error::A restore over existing data must be refused for that reason."
+            exit 1
+          fi
+          for i in $(seq 1 60); do
+            if curl -ksf https://localhost/api/health > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo "::error::The restored stack did not become ready in time."
+          exit 1
+      - name: Check the restored data
+        working-directory: frontend
+        run: |
+          set -a; . ../.env; set +a
+          RESTORE_STATE="$RUNNER_TEMP/restore-state.json" npm run e2e -- restore.spec.ts --grep 'after the restore'
       - name: Container logs
         if: failure()
         run: |

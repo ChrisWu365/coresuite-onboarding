@@ -27,7 +27,7 @@ Before modifying or creating code in a specific area, **you MUST read the corres
 ## 3. Anti-Over-Engineering & Decision Rules
 To prevent scope creep and endless back-and-forth questions, strictly obey these defaults:
 1. **Default to Simplest Assumption**: Unless explicitly specified in the prompt, assume:
-   - Single-tenant architecture (no tenant isolation logic).
+   - Multi-tenant, shared database (PRD §14, built in slices 29-38): every business table, query, raw SQL statement and background job is scoped to one tenant. Tenant status and expiry are checked only in the central guard. No billing, plans or per-tenant infrastructure unless a slice asks for it.
    - Synchronous execution (no background message queues).
    - Hard-coded sensible defaults (no dynamic admin configuration tables).
    - Minimum viable database columns.

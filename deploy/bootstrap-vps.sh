@@ -6,11 +6,24 @@
 #
 # Why this is not done by the CI pipeline: installing packages needs root, and the
 # deploy key should only be able to pull images and restart containers.
+#
+# Backups (Slice 36; deploy/README.md, "Backups") need two public keys, given once:
+#   bash /root/bootstrap-vps.sh <deploy-user> <age public key> <file with the SSH public key that fetches backups>
+# Without them the stored ones stay. Until they are given, a deploy over existing data is refused.
 set -euo pipefail
 
-DEPLOY_USER="${1:?usage: bootstrap-vps.sh <deploy-user>}"
+DEPLOY_USER="${1:?usage: bootstrap-vps.sh <deploy-user> [<age public key> <ssh public key file>]}"
+BACKUP_RECIPIENT="${2:-}"
+FETCH_KEY_FILE="${3:-}"
 [[ "$(id -u)" -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 id "$DEPLOY_USER" >/dev/null 2>&1 || { echo "User '$DEPLOY_USER' does not exist." >&2; exit 1; }
+
+# Both or neither, and the public half only: the private age key must never reach this server.
+if [[ -n "$BACKUP_RECIPIENT$FETCH_KEY_FILE" ]]; then
+  [[ "$BACKUP_RECIPIENT" =~ ^age1[0-9a-z]{58}$ ]] || { echo "The second argument must be an age public key (age1...)." >&2; exit 1; }
+  FETCH_KEY="$(cut -d ' ' -f 1,2 "$FETCH_KEY_FILE")"
+  [[ "$FETCH_KEY" =~ ^ssh-ed25519\ [A-Za-z0-9+/=]+$ ]] || { echo "The third argument must be a file with one ssh-ed25519 public key." >&2; exit 1; }
+fi
 
 # 1. Docker Engine + compose plugin from Docker's official apt repository.
 if ! docker compose version >/dev/null 2>&1; then
@@ -32,7 +45,8 @@ usermod -aG docker "$DEPLOY_USER"
 
 # 3. App directory that only the deploy user can read. The deploy job writes its .env from the GitHub
 #    'production' environment on every deploy (deploy/apply-env.sh, deploy/README.md); never edit it by hand.
-APP_DIR="$(getent passwd "$DEPLOY_USER" | cut -d: -f6)/coresuite"
+USER_HOME="$(getent passwd "$DEPLOY_USER" | cut -d: -f6)"
+APP_DIR="$USER_HOME/coresuite"
 install -d -o "$DEPLOY_USER" -g "$DEPLOY_USER" -m 700 "$APP_DIR"
 
 # 4. Caddy needs 80 and 443 (443/udp for HTTP/3). Only touch ufw if it is already in use.
@@ -42,6 +56,58 @@ if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
   ufw allow 443/udp
 fi
 
+# 5. Backups: age encrypts them, tzdata gives the timer New Zealand time. The scripts themselves come with each deploy.
+apt-get update
+apt-get install -y age curl tzdata util-linux
+BACKUP_DIR="$USER_HOME/coresuite-backup"
+install -d -o "$DEPLOY_USER" -g "$DEPLOY_USER" -m 700 "$BACKUP_DIR"
+if [[ -n "$BACKUP_RECIPIENT" ]]; then
+  # As the deploy user, so root never writes through a path that user controls. The old fetch key is replaced. The key
+  # can run backup-serve.sh and nothing else: no shell, no forwarding.
+  runuser -u "$DEPLOY_USER" -- bash -s -- "$USER_HOME" "$BACKUP_RECIPIENT" "$FETCH_KEY" <<'AS_USER'
+set -euo pipefail
+umask 077
+echo "$2" > "$1/coresuite-backup/recipient.txt"
+mkdir -p "$1/.ssh"
+keys="$1/.ssh/authorized_keys"
+touch "$keys"
+{
+  grep -v ' coresuite-backup-fetch$' "$keys" || true
+  echo "restrict,command=\"bash $1/coresuite/backup-serve.sh\" $3 coresuite-backup-fetch"
+} > "$keys.new"
+mv "$keys.new" "$keys"
+AS_USER
+fi
+
+cat > /etc/systemd/system/coresuite-backup.service <<UNIT
+[Unit]
+Description=CoreSuite backup
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=$DEPLOY_USER
+ExecStart=/bin/bash $APP_DIR/backup.sh
+TimeoutStartSec=2h
+Nice=10
+IOSchedulingClass=idle
+UNIT
+cat > /etc/systemd/system/coresuite-backup.timer <<'UNIT'
+[Unit]
+Description=CoreSuite backup every night, New Zealand time
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 Pacific/Auckland
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now coresuite-backup.timer
+
 docker --version
 docker compose version
+[[ -f "$BACKUP_DIR/recipient.txt" ]] || echo "WARNING: backups are not set up yet. Run this again with the two public keys (deploy/README.md, 'Backups')." >&2
 echo "Done. Next: set the secrets of the GitHub 'production' environment (deploy/README.md), point DNS for DOMAIN at this server, then re-run the deploy job."
