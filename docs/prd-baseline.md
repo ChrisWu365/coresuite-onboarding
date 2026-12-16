@@ -6,7 +6,7 @@
   - **Administrator**: Full operational control (candidates, employees, documents, contracts, H&S, sites, offboarding).
   - **Candidate**: External access via unique, expiring token link (no login account required) to submit info & upload docs.
   - **Employee**: Minimal self-service access (or Admin-recorded acknowledgement in MVP—confirm per slice) to view/acknowledge H&S docs.
-- **Explicitly Out of Scope (Phase 1)**: Multi-tenancy, Xero/Payroll integration, SMS, Client/Site external portal. (E-signatures and auto contract generation were moved into scope on 2026-12-07, see §7.)
+- **Explicitly Out of Scope (Phase 1)**: Xero/Payroll integration, SMS, Client/Site external portal. (E-signatures and auto contract generation were moved into scope on 2026-12-07, see §7; multi-tenancy on 2026-12-16, see §14.)
 
 ---
 
@@ -106,3 +106,28 @@ The admin candidate and employee pages show every personal detail in full; anyon
 This is display masking: the API still returns the full values to the signed-in admin (human decision, 2026-12-15; server-side masking with an audited reveal endpoint was offered as the root-cause option and not chosen for now). The candidate's own portal is unchanged: it already masks a finished candidate's summary on the server (AC-11.12).
 
 Raised by the human, 2026-12-15, before public screenshots of the product. Delivered as slice 28 (`docs/slices/28-pii-masking.md`).
+
+## 14. Multi-Tenancy, Roles and Members (added 2026-12-16)
+Other companies want to use the product. It becomes a service for several customers (tenants) on one installation: each company sees only its own people, documents, templates, emails and history, manages its own members, and decides what each of them may do. The existing business becomes the first tenant and notices no change. This replaces the single-business scope of §1.
+
+Decisions (human, 2026-12-16):
+1. **One shared database**, with every business record marked with its tenant. The application filters by tenant, and PostgreSQL row-level security enforces it a second time.
+2. **Users are global and can belong to several tenants**, with one role in each. The tenant of a request is checked against membership every time, so a removal applies at once.
+3. **Tenant status** is `Trial`, `Active`, `PastDue` or `Suspended`, with an optional expiry date, checked in one central place. `PastDue` keeps access and shows a warning. `Suspended` or expired blocks members; portal links show a neutral "contact your employer" page, and emails wait and are not deleted. Billing, payment webhooks, subscription plans and jobs that expire tenants are out of scope.
+4. **System roles**: `Owner` has every right; `Admin` does all HR work and manages members; `Member` reads HR data without sensitive details. Tenants can add their own roles. The server withholds sensitive details (L2 and L3 of §13) from anyone without the permission; for everyone else the display masking of §13 stays.
+5. **The same person can work for two tenants**, with separate records and no hint to either. The one-email rules of §12 apply inside one tenant.
+6. **The platform administrator** creates and suspends tenants and has no access to their HR data. The first administrator account holds both rights: platform administrator and `Owner` of the first tenant.
+7. **Reuse**: ASP.NET Core Identity and OpenIddict stay. Tenant handling uses the official `Finbuckle.MultiTenant` NuGet packages (marked Apache 2.0 on NuGet), pinned to an exact 10.x version that may be raised for fixes, not v11 or later.
+8. **Backup first**: automatic backup and a tested restore are delivered before any tenant change reaches production.
+9. **Two-factor sign-in** is required for owners and platform administrators before the first outside customer.
+
+Launch checklist, before the first outside customer:
+- Backups run every day, and a restore has been tried (slice 36). Decide again whether one copy on the operator's own computer is enough.
+- Alerts reach a person: today Grafana shows them and notifies nobody (AC-18.13). A check from outside reports when the site is down or backups stop.
+- The server has room: container limits already add up to 3.75 GB of 4 GB.
+- A written way to export a customer's data and to delete it when they leave.
+- Terms, a data processing agreement, a plan for data breaches, and a lawyer's review, including where the data is hosted.
+- One invitation accepted by hand with a real email address, for a new and for an existing account.
+- A full rehearsal with a made-up second company.
+
+To be delivered as slices 29-38 (`docs/slices/`), in this order: 36 backup and restore, 29 tenant foundation, 30 tenant isolation in the database, 37 tenant status and screens, 31 roles and permissions, 32 account security, 38 two-factor sign-in, 33 invitations and members, 34 platform administration. Then the launch checklist and the first customer; 35 custom roles follows when a customer needs it. (Order: human, 2026-12-16.)

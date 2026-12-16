@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test'
 // their job is to catch what unit and integration tests cannot see - the browser, the proxy and the built SPA together.
 export default defineConfig({
   testDir: './e2e',
+  // Runs in two halves around a backup and restore of the whole stack, in CI only (see the spec).
+  testIgnore: process.env.RESTORE_STATE ? [] : 'restore.spec.ts',
   // Tests share one seeded admin account and one database, so they run one at a time.
   workers: 1,
   fullyParallel: false,
