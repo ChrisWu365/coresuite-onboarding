@@ -22,6 +22,15 @@ async function adminToken(page: Page): Promise<string> {
   return token!
 }
 
+/** Bearer token and work company of the signed-in admin, the way the app sends them: the company is the first of GET /api/admin/me. */
+async function adminHeaders(page: Page): Promise<Record<string, string>> {
+  const Authorization = `Bearer ${await adminToken(page)}`
+  const me = await must(page.request.get('/api/admin/me', { headers: { Authorization } }), 'read the admin')
+  const { tenants } = (await me.json()) as { tenants: { id: string }[] }
+  expect(tenants.length, 'the admin belongs to no company').toBeGreaterThan(0)
+  return { Authorization, 'X-Tenant-Id': tenants[0].id }
+}
+
 /** The candidate side through the public API: details, submit, sign the agreement, pass every H&S quiz, sign the declaration. */
 async function finishPortal(request: APIRequestContext, token: string) {
   const base = `/api/public/candidates/${token}`
@@ -76,10 +85,8 @@ export async function reachReadyForActivation(page: Page, request: APIRequestCon
  */
 export async function onboardWorker(page: Page, request: APIRequestContext, worker: Worker): Promise<string> {
   const candidateId = await reachReadyForActivation(page, request, worker)
-  const response = await must(
-    page.request.post(`/api/admin/candidates/${candidateId}/activate`, { headers: { Authorization: `Bearer ${await adminToken(page)}` } }),
-    'activate the worker',
-  )
+  const headers = await adminHeaders(page)
+  const response = await must(page.request.post(`/api/admin/candidates/${candidateId}/activate`, { headers }), 'activate the worker')
   const employee = (await response.json()) as { id: string }
   await page.goto(`/employees/${employee.id}`)
   await expect(page.getByRole('heading', { name: worker.name })).toBeVisible()

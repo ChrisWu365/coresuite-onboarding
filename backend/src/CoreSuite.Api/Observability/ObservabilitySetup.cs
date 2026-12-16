@@ -67,7 +67,8 @@ public static class ObservabilitySetup
             // A tracer with no exporter: its only job is to give every request an activity, so log records carry the trace id (AC-18.4).
             telemetry.WithTracing(tracing => tracing.AddSource("Microsoft.AspNetCore"));
             telemetry.WithLogging(
-                logging => logging.AddOtlpExporter((exporter, processor) =>
+                // Before the exporter: the tenant id must be on the entry when it is queued.
+                logging => logging.AddProcessor(provider => new TenantLogProcessor(provider)).AddOtlpExporter((exporter, processor) =>
                 {
                     Configure(exporter, logsEndpoint);
                     // Export runs on its own thread; a full queue drops entries, so a dead Loki costs neither request time nor memory.

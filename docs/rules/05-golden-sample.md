@@ -14,6 +14,7 @@ Read this before creating a new slice or feature area. Copy the pattern from the
 | Audit row in the same save | `Auditing/AuditLog.cs` (`AddEmployeeAction`) | Audit added before the one `SaveChangesAsync`; commit with `CancellationToken.None` |
 | Error catalogue | `Features/Employees/EmployeeSiteResponse.cs` (`EmployeeSiteErrors`) | NotFound / Conflict / Validation entries with fields |
 | Controller action | `Features/Employees/EmployeesController.cs` (`AssignSite`, `EndAssignment`) | Handler from `[FromServices]`, `ToActionResult` / `ToCreatedResult`, no mapping of its own |
+| Tenant of the request | `CoreSuite.SharedKernel/TenantAccessAttribute.cs` | Nothing to do in a slice: `AdminControllerBase` and `PublicControllerBase` declare it, the middleware checks it |
 | "Today" rule | `Features/Employees/EndAssignment/EndAssignment.cs` | `WorkCalendar.Today(now)` for "end ≤ today" |
 
 ## Backend tests

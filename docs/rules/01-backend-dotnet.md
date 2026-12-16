@@ -35,6 +35,11 @@ backend/
 - **Strict Module Boundaries**: Module A must NEVER access Module B's `DbContext` or tables directly. Cross-module communication is allowed ONLY via public query interfaces (`IModuleBQueries`); none exists yet.
 - **Audit Trail**: Core business entities must inherit from `AuditableEntity` (`CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy` in UTC). Business actions also write an `AuditLog` row in the same `SaveChanges` (`db.AddEmployeeAction(...)`, `Auditing/AuditLog.cs`).
 
+- **Tenants** (Slice 29, PRD §14): every admin request names its tenant in the `X-Tenant-Id` header, and `TenantAccessGuard` (Identity module) checks it against membership in the database on every request, never against the token. It is the only place that decides about tenant access; no handler repeats the check.
+  - Every controller endpoint under `api/` says how it gets its tenant through `[TenantAccess(TenantAccessMode.…)]`: `Member` (inherited from `AdminControllerBase`), `PortalLink` (inherited from `PublicControllerBase`; resolved from slice 39 on) or `None` (only `MeController`). A test fails for an endpoint without it.
+  - A missing tenant is `403` `tenant_required`; an unknown one and one the user does not belong to are both `403` `tenant_forbidden`. The server never guesses a tenant.
+  - Finbuckle stays pinned to an exact 10.x version, never 11 or later (maintenance fee; needs a human decision).
+
 ## 3. Architecture Tests
 `backend/tests/CoreSuite.UnitTests/ArchitectureTests.cs` (ArchUnitNET) enforces five rules on every `dotnet test`:
 1. Controllers do not depend on a `DbContext`.

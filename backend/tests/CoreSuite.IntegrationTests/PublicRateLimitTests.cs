@@ -178,6 +178,7 @@ public partial class PublicRateLimitTests(ApiFactory factory)
         var tokens = await OAuthFlow.SignInAsync(browser, ApiFactory.AdminEmail, factory.AdminPassword);
         using var admin = ClientFrom(host, NewIp());
         admin.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+        admin.DefaultRequestHeaders.Add(CoreSuite.SharedKernel.TenantAccessAttribute.HeaderName, CoreSuite.SharedKernel.DefaultTenant.Id);
 
         // More than every per-link and per-IP cap of this host.
         for (var i = 0; i < IpWrites + IpLookups + IpUploads; i++)

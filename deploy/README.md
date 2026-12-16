@@ -159,7 +159,7 @@ All production settings are secrets of the GitHub environment **`production`** (
 |---|---|---|
 | `DOMAIN` | yes | Public host name served by Caddy, for example `hr.example.com`: no `https://`, port or path, never `localhost` (Caddy would then have no certificate for the real name and browsers show `ERR_SSL_PROTOCOL_ERROR`). After the stack restarts, the deploy job fails unless `https://<DOMAIN>/api/health` answers with a publicly trusted certificate. |
 | `POSTGRES_PASSWORD` | yes | No `;`; avoid leading or trailing spaces and a leading quote (the api's connection string would read it differently). **Cannot be changed by a redeploy**: Postgres applies it only when the database is first created; the deploy stops if it differs from the running database's. |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | yes | Only create the first admin account on first start. Changing them later changes no existing account; admins change their password in the app. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | yes | Only used at first set-up, when the database has no account yet: they create the first administrator. Changing them later creates no account and gives nobody a right; admins change their password in the app. `ADMIN_EMAIL` also receives the messages about failed backups. Both stay required. |
 | `DATA_ENCRYPTION_KEY` | yes | `openssl rand -base64 32`. **Never change it once data exists**: the deploy stops if it differs from the running api's key. Keep an offline backup: GitHub secrets cannot be read back. |
 | `GRAFANA_ADMIN_PASSWORD` | yes | Password of Grafana's `admin` user (`openssl rand -base64 24`). Grafana applies it only when its data volume is first created; after that, change it in Grafana itself. |
 | `RESEND_API_KEY` | no | Sending-only key; without it email is off. |
@@ -169,6 +169,18 @@ All production settings are secrets of the GitHub environment **`production`** (
 No value may contain a line break. A missing or invalid secret fails the deploy before the VPS is touched; the messages name the secret, never its value.
 
 **Guard limits**: the encryption key and database password checks compare with the containers that exist on the server. After `docker compose down` (containers removed, volumes kept) there is nothing to compare, and the deploy accepts any value, as on a new server. Do not run `down` on production; use `docker compose stop` / `restart`.
+
+## Restore an administrator's rights
+
+A restart never gives an administrator's rights back (Slice 29). If an account that still exists has lost its administrator right or its membership of the first company, give both back on the server:
+
+```bash
+cd ~/coresuite
+read -r EMAIL   # type the account's email and press Enter
+docker compose exec -T postgres psql -U coresuite -d coresuite -v ON_ERROR_STOP=1 -v email="$EMAIL" < restore-admin.sql
+```
+
+The last lines show the account and its company. `(0 rows)` means that no account has this email and nothing changed. The script creates no account and changes no password. It is not needed after too many wrong passwords: that lock ends by itself after 5 minutes. The person then signs in again.
 
 ## One-time migration from a hand-edited `.env` (Slice 09)
 

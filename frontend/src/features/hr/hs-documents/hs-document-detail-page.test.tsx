@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import * as saveBlob from '@/features/hr/shared/save-blob'
 import { fillQuiz } from '@/test/hs-quiz'
-import { mockApi, renderApp } from '@/test/render-app'
+import { mockApi, mockUnansweredApi, renderApp } from '@/test/render-app'
 import { hsDetailOf, quizOf } from './hs-document-fixtures'
 
 vi.mock('@/auth/userManager')
@@ -70,10 +70,9 @@ describe('AC-05.2 H&S document detail and version history', () => {
   })
 
   it('shows a loading state', async () => {
-    vi.mocked(fetch).mockImplementation(() => new Promise(() => undefined))
+    mockUnansweredApi()
     renderApp('/hs-documents/h-1')
 
-    // The never-answered fetch also holds the shell's own user lookup, which shows its own loading text.
     expect((await screen.findAllByText('Loading…')).length).toBeGreaterThan(0)
   })
 

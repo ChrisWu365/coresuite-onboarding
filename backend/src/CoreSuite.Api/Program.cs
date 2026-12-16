@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using CoreSuite.Api;
 using CoreSuite.Api.Auth;
 using CoreSuite.Api.Observability;
+using CoreSuite.Api.Tenancy;
 using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Identity;
 using CoreSuite.SharedKernel;
@@ -21,6 +22,7 @@ builder.Services.AddPublicRateLimiting(builder.Configuration);
 builder.Services.AddOpenApi(options => options.NormalizeNewlines().StripNullFromEnums());
 builder.Services.AddHealthChecks();
 
+builder.Services.AddCoreSuiteTenancy();
 builder.Services.AddIdentityModule();
 builder.Services.AddHrModule();
 builder.AddCoreSuiteAuth();
@@ -62,6 +64,7 @@ app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseCoreSuiteTenancy();
 
 app.MapOpenApi();
 app.MapHealthChecks("/api/health");

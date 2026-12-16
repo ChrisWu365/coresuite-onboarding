@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
 
@@ -28,16 +29,25 @@ public static partial class OAuthFlow
     public static HttpClient CreateBrowser(this WebApplicationFactory<Program> factory) =>
         factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
 
-    /// <summary>Signs the given user in through the full flow and returns a client that sends the bearer token.</summary>
-    public static async Task<HttpClient> CreateApiClientAsync(this ApiFactory factory, string email, string password)
+    /// <summary>
+    /// Signs the given user in through the full flow and returns a client that sends the bearer token and, like the
+    /// SPA, the tenant it works in (the default tenant unless told otherwise; <c>null</c> sends no tenant).
+    /// </summary>
+    public static async Task<HttpClient> CreateApiClientAsync(
+        this ApiFactory factory, string email, string password, string? tenantId = DefaultTenant.Id)
     {
         using var browser = factory.CreateBrowser();
         var tokens = await SignInAsync(browser, email, password);
 
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+        if (tenantId is not null)
+        {
+            client.DefaultRequestHeaders.Add(TenantAccessAttribute.HeaderName, tenantId);
+        }
+
         // Every invite needs an active contract template (slice 13); the shared database may hold none yet.
-        if (string.Equals(email, ApiFactory.AdminEmail, StringComparison.OrdinalIgnoreCase))
+        if (tenantId is not null && string.Equals(email, ApiFactory.AdminEmail, StringComparison.OrdinalIgnoreCase))
         {
             await ContractTemplateKit.EnsureActiveTemplateAsync(client);
         }

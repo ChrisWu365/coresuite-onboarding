@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
-import { mockApi, renderApp } from '@/test/render-app'
+import { mockApi, mockUnansweredApi, renderApp } from '@/test/render-app'
 import { templateOf } from './contract-template-fixtures'
 
 vi.mock('@/auth/userManager')
@@ -36,7 +36,7 @@ describe('AC-12.11 contract template list', () => {
   })
 
   it('AC-12.11 shows a loading state while the list loads', async () => {
-    vi.mocked(fetch).mockImplementation(() => new Promise(() => undefined))
+    mockUnansweredApi()
     renderApp('/contracts')
 
     expect(await screen.findByText('Loading contract templates…')).toBeTruthy()

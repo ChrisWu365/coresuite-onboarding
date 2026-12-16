@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Identity.Tenants;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,7 @@ using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace CoreSuite.Modules.Identity;
 
-/// <summary>Startup initialisation for the identity schema. Safe to run on every boot.</summary>
+/// <summary>Startup initialisation for the identity schema. Safe to run on every boot; the first administrator is created on the first one only.</summary>
 public sealed partial class IdentitySeeder(
     IdentityDbContext dbContext,
     RoleManager<IdentityRole<Guid>> roleManager,
@@ -56,18 +57,22 @@ public sealed partial class IdentitySeeder(
             return;
         }
 
-        // An existing account is left untouched so a password changed later is never reset by a restart.
-        var user = await userManager.FindByEmailAsync(email);
-        if (user is null)
+        // First set-up only (AC-29.34, AC-29.38): once any account exists the rights are never given again, whatever
+        // ADMIN_EMAIL says, so an administrator who was removed on purpose stays removed. A locked-out administrator is
+        // restored on the server with deploy/restore-admin.sql.
+        if (await userManager.Users.AnyAsync())
         {
-            user = new IdentityUser<Guid> { UserName = email, Email = email, EmailConfirmed = true };
-            Ensure(await userManager.CreateAsync(user, password), "create the admin user");
+            return;
         }
 
-        if (!await userManager.IsInRoleAsync(user, AdminControllerBase.RoleName))
-        {
-            Ensure(await userManager.AddToRoleAsync(user, AdminControllerBase.RoleName), "grant the Admin role");
-        }
+        // The account, its role and its membership of the default tenant become real together or not at all.
+        await using var transaction = await dbContext.Database.BeginTransactionAsync();
+        var user = new IdentityUser<Guid> { UserName = email, Email = email, EmailConfirmed = true };
+        Ensure(await userManager.CreateAsync(user, password), "create the admin user");
+        Ensure(await userManager.AddToRoleAsync(user, AdminControllerBase.RoleName), "grant the Admin role");
+        dbContext.TenantMembers.Add(new TenantMember { TenantId = DefaultTenant.Id, UserId = user.Id, CreatedAt = DateTimeOffset.UtcNow });
+        await dbContext.SaveChangesAsync();
+        await transaction.CommitAsync();
     }
 
     private async Task SeedSpaClientAsync()

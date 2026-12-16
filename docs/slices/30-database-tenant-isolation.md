@@ -37,7 +37,7 @@ Status: **DRAFT** (2026-12-16; confirm at this slice's Gate 1a).
 ### Nothing else changes
 - **AC-30.9** Portal links still work: finding the tenant of a token needs no tenant, returns only the tenant id, and gives nothing for an unknown token.
 - **AC-30.10** The email worker still sends for every tenant.
-- **AC-30.11** All isolation tests of slice 29 and the complete E2E suite pass with the restricted role. In the integration tests the application runs as that role, not as a superuser.
+- **AC-30.11** All isolation tests of slices 29 and 39 and the complete E2E suite pass with the restricted role. In the integration tests the application runs as that role, not as a superuser.
 
 ### Deployment
 - **AC-30.12** Without the new secret, the render step of the deploy fails before anything changes on the server. Its value never appears in a log.
