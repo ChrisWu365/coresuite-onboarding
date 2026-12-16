@@ -311,7 +311,11 @@ jobs:
             echo "::error::The fetch key can do more than fetch backups."
             exit 1
           fi
-          node scripts/fetch-backup.mjs --host "$USER@localhost" --key "$keys/fetch" --dir "$RUNNER_TEMP/fetched"
+          printf 'Host coresuite-backup\n  HostName localhost\n  User %s\n  IdentityFile %s\n' "$USER" "$keys/fetch" >> ~/.ssh/config
+          chmod 600 ~/.ssh/config
+          mkdir "$RUNNER_TEMP/fetched"
+          script="$PWD/scripts/fetch-backup.mjs"
+          (cd "$RUNNER_TEMP/fetched" && node "$script")
       - name: Delete everything and restore
         run: |
           docker compose down -v

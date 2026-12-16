@@ -24,6 +24,7 @@ The same branch carries the multi-tenant roadmap (PRD §14, slice docs 29-38), p
 | should-fix | `deploy/restore.sh` (file check) | Read the document list from the restored table, which slice 29 changes; a version mismatch would have failed after the data was replaced | fixed: the list is saved in the backup |
 | should-fix | `deploy/backup.test.mjs` | The retry that succeeds was not tested, only the one that gives up | fixed |
 | should-fix | `.github/workflows/ci.yml` | The check that a second restore is refused passed on any error | fixed: it looks for the reason |
+| must-fix (CI, after the merge) | `scripts/fetch-backup.mjs`, `deploy/test-support.mjs` | SonarCloud S8701 / S8705 / S8707 (command-line values reached ssh and file paths) and S4036 (programs found through PATH) failed the new-code security rating (run 49788064892). The same rules had failed slices 00 and 09, and the Gate 2 summary did not name the S4036 places as `03-verification.md` §5 asks | fixed on `fix/36-fetch-backup-arguments`: the script takes no arguments (SSH settings in `~/.ssh/config`, backups in the current folder), programs by full path, the fakes named as test code |
 | nit | `deploy/restore.test.mjs` | A test title claimed AC-36.13, which it does not prove | fixed: claim removed, see §3 |
 | nit | `deploy/restore.sh` | A database error message could quote a row with personal data | fixed: only the kind of error and the table are shown |
 | nit | `deploy/restore.sh` | Decrypted data was unpacked in `/tmp`, which is in memory on newer Debian | fixed: next to the backup, removed afterwards |
@@ -38,7 +39,6 @@ The same branch carries the multi-tenant roadmap (PRD §14, slice docs 29-38), p
 - **AC-36.13 has no automated test**: CI backs up and restores the same version. It rests on the migrations at start and is tried in the rehearsal, which uses a newer version than the backup. Trigger: slice 29 can add a test that migrates a database with data.
 - **Two copies, one place**: the server and one computer do not survive every accident. Trigger: launch checklist, before the first outside customer.
 - **Deleted personal data stays in backups for up to 6 months**: the privacy documents must say so. Trigger: launch checklist.
-- **The full cycle runs for the first time in CI**: the systemd service, the fetch key and the restore of the complete application could not run on the Windows computer. Trigger: the first CI run of this branch.
 - **The first deploy after this slice is refused until `bootstrap-vps.sh` has been run again** with the two public keys. On purpose, and the message says so.
 
 ## 4. Time & Token Usage

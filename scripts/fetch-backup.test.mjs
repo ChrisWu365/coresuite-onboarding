@@ -85,22 +85,26 @@ describe('fetch-backup.mjs', () => {
 
   it('AC-36.18 reports a server that cannot be reached', async () => {
     // Node stands in for ssh: it does not know ssh's options and exits with an error.
-    const unreachable = sshServer({ host: 'nobody@nowhere', key: 'none', command: process.execPath });
-    await assert.rejects(unreachable.list(), /The server could not be read/);
-    await assert.rejects(sshServer({ host: 'h', key: 'k', command: 'no-such-program' }).list(), /ENOENT/);
+    await assert.rejects(sshServer(process.execPath).list(), /The server could not be read/);
+    await assert.rejects(sshServer('no-such-program').list(), /ENOENT/);
+  });
+
+  it('AC-36.4 asks the configured host only, and never waits for an answer', { skip: process.platform === 'win32' && 'needs /bin/echo' }, async () => {
+    const asked = await sshServer('/bin/echo').list();
+    assert.match(asked, /BatchMode=yes .*StrictHostKeyChecking=yes .*coresuite-backup list\n$/);
   });
 
   it('AC-36.18 shows the message in a window on Windows, as data and not as code', { skip: process.platform !== 'win32' && 'Windows only' }, () => {
     let call;
     showMessage("it's $(bad)", (...args) => { call = args; });
-    assert.equal(call[0], 'powershell.exe');
+    assert.equal(call[0], 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe');
     assert.ok(!call[1].join(' ').includes('bad'));
     assert.equal(call[2].env.BACKUP_MESSAGE, "it's $(bad)");
   });
 
-  it('exits 1 with the usage when an option is missing', { skip: process.platform === 'win32' && 'would open a window' }, () => {
-    const r = spawnSync(process.execPath, [fileURLToPath(new URL('./fetch-backup.mjs', import.meta.url))], { encoding: 'utf8' });
+  it('refuses to fill a repository with backups', { skip: process.platform === 'win32' && 'would open a window' }, () => {
+    const r = spawnSync(process.execPath, [fileURLToPath(new URL('./fetch-backup.mjs', import.meta.url))], { cwd: fileURLToPath(new URL('.', import.meta.url)), encoding: 'utf8' });
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /--host/);
+    assert.match(r.stderr, /not in the repository/);
   });
 });
