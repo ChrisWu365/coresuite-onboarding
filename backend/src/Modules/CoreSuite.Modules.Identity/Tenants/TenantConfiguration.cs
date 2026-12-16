@@ -1,0 +1,38 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace CoreSuite.Modules.Identity.Tenants;
+
+internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
+{
+    public void Configure(EntityTypeBuilder<Tenant> builder)
+    {
+        builder.ToTable("tenants");
+        builder.HasKey(tenant => tenant.Id);
+        builder.Property(tenant => tenant.Id).HasColumnName("id").HasMaxLength(Tenant.IdMaxLength).ValueGeneratedNever();
+        builder.Property(tenant => tenant.Name).HasColumnName("name").HasMaxLength(Tenant.NameMaxLength);
+
+        builder.Property(tenant => tenant.CreatedAt).HasColumnName("created_at");
+        builder.Property(tenant => tenant.CreatedBy).HasColumnName("created_by").HasMaxLength(100);
+        builder.Property(tenant => tenant.UpdatedAt).HasColumnName("updated_at");
+        builder.Property(tenant => tenant.UpdatedBy).HasColumnName("updated_by").HasMaxLength(100);
+    }
+}
+
+internal sealed class TenantMemberConfiguration : IEntityTypeConfiguration<TenantMember>
+{
+    public void Configure(EntityTypeBuilder<TenantMember> builder)
+    {
+        builder.ToTable("tenant_members");
+        builder.HasKey(member => new { member.TenantId, member.UserId });
+        builder.Property(member => member.TenantId).HasColumnName("tenant_id").HasMaxLength(Tenant.IdMaxLength);
+        builder.Property(member => member.UserId).HasColumnName("user_id");
+        builder.Property(member => member.CreatedAt).HasColumnName("created_at");
+
+        // A tenant is never deleted, so its memberships are never cascaded away; a removed user takes their memberships along.
+        builder.HasOne<Tenant>().WithMany().HasForeignKey(member => member.TenantId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<IdentityUser<Guid>>().WithMany().HasForeignKey(member => member.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(member => member.UserId).HasDatabaseName("ix_tenant_members_user_id");
+    }
+}

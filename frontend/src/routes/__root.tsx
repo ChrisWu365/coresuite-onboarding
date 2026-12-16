@@ -1,6 +1,7 @@
 import { Outlet, createRootRoute, useLocation } from '@tanstack/react-router'
 import { callbackPath, getAccessToken, signIn } from '@/auth/userManager'
 import { useAttentionCounts } from '@/api/attention-counts-api'
+import { TenantGate } from '@/components/layout/tenant-gate'
 import { AppShell } from '@/components/layout/app-shell'
 import { PortalFrame } from '@/components/layout/portal-frame'
 
@@ -33,7 +34,11 @@ function RootLayout() {
       </PortalFrame>
     )
   }
-  return <AdminLayout pathname={pathname} />
+  return (
+    <TenantGate>
+      <AdminLayout pathname={pathname} />
+    </TenantGate>
+  )
 }
 
 /** The signed-in shell. The sidebar badges are composed here (the layout never imports a feature) and refetch on every navigation. */

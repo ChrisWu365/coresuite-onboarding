@@ -142,7 +142,7 @@ jobs:
             echo "::error::VPS is not provisioned: 'docker compose' must work for the deploy user and ~/coresuite must exist. Run deploy/bootstrap-vps.sh on the server (see the header of that file)."
             exit 1
           fi
-          scp -i ~/.ssh/id_deploy deploy/apply-env.sh deploy/backup.sh deploy/backup-serve.sh deploy/restore.sh "$VPS:~/coresuite/"
+          scp -i ~/.ssh/id_deploy deploy/apply-env.sh deploy/backup.sh deploy/backup-serve.sh deploy/restore.sh deploy/restore-admin.sql "$VPS:~/coresuite/"
           # Before anything changes, so that a failed migration can be undone (Slice 36). A new, empty server has nothing
           # to back up and says so.
           if ! ssh -i ~/.ssh/id_deploy "$VPS" 'bash ~/coresuite/backup.sh --deploy'; then

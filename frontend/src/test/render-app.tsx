@@ -31,7 +31,12 @@ export function mockApiResponse(status: number, body?: unknown) {
   )
 }
 
-export const adminUser = { userId: '7f0c1f0e-0000-4000-8000-000000000001', email: 'admin@example.com', roles: ['Admin'] }
+export const adminUser = {
+  userId: '7f0c1f0e-0000-4000-8000-000000000001',
+  email: 'admin@example.com',
+  roles: ['Admin'],
+  tenants: [{ id: '3b9f6a52-0000-4000-8000-0000000000a1', name: 'Acme Ltd' }],
+}
 
 // JSON bodies are parsed; a multipart body becomes `{ <text field>: value, file: <file name> }` (jsdom
 // cannot parse multipart through Request.formData); an empty body is undefined.
@@ -72,4 +77,13 @@ export function mockApi(reply: (method: string, url: URL, body: unknown) => ApiR
 /** A signed-in admin whose site list is empty: enough for tests that only need the Sites page to render. */
 export function mockSignedInApi() {
   mockApi(() => ({ status: 200, body: [] }))
+}
+
+/** The user is known and every other call stays unanswered: a page that has started to load and never finishes. */
+export function mockUnansweredApi() {
+  vi.mocked(fetch).mockImplementation((input) =>
+    new URL((input as Request).url).pathname === '/api/admin/me'
+      ? Promise.resolve(new Response(JSON.stringify(adminUser), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+      : new Promise(() => undefined),
+  )
 }

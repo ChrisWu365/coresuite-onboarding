@@ -130,4 +130,4 @@ Launch checklist, before the first outside customer:
 - One invitation accepted by hand with a real email address, for a new and for an existing account.
 - A full rehearsal with a made-up second company.
 
-To be delivered as slices 29-38 (`docs/slices/`), in this order: 36 backup and restore, 29 tenant foundation, 30 tenant isolation in the database, 37 tenant status and screens, 31 roles and permissions, 32 account security, 38 two-factor sign-in, 33 invitations and members, 34 platform administration. Then the launch checklist and the first customer; 35 custom roles follows when a customer needs it. (Order: human, 2026-12-16.)
+To be delivered as slices 29-39 (`docs/slices/`), in this order: 36 backup and restore, 29 tenants and access, 39 tenant data isolation, 30 tenant isolation in the database, 37 tenant status and screens, 31 roles and permissions, 32 account security, 38 two-factor sign-in, 33 invitations and members, 34 platform administration. Then the launch checklist and the first customer; 35 custom roles follows when a customer needs it. (Order: human, 2026-12-16; 39 split from 29, human, 2026-12-17.)

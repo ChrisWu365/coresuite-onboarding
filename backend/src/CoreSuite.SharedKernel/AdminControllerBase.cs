@@ -11,6 +11,7 @@ namespace CoreSuite.SharedKernel;
 [ApiController]
 [ValidateRequest]
 [NoStore]
+[TenantAccess(TenantAccessMode.Member)]
 [Authorize(Policy = PolicyName)]
 [Route("api/admin/[controller]")]
 public abstract class AdminControllerBase : ResultControllerBase

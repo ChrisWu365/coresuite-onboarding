@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import * as saveBlob from '@/features/hr/shared/save-blob'
-import { mockApi, renderApp } from '@/test/render-app'
+import { mockApi, mockUnansweredApi, renderApp } from '@/test/render-app'
 import { templateDetailOf } from './contract-template-fixtures'
 
 vi.mock('@/auth/userManager')
@@ -63,7 +63,7 @@ describe('AC-12.12 contract template detail', () => {
   })
 
   it('AC-12.12 shows a loading state', async () => {
-    vi.mocked(fetch).mockImplementation(() => new Promise(() => undefined))
+    mockUnansweredApi()
     renderApp('/contracts/ct-1')
 
     expect((await screen.findAllByText('Loading…')).length).toBeGreaterThan(0)

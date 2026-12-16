@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
-import { mockApi, renderApp } from '@/test/render-app'
+import { mockApi, mockUnansweredApi, renderApp } from '@/test/render-app'
 import { hsDocumentOf } from './hs-document-fixtures'
 
 vi.mock('@/auth/userManager')
@@ -55,7 +55,7 @@ describe('AC-05.18 H&S document list', () => {
   })
 
   it('shows a loading state while the list loads', async () => {
-    vi.mocked(fetch).mockImplementation(() => new Promise(() => undefined))
+    mockUnansweredApi()
     renderApp('/hs-documents')
 
     expect(await screen.findByText('Loading H&S documents…')).toBeTruthy()

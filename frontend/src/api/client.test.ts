@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { removeUser } from '@/auth/__mocks__/userManager'
 import { getAccessToken, signIn } from '@/auth/userManager'
 import { mockApiResponse } from '@/test/render-app'
-import { api } from './client'
+import { api, setActiveTenant } from './client'
 
 vi.mock('@/auth/userManager')
 
@@ -37,6 +37,37 @@ describe('bearer token', () => {
     await api.GET('/api/admin/me')
 
     expect(sentRequest().headers.has('Authorization')).toBe(false)
+  })
+})
+
+describe('tenant header', () => {
+  afterEach(() => setActiveTenant(null))
+
+  it('AC-29.30 is sent on admin requests once the tenant is known', async () => {
+    setActiveTenant('tenant-1')
+    mockApiResponse(200, [])
+
+    await api.GET('/api/admin/sites')
+
+    expect(sentRequest().headers.get('X-Tenant-Id')).toBe('tenant-1')
+  })
+
+  it('AC-29.30 is not sent while the tenant is unknown', async () => {
+    mockApiResponse(200, {})
+
+    await api.GET('/api/admin/me')
+
+    expect(sentRequest().headers.has('X-Tenant-Id')).toBe(false)
+  })
+
+  it('AC-29.30 is never sent on public portal requests', async () => {
+    setActiveTenant('tenant-1')
+    mockApiResponse(200, {})
+
+    await api.GET('/api/public/candidates/{token}/summary', { params: { path: { token: 'abc' } } })
+
+    expect(new URL(sentRequest().url).pathname).toBe('/api/public/candidates/abc/summary')
+    expect(sentRequest().headers.has('X-Tenant-Id')).toBe(false)
   })
 })
 

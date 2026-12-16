@@ -6676,7 +6676,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in administrator, as described by the access token. */
+        /** The signed-in administrator, as described by the access token, with the tenants they belong to. */
         get: {
             parameters: {
                 query?: never;
@@ -7826,10 +7826,16 @@ export interface components {
              */
             version: number | string;
         };
+        /** @description The signed-in administrator. */
         MeResponse: {
+            /** @description The user id (the token's `sub`). */
             userId: string;
+            /** @description The sign-in email address. */
             email: string;
+            /** @description The roles in the access token. */
             roles: string[];
+            /** @description The tenants the user is a member of, sorted by name. Send the chosen id in the `X-Tenant-Id` header on every other admin request. */
+            tenants: components["schemas"]["TenantSummary"][];
         };
         /**
          * @description What the wizard collected beyond the personal details that were always there (date of birth, address, mobile phone
@@ -8085,6 +8091,13 @@ export interface components {
             originalFileName: string;
             /** Format: date-time */
             uploadedAt: string;
+        };
+        /** @description A tenant as shown to its member: id and name. */
+        TenantSummary: {
+            /** @description The tenant id, sent back in the `X-Tenant-Id` header. */
+            id: string;
+            /** @description The company name. */
+            name: string;
         };
         /** @description Where the test email went. */
         TestEmailResponse: {

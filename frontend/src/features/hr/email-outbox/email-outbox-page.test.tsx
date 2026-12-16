@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
-import { mockApi, renderApp } from '@/test/render-app'
+import { mockApi, mockUnansweredApi, renderApp } from '@/test/render-app'
 import { outboxItemOf, outboxPageOf } from './email-outbox-fixtures'
 
 vi.mock('@/auth/userManager')
@@ -141,7 +141,7 @@ describe('AC-05.21 email outbox list', () => {
   })
 
   it('shows a loading state while the list loads', async () => {
-    vi.mocked(fetch).mockImplementation(() => new Promise(() => undefined))
+    mockUnansweredApi()
     renderApp('/email-outbox')
     expect(await screen.findByText('Loading the email outbox…')).toBeTruthy()
   })

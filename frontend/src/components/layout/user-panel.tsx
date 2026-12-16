@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { CircleAlert, LogIn, LogOut } from 'lucide-react'
-import { getCurrentUser } from '@/api/me-api'
+import { meQueryOptions } from '@/api/me-api'
 import { MeApiError } from '@/api/me-api-error'
 import { signOut } from '@/auth/userManager'
 import { Button } from '@/components/ui/button'
@@ -9,10 +9,7 @@ import { RailTip } from './rail-tip'
 
 /** Current user at the bottom of the sidebar, with the sign-out action; the icon rail shows only the sign-out button. */
 export function UserPanel({ collapsed = false }: Readonly<{ collapsed?: boolean }>) {
-  const me = useQuery({
-    queryKey: ['me'],
-    queryFn: getCurrentUser,
-  })
+  const me = useQuery(meQueryOptions)
 
   const signOutButton = (
     <Button variant="ghost" size="icon" aria-label="Sign out" className="group relative" onClick={() => void signOut()}>

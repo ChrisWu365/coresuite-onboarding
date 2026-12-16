@@ -1,3 +1,6 @@
+using CoreSuite.Modules.Identity.Features.Me;
+using CoreSuite.Modules.Identity.Tenants;
+using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -9,6 +12,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddIdentityModule(this IServiceCollection services)
     {
+        services.AddScoped<AuditInterceptor>();
         services.AddDbContext<IdentityDbContext>((provider, options) =>
         {
             // Read lazily: the build-time OpenAPI export boots the app without a connection string.
@@ -16,6 +20,8 @@ public static class DependencyInjection
             options.UseNpgsql(connectionString, npgsql =>
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", IdentityDbContext.Schema));
             options.UseOpenIddict<Guid>();
+            // Stamps the audit columns of Tenant.
+            options.AddInterceptors(provider.GetRequiredService<AuditInterceptor>());
         });
 
         services.AddIdentity<IdentityUser<Guid>, IdentityRole<Guid>>(options =>
@@ -36,6 +42,8 @@ public static class DependencyInjection
 
         services.AddScoped<TokenPrincipalFactory>();
         services.AddScoped<IdentitySeeder>();
+        services.AddScoped<TenantAccessGuard>();
+        services.AddScoped<GetMeHandler>();
         return services;
     }
 

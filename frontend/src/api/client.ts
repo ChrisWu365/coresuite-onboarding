@@ -28,11 +28,22 @@ function setRedirected(value: boolean) {
   }
 }
 
+// The company the admin works in, held in memory only. The gate in the root layout sets it from GET /api/admin/me
+// before any admin page renders; the public portal paths are never under /api/admin/, so they never send it.
+let activeTenantId: string | null = null
+
+export function setActiveTenant(id: string | null) {
+  activeTenantId = id
+}
+
 api.use({
   async onRequest({ request }) {
     const token = await getAccessToken()
     if (token) {
       request.headers.set('Authorization', `Bearer ${token}`)
+    }
+    if (activeTenantId && new URL(request.url).pathname.startsWith('/api/admin/')) {
+      request.headers.set('X-Tenant-Id', activeTenantId)
     }
     return request
   },

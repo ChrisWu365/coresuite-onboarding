@@ -9982,7 +9982,7 @@
         "tags": [
           "Me"
         ],
-        "summary": "The signed-in administrator, as described by the access token.",
+        "summary": "The signed-in administrator, as described by the access token, with the tenants they belong to.",
         "responses": {
           "200": {
             "description": "OK",
@@ -13003,23 +13003,35 @@
         "required": [
           "userId",
           "email",
-          "roles"
+          "roles",
+          "tenants"
         ],
         "type": "object",
         "properties": {
           "userId": {
-            "type": "string"
+            "type": "string",
+            "description": "The user id (the token's `sub`)."
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "description": "The sign-in email address."
           },
           "roles": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The roles in the access token."
+          },
+          "tenants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenantSummary"
+            },
+            "description": "The tenants the user is a member of, sorted by name. Send the chosen id in the `X-Tenant-Id` header on every other admin request."
           }
-        }
+        },
+        "description": "The signed-in administrator."
       },
       "OnboardingDetails": {
         "required": [
@@ -13818,6 +13830,24 @@
           }
         },
         "description": "A document the candidate uploaded: its name and date only."
+      },
+      "TenantSummary": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The tenant id, sent back in the `X-Tenant-Id` header."
+          },
+          "name": {
+            "type": "string",
+            "description": "The company name."
+          }
+        },
+        "description": "A tenant as shown to its member: id and name."
       },
       "TestEmailResponse": {
         "required": [

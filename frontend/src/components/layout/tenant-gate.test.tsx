@@ -1,0 +1,160 @@
+import { focusManager } from '@tanstack/react-query'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setActiveTenant } from '@/api/me-api'
+import { getAccessToken, signOut } from '@/auth/userManager'
+import { adminUser, mockApi, renderApp } from '@/test/render-app'
+
+vi.mock('@/auth/userManager')
+
+const requests = () => vi.mocked(fetch).mock.calls.map((call) => call[0] as Request)
+
+beforeEach(() => {
+  vi.mocked(getAccessToken).mockResolvedValue('token-123')
+  vi.mocked(signOut).mockResolvedValue()
+})
+
+afterEach(() => setActiveTenant(null))
+
+/** Serves /me from `me()` and an empty list for everything else; the answer can change between calls. */
+function serveMe(me: () => { status: number; body?: unknown }) {
+  vi.mocked(fetch).mockImplementation((input) => {
+    const url = new URL((input as Request).url)
+    const answer = url.pathname === '/api/admin/me' ? me() : { status: 200, body: [] }
+    return Promise.resolve(
+      new Response(answer.body === undefined ? null : JSON.stringify(answer.body), {
+        status: answer.status,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+  })
+}
+
+const meRequests = () => requests().filter((r) => new URL(r.url).pathname === '/api/admin/me')
+
+/** A minute and a bit later, the user comes back to the window: what a stale query refetches on. */
+async function returnToWindowLater() {
+  vi.setSystemTime(Date.now() + 90_000)
+  await act(async () => {
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+    await new Promise((resolve) => setTimeout(resolve, 50)) // lets a refetch, if one starts, settle
+  })
+}
+
+describe('tenant chosen once per page load', () => {
+  afterEach(() => vi.useRealTimers())
+
+  const tenantA = { id: 'tenant-a', name: 'Beta Ltd' }
+  const tenantB = { id: 'tenant-b', name: 'Alpha Ltd' }
+
+  it('AC-29.30 sends no second /me request on a window focus after a minute', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    serveMe(() => ({ status: 200, body: { ...adminUser, tenants: [tenantA] } }))
+    renderApp('/sites')
+    await screen.findByRole('heading', { name: 'Sites' })
+
+    await returnToWindowLater()
+
+    expect(meRequests()).toHaveLength(1)
+  })
+
+  it('AC-29.30 keeps the page mounted when /me would now fail', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    let failing = false
+    serveMe(() => (failing ? { status: 500, body: { title: 'Boom' } } : { status: 200, body: { ...adminUser, tenants: [tenantA] } }))
+    renderApp('/sites')
+    await screen.findByRole('heading', { name: 'Sites' })
+
+    failing = true
+    await returnToWindowLater()
+
+    expect(screen.getByRole('heading', { name: 'Sites' })).toBeTruthy()
+    expect(screen.queryByText('Boom')).toBeNull()
+  })
+
+  it('AC-29.30 keeps the original tenant when /me would now list an earlier one', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    let tenants = [tenantA]
+    serveMe(() => ({ status: 200, body: { ...adminUser, tenants } }))
+    renderApp('/sites')
+    await screen.findByRole('heading', { name: 'Sites' })
+
+    tenants = [tenantB, tenantA]
+    await returnToWindowLater()
+    fireEvent.click(screen.getByRole('link', { name: /^Employees/ }))
+    await screen.findByRole('heading', { name: 'Employees' })
+
+    const admin = requests().filter((r) => new URL(r.url).pathname.startsWith('/api/admin/') && !r.url.endsWith('/me'))
+    expect(admin.length).toBeGreaterThan(1)
+    for (const request of admin) expect(request.headers.get('X-Tenant-Id')).toBe('tenant-a')
+  })
+})
+
+describe('tenant gate', () => {
+  it('AC-29.30 sends no admin request before the tenant is known, then the first of several tenants on every one', async () => {
+    mockApi(() => ({ status: 200, body: [] }))
+    // The mock answers /me with the shared admin; give it several companies, sorted by name by the server.
+    adminUser.tenants.push({ id: 'second-tenant', name: 'Zed Ltd' })
+    try {
+      renderApp('/sites')
+      expect(await screen.findByRole('heading', { name: 'Sites' })).toBeTruthy()
+      await waitFor(() => expect(requests().some((r) => r.url.endsWith('/attention-counts'))).toBe(true))
+
+      const sent = requests()
+      const meIndex = sent.findIndex((r) => new URL(r.url).pathname === '/api/admin/me')
+      expect(meIndex).toBe(0)
+      expect(sent.filter((r) => new URL(r.url).pathname === '/api/admin/me')).toHaveLength(1)
+      for (const request of sent.slice(1)) expect(request.headers.get('X-Tenant-Id')).toBe(adminUser.tenants[0]!.id)
+    } finally {
+      adminUser.tenants.pop()
+    }
+  })
+
+  it('AC-29.41 shows the no-company page with a sign out button and loads nothing else', async () => {
+    const original = adminUser.tenants.splice(0)
+    try {
+      mockApi(() => ({ status: 200, body: [] }))
+      renderApp('/sites')
+
+      expect(await screen.findByText('You do not belong to a company yet.')).toBeTruthy()
+      expect(screen.queryByRole('complementary')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+      expect(signOut).toHaveBeenCalledOnce()
+      expect(requests().map((r) => new URL(r.url).pathname)).toEqual(['/api/admin/me'])
+    } finally {
+      adminUser.tenants.push(...original)
+    }
+  })
+
+  it('AC-29.30 shows the /me error with a retry that loads the app', async () => {
+    vi.mocked(fetch).mockImplementation(() =>
+      Promise.resolve(new Response(JSON.stringify({ title: 'Boom' }), { status: 500, headers: { 'Content-Type': 'application/json' } })),
+    )
+    renderApp('/sites')
+
+    expect(await screen.findByText('Boom')).toBeTruthy()
+    expect(screen.queryByRole('complementary')).toBeNull()
+    mockApi(() => ({ status: 200, body: [] }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByRole('heading', { name: 'Sites' })).toBeTruthy()
+  })
+
+  it('AC-29.30 offers "Sign in again" when a fresh token is rejected', async () => {
+    sessionStorage.setItem('coresuite.auth.redirected-after-401', '1')
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(new Response(null, { status: 401 })))
+    renderApp('/sites')
+
+    expect(await screen.findByText('Your session was rejected by the server.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Sign in again' }).getAttribute('href')).toBe('/')
+  })
+
+  it('AC-29.30 never calls /me on a public portal path', async () => {
+    mockApi(() => ({ status: 200, body: {} }))
+    renderApp('/apply/some-token')
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    expect(requests().some((r) => new URL(r.url).pathname === '/api/admin/me')).toBe(false)
+  })
+})
