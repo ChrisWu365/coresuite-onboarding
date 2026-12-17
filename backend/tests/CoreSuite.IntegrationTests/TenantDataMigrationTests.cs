@@ -4,7 +4,6 @@ using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using static CoreSuite.IntegrationTests.TenantMigrationKit;
@@ -17,7 +16,7 @@ public class TenantDataMigrationTests(ApiFactory factory)
 {
     private const string LastMigrationBefore = "Slice27AssignmentDates";
 
-    private string ApiConnection => factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default")!;
+    private string ApiConnection => factory.OwnerConnectionString;
 
     [Fact]
     [Trait("AC", "AC-29.1")]

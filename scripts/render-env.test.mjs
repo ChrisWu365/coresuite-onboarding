@@ -14,6 +14,7 @@ const SCRIPT = fileURLToPath(new URL('./render-env.mjs', import.meta.url));
 const valid = () => ({
   DOMAIN: 'hr.example.com',
   POSTGRES_PASSWORD: 'pg-secret',
+  POSTGRES_APP_PASSWORD: 'app-role-secret',
   ADMIN_EMAIL: 'admin@example.com',
   ADMIN_PASSWORD: 'Aa1!admin',
   DATA_ENCRYPTION_KEY: 'a2V5LWtleS1rZXkta2V5LWtleS1rZXkta2V5LWtleS0=',
@@ -29,8 +30,8 @@ describe('validateSecrets', () => {
     assert.deepEqual(validateSecrets(valid()), []);
   });
 
-  for (const name of ['DOMAIN', 'POSTGRES_PASSWORD', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'DATA_ENCRYPTION_KEY', 'GRAFANA_ADMIN_PASSWORD']) {
-    it(`AC-09.3 AC-18.16 names ${name} when it is missing or empty, never a value`, () => {
+  for (const name of ['DOMAIN', 'POSTGRES_PASSWORD', 'POSTGRES_APP_PASSWORD', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'DATA_ENCRYPTION_KEY', 'GRAFANA_ADMIN_PASSWORD']) {
+    it(`AC-09.3 AC-18.16 AC-30.12 names ${name} when it is missing or empty, never a value`, () => {
       const missing = { ...valid() };
       delete missing[name];
       const empty = { ...valid(), [name]: '' };
@@ -82,6 +83,16 @@ describe('validateSecrets', () => {
   it("AC-09.5 rejects ';' in POSTGRES_PASSWORD", () => {
     assert.deepEqual(validateSecrets({ ...valid(), POSTGRES_PASSWORD: 'a;b' }), ["POSTGRES_PASSWORD must not contain ';'."]);
   });
+
+  it("AC-30.17 rejects ';' in POSTGRES_APP_PASSWORD, never echoing it", () => {
+    assert.deepEqual(validateSecrets({ ...valid(), POSTGRES_APP_PASSWORD: 'a;b' }), ["POSTGRES_APP_PASSWORD must not contain ';'."]);
+  });
+
+  it('AC-30.17 rejects one password for both database roles, never echoing it', () => {
+    assert.deepEqual(validateSecrets({ ...valid(), POSTGRES_APP_PASSWORD: valid().POSTGRES_PASSWORD }), [
+      'POSTGRES_APP_PASSWORD must differ from POSTGRES_PASSWORD.',
+    ]);
+  });
 });
 
 describe('renderPayload', () => {
@@ -91,7 +102,7 @@ describe('renderPayload', () => {
     assert.equal(lines[0], sha256(env.DATA_ENCRYPTION_KEY));
     assert.equal(lines[1], sha256(env.POSTGRES_PASSWORD));
     assert.deepEqual(lines.slice(2).map((l) => l.split('=')[0]), [
-      'DOMAIN', 'POSTGRES_PASSWORD', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'DATA_ENCRYPTION_KEY', 'GRAFANA_ADMIN_PASSWORD',
+      'DOMAIN', 'POSTGRES_PASSWORD', 'POSTGRES_APP_PASSWORD', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'DATA_ENCRYPTION_KEY', 'GRAFANA_ADMIN_PASSWORD',
       'RESEND_API_KEY', 'EMAIL_FROM', 'IMAGE_REPO', 'IMAGE_TAG', '',
     ]);
   });

@@ -3,8 +3,6 @@ using System.Net.Http.Json;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Outbox;
 using CoreSuite.SharedKernel;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -133,5 +131,5 @@ public class TenantLockTests(ApiFactory factory)
         Assert.NotEqual(Guid.Empty, (await same.WaitAsync(Patience)).Candidate.Id);
     }
 
-    private string Connection => factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default")!;
+    private string Connection => factory.OwnerConnectionString;
 }

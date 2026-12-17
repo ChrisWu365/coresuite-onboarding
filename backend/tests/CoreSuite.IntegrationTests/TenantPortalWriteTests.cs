@@ -66,5 +66,5 @@ public class TenantPortalWriteTests(ApiFactory factory)
     }
 
     private Task<List<string>> TenantsAsync(Func<CoreSuite.Modules.Hr.HrDbContext, IQueryable<string>> query) =>
-        factory.QueryAsync(db => query(db).ToListAsync());
+        factory.OwnerQueryAsync(db => query(db).ToListAsync());
 }

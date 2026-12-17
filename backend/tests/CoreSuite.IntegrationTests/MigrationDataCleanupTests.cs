@@ -3,7 +3,6 @@ using Finbuckle.MultiTenant.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -21,7 +20,7 @@ public class MigrationDataCleanupTests(ApiFactory factory)
     {
         // A second database in the same PostgreSQL container, migrated step by step; the API's own database is untouched.
         var connectionString = new NpgsqlConnectionStringBuilder(
-            factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default"))
+            factory.OwnerConnectionString)
         {
             Database = $"migration_{Guid.NewGuid():N}",
         }.ConnectionString;

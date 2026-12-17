@@ -6,8 +6,6 @@ using CoreSuite.Modules.Hr.Features.Employees;
 using CoreSuite.Modules.Hr.Features.HsDocuments;
 using CoreSuite.Modules.Hr.Features.Sites;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace CoreSuite.IntegrationTests;
@@ -142,7 +140,7 @@ public class TenantIsolationReadTests(ApiFactory factory)
     // One hash per table of everything the tenant has in it: any change, audit rows included, changes it.
     private async Task<string> SnapshotAsync(string tenantId)
     {
-        await using var connection = new NpgsqlConnection(factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default"));
+        await using var connection = new NpgsqlConnection(factory.OwnerConnectionString);
         await connection.OpenAsync();
         var tables = new List<string>();
         await using var list = new NpgsqlCommand("SELECT table_name FROM information_schema.columns WHERE table_schema = 'hr' AND column_name = 'tenant_id' ORDER BY 1", connection);

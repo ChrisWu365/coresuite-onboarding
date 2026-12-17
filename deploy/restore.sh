@@ -100,7 +100,9 @@ fi
 # The database goes into a second one first: if that fails, the existing data has not been touched.
 echo "restore: loading the database ..."
 psql_in postgres -c 'DROP DATABASE IF EXISTS coresuite_restore' -c 'CREATE DATABASE coresuite_restore' > /dev/null
-docker exec -i "$postgres" pg_restore -U coresuite -d coresuite_restore --exit-on-error < "$work/db.dump" 2> "$work/load.log" || {
+# --no-privileges: the dump grants rights to the application role, which a new server does not have yet (pg_dump saves no
+# roles). The api creates the role and grants its rights at every start (Slice 30).
+docker exec -i "$postgres" pg_restore -U coresuite -d coresuite_restore --exit-on-error --no-privileges < "$work/db.dump" 2> "$work/load.log" || {
   # The full message can quote a row, so only the kind of error and the table are shown.
   sed -n -e 's/^\(pg_restore: error: COPY failed for table "[^"]*"\).*/\1/p;t' -e '/^pg_restore: error/p' "$work/load.log" >&2
   fail "the database could not be loaded."

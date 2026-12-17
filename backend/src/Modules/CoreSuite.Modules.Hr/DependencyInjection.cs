@@ -53,6 +53,7 @@ using CoreSuite.Modules.Hr.HsDocuments;
 using CoreSuite.Modules.Hr.Outbox;
 using CoreSuite.Modules.Hr.Tenancy;
 using CoreSuite.SharedKernel;
+using CoreSuite.SharedKernel.Database;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -67,6 +68,8 @@ public static partial class DependencyInjection
         services.AddScoped<AuditInterceptor>();
         // One instance for the whole application: EF Core compiles the row-reading part of it into its queries.
         services.AddSingleton<FieldEncryptionInterceptor>();
+        // Sets the tenant on every connection the application opens, for the row-level security of the database (Slice 30).
+        services.AddSingleton<TenantConnectionInterceptor>();
         services.AddDbContext<HrDbContext>((provider, options) =>
         {
             // Read lazily: the build-time OpenAPI export boots the app without a connection string.
@@ -75,7 +78,8 @@ public static partial class DependencyInjection
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HrDbContext.Schema));
             // Encryption first: a row it changes must still be seen, and stamped, by the audit interceptor.
             options.AddInterceptors(
-                provider.GetRequiredService<FieldEncryptionInterceptor>(), provider.GetRequiredService<AuditInterceptor>());
+                provider.GetRequiredService<FieldEncryptionInterceptor>(), provider.GetRequiredService<AuditInterceptor>(),
+                provider.GetRequiredService<TenantConnectionInterceptor>());
         });
 
         services.AddSingleton<PortalLinkTenants>();
@@ -176,18 +180,27 @@ public static partial class DependencyInjection
     }
 
     /// <summary>
-    /// Applies pending migrations of the <c>hr</c> schema (which also seed the document types), then, for every tenant in
-    /// its own scope, adds the email templates it lacks and fills the email fingerprints of rows that predate them.
+    /// Applies pending migrations of the <c>hr</c> schema (which also seed the document types), grants the application role its tables,
+    /// then, for every tenant in its own scope, adds the email templates it lacks and fills the email fingerprints of rows that
+    /// predate them. All of it runs with the owner's connection (Slice 30); the application itself never does.
     /// Synchronous on purpose: no request is served before it is done, and a duplicate employee email stops the
     /// application with a message naming the employee ids.
     /// </summary>
     public static async Task InitializeHrModuleAsync(this IServiceProvider services)
     {
+        var configuration = services.GetRequiredService<IConfiguration>();
         IReadOnlyList<string> tenantIds;
         await using (var scope = services.CreateAsyncScope())
         {
             // Needs no tenant: a migration changes the schema, not a tenant's rows.
-            await scope.ServiceProvider.GetRequiredService<HrDbContext>().Database.MigrateAsync();
+            var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+            db.UseOwnerConnection(configuration);
+            await db.Database.MigrateAsync();
+            await DatabaseRoleSetup.GrantAsync(configuration, HrDbContext.Schema, [PortalLinkTenants.Function]);
+        }
+
+        await using (var scope = services.CreateAsyncScope())
+        {
             tenantIds = await scope.ServiceProvider.GetRequiredService<ITenantDirectory>().ListIdsAsync(CancellationToken.None);
         }
 
@@ -196,6 +209,7 @@ public static partial class DependencyInjection
             await TenantScope.RunAsync(services, tenantId, async provider =>
             {
                 var db = provider.GetRequiredService<HrDbContext>();
+                db.UseOwnerConnection(configuration);
                 await EmailTemplateSeeder.SeedAsync(db, CancellationToken.None);
                 await EmailFingerprintBackfill.RunAsync(db, provider.GetRequiredService<IFieldProtector>(), CancellationToken.None);
             });

@@ -21,7 +21,7 @@ public class OnboardingStateMachineMigrationTests(ApiFactory factory)
     {
         // A second database in the same PostgreSQL container, migrated step by step; the API's own database is untouched.
         var connectionString = new NpgsqlConnectionStringBuilder(
-            factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default"))
+            factory.OwnerConnectionString)
         {
             Database = $"migration_{Guid.NewGuid():N}",
         }.ConnectionString;

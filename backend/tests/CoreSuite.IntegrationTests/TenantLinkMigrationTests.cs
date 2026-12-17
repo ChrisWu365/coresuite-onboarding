@@ -1,12 +1,11 @@
+using Npgsql;
 using System.Net;
 using System.Net.Http.Json;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.GetCandidateForm;
 using CoreSuite.Modules.Hr.HsDocuments;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.HsPortalKit;
@@ -23,7 +22,7 @@ public class TenantLinkMigrationTests(ApiFactory factory)
 {
     private static readonly TimeSpan SameInstant = TimeSpan.FromMilliseconds(1);
 
-    private string ApiConnection => factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default")!;
+    private string ApiConnection => factory.OwnerConnectionString;
 
     [Fact]
     [Trait("AC", "AC-29.22")]
@@ -50,7 +49,7 @@ public class TenantLinkMigrationTests(ApiFactory factory)
         Assert.Equal(0L, await ScalarAsync(connection, "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'hr' AND column_name = 'tenant_id'"));
 
         // The application starts on it: its start-up runs the migrations.
-        await using var migrated = factory.WithWebHostBuilder(builder => builder.UseSetting("ConnectionStrings:Default", scratch.ConnectionString));
+        await using var migrated = factory.WithDatabase(new NpgsqlConnectionStringBuilder(scratch.ConnectionString).Database!);
         using var client = migrated.CreateClient();
         Assert.Equal(1L, await ScalarAsync(connection, "SELECT count(*) FROM hr.\"__EFMigrationsHistory\" WHERE \"MigrationId\" LIKE '%Slice39TenantData'"));
 

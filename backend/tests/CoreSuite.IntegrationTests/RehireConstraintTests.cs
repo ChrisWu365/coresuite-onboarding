@@ -52,7 +52,7 @@ public class RehireConstraintTests(ApiFactory factory)
         var strayCandidate = await CreateAsync(admin);
         var strayId = Guid.NewGuid();
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.TenantDb();
+        var db = scope.OwnerTenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         try
         {
@@ -99,7 +99,7 @@ public class RehireConstraintTests(ApiFactory factory)
         var strayId = Guid.NewGuid();
         var fingerprint = PersonFingerprint(created.Candidate.Email);
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.TenantDb();
+        var db = scope.OwnerTenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         try
         {

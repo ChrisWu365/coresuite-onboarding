@@ -6,8 +6,6 @@ using CoreSuite.Modules.Hr.Features.Dashboard;
 using CoreSuite.Modules.Hr.Features.EmailOutbox;
 using CoreSuite.Modules.Hr.Outbox;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace CoreSuite.IntegrationTests;
@@ -37,7 +35,7 @@ public class TenantDashboardTests(ApiFactory factory)
             var feed = (await tenant.Admin.GetFromJsonAsync<List<ActivityItem>>("/api/admin/dashboard/activity"))!;
 
             // The expected figures come from the tenant's rows named by tenant id, not through the query filter under test.
-            var (active, offboarding, onboarding, activeSiteIds, employeeIds, failedEmails, toReview, auditEntityIds) = await factory.QueryAsync(async db => (
+            var (active, offboarding, onboarding, activeSiteIds, employeeIds, failedEmails, toReview, auditEntityIds) = await factory.OwnerQueryAsync(async db => (
                 await Tenant(db.Employees, own).CountAsync(employee => employee.LifecycleStatus == LifecycleStatus.Active),
                 await Tenant(db.Employees, own).CountAsync(employee => employee.LifecycleStatus == LifecycleStatus.OffboardingInProgress),
                 await Tenant(db.Candidates, own).CountAsync(candidate => candidate.Status != CandidateStatus.Rejected && candidate.Status != CandidateStatus.Active),
@@ -74,7 +72,7 @@ public class TenantDashboardTests(ApiFactory factory)
     // By tenant_id in the database, not through the query filter.
     private async Task<int> FailedJobsOfAsync(string tenantId)
     {
-        await using var connection = new NpgsqlConnection(factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default"));
+        await using var connection = new NpgsqlConnection(factory.OwnerConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand("SELECT count(*) FROM hr.email_outbox WHERE tenant_id = @t AND status = 'Failed'", connection);
         command.Parameters.AddWithValue("t", tenantId);

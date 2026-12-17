@@ -99,7 +99,7 @@ public class EmployeeSiteConstraintTests(ApiFactory factory)
         var employee = await factory.NewEmployeeAsync(admin);
         var site = await admin.NewSiteAsync();
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.TenantDb();
+        var db = scope.OwnerTenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // With foreign-key triggers off, the raw insert takes no lock on the employee or site rows, so the handler
         // gets past its own lock and its duplicate check (the row is uncommitted) and meets the unique index.

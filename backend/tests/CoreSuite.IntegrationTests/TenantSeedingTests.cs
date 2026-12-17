@@ -19,17 +19,12 @@ public class TenantSeedingTests(ApiFactory factory)
 {
     private async Task<string> NewDatabaseAsync()
     {
-        var shared = new NpgsqlConnectionStringBuilder(factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default"));
         var name = $"setup_{Guid.NewGuid():N}";
-        await using (var connection = new NpgsqlConnection(shared.ConnectionString))
-        {
-            await connection.OpenAsync();
-            await using var create = new NpgsqlCommand($"CREATE DATABASE {name}", connection);
-            await create.ExecuteNonQueryAsync();
-        }
-
-        shared.Database = name;
-        return shared.ConnectionString;
+        await using var connection = new NpgsqlConnection(factory.OwnerConnectionString);
+        await connection.OpenAsync();
+        await using var create = new NpgsqlCommand($"CREATE DATABASE {name}", connection);
+        await create.ExecuteNonQueryAsync();
+        return name;
     }
 
     /// <summary>
@@ -39,6 +34,8 @@ public class TenantSeedingTests(ApiFactory factory)
     private static async Task RestartAsync(WebApplicationFactory<Program> host, string adminEmail)
     {
         await using var scope = host.Services.CreateAsyncScope();
+        // The seeder migrates, which the application's own role may not: start-up runs it with the owner's connection.
+        scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Database.SetConnectionString(host.Services.GetRequiredService<IConfiguration>()["ConnectionStrings:Owner"]);
         var configuration = new ConfigurationBuilder()
             .AddConfiguration(scope.ServiceProvider.GetRequiredService<IConfiguration>())
             .AddInMemoryCollection(new Dictionary<string, string?> { ["ADMIN_EMAIL"] = adminEmail })
@@ -92,7 +89,7 @@ public class TenantSeedingTests(ApiFactory factory)
         try
         {
             // 1. New installation: the ADMIN_EMAIL account, its role and its membership of the default tenant, in one transaction.
-            await using var host = factory.WithWebHostBuilder(builder => builder.UseSetting("ConnectionStrings:Default", database));
+            await using var host = factory.WithDatabase(database);
             using var _ = host.CreateClient();
             var expected = new State(Users: 1, Tenants: 1, AdminLinks: 1, Members: 1);
             Assert.Equal(expected, await StateAsync(host));
@@ -124,10 +121,9 @@ public class TenantSeedingTests(ApiFactory factory)
         finally
         {
             NpgsqlConnection.ClearAllPools();
-            await using var connection = new NpgsqlConnection(factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default"));
+            await using var connection = new NpgsqlConnection(factory.OwnerConnectionString);
             await connection.OpenAsync();
-            var name = new NpgsqlConnectionStringBuilder(database).Database;
-            await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS {name} WITH (FORCE)", connection);
+            await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", connection);
             await drop.ExecuteNonQueryAsync();
         }
     }

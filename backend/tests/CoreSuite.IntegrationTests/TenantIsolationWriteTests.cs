@@ -52,7 +52,7 @@ public class TenantIsolationWriteTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
         Assert.Equal(TenantRoutes.WithoutTrace(await unknown.Content.ReadAsStringAsync()), TenantRoutes.WithoutTrace(await foreign.Content.ReadAsStringAsync()));
         // Across tenants, by raw SQL: neither tenant may hold a candidate of either request.
-        await using var connection = new NpgsqlConnection(factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default"));
+        await using var connection = new NpgsqlConnection(factory.OwnerConnectionString);
         await connection.OpenAsync();
         await using var count = new NpgsqlCommand("SELECT count(*) FROM hr.candidates WHERE full_name = @name", connection);
         count.Parameters.AddWithValue("name", name);

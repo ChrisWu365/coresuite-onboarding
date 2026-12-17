@@ -2,7 +2,6 @@ using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.Modules.Hr.Outbox;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -16,6 +15,7 @@ public class TenantWorkerTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-29.28")]
+    [Trait("AC", "AC-30.10")]
     public async Task Every_email_uses_its_own_tenants_template_and_a_failing_tenant_does_not_stop_the_others()
     {
         var (a, b) = await factory.TwoTenantsAsync();
@@ -112,7 +112,7 @@ public class TenantWorkerTests(ApiFactory factory)
     // Copies of a real employee that have left (no email to decrypt, so a job for one is failed by the sender's own check), each with a due job.
     private async Task AddIneligibleEmployeesWithDueJobsAsync(string tenantId, Guid templateEmployeeId, int count, string marker)
     {
-        await using var connection = new NpgsqlConnection(factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default"));
+        await using var connection = new NpgsqlConnection(factory.OwnerConnectionString);
         await connection.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
         // Foreign keys off for this transaction: the copies need no candidate rows (as in EmployeeSiteConstraintTests).
@@ -155,7 +155,7 @@ public class TenantWorkerTests(ApiFactory factory)
     // The copies cannot be read back (their encrypted fields are bound to the template's row id), so they must not outlive the test.
     private async Task RemoveCopiesAsync(string marker)
     {
-        await using var connection = new NpgsqlConnection(factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default"));
+        await using var connection = new NpgsqlConnection(factory.OwnerConnectionString);
         await connection.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
         await Run(connection, transaction, "DELETE FROM hr.email_outbox WHERE employee_id IN (SELECT id FROM hr.employees WHERE position_title = @marker)", [("marker", marker)]);
@@ -165,7 +165,7 @@ public class TenantWorkerTests(ApiFactory factory)
 
     private async Task<List<(string Tenant, long Xid)>> TurnsAsync(string marker)
     {
-        await using var connection = new NpgsqlConnection(factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default"));
+        await using var connection = new NpgsqlConnection(factory.OwnerConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(
             "SELECT o.tenant_id, o.xmin::text::bigint FROM hr.email_outbox o JOIN hr.employees e ON e.id = o.employee_id WHERE e.position_title = @marker", connection);

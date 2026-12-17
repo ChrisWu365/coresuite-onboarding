@@ -69,6 +69,11 @@ describe('restore.sh', () => {
     assert.ok(calls.lastIndexOf('SELECT count(*) FROM identity') < calls.lastIndexOf('docker compose up -d'));
   });
 
+  it('AC-30.16 loads the database without the rights in the dump, whose role a new server does not have', () => {
+    assert.equal(restore().code, 0);
+    assert.match(box.read('bin/calls.log'), /pg_restore .*--no-privileges/);
+  });
+
   it('AC-36.10 refuses a stack that holds data unless --replace-existing is given', () => {
     box.write('bin/existing-tables', '30\n');
     assertUnchanged(restore(), /already holds data \(30 tables, 0 files\)/);

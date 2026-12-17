@@ -14,7 +14,7 @@ cd frontend && npm ci && npx playwright install chromium
 ```
 
 - **API:** `dotnet run --project backend/src/CoreSuite.Api` serves `http://localhost:5080` in the Development environment.
-  - It needs a PostgreSQL connection string (`ConnectionStrings__Default`) and `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+  - It needs two PostgreSQL connection strings and `ADMIN_EMAIL` / `ADMIN_PASSWORD`. `ConnectionStrings__Owner` is the superuser that runs migrations; `ConnectionStrings__Default` names the restricted role `coresuite_app` with a password of your choice. The API creates that role itself and refuses to start if `Default` names a superuser or the owner of the tables.
   - The Compose PostgreSQL publishes no port, so run your own.
   - Development uses a committed development-only encryption key, which the API refuses in any other environment.
   - Agreement generation and previews need Gotenberg on `http://localhost:3000` (`docker run -p 3000:3000 gotenberg/gotenberg:8.30.0`). That port is also Grafana's, so stop the Compose stack first.
@@ -41,7 +41,7 @@ cd frontend && npm ci && npx playwright install chromium
 
 All settings come from `.env`, which is documented field by field in [`.env.example`](../../.env.example):
 - the domain;
-- the database password;
+- the two database passwords (owner and application role);
 - the first admin account;
 - the data encryption key;
 - the Grafana admin password;

@@ -32,7 +32,7 @@ public class TenantRestoreAdminTests(ApiFactory factory)
         var script = (await File.ReadAllTextAsync(ScriptPath())).Replace(":'email'", literal, StringComparison.Ordinal);
         Assert.DoesNotContain(":'email'", script, StringComparison.Ordinal);
 
-        await using var connection = new NpgsqlConnection(factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default"));
+        await using var connection = new NpgsqlConnection(factory.OwnerConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(script, connection);
         await using var reader = await command.ExecuteReaderAsync();

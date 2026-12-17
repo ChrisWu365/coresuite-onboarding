@@ -10,12 +10,12 @@ namespace CoreSuite.UnitTests;
 internal static partial class TenantSourceRules
 {
     /// <summary>
-    /// The short list of places that leave the tenant of the request: (file under <c>src</c>, word). The token lookup of a portal link reads
-    /// across tenants; start-up and the worker run once per tenant through <c>TenantScope</c>, which is also where the context is set.
+    /// The short list of places that leave the tenant of the request: (file under <c>src</c>, word). Start-up and the worker run once per
+    /// tenant through <c>TenantScope</c>, which is also where the context is set, and the middleware sets it for a request. The portal
+    /// token lookup is no bypass: it calls a database function and reads no tenant table.
     /// </summary>
     public static readonly (string File, string Word)[] AllowedBypasses =
     [
-        ("Modules/CoreSuite.Modules.Hr/Tenancy/PortalLinkTenants.cs", "IgnoreQueryFilters"),
         ("Modules/CoreSuite.Modules.Hr/Tenancy/TenantScope.cs", "IMultiTenantContextSetter"),
         ("Modules/CoreSuite.Modules.Hr/DependencyInjection.cs", "TenantScope.RunAsync"),
         ("Modules/CoreSuite.Modules.Hr/Outbox/EmailOutboxTurns.cs", "TenantScope.RunAsync"),
@@ -81,9 +81,11 @@ internal static partial class TenantSourceRules
         return found;
     }
 
-    private static List<string> StatementViolations(string sql)
+    private static List<string> StatementViolations(string statement)
     {
         var found = new List<string>();
+        // The one function that reads across tenants (AC-30.9): it returns a tenant id and nothing else, and is not a table.
+        var sql = PortalFunctionPattern().Replace(statement, "(portal link function)(");
         // The SET clause writes values, it does not limit rows: "SET tenant_id = {t}" is no condition.
         var conditionText = SetClausePattern().Replace(sql, "SET ");
         var inserted = InsertPattern().Matches(sql).Select(insert => insert.Groups["table"].Index).ToHashSet();
@@ -192,6 +194,9 @@ internal static partial class TenantSourceRules
     private static partial Regex ForbiddenPattern();
 
     // Every table named, qualified columns like hr.hs_links.tenant_id excluded.
+    [GeneratedRegex(@"\bhr\.tenant_of_portal_link\(")]
+    private static partial Regex PortalFunctionPattern();
+
     [GeneratedRegex(@"\bhr\.(?<table>\w+)\b(?!\.)", RegexOptions.IgnoreCase)]
     private static partial Regex TablePattern();
 
