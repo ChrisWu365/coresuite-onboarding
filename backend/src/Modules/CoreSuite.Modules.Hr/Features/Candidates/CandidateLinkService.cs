@@ -9,18 +9,24 @@ namespace CoreSuite.Modules.Hr.Features.Candidates;
 
 /// <summary>Turns a freshly issued token into the candidate's link and, when asked, emails it to the candidate.</summary>
 public sealed partial class CandidateLinkService(
-    HrDbContext db, IConfiguration configuration, IEmailSender emailSender, ILogger<CandidateLinkService> logger)
+    HrDbContext db, IConfiguration configuration, IEmailSender emailSender, ICurrentMember member, ILogger<CandidateLinkService> logger)
 {
     // Production always sets App:PublicUrl (checked at startup); the fallback is the Vite dev server.
     internal const string DevelopmentPublicUrl = "http://localhost:5173";
 
+    /// <summary>
+    /// The candidate's personal link opens everything the candidate entered (identity, tax, bank, health), so only a caller who may
+    /// read all three groups gets it back (AC-31.23). Anyone else gets no link, and the email is sent whatever <paramref name="sendEmail"/>
+    /// says, or nobody would have the link.
+    /// </summary>
     public async Task<CandidateLinkResponse> BuildAsync(Candidate candidate, string token, bool sendEmail, CancellationToken ct)
     {
         var submissionUrl = SubmissionUrl(token);
-        var emailSent = sendEmail && await TrySendAsync(candidate, submissionUrl, EmailTemplateKey.Invitation, ct);
+        var mayHoldLink = DetailAccess.Of(member).Full;
+        var emailSent = (sendEmail || !mayHoldLink) && await TrySendAsync(candidate, submissionUrl, EmailTemplateKey.Invitation, ct);
 
         return new CandidateLinkResponse(
-            CandidateSummary.From(candidate), submissionUrl, candidate.TokenExpiresAt, emailSent,
+            CandidateSummary.From(candidate), mayHoldLink ? submissionUrl : null, candidate.TokenExpiresAt, emailSent,
             await db.LoadLockedTemplateAsync(candidate.ContractTemplateVersionId, ct));
     }
 
@@ -33,7 +39,7 @@ public sealed partial class CandidateLinkService(
 
     /// <summary>
     /// Emails the link in the wording of <paramref name="key"/>. False when it did not go out: email is a convenience, the
-    /// candidate is already saved, and the admin can copy the link from the response.
+    /// candidate is already saved, and a caller with full access can copy the link from the response (any other caller gets none).
     /// </summary>
     public async Task<bool> TrySendAsync(Candidate candidate, string submissionUrl, EmailTemplateKey key, CancellationToken ct)
     {

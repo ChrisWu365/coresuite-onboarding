@@ -36,5 +36,7 @@ export const candidateSchema = z.object({
   requireReviewBeforeContract: z.boolean(),
   sendEmail: z.boolean(),
 })
+/** Without `pay.read` the form has no pay rate field (AC-31.20), so nothing is checked for it. */
+export const candidateSchemaWithoutPay = candidateSchema.extend({ payRate: z.string() })
 export type CandidateFormValues = z.infer<typeof candidateSchema>
 export const candidateTextFields = ['fullName', 'email', 'mobilePhone', 'positionTitle', 'payRate', 'startDate'] as const

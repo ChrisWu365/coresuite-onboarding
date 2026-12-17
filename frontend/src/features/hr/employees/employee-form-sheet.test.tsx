@@ -94,6 +94,7 @@ describe('edit profile', () => {
       emergencyContactName: 'Charles Babbage',
       emergencyContactPhone: '021 555 0199',
       emergencyContactRelationship: 'Friend',
+      keepPersonalDetails: false,
     })
   })
 
@@ -157,5 +158,67 @@ describe('edit profile while saving', () => {
     expect(screen.getByRole('dialog')).toBeTruthy()
     release()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+})
+
+// AC-31.19: the form decides once, when it opens, whether the two personal fields are offered, and tells the server.
+describe('edit profile, personal details decision', () => {
+  const withheldPersonal = { dateOfBirth: null, address: null, withheld: ['Personal' as const] }
+  // Waits until the page shows the refetched record: its note about the withheld details goes away. A request alone would not prove that.
+  const refetchDetail = async () => {
+    const notes = () => screen.queryAllByText('You do not have access to these details').length
+    const before = notes()
+    expect(before).toBeGreaterThan(0)
+    window.dispatchEvent(new Event('visibilitychange'))
+    await waitFor(() => expect(notes()).toBeLessThan(before))
+  }
+
+  it('sends keepPersonalDetails true with null for both when the fields were not offered', async () => {
+    const { api, sheet } = await openSheet({ ...withheldPersonal })
+
+    expect(sheet.queryByLabelText('Date of birth (optional)')).toBeNull()
+    save(sheet)
+
+    await waitFor(() => expect(api.writes()).toHaveLength(1))
+    expect(api.writes()[0]!.body).toMatchObject({ keepPersonalDetails: true, dateOfBirth: null, address: null })
+  })
+
+  it('keeps the decision when a refetch while the form is open turns the withheld list empty', async () => {
+    const { api, sheet } = await openSheet({ ...withheldPersonal })
+
+    api.set(employeeDetailOf({ dateOfBirth: null, address: null, withheld: [] }))
+    await refetchDetail()
+
+    expect(sheet.queryByLabelText('Date of birth (optional)')).toBeNull()
+    expect(sheet.queryByLabelText('Address (optional)')).toBeNull()
+    save(sheet)
+
+    await waitFor(() => expect(api.writes()).toHaveLength(1))
+    expect(api.writes()[0]!.body).toMatchObject({ keepPersonalDetails: true, dateOfBirth: null, address: null })
+  })
+
+  it('sends keepPersonalDetails false with the values when the fields were offered', async () => {
+    const { api, sheet } = await openSheet()
+
+    save(sheet)
+
+    await waitFor(() => expect(api.writes()).toHaveLength(1))
+    expect(api.writes()[0]!.body).toMatchObject({ keepPersonalDetails: false, dateOfBirth: '1990-04-02', address: '1 Queen Street, Auckland' })
+  })
+
+  it('takes a new decision each time the form opens', async () => {
+    const { api, sheet } = await openSheet({ ...withheldPersonal })
+    fireEvent.click(sheet.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    api.set(employeeDetailOf())
+    await refetchDetail()
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }))
+    const reopened = within(await screen.findByRole('dialog', { name: 'Edit profile' }))
+
+    expect(reopened.getByLabelText<HTMLInputElement>('Date of birth (optional)').value).toBe('1990-04-02')
+    save(reopened)
+    await waitFor(() => expect(api.writes()).toHaveLength(1))
+    expect(api.writes()[0]!.body).toMatchObject({ keepPersonalDetails: false, dateOfBirth: '1990-04-02' })
   })
 })

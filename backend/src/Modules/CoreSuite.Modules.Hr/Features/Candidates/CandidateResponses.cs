@@ -29,10 +29,21 @@ public sealed record CandidateSummary(
 public sealed record CandidateHistoryEntry(
     string Action, string? FromStatus, string? ToStatus, string? Reason, string Actor, DateTimeOffset OccurredAt)
 {
-    internal static CandidateHistoryEntry From(AuditLog log) =>
-        new(log.Action, log.FromStatus, log.ToStatus, log.Reason, log.Actor, log.OccurredAt);
+    // The reason of an approval is the one text that can state a pay rate (ApproveHandler); the other reasons are typed by HR.
+    internal static CandidateHistoryEntry From(AuditLog log, DetailAccess access) => new(
+        log.Action, log.FromStatus, log.ToStatus,
+        !access.Pay && log.Action == CandidateAuditActions.Approved && log.Reason is not null ? PayRateChangeText.WithoutAmounts : log.Reason,
+        log.Actor, log.OccurredAt);
 }
 
+/// <summary>
+/// A candidate detail. <c>Withheld</c> lists every group of details the caller's role may not read (empty for full access);
+/// the values of those groups are <c>null</c>: <c>Personal</c> (no <c>sensitive_data.read</c>) the date of birth, address,
+/// visa, IRD, tax, KiwiSaver and bank details and the signer IP addresses, <c>Health</c> (no <c>health.read</c>) the
+/// <c>health</c> object, <c>Pay</c> (no <c>pay.read</c>) the <c>payRate</c>, and the amounts in the history reason of an
+/// approval, which then reads "Pay rate changed.". Names, work rights status, phone, emergency contacts, file names and
+/// notes typed by HR are always shown.
+/// </summary>
 public sealed record CandidateDetail(
     Guid Id,
     string FullName,
@@ -54,7 +65,7 @@ public sealed record CandidateDetail(
     IReadOnlyList<CandidateHistoryEntry> History,
     IReadOnlyList<DocumentResponse> Documents,
     decimal? PayRate,
-    OnboardingDetails Onboarding,
+    CandidateOnboardingDetail Onboarding,
     DateOnly? StartDate,
     bool RequireReviewBeforeContract,
     LockedTemplate? ContractTemplate,
@@ -62,11 +73,12 @@ public sealed record CandidateDetail(
     CandidateAgreement? Agreement,
     CandidateSignatureResponse? Signature,
     CandidateInduction? Induction,
-    PreviousEmploymentInfo? PreviousEmployment)
+    PreviousEmploymentInfo? PreviousEmployment,
+    IReadOnlyList<WithheldGroup> Withheld)
 {
     internal static CandidateDetail From(
         Candidate candidate, IEnumerable<AuditLog> history, IReadOnlyList<DocumentResponse> documents, CandidateAgreementInfo agreement,
-        PreviousEmploymentInfo? previousEmployment) => new(
+        PreviousEmploymentInfo? previousEmployment, DetailAccess access) => new(
         candidate.Id,
         candidate.FullName,
         candidate.Email,
@@ -75,27 +87,28 @@ public sealed record CandidateDetail(
         candidate.TokenExpiresAt,
         candidate.SubmittedAt,
         candidate.CreatedAt,
-        candidate.DateOfBirth,
+        access.Personal ? candidate.DateOfBirth : null,
         candidate.Phone,
-        candidate.Address,
+        access.Personal ? candidate.Address : null,
         candidate.EmergencyContactName,
         candidate.EmergencyContactPhone,
         candidate.EmergencyContactRelationship,
         candidate.ReviewNote,
         candidate.ConvertedEmployeeId,
         candidate.UpdatedAt,
-        [.. history.Select(CandidateHistoryEntry.From)],
+        [.. history.Select(log => CandidateHistoryEntry.From(log, access))],
         documents,
-        candidate.PayRate,
-        OnboardingDetails.From(candidate, DateTimeOffset.UtcNow),
+        access.Pay ? candidate.PayRate : null,
+        CandidateOnboardingDetail.From(OnboardingDetails.From(candidate, DateTimeOffset.UtcNow), access),
         candidate.StartDate,
         candidate.RequireReviewBeforeContract,
         agreement.Template,
         agreement.HsDocuments,
         agreement.Agreement,
-        agreement.Signature,
-        agreement.Induction,
-        previousEmployment);
+        agreement.Signature is { } signature && !access.Personal ? signature with { IpAddress = null } : agreement.Signature,
+        agreement.Induction is { } induction && !access.Personal ? induction with { IpAddress = null } : agreement.Induction,
+        previousEmployment,
+        access.Withheld());
 }
 
 /// <summary>
@@ -106,11 +119,13 @@ public sealed record PreviousEmploymentInfo(Guid Id, string FullName, DateOnly? 
 
 /// <summary>
 /// The only response that carries the submission link. The token in <c>SubmissionUrl</c> is not stored,
-/// so it cannot be shown again; a lost link is replaced by regenerating it. <c>ContractTemplate</c> is the template version
+/// so it cannot be shown again; a lost link is replaced by regenerating it. <c>SubmissionUrl</c> is <c>null</c> unless the
+/// caller holds <c>sensitive_data.read</c>, <c>health.read</c> and <c>pay.read</c> (the link opens all three kinds of detail);
+/// the link is then emailed to the candidate even when <c>sendEmail</c> was false. <c>ContractTemplate</c> is the template version
 /// the candidate is locked to (empty for candidates from before versions were locked).
 /// </summary>
 public sealed record CandidateLinkResponse(
-    CandidateSummary Candidate, string SubmissionUrl, DateTimeOffset ExpiresAt, bool EmailSent, LockedTemplate? ContractTemplate);
+    CandidateSummary Candidate, string? SubmissionUrl, DateTimeOffset ExpiresAt, bool EmailSent, LockedTemplate? ContractTemplate);
 
 /// <summary>Expected business failures of the candidate slices; the controller maps each to its HTTP status.</summary>
 internal static class CandidateErrors

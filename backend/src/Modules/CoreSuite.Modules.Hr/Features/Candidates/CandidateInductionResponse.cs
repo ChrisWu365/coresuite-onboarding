@@ -9,7 +9,7 @@ namespace CoreSuite.Modules.Hr.Features.Candidates;
 /// </summary>
 /// <param name="SignedAt">When the declaration was signed (UTC).</param>
 /// <param name="SignedAtNz">The same moment in New Zealand time with its zone, e.g. <c>8 December 2026 14:05 NZDT</c>.</param>
-/// <param name="IpAddress">The address the signing request came from.</param>
+/// <param name="IpAddress">The address the signing request came from; <c>null</c> when the caller lacks <c>sensitive_data.read</c> (<c>Personal</c> is then in <c>withheld</c>).</param>
 /// <param name="UserAgent">The browser's user agent (truncated to 512 characters).</param>
 /// <param name="Method"><c>Drawn</c> or <c>Typed</c>.</param>
 /// <param name="TypedName">The typed signature; <c>null</c> when drawn.</param>
@@ -18,7 +18,7 @@ namespace CoreSuite.Modules.Hr.Features.Candidates;
 public sealed record CandidateInduction(
     DateTimeOffset SignedAt,
     string SignedAtNz,
-    string IpAddress,
+    string? IpAddress,
     string UserAgent,
     SignatureMethod Method,
     string? TypedName,

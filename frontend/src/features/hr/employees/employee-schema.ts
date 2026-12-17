@@ -32,19 +32,24 @@ export function toDefaults(employee: EmployeeDetail): EmployeeValues {
   return Object.fromEntries(employeeFields.map((name) => [name, employee[name] ?? ''])) as EmployeeValues
 }
 
-/** Empty optional fields are sent as null: that clears them on the server. */
-export function toRequest(values: EmployeeValues): EmployeeUpdate {
+/**
+ * Empty optional fields are sent as null: that clears them on the server.
+ * AC-31.19: with `personalWithheld` the form never offered date of birth and address, so both are null and `keepPersonalDetails` tells the server to keep the stored values,
+ * whatever the caller may read by then.
+ */
+export function toRequest(values: EmployeeValues, personalWithheld = false): EmployeeUpdate {
   const blankToNull = (value: string) => value.trim() || null
   return {
     fullName: values.fullName.trim(),
     email: values.email.trim(),
     positionTitle: values.positionTitle.trim(),
     startDate: blankToNull(values.startDate),
-    dateOfBirth: blankToNull(values.dateOfBirth),
+    dateOfBirth: personalWithheld ? null : blankToNull(values.dateOfBirth),
     phone: blankToNull(values.phone),
-    address: blankToNull(values.address),
+    address: personalWithheld ? null : blankToNull(values.address),
     emergencyContactName: blankToNull(values.emergencyContactName),
     emergencyContactPhone: blankToNull(values.emergencyContactPhone),
     emergencyContactRelationship: blankToNull(values.emergencyContactRelationship),
+    keepPersonalDetails: personalWithheld,
   }
 }

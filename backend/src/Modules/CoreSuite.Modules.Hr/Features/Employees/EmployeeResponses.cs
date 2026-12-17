@@ -46,7 +46,10 @@ public sealed record EmployeeHistoryEntry(
 public sealed record EmployeeLink(Guid Id, string FullName, DateOnly? StartDate, DateOnly? EndDate);
 
 /// <summary>
-/// An employee detail. <c>RehireOf</c> is the earlier, ended employment this one continues (<c>null</c> for a first
+/// An employee detail. <c>Withheld</c> lists every group of details the caller's role may not read (empty for full access);
+/// the values of those groups are <c>null</c>: <c>Personal</c> (no <c>sensitive_data.read</c>) the date of birth, address and the
+/// IRD number, tax code, KiwiSaver, bank account, visa expiry date and <c>visaExpired</c> of <c>payroll</c>. Names, work rights
+/// status, phone, emergency contacts, file names and notes typed by HR are always shown. <c>RehireOf</c> is the earlier, ended employment this one continues (<c>null</c> for a first
 /// employment); <c>RehiredAs</c> is the later employment that continues this ended one (<c>null</c> if the person
 /// was not rehired).
 /// </summary>
@@ -74,7 +77,8 @@ public sealed record EmployeeDetail(
     IReadOnlyList<EmployeeSiteResponse> Assignments,
     EmployeePayrollResponse? Payroll,
     EmployeeLink? RehireOf,
-    EmployeeLink? RehiredAs)
+    EmployeeLink? RehiredAs,
+    IReadOnlyList<WithheldGroup> Withheld)
 {
     internal static EmployeeDetail From(
         Employee employee,
@@ -82,7 +86,8 @@ public sealed record EmployeeDetail(
         IEnumerable<AuditLog> history,
         IReadOnlyList<EmployeeSiteResponse> assignments,
         EmployeeLink? rehireOf,
-        EmployeeLink? rehiredAs) => new(
+        EmployeeLink? rehiredAs,
+        DetailAccess access) => new(
         employee.Id,
         employee.FullName,
         employee.Email,
@@ -91,9 +96,9 @@ public sealed record EmployeeDetail(
         employee.StartDate,
         employee.CreatedAt,
         employee.CandidateId,
-        employee.DateOfBirth,
+        access.Personal ? employee.DateOfBirth : null,
         employee.Phone,
-        employee.Address,
+        access.Personal ? employee.Address : null,
         employee.EmergencyContactName,
         employee.EmergencyContactPhone,
         employee.EmergencyContactRelationship,
@@ -104,15 +109,17 @@ public sealed record EmployeeDetail(
         documents,
         [.. history.Select(EmployeeHistoryEntry.From)],
         assignments,
-        EmployeePayrollResponse.From(employee, DateTimeOffset.UtcNow),
+        EmployeePayrollResponse.From(employee, DateTimeOffset.UtcNow, access),
         rehireOf,
-        rehiredAs);
+        rehiredAs,
+        access.Withheld());
 }
 
 /// <summary>
 /// The payroll and right-to-work details copied from the candidate when the worker was activated; read-only.
 /// The whole object is <c>null</c> for an employee that has none of them. <c>VisaExpired</c> is true when the visa
-/// expiry date is before today in New Zealand (the same rule as the candidate's <c>visaExpired</c>).
+/// expiry date is before today in New Zealand (the same rule as the candidate's <c>visaExpired</c>); it is <c>null</c> when
+/// withheld (the caller lacks <c>sensitive_data.read</c>).
 /// </summary>
 public sealed record EmployeePayrollResponse(
     string? IrdNumber,
@@ -122,16 +129,27 @@ public sealed record EmployeePayrollResponse(
     string? BankAccount,
     WorkRightsStatus? WorkRightsStatus,
     DateOnly? VisaExpiryDate,
-    bool VisaExpired)
+    bool? VisaExpired)
 {
-    internal static EmployeePayrollResponse? From(Employee employee, DateTimeOffset now) =>
-        employee.IrdNumber is null && employee.TaxCode is null && employee.KiwiSaverStatus is null && employee.BankAccount is null
-            && employee.WorkRightsStatus is null
+    // Without Personal, whether the object exists follows the visible work rights status alone: an object that is there with
+    // nothing visible in it would reveal that a withheld value exists.
+    private static bool IsEmpty(Employee employee, DetailAccess access) =>
+        employee.WorkRightsStatus is null
+        && (!access.Personal || (employee.IrdNumber is null && employee.TaxCode is null && employee.KiwiSaverStatus is null && employee.BankAccount is null));
+
+    // The work rights status stays visible; everything else here is of the Personal group (AC-31.24).
+    internal static EmployeePayrollResponse? From(Employee employee, DateTimeOffset now, DetailAccess access) =>
+        IsEmpty(employee, access)
             ? null
             : new(
-                employee.IrdNumber, employee.TaxCode, employee.KiwiSaverStatus, employee.KiwiSaverRate, employee.BankAccount,
-                employee.WorkRightsStatus, employee.VisaExpiryDate,
-                employee.VisaExpiryDate is { } expiry && expiry < WorkCalendar.Today(now));
+                access.Personal ? employee.IrdNumber : null,
+                access.Personal ? employee.TaxCode : null,
+                access.Personal ? employee.KiwiSaverStatus : null,
+                access.Personal ? employee.KiwiSaverRate : null,
+                access.Personal ? employee.BankAccount : null,
+                employee.WorkRightsStatus,
+                access.Personal ? employee.VisaExpiryDate : null,
+                access.Personal ? employee.VisaExpiryDate is { } expiry && expiry < WorkCalendar.Today(now) : null);
 }
 
 /// <summary>Expected business failures of the employee slices; the controller maps each to its HTTP status.</summary>
@@ -148,9 +166,10 @@ internal static class EmployeeQueries
 {
     /// <summary>
     /// The detail of an employee already loaded by the caller: its documents and its history, oldest entry first.
-    /// Takes the entity rather than re-reading it, so a tracked employee keeps the values it holds.
+    /// Takes the entity rather than re-reading it, so a tracked employee keeps the values it holds. <paramref name="access"/> is
+    /// required so no caller can build a detail without deciding what the member may read.
     /// </summary>
-    public static async Task<EmployeeDetail> BuildDetailAsync(this HrDbContext db, Employee employee, CancellationToken ct)
+    public static async Task<EmployeeDetail> BuildDetailAsync(this HrDbContext db, Employee employee, DetailAccess access, CancellationToken ct)
     {
         var history = await db.AuditLogs.AsNoTracking()
             .Where(log => log.EntityType == AuditLog.EmployeeEntity && log.EntityId == employee.Id)
@@ -166,7 +185,7 @@ internal static class EmployeeQueries
 
         return EmployeeDetail.From(
             employee, await db.ListEmployeeDocumentsAsync(employee.Id, ct), history, await db.ListAssignmentsOfAsync(employee.Id, ct),
-            rehireOf, rehiredAs);
+            rehireOf, rehiredAs, access);
     }
 
     private static Task<EmployeeLink?> LinkAsync(this HrDbContext db, Expression<Func<Employee, bool>> match, CancellationToken ct) =>

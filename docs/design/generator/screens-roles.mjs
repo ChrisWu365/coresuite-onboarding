@@ -34,14 +34,16 @@ const docs = card({ title: 'Documents', aside: when('manageCandidates', btn('sec
 const hist = (t, m) => `<li style="display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid #F1F0EC"><span style="font-weight: 500">${t}</span><span style="font-size: 13px; color: ${T.muted}">${m}</span></li>`
 const candidate = `<nav aria-label="Breadcrumb" style="font-size: 13px; color: ${T.muted}">Candidates / Ella Hart</nav>
 <section style="background: ${T.surface}; border: 1px solid ${T.border}; border-radius: ${T.r.card}; padding: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">${avatar('EH', 52)}
-<div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600">Ella Hart</h1>${badge('warn', 'Pending review')}</div><div style="color: ${T.text2}">Warehouse assistant${when('pay', ' · $26.50 per hour', true)} · starts 15 Dec 2026</div></div>
-${when('manageCandidates', `<div style="display: flex; flex-wrap: wrap; gap: 8px">${btn('danger', 'Reject')}${click('secondary', 'New link', 'newLink')}${click('secondary', 'Request changes', 'tryAction')}${when('canApprove', btn('primary', 'Approve & Generate Contract'), true)}</div>`, true)}</section>
+<div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600">Ella Hart</h1>${when('inReview', badge('warn', 'Pending review'), true)}${when('isReady', badge('ok', 'Ready for activation'))}</div><div style="color: ${T.text2}">Warehouse assistant${when('pay', ' · $26.50 per hour', true)} · starts 15 Dec 2026</div></div>
+${when('manageCandidates', `<div style="display: flex; flex-wrap: wrap; gap: 8px">${when('inReview', `${btn('danger', 'Reject')}${click('secondary', 'New link', 'newLink')}${click('secondary', 'Request changes', 'tryAction')}`, true)}${when('canApprove', btn('primary', 'Approve & Generate Contract'), true)}${when('canActivate', btn('primary', 'Activate worker'))}</div>`, true)}</section>
 ${when('refused', alert('bad', 'You do not have permission to do this.', 'Your role was changed to Member. Nothing was saved; the menu and buttons now follow the new role.'))}
 ${when('approveBlocked', alert('info', 'You cannot approve this candidate', 'Approving means checking every detail and confirming the pay rate. You do not have access to {{missing}}. Ask a colleague with full access to approve.'))}
+${when('isReady', alert('info', 'Ready to activate', 'The agreement and H&amp;S induction are signed. Activating creates the employee record and moves the documents across.'))}
+${when('activateBlocked', alert('info', 'You cannot activate this candidate', 'Activating checks the visa expiry date. You do not have access to personal, tax and bank details. Ask a colleague with full access to activate.'))}
 ${when('linkFull', alert('info', 'New link created', 'It was sent to the candidate by email. You can also copy it now; it is shown once.', `<span style="display: flex; gap: 8px"><input aria-label="Submission link" readonly value="https://hr.example.co.nz/apply/…" style="height: 36px; width: 220px; box-sizing: border-box; padding: 0 10px; border: 1px solid ${T.borderStrong}; border-radius: ${T.r.control}; font: inherit">${btn('secondary', 'Copy link')}</span>`))}
 ${when('linkSent', alert('info', 'New link sent', 'The link went to the candidate by email. It is not shown here because it opens details you do not have access to.', click('secondary', 'Show the failed case', 'failLink', { size: 'sm' })))}
 ${when('linkFailed', alert('bad', 'The link could not be sent', 'The email to the candidate failed, and the old link no longer works. Ask a colleague with full access to make a new link.'))}
-${when('health', alert('warn', '2 health answers need follow-up', 'Check them before you approve.'), true)}
+${when('healthFollowUp', alert('warn', '2 health answers need follow-up', 'Check them before you approve.'), true)}
 <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start"><div style="flex: 2 1 500px; min-width: 0; display: flex; flex-direction: column; gap: 20px">${onboarding}${docs}</div>
 <div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 20px">${card({ title: 'Candidate', body: `<dl style="margin: -8px 0 0">${row('Email', 'ella.hart@example.co.nz')}${row('Job role', 'Warehouse assistant')}${row('Pay rate', `${when('pay', '$26.50 per hour', true)}${when('noPay', noAccess)}`)}${row('Start date', '15 Dec 2026')}</dl>` })}
 ${card({ title: 'History', body: `<ol style="margin: -10px 0 0; padding: 0; list-style: none">${hist('Submitted by the candidate', '10 Dec 2026, 14:12')}${hist('Pay rate changed', `${when('pay', 'From $25.00 to $26.50 · ', true)}9 Dec 2026, 10:02`)}${hist('Candidate created', '8 Dec 2026, 09:15')}</ol>` })}</div></div>`
@@ -93,6 +95,7 @@ page({
       const set = (next) => this.setState(Object.assign({ from: start, role, screen, open, link, refused }, next));
       const chip = (name, on, pick) => ({ name, on: on ? 'true' : 'false', pick, line: on ? '${T.accent}' : '${T.borderStrong}', fill: on ? '${T.accentSoft}' : '${T.surface}', ink: on ? '${T.accent}' : '${T.text2}' });
       const reveal = (key, what) => ({ text: open[key] ? 'Hide' : 'Show', label: (open[key] ? 'Hide ' : 'Show ') + what, toggle: () => set({ open: Object.assign({}, open, { [key]: !open[key] }) }) });
+      const ready = screen === 'Candidate to activate';
       const full = has('personal') && has('health') && has('pay');
       const missing = [has('personal') ? '' : 'personal, tax and bank details', has('health') ? '' : 'health answers', has('pay') ? '' : 'pay rates'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1').replace('personal and tax', 'personal, tax');
       const flags = {};
@@ -100,10 +103,11 @@ page({
       return Object.assign(flags, {
         role: role.replace(' (custom)', ''),
         roles: Object.keys(rights).map((name) => chip(name, name === role, () => set({ role: name, open: {}, link: '', refused: false }))),
-        screens: ['Candidate', 'Edit employee', 'Dashboard', 'H&S page by URL'].map((name) => chip(name, name === screen, () => set({ screen: name }))),
-        onCandidate: screen === 'Candidate', onEdit: screen === 'Edit employee', onDashboard: screen === 'Dashboard', onHs: screen === 'H&S page by URL',
+        screens: ['Candidate', 'Candidate to activate', 'Edit employee', 'Dashboard', 'H&S page by URL'].map((name) => chip(name, name === screen, () => set({ screen: name }))),
+        onCandidate: screen === 'Candidate' || ready, inReview: !ready, isReady: ready, onEdit: screen === 'Edit employee', onDashboard: screen === 'Dashboard', onHs: screen === 'H&S page by URL',
         noPersonal: !has('personal'), noHealth: !has('health'), noPay: !has('pay'), noHs: !has('seeHs'), noManageEmployees: !has('manageEmployees'),
-        canApprove: full, approveBlocked: has('manageCandidates') && !full, missing,
+        canApprove: full && !ready, approveBlocked: has('manageCandidates') && !full && !ready, missing, healthFollowUp: has('health') && !ready,
+        canActivate: ready && has('personal'), activateBlocked: ready && has('manageCandidates') && !has('personal'),
         healthHidden: has('health') && !open.med, healthShown: has('health') && !!open.med,
         id: reveal('id', 'identity details'), work: reveal('work', 'right to work details'), tax: reveal('tax', 'tax and bank details'), med: reveal('med', 'health declarations'),
         dob: open.id ? '2 Apr 1998' : '•• ••• 1998', address: open.id ? '4/18 Great South Road, Ōtāhuhu, Auckland 1062' : '••••, Auckland', visa: open.work ? '30 Jun 2027' : '•• ••• 2027',

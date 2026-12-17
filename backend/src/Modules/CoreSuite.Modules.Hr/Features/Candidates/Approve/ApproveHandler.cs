@@ -1,6 +1,5 @@
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
-using CoreSuite.Modules.Hr.ContractTemplates;
 using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.SharedKernel;
 using FluentValidation;
@@ -31,7 +30,8 @@ public sealed class ApproveValidator : AbstractValidator<ApproveRequest>
     }
 }
 
-public sealed class ApproveHandler(HrDbContext db, ICurrentUser currentUser, AgreementGenerator generator, CandidateLinkService links)
+public sealed class ApproveHandler(
+    HrDbContext db, ICurrentUser currentUser, ICurrentMember member, AgreementGenerator generator, CandidateLinkService links)
 {
     /// <summary>
     /// PendingReview to ContractReady: the agreement is generated as at the candidate's own submission, and the candidate
@@ -74,7 +74,7 @@ public sealed class ApproveHandler(HrDbContext db, ICurrentUser currentUser, Agr
         // After the commit and outside the lock: a mail failure must not undo the approval, the admin copies the link.
         var url = links.SubmissionUrl(generated.NewToken!);
         var emailSent = await links.TrySendAsync(candidate, url, EmailTemplateKey.AgreementReady, ct);
-        var detail = await db.LoadCandidateDetailAsync(id, ct);
+        var detail = await db.LoadCandidateDetailAsync(id, DetailAccess.Of(member), ct);
         return Result.Success(new ApproveResponse(detail.Value, url, candidate.TokenExpiresAt, emailSent));
     }
 
@@ -85,9 +85,7 @@ public sealed class ApproveHandler(HrDbContext db, ICurrentUser currentUser, Agr
         if (request?.PayRate is { } rate && rate != candidate.PayRate)
         {
             var previous = candidate.ChangePayRate(rate);
-            change = previous is { } old
-                ? $"Pay rate changed from {MergeTags.FormatRate(old)} to {MergeTags.FormatRate(rate)}."
-                : $"Pay rate set to {MergeTags.FormatRate(rate)}.";
+            change = previous is { } old ? PayRateChangeText.Changed(old, rate) : PayRateChangeText.Set(rate);
         }
 
         if (request?.StartDate is { } startDate)

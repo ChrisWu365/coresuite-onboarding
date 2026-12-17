@@ -1,14 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import { Alert } from '@/components/ui/alert'
+import { isWithheld } from '@/features/hr/shared/withheld'
+import { joinTopics } from '@/features/hr/shared/join-topics'
 import { formatDate } from '@/features/hr/shared/format-date-time'
 import { followUpPhrase, followUpQuestions } from '@/features/hr/shared/onboarding-labels'
 import type { CandidateDetail } from './candidates-api'
 
-/** "allergies and manual lifting", "a, b and c". */
-const joinTopics = (topics: string[]) => (topics.length < 2 ? topics.join('') : `${topics.slice(0, -1).join(', ')} and ${topics.at(-1)}`)
-
 /**
  * What the admin should know before acting: health follow-ups, readiness to activate, the review note and the activation.
+ * AC-31.11: with the health group withheld there is no alert at all (the server sends no answers to count).
  * AC-28.3 / AC-28.6: while the health declarations are hidden the follow-up warning keeps its count but names no topics.
  */
 export function CandidateAlerts({ candidate: c, healthShown }: Readonly<{ candidate: CandidateDetail; healthShown: boolean }>) {
@@ -38,7 +38,7 @@ export function CandidateAlerts({ candidate: c, healthShown }: Readonly<{ candid
         />
       )}
       {c.reviewNote && <Alert tone="warning" role="note" title={`Review note: ${c.reviewNote}`} />}
-      {c.status === 'PendingReview' && followUps.length > 0 && (
+      {c.status === 'PendingReview' && !isWithheld(c.withheld, 'Health') && followUps.length > 0 && (
         <Alert tone="warning" title={`${followUps.length} health ${followUpPhrase(followUps.length)} follow-up`}>
           {healthShown ? `${joinTopics(followUps.map((question) => question.topic))}. Check them before you approve.` : 'Check them before you approve.'}
         </Alert>

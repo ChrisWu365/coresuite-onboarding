@@ -69,6 +69,7 @@ export function employeeDetailOf(over: Partial<EmployeeDetail> = {}): EmployeeDe
     payroll: null,
     rehireOf: null,
     rehiredAs: null,
+    withheld: [],
     ...over,
   }
 }

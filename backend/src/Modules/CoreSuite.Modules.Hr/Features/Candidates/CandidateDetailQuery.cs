@@ -10,9 +10,11 @@ internal static class CandidateDetailQuery
 {
     /// <summary>
     /// The candidate with its full history, oldest entry first, and the metadata of its documents. Shared by the
-    /// detail endpoint and the review decisions, which answer with the same read-back.
+    /// detail endpoint and the review decisions, which answer with the same read-back. <paramref name="access"/> is required so no
+    /// caller can build a detail without deciding what the member may read.
     /// </summary>
-    public static async Task<Result<CandidateDetail>> LoadCandidateDetailAsync(this HrDbContext db, Guid id, CancellationToken ct)
+    public static async Task<Result<CandidateDetail>> LoadCandidateDetailAsync(
+        this HrDbContext db, Guid id, DetailAccess access, CancellationToken ct)
     {
         var found = await db.Candidates.AsNoTracking()
             .Where(row => row.Id == id)
@@ -33,7 +35,7 @@ internal static class CandidateDetailQuery
 
         return Result.Success(CandidateDetail.From(
             candidate, history, await db.ListCandidateDocumentsAsync(id, ct), await db.LoadAgreementInfoAsync(candidate, ct),
-            await db.LoadPreviousEmploymentAsync(candidate, found.Fingerprint, ct)));
+            await db.LoadPreviousEmploymentAsync(candidate, found.Fingerprint, ct), access));
     }
 
     /// <summary>

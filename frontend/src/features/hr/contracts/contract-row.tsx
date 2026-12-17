@@ -2,6 +2,7 @@ import { Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TableCell, TableRow } from '@/components/ui/table'
 import { EmptyCell } from '@/features/hr/shared/empty-cell'
+import { NoAccessLabel } from '@/features/hr/shared/file-access'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
 import { canCancel, canSend, canSign, type Contract } from './contracts-api'
@@ -9,7 +10,7 @@ import { canCancel, canSend, canSign, type Contract } from './contracts-api'
 type Props = Readonly<{
   contract: Contract
   downloading: string | undefined
-  /** AC-31.15: the Download column needs `sensitive_data.read`, the Actions column `contracts.manage`. */
+  /** AC-31.12: the downloads need the agreement permissions (`file-access.tsx`), the Actions column `contracts.manage`. */
   canDownload: boolean
   canManage: boolean
   onDownload: (document: Contract['unsignedDocument']) => void
@@ -28,8 +29,8 @@ export function ContractRow({ contract, downloading, canDownload, canManage, onD
       </TableCell>
       <TableCell className="whitespace-normal tabular-nums">{contract.sentAt ? formatDateTime(contract.sentAt) : <EmptyCell />}</TableCell>
       <TableCell className="whitespace-normal tabular-nums">{contract.signedAt ? formatDateTime(contract.signedAt) : <EmptyCell />}</TableCell>
-      {canDownload && (
-        <TableCell>
+      <TableCell>
+        {canDownload ? (
           <div className="flex flex-col items-start gap-1">
             <Button
               variant="ghost"
@@ -54,8 +55,10 @@ export function ContractRow({ contract, downloading, canDownload, canManage, onD
               </Button>
             )}
           </div>
-        </TableCell>
-      )}
+        ) : (
+          <NoAccessLabel />
+        )}
+      </TableCell>
       {canManage && (
         <TableCell>
           <div className="flex flex-col items-start gap-1">

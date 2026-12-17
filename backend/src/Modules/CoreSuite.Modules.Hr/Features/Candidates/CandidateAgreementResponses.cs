@@ -34,7 +34,7 @@ public sealed record CandidateAgreement(Guid ContractId, string Title, ContractS
 /// <summary>The evidence of the candidate's electronic signature; download the sealed PDF through the document content endpoint.</summary>
 /// <param name="SignedAt">When the agreement was signed (UTC).</param>
 /// <param name="SignedAtNz">The same moment in New Zealand time with its zone, e.g. <c>8 December 2026 14:05 NZDT</c>.</param>
-/// <param name="IpAddress">The address the signing request came from.</param>
+/// <param name="IpAddress">The address the signing request came from; <c>null</c> when the caller lacks <c>sensitive_data.read</c> (<c>Personal</c> is then in <c>withheld</c>).</param>
 /// <param name="UserAgent">The browser's user agent (truncated to 512 characters).</param>
 /// <param name="Method"><c>Drawn</c> or <c>Typed</c>.</param>
 /// <param name="TypedName">The typed signature; <c>null</c> when drawn.</param>
@@ -44,7 +44,7 @@ public sealed record CandidateAgreement(Guid ContractId, string Title, ContractS
 public sealed record CandidateSignatureResponse(
     DateTimeOffset SignedAt,
     string SignedAtNz,
-    string IpAddress,
+    string? IpAddress,
     string UserAgent,
     SignatureMethod Method,
     string? TypedName,

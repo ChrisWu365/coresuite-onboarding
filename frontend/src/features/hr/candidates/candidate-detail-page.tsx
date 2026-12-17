@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/layout/page-header'
 import { LoadError } from '@/components/ui/load-error'
 import { Loading } from '@/components/ui/loading'
 import { useReveal } from '@/features/hr/shared/reveal-toggle'
+import { ActivateBlockedAlert, ApproveBlockedAlert } from './blocked-action-alerts'
 import { CandidateAgreementCard } from './candidate-agreement-card'
 import { CandidateAlerts } from './candidate-alerts'
 import { CandidateDetailsCard } from './candidate-details-card'
@@ -47,6 +48,8 @@ export function CandidateDetailPage({ candidateId }: Readonly<{ candidateId: str
       {data && (
         <>
           <CandidateHeader candidate={data} breadcrumb={[listCrumb]} />
+          <ApproveBlockedAlert candidate={data} />
+          <ActivateBlockedAlert candidate={data} />
           <CandidateAlerts candidate={data} healthShown={health.shown} />
           <DetailColumns
             main={

@@ -1,5 +1,5 @@
 import { Download } from 'lucide-react'
-import { useCan } from '@/components/layout/use-can'
+import { useCanDownload } from '@/features/hr/shared/file-access'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Chip } from '@/components/ui/chip'
@@ -13,8 +13,8 @@ import type { HsDocumentDetail } from './hs-documents-api'
 /** Every published version, newest first, each with its source format, its quiz size and its own PDF download. */
 export function VersionHistory({ versions }: Readonly<{ versions: HsDocumentDetail['versions'] }>) {
   const { downloading, error, download } = useDocumentDownload()
-  // The PDF is read through the document content endpoint, which needs `sensitive_data.read` until slice 40 sorts files by kind.
-  const canDownload = useCan('sensitive_data.read')
+  // An H&S version file needs only `hs.read` (AC-31.12); `useCanDownload` is the one rule.
+  const canDownload = useCanDownload('hsVersion')
   const newest = Math.max(...versions.map((v) => Number(v.version)))
 
   return (

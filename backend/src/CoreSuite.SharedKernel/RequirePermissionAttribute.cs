@@ -12,6 +12,10 @@ public sealed class RequirePermissionAttribute(PermissionKey permission) : Attri
     public PermissionKey Permission { get; } = permission;
 }
 
-/// <summary>An admin endpoint any member of the tenant may call, whatever the role (the dashboard, which trims its answer to the permissions).</summary>
+/// <summary>
+/// An admin endpoint any member of the tenant may call, whatever the role: the middleware checks nothing and the handler decides by
+/// <see cref="ICurrentMember"/> (the dashboard trims its answer to the permissions; a file download needs the permission of its kind of
+/// file). A handler that refuses returns <see cref="PermissionErrors.PermissionDenied"/>, the same 403 the middleware writes.
+/// </summary>
 [AttributeUsage(AttributeTargets.Method, Inherited = true)]
 public sealed class AnyMemberAttribute : Attribute;

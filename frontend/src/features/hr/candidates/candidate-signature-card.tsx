@@ -1,7 +1,8 @@
-import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
+import { NoAccessLabel, useCanDownload } from '@/features/hr/shared/file-access'
+import { isWithheld } from '@/features/hr/shared/withheld'
 import { RevealToggle, useReveal } from '@/features/hr/shared/reveal-toggle'
 import { useDocumentDownload } from '@/features/hr/shared/use-document-download'
 import type { CandidateDetail } from './candidates-api'
@@ -13,7 +14,7 @@ const hash = 'font-mono text-xs break-all'
 export function CandidateSignatureCard({ candidate }: Readonly<{ candidate: CandidateDetail }>) {
   const { downloading, error, download } = useDocumentDownload()
   const reveal = useReveal()
-  const canDownload = useCan('sensitive_data.read')
+  const canDownload = useCanDownload('agreement')
   const signature = candidate.signature
   if (!signature) return null
 
@@ -22,7 +23,7 @@ export function CandidateSignatureCard({ candidate }: Readonly<{ candidate: Cand
       <CardHeader title="Signature" actions={<RevealToggle what="signature details" shown={reveal.shown} onToggle={reveal.toggle} />} />
       <CardContent className="flex flex-col gap-4">
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <SignerEvidenceFields evidence={signature} shown={reveal.shown} />
+          <SignerEvidenceFields evidence={signature} shown={reveal.shown} ipWithheld={isWithheld(candidate.withheld, 'Personal')} />
           <Field label="Unsigned PDF SHA-256">
             <span className={hash}>{signature.unsignedSha256}</span>
           </Field>
@@ -30,8 +31,8 @@ export function CandidateSignatureCard({ candidate }: Readonly<{ candidate: Cand
             <span className={hash}>{signature.signedSha256}</span>
           </Field>
         </dl>
-        {canDownload && (
-          <div>
+        <div>
+          {canDownload ? (
             <Button
               type="button"
               variant="secondary"
@@ -40,8 +41,10 @@ export function CandidateSignatureCard({ candidate }: Readonly<{ candidate: Cand
             >
               {downloading ? 'Downloading…' : 'Download signed agreement PDF'}
             </Button>
-          </div>
-        )}
+          ) : (
+            <NoAccessLabel />
+          )}
+        </div>
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}

@@ -13,7 +13,14 @@ public sealed class DocumentsController : AdminControllerBase
     // A file has no JSON body, so the return type is a plain ActionResult instead of ActionResult<T>;
     // the attributes describe the two possible outcomes for the OpenAPI document. The 200 is declared
     // as a Stream because that is the type the generator writes as a binary string.
-    [RequirePermission(PermissionKey.SensitiveDataRead)]
+    /// <summary>
+    /// A file's content. What the caller may download depends on the file: agreements (signed or not) need
+    /// <c>sensitive_data.read</c> and <c>pay.read</c>, contract template files <c>contract_templates.read</c>, H&amp;S
+    /// documents <c>hs.read</c> (the file without a candidate or employee), everything else <c>sensitive_data.read</c>.
+    /// Anything else is 403 <c>permission_denied</c>; an unknown id is 404 only for a caller with all four of these
+    /// permissions, otherwise 403.
+    /// </summary>
+    [AnyMember]
     [HttpGet("{id:guid}/content")]
     [ProducesResponseType<Stream>(StatusCodes.Status200OK, PdfUploadRules.ContentType, ProofUploadRules.JpegContentType, ProofUploadRules.PngContentType, DocxUploadRules.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

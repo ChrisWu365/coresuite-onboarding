@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { employeesQueryKey } from '@/api/query-keys'
 import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
+import { useDetailAccess } from '@/features/hr/shared/use-detail-access'
 import { useCandidateAction } from '@/features/hr/shared/use-candidate-action'
 import { ConfirmDialog } from '@/features/hr/shared/confirm-dialog'
 import { ApproveDialog } from './approve-dialog'
@@ -45,8 +46,11 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
   const navigate = useNavigate()
   const id = candidate.id
   const canManage = useCan('candidates.manage')
+  const { all: seesAllDetails, personal } = useDetailAccess()
   // Approving means checking every detail and confirming the pay rate, so it needs the permissions for all three (AC-31.15).
-  const canApprove = useCan('candidates.manage', 'sensitive_data.read', 'health.read', 'pay.read')
+  const canApprove = canManage && seesAllDetails
+  // AC-31.26: the server refuses an expired visa, which would state a withheld value, so activating needs personal details only.
+  const canActivateWorker = canManage && personal
 
   // AC-22.16: the destructive action first, the page's one primary action last.
   const actions = [
@@ -54,7 +58,7 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
     canManage && canDecide(candidate) && { label: 'Request changes', variant: 'secondary' as const, onClick: () => open('request-changes') },
     canApprove && canDecide(candidate) && { label: 'Approve & Generate Contract', variant: 'primary' as const, onClick: () => open('approve') },
     canManage && canRegenerate(candidate) && { label: 'Regenerate link', variant: 'secondary' as const, onClick: () => open('regenerate') },
-    canManage && canActivate(candidate) && { label: 'Activate worker', variant: 'primary' as const, onClick: () => open('activate') },
+    canActivateWorker && canActivate(candidate) && { label: 'Activate worker', variant: 'primary' as const, onClick: () => open('activate') },
   ].filter((action) => action !== false)
 
   function open(name: DialogName) {

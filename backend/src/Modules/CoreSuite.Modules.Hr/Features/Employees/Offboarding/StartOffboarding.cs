@@ -22,7 +22,7 @@ public sealed class StartOffboardingValidator : AbstractValidator<StartOffboardi
     }
 }
 
-public sealed class StartOffboardingHandler(HrDbContext db, ICurrentUser currentUser)
+public sealed class StartOffboardingHandler(HrDbContext db, ICurrentUser currentUser, ICurrentMember member)
 {
     public async Task<Result<EmployeeDetail>> HandleAsync(Guid employeeId, StartOffboardingRequest request, CancellationToken ct)
     {
@@ -51,6 +51,6 @@ public sealed class StartOffboardingHandler(HrDbContext db, ICurrentUser current
         await db.SaveChangesAsync(ct);
         // Not cancellable: once COMMIT is on its way, abandoning it would leave the outcome unknown.
         await transaction.CommitAsync(CancellationToken.None);
-        return Result.Success(await db.BuildDetailAsync(employee, ct));
+        return Result.Success(await db.BuildDetailAsync(employee, DetailAccess.Of(member), ct));
     }
 }

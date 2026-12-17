@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using System.Text.Json.Serialization;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.SharedKernel;
@@ -8,7 +9,14 @@ using Npgsql;
 
 namespace CoreSuite.Modules.Hr.Features.Employees.UpdateEmployee;
 
-/// <summary>Whole-object replace: an optional field that is null, missing or blank is cleared.</summary>
+/// <summary>
+/// Whole-object replace: an optional field that is null, missing or blank is cleared. Exception: without
+/// <c>sensitive_data.read</c>, a null <c>dateOfBirth</c> or <c>address</c> keeps the stored value, and a non-null one is
+/// refused with 403 <c>permission_denied</c>. <c>KeepPersonalDetails</c> is required: a request without it is 400, so a client
+/// that does not know the flag cannot erase the two values by leaving it out. True keeps both stored values whatever the caller
+/// may read: a form that did not offer the two fields sends true, so a permission granted while the form was open cannot turn
+/// "not offered" into "clear". True together with a non-null <c>dateOfBirth</c> or <c>address</c> is 400.
+/// </summary>
 public sealed record UpdateEmployeeRequest(
     string FullName,
     string Email,
@@ -19,7 +27,8 @@ public sealed record UpdateEmployeeRequest(
     string? Address,
     string? EmergencyContactName,
     string? EmergencyContactPhone,
-    string? EmergencyContactRelationship);
+    string? EmergencyContactRelationship,
+    [property: JsonRequired] bool KeepPersonalDetails);
 
 public sealed class UpdateEmployeeValidator : AbstractValidator<UpdateEmployeeRequest>
 {
@@ -45,6 +54,9 @@ public sealed class UpdateEmployeeValidator : AbstractValidator<UpdateEmployeeRe
             .Must(date => date < Today()).WithMessage("Date of birth must be in the past.")
             .Must(date => date >= Today().AddYears(-MaxAgeYears)).WithMessage($"Date of birth must be within the last {MaxAgeYears} years.")
             .When(request => request.DateOfBirth is not null);
+        RuleFor(request => request.KeepPersonalDetails)
+            .Must(keep => !keep).WithMessage("Date of birth and address cannot be sent while keeping the stored personal details.")
+            .When(request => request.DateOfBirth is not null || request.Address is not null);
         Text(request => request.Phone, "Phone", Employee.PhoneMaxLength);
         Text(request => request.Address, "Address", Employee.AddressMaxLength);
         Text(request => request.EmergencyContactName, "Emergency contact name", Employee.NameMaxLength);
@@ -59,11 +71,21 @@ public sealed class UpdateEmployeeValidator : AbstractValidator<UpdateEmployeeRe
         RuleFor(field).MaximumLength(maxLength).WithMessage($"{label} must be at most {maxLength} characters.");
 }
 
-public sealed class UpdateEmployeeHandler(HrDbContext db, ICurrentUser currentUser, IFieldProtector protector)
+public sealed class UpdateEmployeeHandler(HrDbContext db, ICurrentUser currentUser, ICurrentMember member, IFieldProtector protector)
 {
     public async Task<Result<EmployeeDetail>> HandleAsync(Guid id, UpdateEmployeeRequest request, CancellationToken ct)
     {
         var actor = currentUser.RequireUserId();
+
+        // Date of birth and address need sensitive_data.read. Sending one without it is refused before the employee is looked up, so the
+        // 403 says nothing about whether the record exists; leaving it out keeps the stored value, because the update replaces the whole
+        // record and a missing value would erase it (AC-31.19).
+        // KeepPersonalDetails keeps both whatever the caller may read, because the form decided by what it loaded, not by the permission now.
+        var mayEditPersonal = member.Has(PermissionKey.SensitiveDataRead) && !request.KeepPersonalDetails;
+        if (!member.Has(PermissionKey.SensitiveDataRead) && (request.DateOfBirth is not null || request.Address is not null))
+        {
+            return Result.Failure<EmployeeDetail>(PermissionErrors.PermissionDenied);
+        }
 
         // Locked for the whole update: two edits of the same employee run one after the other, so the
         // later one replaces the earlier one knowingly (last write wins) instead of interleaving with it.
@@ -89,9 +111,9 @@ public sealed class UpdateEmployeeHandler(HrDbContext db, ICurrentUser currentUs
                 request.Email,
                 request.PositionTitle,
                 new EmployeeProfile(
-                    request.DateOfBirth,
+                    mayEditPersonal ? request.DateOfBirth : employee.DateOfBirth,
                     request.Phone,
-                    request.Address,
+                    mayEditPersonal ? request.Address : employee.Address,
                     request.EmergencyContactName,
                     request.EmergencyContactPhone,
                     request.EmergencyContactRelationship,
@@ -124,7 +146,7 @@ public sealed class UpdateEmployeeHandler(HrDbContext db, ICurrentUser currentUs
         await transaction.CommitAsync(CancellationToken.None);
 
         // Not cancellable either: the change is committed, so the response must describe it even if the client has gone.
-        return Result.Success(await db.BuildDetailAsync(employee, CancellationToken.None));
+        return Result.Success(await db.BuildDetailAsync(employee, DetailAccess.Of(member), CancellationToken.None));
     }
 
     /// <summary>

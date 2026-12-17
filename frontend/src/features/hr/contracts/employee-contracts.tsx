@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { LoadError } from '@/components/ui/load-error'
+import { useCanDownload } from '@/features/hr/shared/file-access'
 import { useDocumentDownload } from '@/features/hr/shared/use-document-download'
 import { CancelContractDialog } from './cancel-contract-dialog'
 import { ContractRow } from './contract-row'
@@ -29,7 +30,7 @@ export function EmployeeContracts({ employeeId }: Readonly<{ employeeId: string 
   const contracts = useEmployeeContracts(employeeId)
   const { downloading, error, download } = useDocumentDownload()
   const canManage = useCan('contracts.manage')
-  const canDownload = useCan('sensitive_data.read')
+  const canDownload = useCanDownload('agreement')
 
   return (
     <Card aria-label="Contracts">
@@ -59,7 +60,7 @@ export function EmployeeContracts({ employeeId }: Readonly<{ employeeId: string 
               <TableHead>Status</TableHead>
               <TableHead>Sent</TableHead>
               <TableHead>Signed</TableHead>
-              {canDownload && <TableHead>Download</TableHead>}
+              <TableHead>Download</TableHead>
               {canManage && (
                 <TableHead>
                   <span className="sr-only">Actions</span>

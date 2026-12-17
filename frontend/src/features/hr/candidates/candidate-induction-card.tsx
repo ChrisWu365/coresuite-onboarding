@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { failureMessage } from '@/api/api-field-error'
-import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
+import { NoAccessLabel, useCanDownload } from '@/features/hr/shared/file-access'
+import { isWithheld } from '@/features/hr/shared/withheld'
 import { RevealToggle, useReveal } from '@/features/hr/shared/reveal-toggle'
 import { saveBlob } from '@/features/hr/shared/save-blob'
 import { downloadHsAcknowledgement, type CandidateDetail } from './candidates-api'
@@ -16,7 +17,7 @@ export function CandidateInductionCard({ candidate }: Readonly<{ candidate: Cand
   const [downloading, setDownloading] = useState(false)
   const [error, setError] = useState<string>()
   const reveal = useReveal()
-  const canDownload = useCan('sensitive_data.read')
+  const canDownload = useCanDownload('personal')
   const induction = candidate.induction
   if (!induction) return null
 
@@ -37,18 +38,20 @@ export function CandidateInductionCard({ candidate }: Readonly<{ candidate: Cand
       <CardHeader title="H&S induction" actions={<RevealToggle what="H&S induction details" shown={reveal.shown} onToggle={reveal.toggle} />} />
       <CardContent className="flex flex-col gap-4">
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <SignerEvidenceFields evidence={induction} shown={reveal.shown} />
+          <SignerEvidenceFields evidence={induction} shown={reveal.shown} ipWithheld={isWithheld(candidate.withheld, 'Personal')} />
           <Field label="Acknowledgement PDF SHA-256">
             <span className={hash}>{induction.pdfSha256}</span>
           </Field>
         </dl>
-        {canDownload && (
-          <div>
+        <div>
+          {canDownload ? (
             <Button type="button" variant="secondary" disabled={downloading} onClick={() => void download()}>
               {downloading ? 'Downloading…' : 'Download H&S acknowledgement PDF'}
             </Button>
-          </div>
-        )}
+          ) : (
+            <NoAccessLabel />
+          )}
+        </div>
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}

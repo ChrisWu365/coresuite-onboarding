@@ -53,6 +53,7 @@ To guarantee zero-defect business logic, all code must satisfy the layers of ver
 - **Edge cases earn their test**: each edge-case test names the defect in our own code it would catch (a wrong key, an off-by-one in our validation, a route left out of a rule). Behaviour owned by a framework or library (a limiter's thread safety, its window reset) is not re-tested. Fold a boundary check into an existing test when it only extends that test's count (human, 2026-12-12).
 - A cycle's Human Gate 2 report lists every AC in scope with its covering test(s). An AC without a test is a gap, never silently accepted.
 - A new `api/admin` route gets its permission attribute and a row in `PermissionExpectations` (integration tests), written by hand from the slice's table, not copied from the attribute; the route test compares the two.
+- A new `api/admin` GET route also gets a row in the table of `WithholdingSafetyTests`, which calls every one without each permission for details and searches the body for the withheld values. `X-Test-Without-Permissions` (`PermissionRestriction`, test host only) takes permissions away from the caller for such tests, because no system role lacks just one.
 - Known gaps in implemented slices are listed under `### Gaps` (IDs `GAP-NN.n`) in the slice doc; each is either scheduled into a plan or explicitly accepted by the human there.
 
 ## 7. Introducing Tools: Ratchet, Don't Sweep

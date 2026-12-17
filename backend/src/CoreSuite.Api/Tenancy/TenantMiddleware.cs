@@ -54,7 +54,7 @@ public sealed class TenantMiddleware(RequestDelegate next)
         var member = result.Value;
         if (!Permitted(context.GetEndpoint(), member.Permissions))
         {
-            await WriteForbiddenAsync(context, TenantAccessErrors.PermissionDenied);
+            await WriteForbiddenAsync(context, PermissionErrors.PermissionDenied);
             return;
         }
 

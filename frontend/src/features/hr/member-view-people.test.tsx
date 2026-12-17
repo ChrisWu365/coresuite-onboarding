@@ -77,8 +77,8 @@ describe('AC-31.17 read-only Member view: candidates', () => {
     expect(screen.queryByRole('button', { name: 'Approve & Generate Contract' })).toBeNull()
   })
 
-  it('AC-31.15 activating a worker needs candidates.manage only', async () => {
-    signInAs('Admin', ['candidates.read', 'candidates.manage'])
+  it('AC-31.15 AC-31.26 activating a worker needs candidates.manage and sensitive_data.read', async () => {
+    signInAs('Admin', ['candidates.read', 'candidates.manage', 'sensitive_data.read'])
     serveDetail(detailOf({ status: 'ReadyForActivation' }))
     renderApp(`/candidates/${candidateId}`)
 

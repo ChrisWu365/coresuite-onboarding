@@ -12,10 +12,10 @@ namespace CoreSuite.Modules.Hr.Features.Dashboard.Overview;
 internal sealed class ComplianceTasks(HrDbContext db, ICurrentMember member)
 {
     // Each task belongs to one area and is looked up only when the member may read it: no query runs for the others (AC-31.10).
-    // The visa rule follows employees.read until slice 40 moves it behind sensitive_data.read (AC-31.22).
+    // The visa task states an expiry date and whom it concerns, so it also needs sensitive_data.read (AC-31.22).
     public async Task<IReadOnlyList<DashboardTask>> LoadAsync(DateOnly today, CancellationToken ct) =>
         TaskRows.Order(
-            member.Has(PermissionKey.EmployeesRead) ? await VisaExpiredAsync(today, ct) : null,
+            member.Has(PermissionKey.EmployeesRead) && member.Has(PermissionKey.SensitiveDataRead) ? await VisaExpiredAsync(today, ct) : null,
             member.Has(PermissionKey.EmailsRead) ? await EmailFailedAsync(ct) : null,
             member.Has(PermissionKey.ContractsRead) ? await ContractsAwaitingAsync(today, ct) : null,
             member.Has(PermissionKey.HsRead) ? await HsOutstandingAsync(ct) : null);

@@ -64,7 +64,7 @@ public class CandidatesApiTests(ApiFactory factory)
     {
         const string Prefix = ApiFactory.SpaOrigin + "/apply/";
         Assert.StartsWith(Prefix, link.SubmissionUrl);
-        return link.SubmissionUrl[Prefix.Length..];
+        return link.SubmissionUrl![Prefix.Length..];
     }
 
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
@@ -113,7 +113,7 @@ public class CandidatesApiTests(ApiFactory factory)
         Assert.Equal(CandidateStatus.Invited, row.Status);
         Assert.InRange(row.TokenExpiresAt, link.ExpiresAt - TimeSpan.FromMilliseconds(1), link.ExpiresAt + TimeSpan.FromMilliseconds(1));
         Assert.True(Guid.TryParse(row.CreatedBy, out _));
-        Assert.DoesNotContain(token, json.Replace(link.SubmissionUrl, string.Empty));
+        Assert.DoesNotContain(token, json.Replace(link.SubmissionUrl!, string.Empty));
     }
 
     [Fact]
