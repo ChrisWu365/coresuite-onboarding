@@ -8092,12 +8092,21 @@ export interface components {
             /** Format: date-time */
             uploadedAt: string;
         };
-        /** @description A tenant as shown to its member: id and name. */
+        /**
+         * @description Serialized by name in JSON and stored by name in the database.
+         * @enum {unknown}
+         */
+        TenantStatus: "Trial" | "Active" | "PastDue" | "Suspended";
+        /** @description A tenant as shown to its member: id, name, status and whether work is allowed now. */
         TenantSummary: {
             /** @description The tenant id, sent back in the `X-Tenant-Id` header. */
             id: string;
             /** @description The company name. */
             name: string;
+            /** @description The tenant's status. */
+            status: components["schemas"]["TenantStatus"];
+            /** @description False when the tenant is suspended or its expiry has passed. */
+            hasAccess: boolean;
         };
         /** @description Where the test email went. */
         TestEmailResponse: {

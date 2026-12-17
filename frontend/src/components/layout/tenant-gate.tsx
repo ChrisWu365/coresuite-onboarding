@@ -1,25 +1,29 @@
 import { useQuery } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
-import { meQueryOptions, setActiveTenant } from '@/api/me-api'
+import { useEffect, useState, type ReactNode } from 'react'
+import { meQueryOptions, setActiveTenant, type MeResponse, type TenantSummary } from '@/api/me-api'
 import { MeApiError } from '@/api/me-api-error'
-import { signOut } from '@/auth/userManager'
-import { Button } from '@/components/ui/button'
 import { LoadError } from '@/components/ui/load-error'
 import { Loading } from '@/components/ui/loading'
+import { BlockedPage, NoCompanyPage } from './company-access-pages'
+import { TenantContext } from './tenant-context'
+import { loadHome } from './page-load'
+import { chooseTenant } from './tenant-choice'
+import { useAccessLost } from './use-access-lost'
+import { useRememberTenant } from './use-remember-tenant'
 
 /**
- * Holds the whole admin app until the signed-in user is known: the work company is the first of the user's companies
- * (the server sorts them by name), and no page query may run before the API client knows it.
+ * Holds the whole admin app until the signed-in user is known: the work company is chosen by `chooseTenant`, once per page
+ * load, and no page query may run before the API client knows it. A company without access, or one that loses access
+ * while a page is open, gets the blocked page instead of the app.
  */
 export function TenantGate({ children }: Readonly<{ children: ReactNode }>) {
   const me = useQuery(meQueryOptions)
-
-  if (me.isPending) return <Loading>Loading your company…</Loading>
-  if (me.isError) {
+  if (!me.data) {
+    if (me.isPending) return <Loading>Loading your company…</Loading>
     const rejected = me.error instanceof MeApiError && me.error.status === 401
     return (
       <div className="flex flex-col items-center gap-3">
-        <LoadError message={me.error.message} onRetry={() => void me.refetch()} />
+        <LoadError message={me.error?.message ?? 'Could not load the current user'} onRetry={() => void me.refetch()} />
         {rejected && (
           // A plain link on purpose: a full page load re-runs the auth guard from a clean state.
           <a href="/" className="text-sm font-medium text-accent hover:underline">
@@ -30,19 +34,52 @@ export function TenantGate({ children }: Readonly<{ children: ReactNode }>) {
     )
   }
 
-  const tenant = me.data.tenants[0]
-  if (!tenant) {
+  return <GateForUser me={me.data}>{children}</GateForUser>
+}
+
+function GateForUser({ me, children }: Readonly<{ me: MeResponse; children: ReactNode }>) {
+  const { tenants } = me
+  // Chosen once per page load: a later list (after "Check again", or a refetch) never switches the company under an open page.
+  const [chosenId] = useState(() => chooseTenant(tenants)?.id)
+  const lost = useAccessLost(chosenId)
+  useRememberTenant(chosenId)
+
+  if (tenants.length === 0) {
     setActiveTenant(null)
-    return (
-      <div className="flex flex-col items-center gap-3 p-12 text-center">
-        <p className="text-sm text-foreground">You do not belong to a company yet.</p>
-        <Button variant="secondary" size="sm" onClick={() => void signOut()}>
-          Sign out
-        </Button>
-      </div>
-    )
+    return <NoCompanyPage />
+  }
+  const tenant = tenants.find((t) => t.id === chosenId)
+  if (!tenant) {
+    // AC-29.31: the open company is no longer in the list (membership removed), or there was none at page load. A company is
+    // never opened in place: its cache and requests could mix with another's. A page load starts clean, and `chooseTenant`
+    // ignores a stale id.
+    setActiveTenant(null)
+    return <ReloadHome />
   }
   // Set while rendering, before the children's first render, so none of their requests can run without it.
   setActiveTenant(tenant.id)
-  return children
+
+  const lostHere = lost?.tenantId === tenant.id
+  const context = { tenants, active: tenant }
+  if (lostHere || !tenant.hasAccess) {
+    return (
+      <TenantContext.Provider value={context}>
+        <BlockedPage tenant={tenant} expired={isExpired(tenant, lost?.reason)} lost={lostHere} />
+      </TenantContext.Provider>
+    )
+  }
+  return <TenantContext.Provider value={context}>{children}</TenantContext.Provider>
+}
+
+function ReloadHome() {
+  useEffect(() => {
+    loadHome()
+  }, [])
+  return <Loading>Loading your company…</Loading>
+}
+
+// `me` is the more recent word when it says no access; the 403's reason stands in when `me` still says access or could not be asked.
+function isExpired(tenant: TenantSummary, reason: 'tenant_suspended' | 'tenant_expired' | undefined): boolean {
+  if (!tenant.hasAccess) return tenant.status !== 'Suspended'
+  return reason === 'tenant_expired'
 }

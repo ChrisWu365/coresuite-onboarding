@@ -6,6 +6,8 @@ import { PortalExpired } from './portal-expired'
 const blockMessages: Record<Exclude<PortalBlock, 'expired'>, { tone: 'danger' | 'success' | 'neutral'; title: string; text: string }> = {
   invalid: { tone: 'danger', title: 'This link is not valid', text: 'Check that you copied the whole link, or ask HR to send it again.' },
   closed: { tone: 'neutral', title: 'This application is closed', text: 'There is nothing more to do here. Please contact HR if you have a question.' },
+  // AC-29.26: the company has no access. Says nothing of why, and offers nothing to retry.
+  unavailable: { tone: 'neutral', title: 'This page is not available right now', text: 'Please contact your employer.' },
   locked: { tone: 'success', title: 'Your details have already been submitted', text: 'There is nothing more to do right now.' },
 }
 

@@ -11,7 +11,8 @@ namespace CoreSuite.Api.Tenancy;
 /// Gives a <see cref="TenantAccessMode.Member"/> endpoint its tenant: reads <c>X-Tenant-Id</c>, asks the
 /// <see cref="TenantAccessGuard"/> (membership is read from the database on every request) and sets the tenant
 /// for the rest of the request, or answers 403. Runs after authorization, so 401 and the role's 403 come first.
-/// A <see cref="TenantAccessMode.PortalLink"/> endpoint gets the tenant of its link and ignores the header. Every other
+/// A <see cref="TenantAccessMode.PortalLink"/> endpoint gets the tenant of its link and ignores the header; when that tenant has
+/// no access (the guard decides) it answers 403 <c>unavailable</c>, and an unknown link goes on to its 404. Every other
 /// endpoint (<c>me</c>, health, sign-in) ignores the header and has no tenant.
 /// </summary>
 public sealed class TenantMiddleware(RequestDelegate next)
@@ -23,6 +24,13 @@ public sealed class TenantMiddleware(RequestDelegate next)
         {
             // The header is ignored: the link decides. An unknown token gets a tenant that owns nothing, so the handler answers 404.
             var tenantId = await portalLinks.FindAsync(context.Request.RouteValues["token"] as string, context.RequestAborted);
+            var access = await guard.CheckPortalLinkAsync(tenantId, context.RequestAborted);
+            if (access.IsFailure)
+            {
+                await WriteForbiddenAsync(context, access.Error);
+                return;
+            }
+
             context.SetTenantInfo(new TenantInfo { Id = tenantId, Identifier = tenantId }, resetServiceProviderScope: false);
             await next(context);
             return;

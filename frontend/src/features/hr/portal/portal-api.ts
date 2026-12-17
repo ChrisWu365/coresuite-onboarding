@@ -19,11 +19,11 @@ export type PortalDocument = components['schemas']['DocumentResponse']
 export type PortalSummary = components['schemas']['CandidateSummaryResponse']
 
 /** Why the portal cannot be used: the server's 403 `reason`, or 404 for an unknown link. */
-export type PortalBlock = 'invalid' | 'expired' | 'locked' | 'closed'
+export type PortalBlock = 'invalid' | 'expired' | 'locked' | 'closed' | 'unavailable'
 
 type Problem = components['schemas']['ProblemDetails'] | components['schemas']['ValidationProblemDetails']
 
-/** A failed portal call. `block` is set when the link itself is unusable (404, or 403 expired / locked / closed). */
+/** A failed portal call. `block` is set when the link itself is unusable (404, or 403 expired / locked / closed / unavailable). */
 export class PortalApiError extends CandidateApiError {
   readonly block: PortalBlock | undefined
   /** The server's 403 `reason` (`no_agreement` has no block of its own). */
@@ -36,7 +36,7 @@ export class PortalApiError extends CandidateApiError {
     // `reason` is a ProblemDetails extension member, so it is not part of the generated type.
     const reason = (problem as { reason?: unknown } | undefined)?.reason
     if (httpStatus === 404) this.block = 'invalid'
-    else if (httpStatus === 403 && (reason === 'expired' || reason === 'locked' || reason === 'closed')) this.block = reason
+    else if (httpStatus === 403 && (reason === 'expired' || reason === 'locked' || reason === 'closed' || reason === 'unavailable')) this.block = reason
     this.reason = typeof reason === 'string' ? reason : undefined
   }
 }

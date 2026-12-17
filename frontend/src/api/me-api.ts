@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
-import { api, setActiveTenant } from '@/api/client'
+import { api, onTenantAccessLost, setActiveTenant, type AccessLostReason } from '@/api/client'
+import type { components } from '@/api/schema'
 import { MeApiError } from '@/api/me-api-error'
 
 export const sessionRejected = 'Your session was rejected by the server.'
@@ -16,9 +17,13 @@ export async function getCurrentUser() {
 /**
  * One cache entry for the signed-in admin: the tenant gate and the sidebar panel share it. It never goes stale: the work
  * company is chosen once per page load, so a refetch on window focus must not unmount an open page when it fails, nor
- * switch the company under it when the list changes. Only the gate's Retry (shown when there is no data) asks again.
+ * switch the company under it when the list changes. It is asked again on purpose only: by the gate's Retry (no data yet), by "Check again" on the blocked and no-company pages, and when an admin request is refused for lost access.
  */
 export const meQueryOptions = queryOptions({ queryKey: ['me'], queryFn: getCurrentUser, staleTime: Infinity })
 
 /** The tenant gate sets the work company through this module, like every other API call (feature code never imports the client). */
-export { setActiveTenant }
+export { onTenantAccessLost, setActiveTenant }
+export type { AccessLostReason }
+
+export type TenantSummary = components['schemas']['TenantSummary']
+export type MeResponse = components['schemas']['MeResponse']

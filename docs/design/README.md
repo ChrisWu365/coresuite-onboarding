@@ -29,7 +29,8 @@ This folder holds the approved UI redesign (PRD §11). Implementation slices rea
 | `prototype/Sites.dc.html`, `SiteDetail.dc.html` | Sites | 24 |
 | `prototype/PortalWizard.dc.html`, `PortalAgreement.dc.html`, `PortalInduction.dc.html`, `PortalStates.dc.html` | Candidate portal (390 px phone boards; states at 720 px) | 25 |
 | `prototype/HsPortal.dc.html` | H&S portal | 25 |
-| `prototype/canvas.json` | Board layout of the canvas, in five pages (one per slice area) | n/a |
+| `prototype/CompanyAccess.dc.html` | Company switcher, past-due banner, company without access, user without a company (State tweak) | 37 |
+| `prototype/canvas.json` | Board layout of the canvas, in six pages (one per slice area) | n/a |
 | `generator/build.mjs` | Tokens and component helpers every prototype is built from | n/a |
 | `generator/pages.mjs` | Design system, employees and dashboard screens with their mock data | n/a |
 | `generator/screens-*.mjs` | The other screens, by slice | n/a |
@@ -129,4 +130,5 @@ No form gets a bespoke layout: each is built from one of the patterns above. The
 - **Candidates**: status tabs as today plus a "Next step" column derived from the status (admin work in the accent colour). Candidate detail: header with the actions allowed in the current status and a seven-step progress bar; follow-up health answers highlighted; signature and induction evidence only once they exist (the board has a State tweak).
 - **Email outbox**: keeps its existing server-side pagination; failed emails get an alert and their last error under the status.
 - **Public portals**: phone first, 48 px full-width buttons, one card per step, a "Secure link" header instead of the admin shell.
+- **Company access** (slice 37): the switcher sits under the brand row and only exists for a user with several companies; companies without access stay in the list, marked "No access". A company without access replaces the whole shell, because no page of it would load. The portals show only "This page is not available right now. Please contact your employer." (`PortalStates`).
 - **Dashboard**: an operational workspace. Workforce counts, then two task lists (onboarding; contracts and compliance) with overdue items first, then site allocation and recent activity. No trend charts.

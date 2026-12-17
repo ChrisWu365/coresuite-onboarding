@@ -10,6 +10,7 @@ import { HsPortalItemCard } from './hs-portal-item'
 const blockMessages: Record<HsPortalBlock, { tone: 'danger' | 'warning' | 'neutral'; title: string; text: string }> = {
   invalid: { tone: 'danger', title: 'This link is not valid', text: 'Check that you copied the whole link, or ask HR to send it again.' },
   expired: { tone: 'warning', title: 'This link has expired, ask HR for a new one', text: 'Nothing has been changed.' },
+  unavailable: { tone: 'neutral', title: 'This page is not available right now', text: 'Please contact your employer.' },
   locked: { tone: 'neutral', title: 'This link is no longer active', text: 'There is nothing more to do here.' },
 }
 

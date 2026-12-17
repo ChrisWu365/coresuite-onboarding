@@ -39,6 +39,12 @@
           "OpenIddict.EntityFrameworkCore.Models": "7.10.0"
         }
       },
+      "Stateless": {
+        "type": "Direct",
+        "requested": "[5.21.0, )",
+        "resolved": "5.21.0",
+        "contentHash": "cGu7h9sZWPQAWk4smHoXsHl9tVZB53q4vEQo6if5lk0aooEZrkGlL3/+D8bxw+QRsUBDD00ybxFUFmnuwKG6qA=="
+      },
       "Microsoft.EntityFrameworkCore": {
         "type": "Transitive",
         "resolved": "10.0.16",

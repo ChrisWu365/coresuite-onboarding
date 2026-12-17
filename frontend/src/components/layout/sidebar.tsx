@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
+import { CompanySwitcher } from './company-switcher'
 import { RailTip } from './rail-tip'
 import { UserPanel } from './user-panel'
 
@@ -81,6 +82,7 @@ export function Sidebar({ counts, collapsed = false, onToggle, onNavigate }: Pro
           </Button>
         )}
       </div>
+      <CompanySwitcher variant={collapsed ? 'rail' : 'full'} />
       <nav aria-label="Main" className={cn('flex flex-1 flex-col gap-4 py-2', collapsed ? 'px-2' : 'overflow-y-auto px-3')}>
         {navGroups.map((group) => (
           <div key={group.title} className="flex flex-col gap-0.5">

@@ -35,7 +35,7 @@ export const adminUser = {
   userId: '7f0c1f0e-0000-4000-8000-000000000001',
   email: 'admin@example.com',
   roles: ['Admin'],
-  tenants: [{ id: '3b9f6a52-0000-4000-8000-0000000000a1', name: 'Acme Ltd' }],
+  tenants: [{ id: '3b9f6a52-0000-4000-8000-0000000000a1', name: 'Acme Ltd', status: 'Active' as const, hasAccess: true }],
 }
 
 // JSON bodies are parsed; a multipart body becomes `{ <text field>: value, file: <file name> }` (jsdom

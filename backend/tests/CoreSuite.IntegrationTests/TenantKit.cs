@@ -13,12 +13,12 @@ public sealed record KitUser(Guid Id, string Email, string Password);
 /// <summary>Makes tenants, users and memberships straight through the Identity context (nothing creates them through the API yet).</summary>
 public static class TenantKit
 {
-    public static async Task<string> CreateTenantAsync(this ApiFactory factory, string? name = null)
+    public static async Task<string> CreateTenantAsync(this ApiFactory factory, string? name = null, TenantStatus status = TenantStatus.Active)
     {
         var id = Guid.NewGuid().ToString();
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
-        db.Tenants.Add(new Tenant { Id = id, Name = name ?? $"Tenant {id[..8]}" });
+        db.Tenants.Add(Tenant.Create(id, name ?? $"Tenant {id[..8]}", status));
         await db.SaveChangesAsync();
         return id;
     }

@@ -6,7 +6,7 @@ public enum TenantAccessMode
     /// <summary>A signed-in member names the tenant in the <c>X-Tenant-Id</c> header; the guard checks the membership on every request.</summary>
     Member,
 
-    /// <summary>A person without an account: the tenant comes from the portal link (resolved from slice 39 on).</summary>
+    /// <summary>A person without an account: the tenant comes from the portal link; a tenant without access answers 403 <c>unavailable</c> before any handler runs.</summary>
     PortalLink,
 
     /// <summary>The endpoint needs no tenant (for example <c>GET /api/admin/me</c>, which lists the user's tenants).</summary>

@@ -12,6 +12,8 @@ internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         builder.HasKey(tenant => tenant.Id);
         builder.Property(tenant => tenant.Id).HasColumnName("id").HasMaxLength(Tenant.IdMaxLength).ValueGeneratedNever();
         builder.Property(tenant => tenant.Name).HasColumnName("name").HasMaxLength(Tenant.NameMaxLength);
+        builder.Property(tenant => tenant.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(20);
+        builder.Property(tenant => tenant.ExpiresAt).HasColumnName("expires_at");
 
         builder.Property(tenant => tenant.CreatedAt).HasColumnName("created_at");
         builder.Property(tenant => tenant.CreatedBy).HasColumnName("created_by").HasMaxLength(100);

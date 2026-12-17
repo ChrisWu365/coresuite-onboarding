@@ -13831,10 +13831,21 @@
         },
         "description": "A document the candidate uploaded: its name and date only."
       },
+      "TenantStatus": {
+        "enum": [
+          "Trial",
+          "Active",
+          "PastDue",
+          "Suspended"
+        ],
+        "description": "Serialized by name in JSON and stored by name in the database."
+      },
       "TenantSummary": {
         "required": [
           "id",
-          "name"
+          "name",
+          "status",
+          "hasAccess"
         ],
         "type": "object",
         "properties": {
@@ -13845,9 +13856,17 @@
           "name": {
             "type": "string",
             "description": "The company name."
+          },
+          "status": {
+            "description": "The tenant's status.",
+            "$ref": "#/components/schemas/TenantStatus"
+          },
+          "hasAccess": {
+            "type": "boolean",
+            "description": "False when the tenant is suspended or its expiry has passed."
           }
         },
-        "description": "A tenant as shown to its member: id and name."
+        "description": "A tenant as shown to its member: id, name, status and whether work is allowed now."
       },
       "TestEmailResponse": {
         "required": [
