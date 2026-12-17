@@ -10,6 +10,8 @@ namespace CoreSuite.Modules.Hr.Outbox;
 /// scope of its own (its templates, its data, its tenant in the log), then the next tenant has its turn. Rounds go on until no
 /// tenant has a due job, so a tenant with a long queue never makes the others wait for all of it (AC-29.40). A turn that fails
 /// is logged by exception type and that tenant is skipped until the next call, so one tenant cannot stop the others (AC-29.28).
+/// Only tenants with access are served, and the list is read again before every round, so a suspension stops a long queue at
+/// that tenant's next turn; its jobs stay pending with no attempt counted (AC-29.29).
 /// No query crosses tenants: the tenant ids come from <see cref="ITenantDirectory"/> and each turn reads only its own.
 /// </summary>
 public sealed partial class EmailOutboxTurns(IServiceScopeFactory scopes, ILogger<EmailOutboxTurns> logger)
@@ -17,13 +19,7 @@ public sealed partial class EmailOutboxTurns(IServiceScopeFactory scopes, ILogge
     /// <summary>Runs rounds until nothing is due; returns how many jobs were handled.</summary>
     public async Task<int> RunAsync(DateTimeOffset now, CancellationToken ct)
     {
-        IReadOnlyList<string> tenantIds;
-        await using (var scope = scopes.CreateAsyncScope())
-        {
-            tenantIds = await scope.ServiceProvider.GetRequiredService<ITenantDirectory>().ListIdsAsync(ct);
-        }
-
-        var active = tenantIds.ToList();
+        var active = (await TenantsWithAccessAsync(ct)).ToList();
         var handled = 0;
         while (active.Count > 0)
         {
@@ -38,10 +34,17 @@ public sealed partial class EmailOutboxTurns(IServiceScopeFactory scopes, ILogge
                 }
             }
 
-            active = next;
+            // A tenant suspended or expired meanwhile does not get another turn.
+            active = next.Count == 0 ? next : [.. (await TenantsWithAccessAsync(ct)).Intersect(next)];
         }
 
         return handled;
+    }
+
+    private async Task<IReadOnlyList<string>> TenantsWithAccessAsync(CancellationToken ct)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ITenantDirectory>().ListIdsWithAccessAsync(ct);
     }
 
     private async Task<(int Handled, bool Failed)> TakeTurnAsync(string tenantId, DateTimeOffset now, CancellationToken ct)

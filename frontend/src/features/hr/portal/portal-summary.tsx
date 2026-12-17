@@ -2,7 +2,7 @@ import { documentTypeLabelByCode } from '@/features/hr/shared/document-types'
 import { formatDate, formatDateTime } from '@/features/hr/shared/format-date-time'
 import { healthQuestions, kiwiSaverOptions, labelOf, workRightsOptions } from '@/features/hr/shared/onboarding-labels'
 import { PortalCard } from '@/features/hr/shared/portal-states'
-import type { PortalSummary } from './portal-api'
+import type { PortalBlock, PortalSummary } from './portal-api'
 import { SignedAcknowledgementDownload, SignedAgreementDownload } from './signed-agreement'
 import { SuccessBanner } from './success-banner'
 import { SummaryRows, type SummaryRow } from './summary-rows'
@@ -34,7 +34,7 @@ const masked = (bullets: number, last: string | null) => (last ? `${'•'.repeat
  * AC-11.11 / AC-11.12 / AC-11.14 / AC-11.15: a read-only, mobile-first view of what a finished candidate submitted.
  * There is deliberately no form control and no edit or submit button here; the only downloads are the candidate's own signed agreement (AC-14.9) and H&S acknowledgement (AC-16.13).
  */
-export function PortalSummaryView({ token, summary: s }: Readonly<{ token: string; summary: PortalSummary }>) {
+export function PortalSummaryView({ token, summary: s, onBlock }: Readonly<{ token: string; summary: PortalSummary; onBlock: (block: PortalBlock) => void }>) {
   const visaStatus = s.workRightsStatus === 'WorkVisa' || s.workRightsStatus === 'StudentVisa'
   return (
     <>
@@ -53,13 +53,13 @@ export function PortalSummaryView({ token, summary: s }: Readonly<{ token: strin
       </PortalCard>
       {s.hasSignedHsAcknowledgement && (
         <SuccessBanner title="Your onboarding is complete">
-          {s.hasSignedAgreement && <SignedAgreementDownload token={token} />}
-          <SignedAcknowledgementDownload token={token} />
+          {s.hasSignedAgreement && <SignedAgreementDownload token={token} onBlock={onBlock} />}
+          <SignedAcknowledgementDownload token={token} onBlock={onBlock} />
         </SuccessBanner>
       )}
       {s.hasSignedAgreement && !s.hasSignedHsAcknowledgement && (
         <SuccessBanner title="Your agreement is signed">
-          <SignedAgreementDownload token={token} />
+          <SignedAgreementDownload token={token} onBlock={onBlock} />
         </SuccessBanner>
       )}
       <Group

@@ -1,0 +1,53 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { expect, vi } from 'vitest'
+import type { TenantSummary } from '@/api/me-api'
+import { getAccessToken, signOut } from '@/auth/userManager'
+import { adminUser } from '@/test/render-app'
+
+/** Shared by the company-access specs (`components/layout/company-*.test.tsx`): the companies, and a fetch that answers /me from `scene`. */
+export const co = (id: string, name: string, over: Partial<TenantSummary> = {}): TenantSummary => ({ id, name, status: 'Active', hasAccess: true, ...over })
+export const alpha = co('t-alpha', 'Alpha Ltd')
+export const beta = co('t-beta', 'Beta Ltd')
+export const suspended = co('t-susp', 'Summit Ltd', { status: 'Suspended', hasAccess: false })
+export const expired = co('t-exp', 'Coastal Ltd', { status: 'Active', hasAccess: false })
+export const pastDue = co('t-due', 'Dues Ltd', { status: 'PastDue' })
+
+type Reply = { status: number; body?: unknown }
+/** What the fake server says now: the companies in /me, an optional /me override, and every other path. */
+export const scene: { tenants: TenantSummary[]; meReply: (() => Reply) | undefined; other: (path: string) => Reply } = {
+  tenants: [],
+  meReply: undefined,
+  other: () => ({ status: 200, body: [] }),
+}
+
+export function resetScene() {
+  vi.mocked(getAccessToken).mockResolvedValue('token-123')
+  vi.mocked(signOut).mockResolvedValue()
+  scene.tenants = [alpha]
+  scene.meReply = undefined
+  scene.other = () => ({ status: 200, body: [] })
+}
+
+export function serve() {
+  vi.mocked(fetch).mockImplementation((input) => {
+    const path = new URL((input as Request).url).pathname
+    const answer = path === '/api/admin/me' ? (scene.meReply?.() ?? { status: 200, body: { ...adminUser, tenants: scene.tenants } }) : scene.other(path)
+    return Promise.resolve(
+      new Response(answer.body === undefined ? null : JSON.stringify(answer.body), { status: answer.status, headers: { 'Content-Type': 'application/json' } }),
+    )
+  })
+}
+
+export const requests = () => vi.mocked(fetch).mock.calls.map((call) => call[0] as Request)
+export const paths = () => requests().map((request) => new URL(request.url).pathname)
+export const meCalls = () => paths().filter((p) => p === '/api/admin/me').length
+export const refused = (reason: string) => ({ status: 403, body: { title: 'Forbidden', reason } })
+
+export const openMenu = (trigger: HTMLElement) => fireEvent.keyDown(trigger, { key: 'Enter' })
+// The menu code is a lazy chunk: until it has loaded the same-looking button is a plain one.
+export const switchButton = (name: string) =>
+  waitFor(() => {
+    const button = screen.getByRole('button', { name: `Company: ${name}. Switch company` })
+    expect(button.getAttribute('aria-haspopup')).toBe('menu')
+    return button
+  })

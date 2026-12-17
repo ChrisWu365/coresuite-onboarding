@@ -1,15 +1,108 @@
+using System.Text.Json.Serialization;
 using CoreSuite.SharedKernel;
+using Stateless;
 
 namespace CoreSuite.Modules.Identity.Tenants;
 
-/// <summary>A customer company. Users are global; <see cref="TenantMember"/> says which tenants a user may work in. Never deleted.</summary>
+/// <summary>Serialized by name in JSON and stored by name in the database.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<TenantStatus>))]
+public enum TenantStatus
+{
+    Trial,
+    Active,
+    PastDue,
+    Suspended,
+}
+
+/// <summary>
+/// A customer company. Users are global; <see cref="TenantMember"/> says which tenants a user may work in. Never deleted.
+/// <see cref="Status"/> changes only through the methods below, which fire the state machine; an unlisted move throws
+/// <see cref="DomainException"/> (409) and changes nothing. Nothing outside tests changes status yet (slice 34).
+/// </summary>
 public sealed class Tenant : AuditableEntity
 {
     public const int IdMaxLength = 64;
     public const int NameMaxLength = 200;
 
-    /// <summary>A Guid as text (Finbuckle's tenant id is a string).</summary>
-    public string Id { get; set; } = string.Empty;
+    private StateMachine<TenantStatus, TenantTrigger>? _machine;
 
-    public string Name { get; set; } = string.Empty;
+    // Used by EF Core when it materializes a row.
+    private Tenant()
+    {
+    }
+
+    /// <summary>A Guid as text (Finbuckle's tenant id is a string).</summary>
+    public string Id { get; private set; } = string.Empty;
+
+    public string Name { get; private set; } = string.Empty;
+
+    public TenantStatus Status { get; private set; }
+
+    /// <summary>When access ends; empty means it never does.</summary>
+    public DateTimeOffset? ExpiresAt { get; private set; }
+
+    private StateMachine<TenantStatus, TenantTrigger> Machine => _machine ??= BuildMachine();
+
+    /// <summary>A new tenant starts as <see cref="TenantStatus.Trial"/> or <see cref="TenantStatus.Active"/>, never in a blocked state.</summary>
+    public static Tenant Create(string id, string name, TenantStatus initialStatus = TenantStatus.Active, DateTimeOffset? expiresAt = null)
+    {
+        if (string.IsNullOrWhiteSpace(id) || id.Length > IdMaxLength)
+        {
+            throw new ArgumentException("A tenant id of 1 to 64 characters is required.", nameof(id));
+        }
+
+        if (string.IsNullOrWhiteSpace(name) || name.Length > NameMaxLength)
+        {
+            throw new ArgumentException("A tenant name of 1 to 200 characters is required.", nameof(name));
+        }
+
+        if (initialStatus is not (TenantStatus.Trial or TenantStatus.Active))
+        {
+            throw new ArgumentException("A tenant starts as Trial or Active.", nameof(initialStatus));
+        }
+
+        return new Tenant { Id = id, Name = name, Status = initialStatus, ExpiresAt = expiresAt?.ToUniversalTime() };
+    }
+
+    /// <summary>
+    /// The one access rule: a tenant is open unless it is suspended or its expiry has passed (the moment of expiry itself
+    /// already counts as passed). Used by the guard, <c>me</c> and the tenant directory, nowhere else.
+    /// </summary>
+    public bool IsOpenOn(DateTimeOffset now) => Status != TenantStatus.Suspended && (ExpiresAt is null || ExpiresAt > now);
+
+    public void Activate() => Machine.Fire(TenantTrigger.Activate);
+
+    public void MarkPastDue() => Machine.Fire(TenantTrigger.MarkPastDue);
+
+    public void Suspend() => Machine.Fire(TenantTrigger.Suspend);
+
+    /// <summary>Sets the end of access, or clears it with <c>null</c>. Status is not touched.</summary>
+    public void SetExpiry(DateTimeOffset? expiresAt) => ExpiresAt = expiresAt?.ToUniversalTime();
+
+    private StateMachine<TenantStatus, TenantTrigger> BuildMachine()
+    {
+        var machine = new StateMachine<TenantStatus, TenantTrigger>(() => Status, status => Status = status);
+        machine.OnUnhandledTrigger((status, trigger) => throw new DomainException(new Error(
+            ErrorKind.Conflict, "tenant_transition_refused", $"'{trigger}' is not allowed while the tenant is {status}.")));
+
+        machine.Configure(TenantStatus.Trial)
+            .Permit(TenantTrigger.Activate, TenantStatus.Active)
+            .Permit(TenantTrigger.Suspend, TenantStatus.Suspended);
+        machine.Configure(TenantStatus.Active)
+            .Permit(TenantTrigger.MarkPastDue, TenantStatus.PastDue)
+            .Permit(TenantTrigger.Suspend, TenantStatus.Suspended);
+        machine.Configure(TenantStatus.PastDue)
+            .Permit(TenantTrigger.Activate, TenantStatus.Active)
+            .Permit(TenantTrigger.Suspend, TenantStatus.Suspended);
+        machine.Configure(TenantStatus.Suspended)
+            .Permit(TenantTrigger.Activate, TenantStatus.Active);
+        return machine;
+    }
+}
+
+internal enum TenantTrigger
+{
+    Activate,
+    MarkPastDue,
+    Suspend,
 }

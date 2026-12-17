@@ -11,7 +11,7 @@ export type HsPortal = components['schemas']['HsPortalResponse']
 export type HsPortalItem = components['schemas']['HsPortalItemResponse']
 
 /** Why the link cannot be used: the server's 403 `reason`, or 404 for an unknown (or replaced) link. */
-export type HsPortalBlock = 'invalid' | 'expired' | 'locked'
+export type HsPortalBlock = 'invalid' | 'expired' | 'locked' | 'unavailable'
 
 type Problem = components['schemas']['ProblemDetails'] | components['schemas']['ValidationProblemDetails']
 
@@ -25,7 +25,7 @@ export class HsPortalApiError extends ApiFieldError {
     // `reason` is a ProblemDetails extension member, so it is not part of the generated type.
     const reason = (problem as { reason?: unknown } | undefined)?.reason
     if (httpStatus === 404) this.block = 'invalid'
-    else if (httpStatus === 403 && (reason === 'expired' || reason === 'locked')) this.block = reason
+    else if (httpStatus === 403 && (reason === 'expired' || reason === 'locked' || reason === 'unavailable')) this.block = reason
   }
 }
 

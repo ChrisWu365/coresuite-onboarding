@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Company access</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F5F2}
+a{color:#4338CA;text-decoration:none}a:hover{color:#3730A3;text-decoration:underline}
+.nav a:hover{background:#EDEBE6;text-decoration:none}.nav a[aria-current]:hover{background:#FFFFFF}
+.btn-primary:hover{background:#3730A3!important;text-decoration:none}.btn-secondary:hover,.btn-danger:hover{background:#FAFAF8!important;text-decoration:none}.btn-ghost:hover{background:#F1F0EC!important}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #4338CA;outline-offset:2px}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}.t tbody tr:hover>*{background:#FAFAF8}.t tbody tr:last-child>*{border-bottom:none}
+.task{color:#1C2433}.task:hover{background:#FAFAF8;text-decoration:none;color:#1C2433}
+.t a.name{color:#1C2433}.t a.name:hover{color:#4338CA}
+.nav-c aside{flex:0 0 64px!important}.nav-c .lbl{display:none!important}.nav-c .nav{padding:8px!important}.nav-c .nav a{justify-content:center;padding:0!important}.nav-c .brand,.nav-c .user{justify-content:center;padding:0 8px!important}.nav-c .brand button{margin:0!important}
+</style>
+</helmet>
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}"><div class="{{shellClass}}" style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 20px; color: #1C2433; background: #F6F5F2">
+<aside style="flex: 1 1 236px; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; background: #F6F5F2; border-right: 1px solid #E6E4DF">
+<div class="brand" style="height: 60px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 20px">
+<span class="lbl" style="width: 28px; height: 28px; border-radius: 7px; background: #4338CA; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">C</span>
+<span class="lbl" style="font-weight: 600; font-size: 15px; color: #1C2433">CoreSuite</span>
+<button type="button" onClick="{{toggleNav}}" aria-label="{{navLabel}}" title="{{navLabel}}" style="margin-left: auto; width: 36px; height: 36px; border: none; background: transparent; border-radius: 6px; color: #5E6673; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg></button>
+</div><sc-if value="{{several}}" hint-placeholder-val="{{ true }}"><div style="padding: 0 12px 8px"><div style="position: relative; width: 100%"><button class="btn-secondary" type="button" aria-haspopup="menu" aria-expanded="{{menuState}}" aria-label="{{switchLabel}}" title="{{switchLabel}}" onClick="{{toggleMenu}}" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid #E6E4DF; border-radius: 6px; background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 600; color: #1C2433; cursor: pointer"><span style="display: flex; color: #5E6673"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1"></rect><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"></path></svg></span><span class="lbl" style="flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{name}}</span><span class="lbl" style="display: flex; color: #5E6673"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m8 9 4-4 4 4"></path><path d="m8 15 4 4 4-4"></path></svg></span></button><sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}"><div role="menu" aria-label="Companies" style="position: absolute; z-index: 5; top: 44px; left: 0; width: 264px; box-sizing: border-box; padding: 4px; border: 1px solid #E6E4DF; border-radius: 10px; background: #FFFFFF; box-shadow: 0 8px 24px rgba(28, 36, 51, 0.12); display: flex; flex-direction: column">
+<sc-for list="{{companies}}" as="c" hint-placeholder-count="4"><button class="btn-ghost" type="button" role="menuitemradio" aria-checked="{{c.checked}}" onClick="{{c.pick}}" style="display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 6px 8px; border: none; border-radius: 6px; background: transparent; font: inherit; font-size: 14px; text-align: left; color: #1C2433; cursor: pointer"><span style="width: 16px; flex: none; display: flex; color: #4338CA"><sc-if value="{{c.current}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span><span style="flex: 1; min-width: 0; overflow-wrap: anywhere">{{c.name}}</span><sc-if value="{{c.blocked}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #5E6673; white-space: nowrap">No access</span></sc-if></button></sc-for>
+</div></sc-if></div></div></sc-if>
+<nav class="nav" aria-label="Main" style="flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 8px 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+
+<a href="Dashboard.dc.html" title="Dashboard" aria-current="page" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 600; color: #1C2433; background: #FFFFFF; box-shadow: 0 0 0 1px #E6E4DF"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg><span class="lbl">Dashboard</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div class="lbl" style="padding: 0 10px 4px; font-size: 12px; font-weight: 600; color: #5E6673">People</div>
+<a href="Candidates.dc.html" title="Candidates" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"></circle><path d="M2 21v-1a6 6 0 0 1 12 0v1"></path><path d="M16 4a4 4 0 0 1 0 8"></path><path d="M22 21v-1a6 6 0 0 0-4-5.6"></path></svg><span class="lbl">Candidates</span><span class="lbl" style="margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #FFFBEB; border: 1px solid #FDE68A; color: #B45309; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">3</span></a>
+<a href="Main.dc.html" title="Employees" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"></circle><path d="M2 21v-1a6 6 0 0 1 12 0v1"></path><path d="m16 11 2 2 4-4"></path></svg><span class="lbl">Employees</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div class="lbl" style="padding: 0 10px 4px; font-size: 12px; font-weight: 600; color: #5E6673">Compliance</div>
+<a href="ContractTemplates.dc.html" title="Contracts" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><path d="M14 3v6h6"></path><path d="M8 17c1.5-2 3-2 4 0s2.5 1 4-1"></path></svg><span class="lbl">Contracts</span></a>
+<a href="HsDocuments.dc.html" title="H&S documents" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg><span class="lbl">H&amp;S documents</span></a>
+<a href="EmailOutbox.dc.html" title="Email outbox" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg><span class="lbl">Email outbox</span><span class="lbl" style="margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">1</span></a>
+<a href="EmailTemplates.dc.html" title="Email templates" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><path d="M14 3v6h6"></path><path d="M8 13h8M8 17h5"></path></svg><span class="lbl">Email templates</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div class="lbl" style="padding: 0 10px 4px; font-size: 12px; font-weight: 600; color: #5E6673">Organisation</div>
+<a href="Sites.dc.html" title="Sites" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1"></rect><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"></path></svg><span class="lbl">Sites</span></a>
+</div>
+</nav>
+<div class="user" style="display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; border-top: 1px solid #E6E4DF">
+<span class="lbl"><span style="width: 32px; height: 32px; flex: none; border-radius: 999px; background: #EEF2FF; color: #4338CA; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">HA</span></span>
+<div class="lbl" style="flex: 1; min-width: 0"><div style="font-size: 13px; font-weight: 600; color: #1C2433; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">hr.admin@example.co.nz</div><div style="font-size: 12px; color: #5E6673">HR admin</div></div>
+<button type="button" aria-label="Sign out" title="Sign out" style="width: 36px; height: 36px; flex: none; border: none; background: transparent; border-radius: 6px; color: #5E6673; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path></svg></button>
+</div>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 32px 40px">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+<sc-if value="{{pastDue}}" hint-placeholder-val="{{ false }}"><div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid #FDE68A; border-radius: 10px; background: #FFFBEB">
+<span style="color: #B45309; display: flex"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"></path><path d="M12 10v4M12 17h.01"></path></svg></span>
+<div style="flex: 1 1 280px; min-width: 0"><div style="font-weight: 600; color: #1C2433">Payment for CoreSuite is overdue</div><div style="font-size: 13px; color: #4A5361">You can keep working as usual. To avoid losing access, please contact your CoreSuite provider.</div></div></div></sc-if>
+<div style="display: flex; flex-direction: column; gap: 6px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; color: #1C2433">Dashboard</h1></div>
+</div>
+<section style="background: #FFFFFF; border: 1px solid #E6E4DF; border-radius: 10px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 52px; box-sizing: border-box; padding: 10px 20px; border-bottom: 1px solid #E6E4DF"><h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: #1C2433">Workforce</h2></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr))"><div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #5E6673">Active</span><span style="font-size: 28px; line-height: 32px; font-weight: 600; color: #1C2433; font-variant-numeric: tabular-nums">{{active}}</span></div><div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #5E6673">Onboarding</span><span style="font-size: 28px; line-height: 32px; font-weight: 600; color: #1C2433; font-variant-numeric: tabular-nums">{{onboarding}}</span></div><div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #5E6673">Offboarding</span><span style="font-size: 28px; line-height: 32px; font-weight: 600; color: #1C2433; font-variant-numeric: tabular-nums">{{offboarding}}</span></div><div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #5E6673">Not assigned to a site</span><span style="font-size: 28px; line-height: 32px; font-weight: 600; color: #1C2433; font-variant-numeric: tabular-nums">{{unassigned}}</span></div></div>
+</section>
+<sc-if value="{{working}}" hint-placeholder-val="{{ false }}"><section style="background: #FFFFFF; border: 1px solid #E6E4DF; border-radius: 10px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 52px; box-sizing: border-box; padding: 10px 20px; border-bottom: 1px solid #E6E4DF"><h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: #1C2433">New site</h2></div>
+<div style="padding: 16px 20px"><div style="max-width: 420px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px"><div style="width: 100%"><label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #1C2433">Site name<input type="text" value="Wiri distribution centre" placeholder="" style="height: 40px; box-sizing: border-box; padding: 0 10px; border: 1px solid #D4D1CA; border-radius: 6px; background: #FFFFFF; font: inherit; font-size: 14px; font-weight: 400; color: #1C2433"></label></div><button class="btn-primary" type="button" onClick="{{save}}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 6px; font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; border: 1px solid #4338CA; background: #4338CA; color: #FFFFFF">Create site</button><p style="margin: 0; font-size: 13px; color: #5E6673">Prototype note: access ended a moment ago. Saving shows what the user meets.</p></div></div>
+</section></sc-if>
+</div>
+</main>
+</div></sc-if>
+<sc-if value="{{closed}}" hint-placeholder-val="{{ false }}"><div style="min-height: 100vh; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 20px; color: #1C2433; background: #F6F5F2">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: 60px; box-sizing: border-box; padding: 8px 20px; border-bottom: 1px solid #E6E4DF">
+<span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 7px; background: #4338CA; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">C</span>
+<span style="font-weight: 600; font-size: 15px">CoreSuite</span>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><sc-if value="{{several}}" hint-placeholder-val="{{ false }}"><div style="position: relative; width: 220px"><button class="btn-secondary" type="button" aria-haspopup="menu" aria-expanded="{{menuState}}" aria-label="{{switchLabel}}" title="{{switchLabel}}" onClick="{{toggleMenu}}" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid #E6E4DF; border-radius: 6px; background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 600; color: #1C2433; cursor: pointer"><span style="display: flex; color: #5E6673"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1"></rect><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"></path></svg></span><span class="lbl" style="flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{name}}</span><span class="lbl" style="display: flex; color: #5E6673"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m8 9 4-4 4 4"></path><path d="m8 15 4 4 4-4"></path></svg></span></button><sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}"><div role="menu" aria-label="Companies" style="position: absolute; z-index: 5; top: 44px; right: 0; width: 264px; box-sizing: border-box; padding: 4px; border: 1px solid #E6E4DF; border-radius: 10px; background: #FFFFFF; box-shadow: 0 8px 24px rgba(28, 36, 51, 0.12); display: flex; flex-direction: column">
+<sc-for list="{{companies}}" as="c" hint-placeholder-count="4"><button class="btn-ghost" type="button" role="menuitemradio" aria-checked="{{c.checked}}" onClick="{{c.pick}}" style="display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 6px 8px; border: none; border-radius: 6px; background: transparent; font: inherit; font-size: 14px; text-align: left; color: #1C2433; cursor: pointer"><span style="width: 16px; flex: none; display: flex; color: #4338CA"><sc-if value="{{c.current}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span><span style="flex: 1; min-width: 0; overflow-wrap: anywhere">{{c.name}}</span><sc-if value="{{c.blocked}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #5E6673; white-space: nowrap">No access</span></sc-if></button></sc-for>
+</div></sc-if></div></sc-if><button class="btn-ghost" type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 6px; font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; border: 1px solid transparent; background: transparent; color: #4A5361"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path></svg>Sign out</button></div>
+</header>
+<main style="max-width: 480px; margin: 0 auto; box-sizing: border-box; padding: 64px 16px 40px">
+<section style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px; border: 1px solid #E6E4DF; border-radius: 10px; background: #FFFFFF">
+<span style="width: 44px; height: 44px; border-radius: 999px; border: 1px solid #E6E4DF; background: #F1F0EC; color: #4A5361; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span>
+<h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere">{{title}}</h1>
+<p style="margin: 0; color: #4A5361">{{text}}</p>
+<sc-if value="{{lost}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: #4A5361">Anything you had not saved was lost.</p></sc-if>
+<button class="btn-secondary" type="button" onClick="{{check}}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 6px; font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; border: 1px solid #D4D1CA; background: #FFFFFF; color: #1C2433">Check again</button>
+<p role="status" style="margin: 0; min-height: 20px; font-size: 13px; color: #5E6673">{{checkNote}}</p>
+</section>
+</main>
+</div></sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["Several companies","Past due","Suspended","Expired","Access ends while working","One company","No company"],"default":"Several companies"},"$preview":{"width":1440,"height":820}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = Object.assign({ nav: false }, { menu: false, at: null, from: null, checks: 0, lost: false }); }
+
+  renderVals() {
+    const s = this.state;
+    return Object.assign({
+      shellClass: s.nav ? 'nav-c' : '',
+      navLabel: s.nav ? 'Expand menu' : 'Collapse menu',
+      lb: '{{', rb: '}}',
+      toggleNav: () => this.setState({ nav: !s.nav })
+    }, (() => { const all = [
+        { name: 'Harbour Crew', status: 'ok', n: [18, 6, 1, 3] },
+        { name: 'Northside Labour', status: 'due', n: [42, 9, 2, 0] },
+        { name: 'Summit Staffing', status: 'suspended', n: [7, 1, 0, 1] },
+        { name: 'Coastal Hire', status: 'expired', n: [11, 0, 0, 2] }
+      ];
+      const start = this.props.state ?? 'Several companies';
+      const fresh = s.from !== start;
+      const first = { 'Past due': 1, 'Suspended': 2, 'Expired': 3 }[start] ?? 0;
+      const at = fresh || s.at === null ? first : s.at;
+      const checks = fresh ? 0 : s.checks, lost = !fresh && s.lost;
+      const none = start === 'No company', several = !none && start !== 'One company';
+      const status = lost ? 'suspended' : all[at].status;
+      const noAccess = none || status === 'suspended' || status === 'expired';
+      const name = all[at].name;
+      const set = (next) => this.setState(Object.assign({ from: start, at, checks, lost, menu: false }, next));
+      return {
+        open: !noAccess, closed: noAccess, several, name, lost, pastDue: status === 'due',
+        working: start === 'Access ends while working' && at === 0 && checks < 2,
+        active: all[at].n[0], onboarding: all[at].n[1], offboarding: all[at].n[2], unassigned: all[at].n[3],
+        menuOpen: s.menu, menuState: s.menu ? 'true' : 'false', switchLabel: 'Company: ' + name + '. Switch company',
+        toggleMenu: () => this.setState({ menu: !s.menu }),
+        companies: all.map((c, i) => ({ name: c.name, current: i === at, checked: i === at ? 'true' : 'false',
+          blocked: (i === at && lost) || c.status === 'suspended' || c.status === 'expired', pick: () => set({ at: i, checks: 0, lost: false }) })),
+        save: () => set({ lost: true, checks: 0 }),
+        title: none ? 'You do not belong to a company yet.' : 'Access for ' + name + (status === 'expired' ? ' has expired' : ' is suspended'),
+        text: none ? 'Ask the person who manages CoreSuite at your company to add you.'
+          : 'Nobody at this company can use CoreSuite at the moment. Your data is kept. To restore access, please contact your CoreSuite provider.',
+        checkNote: checks > 0 ? (none ? 'You have not been added yet. Checked just now.' : 'There is still no access. Checked just now.') : '',
+        check: () => (lost && checks === 1 ? set({ lost: false, checks: 2 }) : set({ checks: checks + 1 }))
+      }; })());
+  }
+}
+</script>
+</body>
+</html>

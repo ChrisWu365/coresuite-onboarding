@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { PortalApiError, type PortalBlock } from './portal-api'
 import { saveBlob } from '@/features/hr/shared/save-blob'
 
 /** A portal download button (full width, secondary) with its own pending state and error line. */
@@ -8,7 +9,8 @@ export function DownloadButton({
   fileName,
   label,
   errorText,
-}: Readonly<{ fetchBlob: () => Promise<Blob>; fileName: string; label: string; errorText: string }>) {
+  onBlock,
+}: Readonly<{ fetchBlob: () => Promise<Blob>; fileName: string; label: string; errorText: string; onBlock: (block: PortalBlock) => void }>) {
   const [downloading, setDownloading] = useState(false)
   const [error, setError] = useState<string>()
 
@@ -17,8 +19,10 @@ export function DownloadButton({
     setError(undefined)
     try {
       saveBlob(await fetchBlob(), fileName)
-    } catch {
-      setError(errorText)
+    } catch (caught) {
+      // AC-37.7: the company lost access meanwhile, so the page changes instead of showing a download error.
+      if (caught instanceof PortalApiError && caught.block === 'unavailable') onBlock(caught.block)
+      else setError(errorText)
     } finally {
       setDownloading(false)
     }

@@ -45,8 +45,8 @@ async function returnToWindowLater() {
 describe('tenant chosen once per page load', () => {
   afterEach(() => vi.useRealTimers())
 
-  const tenantA = { id: 'tenant-a', name: 'Beta Ltd' }
-  const tenantB = { id: 'tenant-b', name: 'Alpha Ltd' }
+  const tenantA = { id: 'tenant-a', name: 'Beta Ltd', status: 'Active' as const, hasAccess: true }
+  const tenantB = { id: 'tenant-b', name: 'Alpha Ltd', status: 'Active' as const, hasAccess: true }
 
   it('AC-29.30 sends no second /me request on a window focus after a minute', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -95,7 +95,7 @@ describe('tenant gate', () => {
   it('AC-29.30 sends no admin request before the tenant is known, then the first of several tenants on every one', async () => {
     mockApi(() => ({ status: 200, body: [] }))
     // The mock answers /me with the shared admin; give it several companies, sorted by name by the server.
-    adminUser.tenants.push({ id: 'second-tenant', name: 'Zed Ltd' })
+    adminUser.tenants.push({ id: 'second-tenant', name: 'Zed Ltd', status: 'Active', hasAccess: true })
     try {
       renderApp('/sites')
       expect(await screen.findByRole('heading', { name: 'Sites' })).toBeTruthy()
@@ -156,5 +156,59 @@ describe('tenant gate', () => {
 
     await waitFor(() => expect(fetch).toHaveBeenCalled())
     expect(requests().some((r) => new URL(r.url).pathname === '/api/admin/me')).toBe(false)
+  })
+})
+
+describe('the company used last in this browser', () => {
+  const two = [
+    { id: 'tenant-a', name: 'Alpha Ltd', status: 'Active' as const, hasAccess: true },
+    { id: 'tenant-b', name: 'Beta Ltd', status: 'Active' as const, hasAccess: true },
+  ]
+
+  it('AC-37.9 is written when the page loads, for this tab and for the browser', async () => {
+    serveMe(() => ({ status: 200, body: { ...adminUser, tenants: two } }))
+    renderApp('/sites')
+    await screen.findByRole('heading', { name: 'Sites' })
+
+    expect(sessionStorage.getItem('coresuite.company')).toBe('tenant-a')
+    expect(localStorage.getItem('coresuite.company.last')).toBe('tenant-a')
+  })
+
+  it.each([
+    ['the window gets focus', () => window.dispatchEvent(new Event('focus'))],
+    ['the tab becomes visible again', () => document.dispatchEvent(new Event('visibilitychange'))],
+  ])('AC-37.9 is written again when %s, after another tab switched company', async (_name, comeBack) => {
+    serveMe(() => ({ status: 200, body: { ...adminUser, tenants: two } }))
+    renderApp('/sites')
+    await screen.findByRole('heading', { name: 'Sites' })
+    localStorage.setItem('coresuite.company.last', 'tenant-b') // the other tab's switch
+
+    comeBack()
+
+    expect(localStorage.getItem('coresuite.company.last')).toBe('tenant-a')
+  })
+
+  it('AC-29.31 coming back to the window while a switch is still loading does not undo the switch', async () => {
+    serveMe(() => ({ status: 200, body: { ...adminUser, tenants: two } }))
+    renderApp('/sites')
+    await screen.findByRole('heading', { name: 'Sites' })
+    sessionStorage.setItem('coresuite.company', 'tenant-b') // this tab's switch, its page load not finished yet
+
+    window.dispatchEvent(new Event('focus'))
+
+    expect(sessionStorage.getItem('coresuite.company')).toBe('tenant-b')
+  })
+
+  it('AC-37.9 is not written when the tab is hidden', async () => {
+    serveMe(() => ({ status: 200, body: { ...adminUser, tenants: two } }))
+    renderApp('/sites')
+    await screen.findByRole('heading', { name: 'Sites' })
+    localStorage.setItem('coresuite.company.last', 'tenant-b')
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+
+    document.dispatchEvent(new Event('visibilitychange'))
+    hidden.mockRestore()
+
+    expect(localStorage.getItem('coresuite.company.last')).toBe('tenant-b')
   })
 })

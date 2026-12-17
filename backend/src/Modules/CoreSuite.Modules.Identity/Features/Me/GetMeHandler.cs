@@ -12,12 +12,14 @@ public sealed class GetMeHandler(IdentityDbContext db)
         IReadOnlyList<TenantSummary> tenants = [];
         if (Guid.TryParse(userId, out var user))
         {
-            tenants = await (
+            var rows = await (
                 from member in db.TenantMembers
                 where member.UserId == user
                 join tenant in db.Tenants on member.TenantId equals tenant.Id
                 orderby tenant.Name, tenant.Id
-                select new TenantSummary(tenant.Id, tenant.Name)).ToListAsync(cancellationToken);
+                select tenant).AsNoTracking().ToListAsync(cancellationToken);
+            var now = DateTimeOffset.UtcNow;
+            tenants = [.. rows.Select(tenant => new TenantSummary(tenant.Id, tenant.Name, tenant.Status, tenant.IsOpenOn(now)))];
         }
 
         return new MeResponse(userId ?? string.Empty, email, roles, tenants);

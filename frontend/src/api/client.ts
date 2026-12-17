@@ -36,6 +36,31 @@ export function setActiveTenant(id: string | null) {
   activeTenantId = id
 }
 
+/** Why an admin request was refused for the whole company: its status is Suspended, or its expiry has been reached. */
+export type AccessLostReason = 'tenant_suspended' | 'tenant_expired'
+
+const accessLostListeners = new Set<(reason: AccessLostReason) => void>()
+
+/** The tenant gate listens here; returns the function that stops listening. */
+export function onTenantAccessLost(listener: (reason: AccessLostReason) => void): () => void {
+  accessLostListeners.add(listener)
+  return () => accessLostListeners.delete(listener)
+}
+
+// A 403 on an admin request (not /me itself, which would loop) whose `reason` says the company has lost access.
+// Reads a clone, so the caller still reads the body it expects.
+async function accessLostReason(request: Request, response: Response): Promise<AccessLostReason | undefined> {
+  if (response.status !== 403) return undefined
+  const path = new URL(request.url).pathname
+  if (!path.startsWith('/api/admin/') || path === '/api/admin/me') return undefined
+  try {
+    const reason = ((await response.clone().json()) as { reason?: unknown } | null)?.reason
+    return reason === 'tenant_suspended' || reason === 'tenant_expired' ? reason : undefined
+  } catch {
+    return undefined
+  }
+}
+
 api.use({
   async onRequest({ request }) {
     const token = await getAccessToken()
@@ -48,7 +73,9 @@ api.use({
     return request
   },
   // Returns nothing: the response is passed through unchanged in every case.
-  async onResponse({ response }) {
+  async onResponse({ request, response }) {
+    const lost = await accessLostReason(request, response)
+    if (lost) for (const listener of accessLostListeners) listener(lost)
     if (response.status !== 401) {
       setRedirected(false)
     } else if (redirectedAlready()) {

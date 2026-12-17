@@ -3,7 +3,6 @@ using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.Modules.Hr.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -69,14 +68,14 @@ public class TenantWorkerTests(ApiFactory factory)
         var marker = $"fairness-{Guid.NewGuid():N}";
         try
         {
-            await AddIneligibleEmployeesWithDueJobsAsync(a.TenantId, a.EmployeeId, 130, marker);
-            await AddIneligibleEmployeesWithDueJobsAsync(b.TenantId, b.EmployeeId, 1, marker);
+            await factory.AddIneligibleEmployeesWithDueJobsAsync(a.TenantId, a.EmployeeId, 130, marker);
+            await factory.AddIneligibleEmployeesWithDueJobsAsync(b.TenantId, b.EmployeeId, 1, marker);
 
             var handled = await factory.Services.GetRequiredService<EmailOutboxTurns>().RunAsync(DateTimeOffset.UtcNow, CancellationToken.None);
 
             Assert.True(handled >= 131);
             // One transaction per turn, so the transaction id of a job names its turn, and ids only grow.
-            var turns = await TurnsAsync(marker);
+            var turns = await factory.TurnsAsync(marker);
             var first = turns.Where(turn => turn.Tenant == a.TenantId).Min(turn => turn.Xid);
             Assert.Equal(100, turns.Count(turn => turn.Tenant == a.TenantId && turn.Xid == first));
             var turnOfB = Assert.Single(turns, turn => turn.Tenant == b.TenantId).Xid;
@@ -85,7 +84,7 @@ public class TenantWorkerTests(ApiFactory factory)
         }
         finally
         {
-            await RemoveCopiesAsync(marker);
+            await factory.RemoveCopiesAsync(marker);
         }
     }
 
@@ -107,88 +106,6 @@ public class TenantWorkerTests(ApiFactory factory)
     {
         using var working = TenantScopeKit.Working(tenant.TenantId);
         return factory.QueryAsync(db => db.EmailOutbox.AsNoTracking().SingleAsync(row => row.Id == id));
-    }
-
-    // Copies of a real employee that have left (no email to decrypt, so a job for one is failed by the sender's own check), each with a due job.
-    private async Task AddIneligibleEmployeesWithDueJobsAsync(string tenantId, Guid templateEmployeeId, int count, string marker)
-    {
-        await using var connection = new NpgsqlConnection(factory.OwnerConnectionString);
-        await connection.OpenAsync();
-        await using var transaction = await connection.BeginTransactionAsync();
-        // Foreign keys off for this transaction: the copies need no candidate rows (as in EmployeeSiteConstraintTests).
-        await Run(connection, transaction, "SET LOCAL session_replication_role = replica", []);
-        var columns = new List<string>();
-        await using (var list = new NpgsqlCommand("SELECT column_name FROM information_schema.columns WHERE table_schema = 'hr' AND table_name = 'employees' ORDER BY ordinal_position", connection, transaction))
-        await using (var reader = await list.ExecuteReaderAsync())
-        {
-            while (await reader.ReadAsync())
-            {
-                columns.Add(reader.GetString(0));
-            }
-        }
-
-        var overrides = new Dictionary<string, string>
-        {
-            ["id"] = "gen_random_uuid()",
-            ["candidate_id"] = "gen_random_uuid()",
-            ["email_fingerprint"] = "NULL",
-            ["previous_employee_id"] = "NULL",
-            ["lifecycle_status"] = "'Inactive'",
-            ["position_title"] = "@marker",
-        };
-        var select = string.Join(", ", columns.Select(column => overrides.GetValueOrDefault(column, $"e.{column}")));
-        await Run(
-            connection, transaction,
-            $"INSERT INTO hr.employees ({string.Join(", ", columns)}) SELECT {select} FROM hr.employees e, generate_series(1, @count) WHERE e.id = @id AND e.tenant_id = @tenant",
-            [("marker", marker), ("count", count), ("id", templateEmployeeId), ("tenant", tenantId)]);
-        await Run(
-            connection, transaction,
-            """
-            INSERT INTO hr.email_outbox (id, tenant_id, kind, employee_id, status, attempts, next_attempt_at, created_at)
-            SELECT gen_random_uuid(), tenant_id, 'HsLink', id, 'Pending', 0, now() - interval '1 hour', now() - interval '1 hour'
-            FROM hr.employees WHERE tenant_id = @tenant AND position_title = @marker
-            """,
-            [("tenant", tenantId), ("marker", marker)]);
-        await transaction.CommitAsync();
-    }
-
-    // The copies cannot be read back (their encrypted fields are bound to the template's row id), so they must not outlive the test.
-    private async Task RemoveCopiesAsync(string marker)
-    {
-        await using var connection = new NpgsqlConnection(factory.OwnerConnectionString);
-        await connection.OpenAsync();
-        await using var transaction = await connection.BeginTransactionAsync();
-        await Run(connection, transaction, "DELETE FROM hr.email_outbox WHERE employee_id IN (SELECT id FROM hr.employees WHERE position_title = @marker)", [("marker", marker)]);
-        await Run(connection, transaction, "DELETE FROM hr.employees WHERE position_title = @marker", [("marker", marker)]);
-        await transaction.CommitAsync();
-    }
-
-    private async Task<List<(string Tenant, long Xid)>> TurnsAsync(string marker)
-    {
-        await using var connection = new NpgsqlConnection(factory.OwnerConnectionString);
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand(
-            "SELECT o.tenant_id, o.xmin::text::bigint FROM hr.email_outbox o JOIN hr.employees e ON e.id = o.employee_id WHERE e.position_title = @marker", connection);
-        command.Parameters.AddWithValue("marker", marker);
-        await using var reader = await command.ExecuteReaderAsync();
-        var turns = new List<(string, long)>();
-        while (await reader.ReadAsync())
-        {
-            turns.Add((reader.GetString(0), reader.GetInt64(1)));
-        }
-
-        return turns;
-    }
-
-    private static async Task Run(NpgsqlConnection connection, NpgsqlTransaction transaction, string sql, (string Name, object Value)[] parameters)
-    {
-        await using var command = new NpgsqlCommand(sql, connection, transaction);
-        foreach (var (name, value) in parameters)
-        {
-            command.Parameters.AddWithValue(name, value);
-        }
-
-        await command.ExecuteNonQueryAsync();
     }
 
     private sealed record EmployeeResponseWithJob(Guid Id, string Email);

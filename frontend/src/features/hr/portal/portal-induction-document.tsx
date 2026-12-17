@@ -67,6 +67,7 @@ export function InductionDocument({
         fileName={`${item.title}.pdf`}
         label="Download document"
         errorText="Could not download the document. Please try again."
+        onBlock={onBlock}
       />
       {!item.completed &&
         (item.hasQuiz ? (

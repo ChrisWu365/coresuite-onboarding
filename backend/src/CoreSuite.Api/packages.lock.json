@@ -670,7 +670,8 @@
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "[10.0.16, )",
           "Microsoft.Bcl.Cryptography": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
-          "OpenIddict.EntityFrameworkCore": "[7.10.0, )"
+          "OpenIddict.EntityFrameworkCore": "[7.10.0, )",
+          "Stateless": "[5.21.0, )"
         }
       },
       "coresuite.sharedkernel": {

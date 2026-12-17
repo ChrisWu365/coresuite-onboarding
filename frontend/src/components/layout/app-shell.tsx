@@ -2,6 +2,7 @@ import { Menu } from 'lucide-react'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
+import { PastDueBanner } from './past-due-banner'
 import { Sidebar, type NavCounts } from './sidebar'
 import { useSidebarCollapsed } from './use-sidebar-collapsed'
 
@@ -44,7 +45,10 @@ export function AppShell({ children, navCounts }: Readonly<{ children: ReactNode
       )}
 
       <div className={collapsed ? 'lg:pl-16' : 'lg:pl-60'}>
-        <main className="mx-auto max-w-[1240px] px-4 pt-6 pb-10 sm:px-8">{children}</main>
+        <main className="mx-auto max-w-[1240px] px-4 pt-6 pb-10 sm:px-8">
+          <PastDueBanner />
+          {children}
+        </main>
       </div>
     </div>
   )

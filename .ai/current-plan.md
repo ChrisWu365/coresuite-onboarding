@@ -46,7 +46,7 @@ Slices 26-27 deliver PRD §12 (split at Gate 1b, human 2026-12-14): 26 rehire an
 - [x] 29 Tenants and access — `DONE` ([retro](../docs/retrospectives/29-tenants-and-access.md))
 - [x] 39 Tenant data isolation — `DONE`, human steps open before its deploy ([retro](../docs/retrospectives/39-tenant-data-isolation.md))
 - [x] 30 Tenant isolation in the database — `DONE` ([retro](../docs/retrospectives/30-database-tenant-isolation.md))
-- [ ] 37 Tenant status and screens — `TODO` ([doc](../docs/slices/37-tenant-status-and-screens.md))
+- [x] 37 Tenant status and screens — `DONE` ([retro](../docs/retrospectives/37-tenant-status-and-screens.md))
 - [ ] 31 Roles and permissions — `TODO` ([doc](../docs/slices/31-roles-and-permissions.md))
 - [ ] 32 Account security — `TODO` ([doc](../docs/slices/32-account-security.md))
 - [ ] 38 Two-factor sign-in — `TODO` ([doc](../docs/slices/38-two-factor-sign-in.md))
@@ -61,9 +61,11 @@ Slices 21-25 deliver PRD §11 (UI/UX redesign). The prototypes of every screen, 
 Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seven decisions (2026-12-07) are binding for all of them. Order constraints: 12 before 13, 15 before 16, 13 before 14 and 16, 17 last.
 
 ## Active design notes
-None. The next slice is 37; its acceptance criteria are `DRAFT` (Human Gate 1a first), and it is the first slice that presents a prototype at Gate 1b.
+None. The next slice is 31; its acceptance criteria are `DRAFT` (Human Gate 1a first).
 
 ## Open items
+- Slice 37 facts for 31, 33 and 34 (2026-12-17): access is `Tenant.IsOpenOn(now)`; `TenantAccessGuard` answers `tenant_suspended` / `tenant_expired` (members only) and `unavailable` (portal links). `Tenant.Create`, `Activate`, `MarkPastDue`, `Suspend`, `SetExpiry` exist; no endpoint calls them and no history row is written yet (slice 34, AC-34.14, which also needs the row lock or version of AC-34.13). `ITenantDirectory.ListIdsWithAccessAsync` is for background work, `ListIdsAsync` for start-up. Tests change status through `TenantStatusKit`. Frontend: `TenantGate` provides the companies and the current one (`tenant-context.tsx`); changing company is always a page load (`switchTenant`); `src/test/company-access.ts` has the fake companies. Slice 33 decides what an open page shows when the membership itself is removed (`tenant_forbidden` is not handled by the gate). Slice 31: the past-due banner could then be limited to owners. Before the first outside customer: contact details instead of "your CoreSuite provider". Main chunk 474 kB (warning at 500 kB).
+- Main run 49977153271 (merge of slice 30) failed only in `sonar` (S5344, PBKDF2 iterations in `ScramSha256.cs`); fixed on `fix/30-scram-iterations` (2026-12-17): merged 2026-12-17; main run 49987496070 is green, quality gate included.
 - Slice 30, human steps before it is **deployed** (2026-12-17): add the secret `POSTGRES_APP_PASSWORD` to the GitHub `production` environment (`openssl rand -hex 24`, different from `POSTGRES_PASSWORD`); without it the render step fails. The steps of slices 36 and 39 below come first. Every `.env` (local, rehearsal) needs it too.
 - Slice 30 facts for 37, 33 and 34 (2026-12-17): the application connects as `coresuite_app` (`ConnectionStrings:Default`); the owner (`ConnectionStrings:Owner`) is used at start-up only (`SharedKernel/Database/`). Row-level security covers the 18 `hr` tables, not `identity`. A new tenant table needs the `tenant_isolation` policy in its migration; grants run at every start. `TenantConnectionInterceptor` sets `app.tenant_id` on each opened connection. A tenant created at run time (slice 34) gets its email templates from start-up seeding only: that slice must seed them itself, as the application role inside the new tenant's scope. Tests: `OwnerTenantDb()`, `OwnerQueryAsync`, `RowSecurityKit`; all hosts of an `ApiFactory` share one `FieldEncryptionInterceptor` (EF's limit of 20 service providers).
 - Main run 49950726872 (merge of slice 39) is green, quality gate included (2026-12-17).

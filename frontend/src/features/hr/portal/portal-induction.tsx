@@ -47,6 +47,8 @@ export function PortalInduction({ token, emailSent = true }: Readonly<{ token: s
     })
   }
 
+  // AC-37.7: a block found after signing (a download) replaces the success page too.
+  if (moved) return <PortalBlocked token={token} block={moved} onBlock={setMoved} />
   if (signed) {
     return (
       <PortalState
@@ -54,8 +56,8 @@ export function PortalInduction({ token, emailSent = true }: Readonly<{ token: s
         title="Your onboarding is complete"
         action={
           <>
-            <SignedAgreementDownload token={token} />
-            <SignedAcknowledgementDownload token={token} />
+            <SignedAgreementDownload token={token} onBlock={setMoved} />
+            <SignedAcknowledgementDownload token={token} onBlock={setMoved} />
           </>
         }
       >
@@ -65,7 +67,6 @@ export function PortalInduction({ token, emailSent = true }: Readonly<{ token: s
       </PortalState>
     )
   }
-  if (moved) return <PortalBlocked token={token} block={moved} onBlock={setMoved} />
   if (error?.block) return <PortalBlocked token={token} block={error.block} onBlock={setMoved} />
   if (query.isError) {
     return (
@@ -82,7 +83,7 @@ export function PortalInduction({ token, emailSent = true }: Readonly<{ token: s
     <>
       <InductionHeading />
       <SuccessBanner title="Your agreement is signed">
-        <SignedAgreementDownload token={token} emailSent={emailSent} />
+        <SignedAgreementDownload token={token} emailSent={emailSent} onBlock={setMoved} />
       </SuccessBanner>
       <p className="text-sm text-body">
         {induction.items.length === 0

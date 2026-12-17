@@ -35,5 +35,6 @@ vi.mock('@/features/hr/portal/pdf-render', () => ({
 
 afterEach(() => {
   cleanup()
+  localStorage.clear()
   sessionStorage.clear()
 })

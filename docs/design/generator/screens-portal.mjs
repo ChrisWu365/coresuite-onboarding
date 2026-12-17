@@ -93,9 +93,10 @@ ${stateCard('bad', 'This link is not valid', 'Check that you copied the whole li
 ${stateCard('ok', 'Thank you, your details have been submitted', 'Submitted 10 Dec 2026. HR will review them and be in touch if anything is needed.')}
 ${stateCard('ok', 'Your onboarding is complete', 'Thank you. HR will be in touch about your start. Your signed documents are ready to download.', big('secondary', 'Download signed agreement') + big('secondary', 'Download signed H&amp;S acknowledgement'))}
 ${stateCard('neutral', 'This application is closed', 'There is nothing more to do here. Please contact HR if you have a question.')}
+${stateCard('neutral', 'This page is not available right now', 'Please contact your employer.')}
 ${stateCard('bad', 'Something went wrong', 'We could not load your form. Please try again.', big('secondary', 'Try again'))}
 </div>`
-portalPage({ file: 'PortalStates.dc.html', title: 'Portal link states', main: states.replace('<div style="display: grid', '<div style="display: grid'), w: 720, h: 1080 })
+portalPage({ file: 'PortalStates.dc.html', title: 'Portal link states', main: states.replace('<div style="display: grid', '<div style="display: grid'), w: 720, h: 1220 })
 
 // ---------- H&S portal ----------
 const hsItem = (title, v, status, desc, dates) => pcard(`<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">${h2(`${title} v${v}`)}<span style="margin-left: auto">${badge(status === 'Pending' ? 'warn' : 'ok', status)}</span></div>${desc ? muted(desc) : ''}<span style="font-size: 13px; color: ${T.muted}">${dates}</span>${big('secondary', 'Download PDF')}${status === 'Pending' ? big('primary', 'I have read and acknowledge') : ''}`)
