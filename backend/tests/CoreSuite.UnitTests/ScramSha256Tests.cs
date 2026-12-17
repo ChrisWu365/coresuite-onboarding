@@ -30,14 +30,14 @@ public class ScramSha256Tests
     [Trait("AC", "AC-30.14")]
     public void The_verifier_has_the_PostgreSQL_format_and_matches_an_independent_computation()
     {
-        var salted = Hi(Encoding.UTF8.GetBytes("pencil"), Salt, 4096);
+        var salted = Hi(Encoding.UTF8.GetBytes("pencil"), Salt, 100_000);
         var storedKey = SHA256.HashData(HMACSHA256.HashData(salted, Encoding.ASCII.GetBytes("Client Key")));
         var serverKey = HMACSHA256.HashData(salted, Encoding.ASCII.GetBytes("Server Key"));
 
         var verifier = ScramSha256.Verifier("pencil", Salt);
 
-        Assert.Equal($"SCRAM-SHA-256$4096:{Convert.ToBase64String(Salt)}${Convert.ToBase64String(storedKey)}:{Convert.ToBase64String(serverKey)}", verifier);
-        Assert.Matches(@"^SCRAM-SHA-256\$4096:[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$", verifier);
+        Assert.Equal($"SCRAM-SHA-256$100000:{Convert.ToBase64String(Salt)}${Convert.ToBase64String(storedKey)}:{Convert.ToBase64String(serverKey)}", verifier);
+        Assert.Matches(@"^SCRAM-SHA-256\$100000:[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$", verifier);
     }
 
     [Fact]
