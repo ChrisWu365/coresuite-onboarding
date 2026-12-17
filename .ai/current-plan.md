@@ -47,7 +47,9 @@ Slices 26-27 deliver PRD §12 (split at Gate 1b, human 2026-12-14): 26 rehire an
 - [x] 39 Tenant data isolation — `DONE`, human steps open before its deploy ([retro](../docs/retrospectives/39-tenant-data-isolation.md))
 - [x] 30 Tenant isolation in the database — `DONE` ([retro](../docs/retrospectives/30-database-tenant-isolation.md))
 - [x] 37 Tenant status and screens — `DONE` ([retro](../docs/retrospectives/37-tenant-status-and-screens.md))
-- [ ] 31 Roles and permissions — `TODO` ([doc](../docs/slices/31-roles-and-permissions.md))
+- [x] 31 Roles and permissions — `DONE` ([retro](../docs/retrospectives/31-roles-and-permissions.md))
+- [ ] 40 Withholding sensitive details — `TODO`, ACs and design approved ([doc](../docs/slices/40-withholding-sensitive-details.md))
+- [ ] 41 Log of who viewed sensitive details — `TODO`, ACs `DRAFT` ([doc](../docs/slices/41-sensitive-details-view-log.md))
 - [ ] 32 Account security — `TODO` ([doc](../docs/slices/32-account-security.md))
 - [ ] 38 Two-factor sign-in — `TODO` ([doc](../docs/slices/38-two-factor-sign-in.md))
 - [ ] 33 Invitations and members — `TODO` ([doc](../docs/slices/33-invitations-and-members.md))
@@ -61,9 +63,14 @@ Slices 21-25 deliver PRD §11 (UI/UX redesign). The prototypes of every screen, 
 Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seven decisions (2026-12-07) are binding for all of them. Order constraints: 12 before 13, 15 before 16, 13 before 14 and 16, 17 last.
 
 ## Active design notes
-None. The next slice is 31; its acceptance criteria are `DRAFT` (Human Gate 1a first).
+
+None. The next slice is 40; its ACs are `CONFIRMED` and its design and prototype `APPROVED` (Gate 1b of slice 31, 2026-12-17; both in its slice doc), so it starts with Phase 2.
 
 ## Open items
+- Slice 31 facts for 40, 41 and 33 (2026-12-17): `[RequirePermission(PermissionKey.X)]` per endpoint, enforced in `TenantMiddleware`; handlers ask `ICurrentMember`; the expected permissions per route are hand-written in `PermissionExpectations` (integration tests). Approve already needs all three permissions for details on the server, but the page does not yet explain a missing one (AC-31.20). `documents/{id}/content` and the candidate's H&S acknowledgement PDF need `sensitive_data.read` for every kind of file; the screens hide their downloads with the same key (`useCan`), so slice 40 changes both sides. Tests: `TenantKit.CreateMemberAsync` / `ChangeRoleAsync`, `FakeMember`; frontend `src/test/roles.ts` (`signInAs`).
+- Slice 31 facts for 35 (2026-12-17): the dashboard tasks for failed emails and outstanding H&S documents name people, so a custom role with `emails.read` or `hs.read` but not `employees.read` would see those names. The same holds for contracts awaiting signature, contract rows in the recent activity, and the headcount per site. Pages also read pickers of other areas (templates, H&S documents, sites). Slice 35 decides both.
+- Slice 32 removes the OAuth scope `roles` from `AuthSetup.cs` and `IdentitySeeder.cs`, at the earliest 14 days after slice 31 is deployed (refresh token lifetime). It grants nothing; the server only still accepts it because the browser library sends the old scope list with every refresh, so dropping it earlier would sign people out.
+- Slice 31, human step before its **deploy**: every existing membership becomes `Owner` (AC-31.1). Check first that `identity.tenant_members` holds only people who should be owners.
 - Slice 37 facts for 31, 33 and 34 (2026-12-17): access is `Tenant.IsOpenOn(now)`; `TenantAccessGuard` answers `tenant_suspended` / `tenant_expired` (members only) and `unavailable` (portal links). `Tenant.Create`, `Activate`, `MarkPastDue`, `Suspend`, `SetExpiry` exist; no endpoint calls them and no history row is written yet (slice 34, AC-34.14, which also needs the row lock or version of AC-34.13). `ITenantDirectory.ListIdsWithAccessAsync` is for background work, `ListIdsAsync` for start-up. Tests change status through `TenantStatusKit`. Frontend: `TenantGate` provides the companies and the current one (`tenant-context.tsx`); changing company is always a page load (`switchTenant`); `src/test/company-access.ts` has the fake companies. Slice 33 decides what an open page shows when the membership itself is removed (`tenant_forbidden` is not handled by the gate). Slice 31: the past-due banner could then be limited to owners. Before the first outside customer: contact details instead of "your CoreSuite provider". Main chunk 474 kB (warning at 500 kB).
 - Main run 49977153271 (merge of slice 30) failed only in `sonar` (S5344, PBKDF2 iterations in `ScramSha256.cs`); fixed on `fix/30-scram-iterations` (2026-12-17): merged 2026-12-17; main run 49987496070 is green, quality gate included.
 - Slice 30, human steps before it is **deployed** (2026-12-17): add the secret `POSTGRES_APP_PASSWORD` to the GitHub `production` environment (`openssl rand -hex 24`, different from `POSTGRES_PASSWORD`); without it the render step fails. The steps of slices 36 and 39 below come first. Every `.env` (local, rehearsal) needs it too.

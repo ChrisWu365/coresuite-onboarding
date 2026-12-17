@@ -13,8 +13,10 @@ import {
 } from 'lucide-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
+import { canOpen } from './area-access'
 import { CompanySwitcher } from './company-switcher'
 import { RailTip } from './rail-tip'
+import { useTenants } from './tenant-context'
 import { UserPanel } from './user-panel'
 
 type NavItem = {
@@ -59,6 +61,11 @@ type Props = Readonly<{
 
 /** One navigation list for the full sidebar, the icon rail and the drawer. */
 export function Sidebar({ counts, collapsed = false, onToggle, onNavigate }: Props) {
+  // AC-31.15: an item follows its area's read permission, and a group left with no item loses its heading too.
+  const held = useTenants()?.active.permissions
+  const groups = navGroups
+    .map((group) => ({ ...group, items: group.items.filter((item) => canOpen(held, item.to)) }))
+    .filter((group) => group.items.length > 0)
   return (
     <>
       <div className={cn('flex h-[60px] items-center gap-2.5', collapsed ? 'justify-center' : 'pr-3 pl-5')}>
@@ -84,7 +91,7 @@ export function Sidebar({ counts, collapsed = false, onToggle, onNavigate }: Pro
       </div>
       <CompanySwitcher variant={collapsed ? 'rail' : 'full'} />
       <nav aria-label="Main" className={cn('flex flex-1 flex-col gap-4 py-2', collapsed ? 'px-2' : 'overflow-y-auto px-3')}>
-        {navGroups.map((group) => (
+        {groups.map((group) => (
           <div key={group.title} className="flex flex-col gap-0.5">
             {!collapsed && <p className="px-2.5 pb-1 text-xs font-semibold text-muted-foreground">{group.title}</p>}
             {group.items.map((item) => (

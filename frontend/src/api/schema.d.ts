@@ -6676,7 +6676,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in administrator, as described by the access token, with the tenants they belong to. */
+        /** The signed-in user, as described by the access token, with the tenants they belong to and their role in each. Any signed-in user gets 200. */
         get: {
             parameters: {
                 query?: never;
@@ -6825,14 +6825,14 @@ export interface components {
         AttentionCountsResponse: {
             /**
              * Format: int32
-             * @description Candidates in `PendingReview`.
+             * @description Candidates in `PendingReview`; `null` without `candidates.read`.
              */
-            candidatesToReview: number | string;
+            candidatesToReview: null | number | string;
             /**
              * Format: int32
-             * @description Emails that failed to send.
+             * @description Emails that failed to send; `null` without `emails.read`.
              */
-            failedEmails: number | string;
+            failedEmails: null | number | string;
         };
         /** @description The unsigned employment agreement generated for a candidate; download the PDF through the document content endpoint. */
         CandidateAgreement: {
@@ -7826,16 +7826,31 @@ export interface components {
              */
             version: number | string;
         };
-        /** @description The signed-in administrator. */
+        /** @description The signed-in user. */
         MeResponse: {
             /** @description The user id (the token's `sub`). */
             userId: string;
             /** @description The sign-in email address. */
             email: string;
-            /** @description The roles in the access token. */
-            roles: string[];
-            /** @description The tenants the user is a member of, sorted by name. Send the chosen id in the `X-Tenant-Id` header on every other admin request. */
-            tenants: components["schemas"]["TenantSummary"][];
+            /** @description The tenants the user is a member of, sorted by name; empty when there are none. Send the chosen id in the `X-Tenant-Id` header on every other admin request. */
+            tenants: components["schemas"]["MeTenant"][];
+        };
+        /** @description A tenant the user belongs to, with their role there. */
+        MeTenant: {
+            /** @description The tenant id, sent back in the `X-Tenant-Id` header. */
+            id: string;
+            /** @description The company name. */
+            name: string;
+            /** @description The tenant's status. */
+            status: components["schemas"]["TenantStatus"];
+            /** @description False when the tenant is suspended or its expiry has passed. */
+            hasAccess: boolean;
+            /** @description The name of the user's role in this tenant. */
+            role: string;
+            /** @description True when the role is `Owner`. */
+            isOwner: boolean;
+            /** @description Every permission the role holds, in this tenant only. */
+            permissions: components["schemas"]["PermissionKey"][];
         };
         /**
          * @description What the wizard collected beyond the personal details that were always there (date of birth, address, mobile phone
@@ -7863,6 +7878,14 @@ export interface components {
          * @enum {unknown}
          */
         OnboardingStep: "Identity" | "RightToWork" | "TaxAndBank" | "Health";
+        /**
+         * @description What a member may do in a tenant (slice 31). Serialized by its wire name (`candidates.read`); the wire name is also
+         *     what the client compares against. A `Manage` permission includes the `Read` of its area and nothing else
+         *     (the map of roles to permissions lives in the Identity module). Add a value here and, if a system role should hold it,
+         *     in that map; the `Owner` role holds every value by itself.
+         * @enum {unknown}
+         */
+        PermissionKey: "candidates.read" | "candidates.manage" | "employees.read" | "employees.manage" | "contracts.read" | "contracts.manage" | "contract_templates.read" | "contract_templates.manage" | "hs.read" | "hs.manage" | "sites.read" | "sites.manage" | "emails.read" | "emails.manage" | "sensitive_data.read" | "health.read" | "pay.read" | "members.read" | "members.invite" | "members.manage" | "roles.manage";
         /**
          * @description The candidate's most recent ended employment, found by email address. `EndDate` is the date that employment
          *     ended, `null` while not set.
@@ -8097,17 +8120,6 @@ export interface components {
          * @enum {unknown}
          */
         TenantStatus: "Trial" | "Active" | "PastDue" | "Suspended";
-        /** @description A tenant as shown to its member: id, name, status and whether work is allowed now. */
-        TenantSummary: {
-            /** @description The tenant id, sent back in the `X-Tenant-Id` header. */
-            id: string;
-            /** @description The company name. */
-            name: string;
-            /** @description The tenant's status. */
-            status: components["schemas"]["TenantStatus"];
-            /** @description False when the tenant is suspended or its expiry has passed. */
-            hasAccess: boolean;
-        };
         /** @description Where the test email went. */
         TestEmailResponse: {
             /** @description The signed-in admin's own address. */
@@ -8161,23 +8173,23 @@ export interface components {
                 [key: string]: string[];
             };
         };
-        /** @description The workforce counts; the optional dates and name are `null` when there is nobody to describe. */
+        /** @description The workforce counts. A count is `null` when the member may not read its area; the optional dates and name are `null` when there is nobody to describe or the area is not readable. */
         WorkforceSummary: {
             /**
              * Format: int32
-             * @description Employees in `Active` status.
+             * @description Employees in `Active` status; `null` without `employees.read`.
              */
-            active: number | string;
+            active: null | number | string;
             /**
              * Format: int32
-             * @description Active sites.
+             * @description Active sites; `null` without `sites.read`.
              */
-            activeSites: number | string;
+            activeSites: null | number | string;
             /**
              * Format: int32
-             * @description Candidates still moving through onboarding.
+             * @description Candidates still moving through onboarding; `null` without `candidates.read`.
              */
-            onboarding: number | string;
+            onboarding: null | number | string;
             /**
              * Format: date
              * @description Earliest start date among them.
@@ -8190,9 +8202,9 @@ export interface components {
             onboardingLastStart: null | string;
             /**
              * Format: int32
-             * @description Employees being offboarded.
+             * @description Employees being offboarded; `null` without `employees.read`.
              */
-            offboarding: number | string;
+            offboarding: null | number | string;
             /** @description Name of the employee leaving next. */
             nextOffboardingName: null | string;
             /**
@@ -8202,9 +8214,9 @@ export interface components {
             nextOffboardingDate: null | string;
             /**
              * Format: int32
-             * @description Active employees with no current site assignment.
+             * @description Active employees with no current site assignment; `null` without `employees.read`.
              */
-            notAssigned: number | string;
+            notAssigned: null | number | string;
         };
         /** @enum {unknown} */
         WorkRightsStatus: "NzCitizen" | "AuCitizen" | "NzResident" | "WorkVisa" | "StudentVisa";

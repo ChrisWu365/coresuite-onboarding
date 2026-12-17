@@ -9982,7 +9982,7 @@
         "tags": [
           "Me"
         ],
-        "summary": "The signed-in administrator, as described by the access token, with the tenants they belong to.",
+        "summary": "The signed-in user, as described by the access token, with the tenants they belong to and their role in each. Any signed-in user gets 200.",
         "responses": {
           "200": {
             "description": "OK",
@@ -10271,19 +10271,21 @@
           "candidatesToReview": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
-            "description": "Candidates in `PendingReview`.",
+            "description": "Candidates in `PendingReview`; `null` without `candidates.read`.",
             "format": "int32"
           },
           "failedEmails": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
-            "description": "Emails that failed to send.",
+            "description": "Emails that failed to send; `null` without `emails.read`.",
             "format": "int32"
           }
         },
@@ -13003,7 +13005,6 @@
         "required": [
           "userId",
           "email",
-          "roles",
           "tenants"
         ],
         "type": "object",
@@ -13016,22 +13017,61 @@
             "type": "string",
             "description": "The sign-in email address."
           },
-          "roles": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The roles in the access token."
-          },
           "tenants": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TenantSummary"
+              "$ref": "#/components/schemas/MeTenant"
             },
-            "description": "The tenants the user is a member of, sorted by name. Send the chosen id in the `X-Tenant-Id` header on every other admin request."
+            "description": "The tenants the user is a member of, sorted by name; empty when there are none. Send the chosen id in the `X-Tenant-Id` header on every other admin request."
           }
         },
-        "description": "The signed-in administrator."
+        "description": "The signed-in user."
+      },
+      "MeTenant": {
+        "required": [
+          "id",
+          "name",
+          "status",
+          "hasAccess",
+          "role",
+          "isOwner",
+          "permissions"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The tenant id, sent back in the `X-Tenant-Id` header."
+          },
+          "name": {
+            "type": "string",
+            "description": "The company name."
+          },
+          "status": {
+            "description": "The tenant's status.",
+            "$ref": "#/components/schemas/TenantStatus"
+          },
+          "hasAccess": {
+            "type": "boolean",
+            "description": "False when the tenant is suspended or its expiry has passed."
+          },
+          "role": {
+            "type": "string",
+            "description": "The name of the user's role in this tenant."
+          },
+          "isOwner": {
+            "type": "boolean",
+            "description": "True when the role is `Owner`."
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionKey"
+            },
+            "description": "Every permission the role holds, in this tenant only."
+          }
+        },
+        "description": "A tenant the user belongs to, with their role there."
       },
       "OnboardingDetails": {
         "required": [
@@ -13146,6 +13186,32 @@
           "Health"
         ],
         "description": "The four saved steps of the candidate wizard; the fifth step, review, only submits."
+      },
+      "PermissionKey": {
+        "enum": [
+          "candidates.read",
+          "candidates.manage",
+          "employees.read",
+          "employees.manage",
+          "contracts.read",
+          "contracts.manage",
+          "contract_templates.read",
+          "contract_templates.manage",
+          "hs.read",
+          "hs.manage",
+          "sites.read",
+          "sites.manage",
+          "emails.read",
+          "emails.manage",
+          "sensitive_data.read",
+          "health.read",
+          "pay.read",
+          "members.read",
+          "members.invite",
+          "members.manage",
+          "roles.manage"
+        ],
+        "description": "What a member may do in a tenant (slice 31). Serialized by its wire name (`candidates.read`); the wire name is also\nwhat the client compares against. A `Manage` permission includes the `Read` of its area and nothing else\n(the map of roles to permissions lives in the Identity module). Add a value here and, if a system role should hold it,\nin that map; the `Owner` role holds every value by itself."
       },
       "PreviousEmploymentInfo": {
         "required": [
@@ -13840,34 +13906,6 @@
         ],
         "description": "Serialized by name in JSON and stored by name in the database."
       },
-      "TenantSummary": {
-        "required": [
-          "id",
-          "name",
-          "status",
-          "hasAccess"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "The tenant id, sent back in the `X-Tenant-Id` header."
-          },
-          "name": {
-            "type": "string",
-            "description": "The company name."
-          },
-          "status": {
-            "description": "The tenant's status.",
-            "$ref": "#/components/schemas/TenantStatus"
-          },
-          "hasAccess": {
-            "type": "boolean",
-            "description": "False when the tenant is suspended or its expiry has passed."
-          }
-        },
-        "description": "A tenant as shown to its member: id, name, status and whether work is allowed now."
-      },
       "TestEmailResponse": {
         "required": [
           "sentTo"
@@ -14079,28 +14117,31 @@
           "active": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
-            "description": "Employees in `Active` status.",
+            "description": "Employees in `Active` status; `null` without `employees.read`.",
             "format": "int32"
           },
           "activeSites": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
-            "description": "Active sites.",
+            "description": "Active sites; `null` without `sites.read`.",
             "format": "int32"
           },
           "onboarding": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
-            "description": "Candidates still moving through onboarding.",
+            "description": "Candidates still moving through onboarding; `null` without `candidates.read`.",
             "format": "int32"
           },
           "onboardingFirstStart": {
@@ -14122,10 +14163,11 @@
           "offboarding": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
-            "description": "Employees being offboarded.",
+            "description": "Employees being offboarded; `null` without `employees.read`.",
             "format": "int32"
           },
           "nextOffboardingName": {
@@ -14146,14 +14188,15 @@
           "notAssigned": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
-            "description": "Active employees with no current site assignment.",
+            "description": "Active employees with no current site assignment; `null` without `employees.read`.",
             "format": "int32"
           }
         },
-        "description": "The workforce counts; the optional dates and name are `null` when there is nobody to describe."
+        "description": "The workforce counts. A count is `null` when the member may not read its area; the optional dates and name are `null` when there is nobody to describe or the area is not readable."
       },
       "WorkRightsStatus": {
         "enum": [

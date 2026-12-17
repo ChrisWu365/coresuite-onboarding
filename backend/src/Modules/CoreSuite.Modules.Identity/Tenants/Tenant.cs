@@ -24,6 +24,7 @@ public sealed class Tenant : AuditableEntity
     public const int IdMaxLength = 64;
     public const int NameMaxLength = 200;
 
+    private readonly List<TenantRole> _roles = [];
     private StateMachine<TenantStatus, TenantTrigger>? _machine;
 
     // Used by EF Core when it materializes a row.
@@ -41,9 +42,12 @@ public sealed class Tenant : AuditableEntity
     /// <summary>When access ends; empty means it never does.</summary>
     public DateTimeOffset? ExpiresAt { get; private set; }
 
+    /// <summary>The three system roles, created with the tenant. Loaded only when asked for (<c>Include</c>); a new tenant always has them.</summary>
+    public IReadOnlyList<TenantRole> Roles => _roles;
+
     private StateMachine<TenantStatus, TenantTrigger> Machine => _machine ??= BuildMachine();
 
-    /// <summary>A new tenant starts as <see cref="TenantStatus.Trial"/> or <see cref="TenantStatus.Active"/>, never in a blocked state.</summary>
+    /// <summary>A new tenant starts as <see cref="TenantStatus.Trial"/> or <see cref="TenantStatus.Active"/>, never in a blocked state, with its three system roles.</summary>
     public static Tenant Create(string id, string name, TenantStatus initialStatus = TenantStatus.Active, DateTimeOffset? expiresAt = null)
     {
         if (string.IsNullOrWhiteSpace(id) || id.Length > IdMaxLength)
@@ -61,7 +65,9 @@ public sealed class Tenant : AuditableEntity
             throw new ArgumentException("A tenant starts as Trial or Active.", nameof(initialStatus));
         }
 
-        return new Tenant { Id = id, Name = name, Status = initialStatus, ExpiresAt = expiresAt?.ToUniversalTime() };
+        var tenant = new Tenant { Id = id, Name = name, Status = initialStatus, ExpiresAt = expiresAt?.ToUniversalTime() };
+        tenant._roles.AddRange(Enum.GetValues<SystemRole>().Select(key => TenantRole.CreateSystem(id, key)));
+        return tenant;
     }
 
     /// <summary>

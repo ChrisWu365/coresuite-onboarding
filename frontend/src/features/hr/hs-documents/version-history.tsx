@@ -1,4 +1,5 @@
 import { Download } from 'lucide-react'
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Chip } from '@/components/ui/chip'
@@ -12,6 +13,8 @@ import type { HsDocumentDetail } from './hs-documents-api'
 /** Every published version, newest first, each with its source format, its quiz size and its own PDF download. */
 export function VersionHistory({ versions }: Readonly<{ versions: HsDocumentDetail['versions'] }>) {
   const { downloading, error, download } = useDocumentDownload()
+  // The PDF is read through the document content endpoint, which needs `sensitive_data.read` until slice 40 sorts files by kind.
+  const canDownload = useCan('sensitive_data.read')
   const newest = Math.max(...versions.map((v) => Number(v.version)))
 
   return (
@@ -26,9 +29,11 @@ export function VersionHistory({ versions }: Readonly<{ versions: HsDocumentDeta
             <TableHead>Quiz</TableHead>
             <TableHead>Size</TableHead>
             <TableHead>Published</TableHead>
-            <TableHead>
-              <span className="sr-only">Download</span>
-            </TableHead>
+            {canDownload && (
+              <TableHead>
+                <span className="sr-only">Download</span>
+              </TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -47,18 +52,20 @@ export function VersionHistory({ versions }: Readonly<{ versions: HsDocumentDeta
               </TableCell>
               <TableCell>{formatSize(document.sizeBytes)}</TableCell>
               <TableCell>{formatDateTime(publishedAt)}</TableCell>
-              <TableCell className="text-right">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={downloading === document.id}
-                  aria-label={`Download version ${version}`}
-                  onClick={() => void download(document)}
-                >
-                  <Download className="size-4" />
-                  {downloading === document.id ? 'Downloading…' : 'Download'}
-                </Button>
-              </TableCell>
+              {canDownload && (
+                <TableCell className="text-right">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={downloading === document.id}
+                    aria-label={`Download version ${version}`}
+                    onClick={() => void download(document)}
+                  >
+                    <Download className="size-4" />
+                    {downloading === document.id ? 'Downloading…' : 'Download'}
+                  </Button>
+                </TableCell>
+              )}
             </TableRow>
           ))}
         </TableBody>

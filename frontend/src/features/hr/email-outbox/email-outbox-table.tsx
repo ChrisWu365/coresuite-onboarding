@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -12,12 +13,19 @@ const linkClass = 'font-medium text-foreground hover:text-accent'
 
 /** AC-16.12: a job is for an employee or for a candidate; the name links to that person's page, with a chip for which. */
 function RecipientLink({ item }: Readonly<{ item: EmailOutboxItem }>) {
+  // The page behind the name is another area (AC-31.15): without its read permission the name is plain text.
+  const canOpenEmployee = useCan('employees.read')
+  const canOpenCandidate = useCan('candidates.read')
   if (item.employeeId) {
     return (
       <span className="flex flex-wrap items-center gap-1.5">
-        <Link to="/employees/$employeeId" params={{ employeeId: item.employeeId }} className={linkClass}>
-          {item.recipientName}
-        </Link>
+        {canOpenEmployee ? (
+          <Link to="/employees/$employeeId" params={{ employeeId: item.employeeId }} className={linkClass}>
+            {item.recipientName}
+          </Link>
+        ) : (
+          <span className="font-medium text-foreground">{item.recipientName}</span>
+        )}
         <Chip>Employee</Chip>
       </span>
     )
@@ -25,9 +33,13 @@ function RecipientLink({ item }: Readonly<{ item: EmailOutboxItem }>) {
   if (item.candidateId) {
     return (
       <span className="flex flex-wrap items-center gap-1.5">
-        <Link to="/candidates/$candidateId" params={{ candidateId: item.candidateId }} className={linkClass}>
-          {item.recipientName}
-        </Link>
+        {canOpenCandidate ? (
+          <Link to="/candidates/$candidateId" params={{ candidateId: item.candidateId }} className={linkClass}>
+            {item.recipientName}
+          </Link>
+        ) : (
+          <span className="font-medium text-foreground">{item.recipientName}</span>
+        )}
         <Chip>Candidate</Chip>
       </span>
     )
@@ -38,7 +50,8 @@ function RecipientLink({ item }: Readonly<{ item: EmailOutboxItem }>) {
 type Props = Readonly<{
   items: EmailOutboxItem[]
   retryingId: string | undefined
-  onRetry: (id: string) => void
+  /** Undefined for a member without `emails.manage`: the actions column is not shown (AC-31.15). */
+  onRetry: ((id: string) => void) | undefined
 }>
 
 export function EmailOutboxTable({ items, retryingId, onRetry }: Props) {
@@ -53,9 +66,11 @@ export function EmailOutboxTable({ items, retryingId, onRetry }: Props) {
           <TableHead>Created</TableHead>
           <TableHead>Next attempt</TableHead>
           <TableHead>Sent</TableHead>
-          <TableHead>
-            <span className="sr-only">Actions</span>
-          </TableHead>
+          {onRetry && (
+            <TableHead>
+              <span className="sr-only">Actions</span>
+            </TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -76,19 +91,21 @@ export function EmailOutboxTable({ items, retryingId, onRetry }: Props) {
             {/* The next attempt only means something while the job is waiting. */}
             <TableCell className="tabular-nums">{item.status === 'Pending' ? formatDateTime(item.nextAttemptAt) : <EmptyCell />}</TableCell>
             <TableCell className="tabular-nums">{item.sentAt ? formatDateTime(item.sentAt) : <EmptyCell />}</TableCell>
-            <TableCell className="text-right">
-              {item.status === 'Failed' && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  aria-label={`Retry email for ${item.recipientName}`}
-                  disabled={retryingId !== undefined}
-                  onClick={() => onRetry(item.id)}
-                >
-                  {retryingId === item.id ? 'Retrying…' : 'Retry'}
-                </Button>
-              )}
-            </TableCell>
+            {onRetry && (
+              <TableCell className="text-right">
+                {item.status === 'Failed' && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-label={`Retry email for ${item.recipientName}`}
+                    disabled={retryingId !== undefined}
+                    onClick={() => onRetry(item.id)}
+                  >
+                    {retryingId === item.id ? 'Retrying…' : 'Retry'}
+                  </Button>
+                )}
+              </TableCell>
+            )}
           </TableRow>
         ))}
       </TableBody>

@@ -23,4 +23,8 @@ public static class TenantAccessErrors
     /// <summary>A portal link of a tenant without access: it says nothing about why (no suspension, no payment).</summary>
     public static readonly Error Unavailable = new(
         ErrorKind.Forbidden, "unavailable", "This page is not available right now. Please contact your employer.");
+
+    /// <summary>The member's role does not hold a permission the endpoint needs; nothing ran and nothing changed.</summary>
+    public static readonly Error PermissionDenied = new(
+        ErrorKind.Forbidden, "permission_denied", "You do not have permission to do this.");
 }

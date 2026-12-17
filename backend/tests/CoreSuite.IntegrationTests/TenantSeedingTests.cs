@@ -1,6 +1,6 @@
 using CoreSuite.Modules.Identity;
+using CoreSuite.Modules.Identity.Tenants;
 using CoreSuite.SharedKernel;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -43,7 +43,7 @@ public class TenantSeedingTests(ApiFactory factory)
         await ActivatorUtilities.CreateInstance<IdentitySeeder>(scope.ServiceProvider, configuration).RunAsync();
     }
 
-    private sealed record State(int Users, int Tenants, int AdminLinks, int Members);
+    private sealed record State(int Users, int Tenants, int RoleLinks, int Members);
 
     private static async Task<State> StateAsync(WebApplicationFactory<Program> host)
     {
@@ -53,23 +53,22 @@ public class TenantSeedingTests(ApiFactory factory)
             await db.Users.CountAsync(), await db.Tenants.CountAsync(), await db.UserRoles.CountAsync(), await db.TenantMembers.CountAsync());
     }
 
-    /// <summary>The original idempotence checks: the ADMIN_EMAIL account is the only administrator, with one role link, and one SPA client.</summary>
+    /// <summary>The original idempotence checks: the ADMIN_EMAIL account is the only administrator, with the Owner role of the default tenant and no global role, and one SPA client.</summary>
     private static async Task AssertSeededOnceAsync(WebApplicationFactory<Program> host)
     {
         await using var scope = host.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
         var applications = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
 
-        Assert.Equal(1, await db.Roles.CountAsync(role => role.Name == "Admin"));
-        Assert.Equal(1, await db.Users.CountAsync(user => user.Email == ApiFactory.AdminEmail));
-        var admins = await users.GetUsersInRoleAsync("Admin");
-        Assert.Equal(ApiFactory.AdminEmail, Assert.Single(admins).Email);
-        Assert.Equal(1, await db.UserRoles.CountAsync(link => link.UserId == admins[0].Id));
+        // AC-31.9: no global role is created or granted; the account is the Owner of the default tenant instead.
+        Assert.Equal(0, await db.Roles.CountAsync());
+        Assert.Equal(0, await db.UserRoles.CountAsync());
+        var admin = await db.Users.SingleAsync(user => user.Email == ApiFactory.AdminEmail);
 
         // A restart creates no second default tenant and no second membership.
         Assert.Equal(1, await db.Tenants.CountAsync(tenant => tenant.Id == DefaultTenant.Id));
-        Assert.Equal(1, await db.TenantMembers.CountAsync(member => member.TenantId == DefaultTenant.Id && member.UserId == admins[0].Id));
+        var membership = await db.TenantMembers.SingleAsync(member => member.TenantId == DefaultTenant.Id && member.UserId == admin.Id);
+        Assert.Equal(SystemRole.Owner, await db.TenantRoles.Where(role => role.Id == membership.RoleId).Select(role => role.SystemKey).SingleAsync());
 
         Assert.Equal(1, await applications.CountAsync());
         var client = await applications.FindByClientIdAsync(IdentitySeeder.SpaClientId);
@@ -91,7 +90,7 @@ public class TenantSeedingTests(ApiFactory factory)
             // 1. New installation: the ADMIN_EMAIL account, its role and its membership of the default tenant, in one transaction.
             await using var host = factory.WithDatabase(database);
             using var _ = host.CreateClient();
-            var expected = new State(Users: 1, Tenants: 1, AdminLinks: 1, Members: 1);
+            var expected = new State(Users: 1, Tenants: 1, RoleLinks: 0, Members: 1);
             Assert.Equal(expected, await StateAsync(host));
             await AssertSeededOnceAsync(host);
 
@@ -100,16 +99,15 @@ public class TenantSeedingTests(ApiFactory factory)
             Assert.Equal(expected, await StateAsync(host));
             await AssertSeededOnceAsync(host);
 
-            // 3. The account loses its right and its membership; a restart with the same ADMIN_EMAIL gives neither back (AC-29.34).
+            // 3. The account loses its membership; a restart with the same ADMIN_EMAIL gives neither back (AC-29.34).
             await using (var scope = host.Services.CreateAsyncScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
-                await db.UserRoles.ExecuteDeleteAsync();
                 await db.TenantMembers.ExecuteDeleteAsync();
             }
 
             await RestartAsync(host, ApiFactory.AdminEmail);
-            var stripped = new State(Users: 1, Tenants: 1, AdminLinks: 0, Members: 0);
+            var stripped = new State(Users: 1, Tenants: 1, RoleLinks: 0, Members: 0);
             Assert.Equal(stripped, await StateAsync(host));
 
             // 4. A different ADMIN_EMAIL on a set-up installation creates no account and gives no right (AC-29.38).

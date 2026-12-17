@@ -9,13 +9,16 @@ import { canCancel, canSend, canSign, type Contract } from './contracts-api'
 type Props = Readonly<{
   contract: Contract
   downloading: string | undefined
+  /** AC-31.15: the Download column needs `sensitive_data.read`, the Actions column `contracts.manage`. */
+  canDownload: boolean
+  canManage: boolean
   onDownload: (document: Contract['unsignedDocument']) => void
   onSend: (contract: Contract) => void
   onSign: (contract: Contract) => void
   onCancel: (contract: Contract) => void
 }>
 
-export function ContractRow({ contract, downloading, onDownload, onSend, onSign, onCancel }: Props) {
+export function ContractRow({ contract, downloading, canDownload, canManage, onDownload, onSend, onSign, onCancel }: Props) {
   const { unsignedDocument, signedDocument } = contract
   return (
     <TableRow>
@@ -25,51 +28,55 @@ export function ContractRow({ contract, downloading, onDownload, onSend, onSign,
       </TableCell>
       <TableCell className="whitespace-normal tabular-nums">{contract.sentAt ? formatDateTime(contract.sentAt) : <EmptyCell />}</TableCell>
       <TableCell className="whitespace-normal tabular-nums">{contract.signedAt ? formatDateTime(contract.signedAt) : <EmptyCell />}</TableCell>
-      <TableCell>
-        <div className="flex flex-col items-start gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={downloading === unsignedDocument.id}
-            aria-label={`Download unsigned PDF of ${contract.title}`}
-            onClick={() => onDownload(unsignedDocument)}
-          >
-            <Download className="size-4" />
-            Unsigned PDF
-          </Button>
-          {signedDocument && (
+      {canDownload && (
+        <TableCell>
+          <div className="flex flex-col items-start gap-1">
             <Button
               variant="ghost"
               size="sm"
-              disabled={downloading === signedDocument.id}
-              aria-label={`Download signed PDF of ${contract.title}`}
-              onClick={() => onDownload(signedDocument)}
+              disabled={downloading === unsignedDocument.id}
+              aria-label={`Download unsigned PDF of ${contract.title}`}
+              onClick={() => onDownload(unsignedDocument)}
             >
               <Download className="size-4" />
-              Signed PDF
+              Unsigned PDF
             </Button>
-          )}
-        </div>
-      </TableCell>
-      <TableCell>
-        <div className="flex flex-col items-start gap-1">
-          {canSend(contract.status) && (
-            <Button variant="ghost" size="sm" aria-label={`Send ${contract.title}`} onClick={() => onSend(contract)}>
-              Send
-            </Button>
-          )}
-          {canSign(contract.status) && (
-            <Button variant="ghost" size="sm" aria-label={`Upload signed ${contract.title}`} onClick={() => onSign(contract)}>
-              Upload signed
-            </Button>
-          )}
-          {canCancel(contract.status) && (
-            <Button variant="ghost" size="sm" aria-label={`Cancel ${contract.title}`} onClick={() => onCancel(contract)}>
-              Cancel
-            </Button>
-          )}
-        </div>
-      </TableCell>
+            {signedDocument && (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={downloading === signedDocument.id}
+                aria-label={`Download signed PDF of ${contract.title}`}
+                onClick={() => onDownload(signedDocument)}
+              >
+                <Download className="size-4" />
+                Signed PDF
+              </Button>
+            )}
+          </div>
+        </TableCell>
+      )}
+      {canManage && (
+        <TableCell>
+          <div className="flex flex-col items-start gap-1">
+            {canSend(contract.status) && (
+              <Button variant="ghost" size="sm" aria-label={`Send ${contract.title}`} onClick={() => onSend(contract)}>
+                Send
+              </Button>
+            )}
+            {canSign(contract.status) && (
+              <Button variant="ghost" size="sm" aria-label={`Upload signed ${contract.title}`} onClick={() => onSign(contract)}>
+                Upload signed
+              </Button>
+            )}
+            {canCancel(contract.status) && (
+              <Button variant="ghost" size="sm" aria-label={`Cancel ${contract.title}`} onClick={() => onCancel(contract)}>
+                Cancel
+              </Button>
+            )}
+          </div>
+        </TableCell>
+      )}
     </TableRow>
   )
 }

@@ -15,6 +15,7 @@ Read this before creating a new slice or feature area. Copy the pattern from the
 | Error catalogue | `Features/Employees/EmployeeSiteResponse.cs` (`EmployeeSiteErrors`) | NotFound / Conflict / Validation entries with fields |
 | Controller action | `Features/Employees/EmployeesController.cs` (`AssignSite`, `EndAssignment`) | Handler from `[FromServices]`, `ToActionResult` / `ToCreatedResult`, no mapping of its own |
 | Tenant of the request | `CoreSuite.SharedKernel/TenantAccessAttribute.cs` | Nothing to do in a slice: `AdminControllerBase` and `PublicControllerBase` declare it, the middleware checks it |
+| Permission of the endpoint | `Features/Sites/SitesController.cs` | `[RequirePermission(PermissionKey.X)]` on each action: `read` for reads, `manage` for changes |
 | Tenant of the data | `Employees/EmployeeSiteConfiguration.cs`, `Sites/SiteLocks.cs` | `.IsTenantOwned()` in the configuration; row-level security and the policy in the migration (`Slice30RowLevelSecurity`); `tenant_id = {db.RequiredTenantId()}` inside every raw SQL statement |
 | "Today" rule | `Features/Employees/EndAssignment/EndAssignment.cs` | `WorkCalendar.Today(now)` for "end ≤ today" |
 

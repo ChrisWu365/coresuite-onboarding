@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,7 +12,9 @@ public class AdminAuthorizationTests(ApiFactory factory)
 {
     private const string MeUrl = "/api/admin/me";
 
-    private sealed record Me(string UserId, string Email, string[] Roles);
+    private sealed record MeTenant(string Id, string Name, string Role, bool IsOwner, string[] Permissions);
+
+    private sealed record Me(string UserId, string Email, MeTenant[] Tenants);
 
     [Fact]
     public async Task Unauthenticated_request_returns_401()
@@ -47,7 +50,9 @@ public class AdminAuthorizationTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Token_for_user_without_admin_role_returns_403()
+    [Trait("AC", "AC-31.9")]
+    [Trait("AC", "AC-31.16")]
+    public async Task Any_signed_in_user_gets_200_from_me_with_no_tenants_when_they_belong_to_none()
     {
         var email = $"staff-{Guid.NewGuid():N}@coresuite.test";
         var password = $"Aa1!{Guid.NewGuid():N}";
@@ -63,7 +68,8 @@ public class AdminAuthorizationTests(ApiFactory factory)
 
         using var response = await GetMeAsync(tokens.AccessToken);
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Empty((await response.Content.ReadFromJsonAsync<Me>())!.Tenants);
     }
 
     [Fact]
@@ -84,7 +90,12 @@ public class AdminAuthorizationTests(ApiFactory factory)
         Assert.NotNull(me);
         Assert.True(Guid.TryParse(me.UserId, out var userId) && userId != Guid.Empty);
         Assert.Equal(ApiFactory.AdminEmail, me.Email);
-        Assert.Equal(["Admin"], me.Roles);
+        // The seeded administrator is the Owner of the default tenant; the role is read from the membership in the database on every request.
+        var tenant = Assert.Single(me.Tenants);
+        Assert.Equal(DefaultTenant.Id, tenant.Id);
+        Assert.Equal("Owner", tenant.Role);
+        Assert.True(tenant.IsOwner);
+        Assert.Contains("roles.manage", tenant.Permissions);
     }
 
     [Fact]

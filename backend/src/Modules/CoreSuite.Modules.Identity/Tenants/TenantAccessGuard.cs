@@ -18,40 +18,43 @@ public sealed record TenantSummary(string Id, string Name, TenantStatus Status, 
 public sealed class TenantAccessGuard(IdentityDbContext db)
 {
     /// <summary>
-    /// The tenant when the user is a member and it has access; <see cref="TenantAccessErrors.Required"/> when none is named,
+    /// The member's access (tenant, role, permissions) when the user is a member and the tenant has access; <see cref="TenantAccessErrors.Required"/> when none is named,
     /// <see cref="TenantAccessErrors.NotAllowed"/> for a non-member (checked first, so a non-member never learns the status),
     /// then <see cref="TenantAccessErrors.Suspended"/> or <see cref="TenantAccessErrors.Expired"/> (suspended wins).
     /// </summary>
-    public async Task<Result<TenantSummary>> CheckAsync(string? userId, string? tenantId, CancellationToken cancellationToken)
+    public async Task<Result<MemberAccess>> CheckAsync(string? userId, string? tenantId, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(tenantId))
         {
-            return Result.Failure<TenantSummary>(TenantAccessErrors.Required);
+            return Result.Failure<MemberAccess>(TenantAccessErrors.Required);
         }
 
         if (!Guid.TryParse(userId, out var user) || tenantId.Length > Tenant.IdMaxLength)
         {
-            return Result.Failure<TenantSummary>(TenantAccessErrors.NotAllowed);
+            return Result.Failure<MemberAccess>(TenantAccessErrors.NotAllowed);
         }
 
+        // One query for the membership, the tenant and the member's role: the permissions are read on every request, never from the token.
         var found = await (
             from member in db.TenantMembers
             where member.UserId == user && member.TenantId == tenantId
             join tenant in db.Tenants on member.TenantId equals tenant.Id
-            select tenant).AsNoTracking().SingleOrDefaultAsync(cancellationToken);
+            join role in db.TenantRoles on new { member.TenantId, member.RoleId } equals new { role.TenantId, RoleId = role.Id }
+            select new { tenant, role }).AsNoTracking().SingleOrDefaultAsync(cancellationToken);
 
         if (found is null)
         {
-            return Result.Failure<TenantSummary>(TenantAccessErrors.NotAllowed);
+            return Result.Failure<MemberAccess>(TenantAccessErrors.NotAllowed);
         }
 
         var now = DateTimeOffset.UtcNow;
-        if (!found.IsOpenOn(now))
+        if (!found.tenant.IsOpenOn(now))
         {
-            return Result.Failure<TenantSummary>(found.Status == TenantStatus.Suspended ? TenantAccessErrors.Suspended : TenantAccessErrors.Expired);
+            return Result.Failure<MemberAccess>(found.tenant.Status == TenantStatus.Suspended ? TenantAccessErrors.Suspended : TenantAccessErrors.Expired);
         }
 
-        return Result.Success(new TenantSummary(found.Id, found.Name, found.Status, HasAccess: true));
+        var summary = new TenantSummary(found.tenant.Id, found.tenant.Name, found.tenant.Status, HasAccess: true);
+        return Result.Success(new MemberAccess(summary, found.role.Permissions));
     }
 
     /// <summary>

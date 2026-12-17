@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -15,8 +16,8 @@ import { SignContractDialog } from './sign-contract-dialog'
 import { UploadContractDialog } from './upload-contract-dialog'
 
 /** The employee's contracts. The card and the page's outstanding alert read them through this one query (same key, one request). */
-export function useEmployeeContracts(employeeId: string) {
-  return useQuery({ queryKey: contractsKey(employeeId), queryFn: () => listContracts(employeeId) })
+export function useEmployeeContracts(employeeId: string, enabled = true) {
+  return useQuery({ queryKey: contractsKey(employeeId), queryFn: () => listContracts(employeeId), enabled })
 }
 
 /** The employee's contracts, newest first as the API returns them. */
@@ -27,16 +28,20 @@ export function EmployeeContracts({ employeeId }: Readonly<{ employeeId: string 
   const [cancelling, setCancelling] = useState<Contract>()
   const contracts = useEmployeeContracts(employeeId)
   const { downloading, error, download } = useDocumentDownload()
+  const canManage = useCan('contracts.manage')
+  const canDownload = useCan('sensitive_data.read')
 
   return (
     <Card aria-label="Contracts">
       <CardHeader
         title="Contracts"
         actions={
-          <Button variant="secondary" size="sm" onClick={() => setUploading(true)}>
-            <Plus className="size-4" />
-            Upload contract
-          </Button>
+          canManage && (
+            <Button variant="secondary" size="sm" onClick={() => setUploading(true)}>
+              <Plus className="size-4" />
+              Upload contract
+            </Button>
+          )
         }
       />
       {contracts.isPending && <CardContent className="text-sm text-muted-foreground">Loading contracts…</CardContent>}
@@ -54,15 +59,17 @@ export function EmployeeContracts({ employeeId }: Readonly<{ employeeId: string 
               <TableHead>Status</TableHead>
               <TableHead>Sent</TableHead>
               <TableHead>Signed</TableHead>
-              <TableHead>Download</TableHead>
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
+              {canDownload && <TableHead>Download</TableHead>}
+              {canManage && (
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
             {contracts.data.map((contract) => (
-              <ContractRow key={contract.id} contract={contract} downloading={downloading} onDownload={(d) => void download(d)} onSend={setSending} onSign={setSigning} onCancel={setCancelling} />
+              <ContractRow key={contract.id} contract={contract} downloading={downloading} canDownload={canDownload} canManage={canManage} onDownload={(d) => void download(d)} onSend={setSending} onSign={setSigning} onCancel={setCancelling} />
             ))}
           </TableBody>
         </Table>

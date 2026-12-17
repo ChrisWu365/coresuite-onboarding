@@ -36,7 +36,8 @@ test('the admin signs in, sees the shell with their identity, and signs out', as
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Sites' })).toBeVisible()
   // The email comes from GET /api/admin/me, so this also proves the bearer token is attached and accepted.
   await expect(page.getByText(email!)).toBeVisible()
-  await expect(page.getByText('Admin', { exact: true })).toBeVisible()
+  // AC-31.1 / AC-31.16 / AC-31.17: the seeded administrator is the Owner of the company, and the panel names the role there.
+  await expect(page.getByRole('complementary').getByText('Owner', { exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: 'Sign out' }).click()
   // The server session is gone too: the guard has to ask for credentials again.

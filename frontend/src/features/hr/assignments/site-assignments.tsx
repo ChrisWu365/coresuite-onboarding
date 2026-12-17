@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { employeeListKey, listEmployees } from '@/api/employees-list-api'
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -22,6 +23,8 @@ type Props = Readonly<{ siteId: string; isActive: boolean }>
 export function SiteAssignments({ siteId, isActive }: Props) {
   const [assigning, setAssigning] = useState(false)
   const [ending, setEnding] = useState<SiteAssignment>()
+  // AC-31.15: assigning and ending change the employee, so they need `employees.manage`, not `sites.manage`.
+  const canManage = useCan('employees.manage')
   // Employee choices are fetched only while the dialog is open.
   const employees = useQuery({
     queryKey: employeeListKey(),
@@ -35,7 +38,7 @@ export function SiteAssignments({ siteId, isActive }: Props) {
       <CardHeader
         title="Assignments"
         actions={
-          isActive && (
+          isActive && canManage && (
             <Button size="sm" onClick={() => setAssigning(true)}>
               <Plus className="size-4" />
               Assign employee
@@ -64,9 +67,11 @@ export function SiteAssignments({ siteId, isActive }: Props) {
               <TableHead>Start</TableHead>
               <TableHead>End</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
+              {canManage && (
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -84,13 +89,15 @@ export function SiteAssignments({ siteId, isActive }: Props) {
                 <TableCell>
                   <AssignmentStatus isActive={a.isActive} endDate={a.endDate} />
                 </TableCell>
-                <TableCell className="text-right">
-                  {a.isActive && (
-                    <Button variant="ghost" size="sm" aria-label={`End assignment of ${a.employeeName}`} onClick={() => setEnding(a)}>
-                      End
-                    </Button>
-                  )}
-                </TableCell>
+                {canManage && (
+                  <TableCell className="text-right">
+                    {a.isActive && (
+                      <Button variant="ghost" size="sm" aria-label={`End assignment of ${a.employeeName}`} onClick={() => setEnding(a)}>
+                        End
+                      </Button>
+                    )}
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>

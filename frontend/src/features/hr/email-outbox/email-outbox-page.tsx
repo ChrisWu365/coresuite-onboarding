@@ -6,6 +6,7 @@ import { ApiFieldError, errorMessage } from '@/api/api-field-error'
 import { useAttentionCounts } from '@/api/attention-counts-api'
 import { dashboardQueryKey } from '@/api/query-keys'
 import { PageHeader } from '@/components/layout/page-header'
+import { useCan } from '@/components/layout/use-can'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -31,6 +32,7 @@ export function EmailOutboxPage({ status, page, onChange }: Props) {
   const pathname = useLocation({ select: (location) => location.pathname })
   const failedEmails = Number(useAttentionCounts(pathname)?.failedEmails) || 0
   const [retryingAll, setRetryingAll] = useState(false)
+  const canManage = useCan('emails.manage')
   const [retryError, setRetryError] = useState<string>()
   const outbox = useQuery({
     queryKey: emailOutboxKey(status, page),
@@ -73,16 +75,18 @@ export function EmailOutboxPage({ status, page, onChange }: Props) {
       <PageHeader
         title="Email outbox"
         actions={
-          <Button variant="secondary" onClick={() => setRetryingAll(true)}>
-            <RotateCw className="size-4" />
-            Retry all failed
-          </Button>
+          canManage && (
+            <Button variant="secondary" onClick={() => setRetryingAll(true)}>
+              <RotateCw className="size-4" />
+              Retry all failed
+            </Button>
+          )
         }
       />
 
       {failedEmails > 0 && (
         <Alert tone="danger" title={`${failedEmails} ${failedEmails === 1 ? 'email' : 'emails'} failed to send`}>
-          Retry them one by one, or all at once from the header.
+          {canManage ? 'Retry them one by one, or all at once from the header.' : 'Ask a colleague who can manage emails to retry them.'}
         </Alert>
       )}
 
@@ -120,7 +124,7 @@ export function EmailOutboxPage({ status, page, onChange }: Props) {
             <EmailOutboxTable
               items={data.items}
               retryingId={retry.isPending ? retry.variables : undefined}
-              onRetry={(id) => retry.mutate(id)}
+              onRetry={canManage ? (id) => retry.mutate(id) : undefined}
             />
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-[13px] text-body">
               <span className="tabular-nums">

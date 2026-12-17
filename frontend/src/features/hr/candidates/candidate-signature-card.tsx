@@ -1,3 +1,4 @@
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
@@ -12,6 +13,7 @@ const hash = 'font-mono text-xs break-all'
 export function CandidateSignatureCard({ candidate }: Readonly<{ candidate: CandidateDetail }>) {
   const { downloading, error, download } = useDocumentDownload()
   const reveal = useReveal()
+  const canDownload = useCan('sensitive_data.read')
   const signature = candidate.signature
   if (!signature) return null
 
@@ -28,16 +30,18 @@ export function CandidateSignatureCard({ candidate }: Readonly<{ candidate: Cand
             <span className={hash}>{signature.signedSha256}</span>
           </Field>
         </dl>
-        <div>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={downloading !== undefined}
-            onClick={() => void download({ id: signature.signedDocumentId, originalFileName: 'Employment agreement (signed).pdf' })}
-          >
-            {downloading ? 'Downloading…' : 'Download signed agreement PDF'}
-          </Button>
-        </div>
+        {canDownload && (
+          <div>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={downloading !== undefined}
+              onClick={() => void download({ id: signature.signedDocumentId, originalFileName: 'Employment agreement (signed).pdf' })}
+            >
+              {downloading ? 'Downloading…' : 'Download signed agreement PDF'}
+            </Button>
+          </div>
+        )}
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}

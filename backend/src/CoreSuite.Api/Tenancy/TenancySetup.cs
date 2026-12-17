@@ -15,6 +15,6 @@ public static class TenancySetup
         return services;
     }
 
-    /// <summary>After <c>UseAuthorization</c>, so 401 and the role's 403 are answered first.</summary>
+    /// <summary>After <c>UseAuthorization</c>, so the 401 is answered first.</summary>
     public static IApplicationBuilder UseCoreSuiteTenancy(this IApplicationBuilder app) => app.UseMiddleware<TenantMiddleware>();
 }

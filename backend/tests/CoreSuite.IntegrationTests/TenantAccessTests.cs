@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using CoreSuite.Modules.Identity.Tenants;
 using CoreSuite.SharedKernel;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -15,7 +17,7 @@ public class TenantAccessTests(ApiFactory factory)
 
     private sealed record Tenant(string Id, string Name);
 
-    private sealed record Me(string UserId, string Email, string[] Roles, Tenant[] Tenants);
+    private sealed record Me(string UserId, string Email, Tenant[] Tenants);
 
     [Fact]
     [Trait("AC", "AC-29.7")]
@@ -120,16 +122,92 @@ public class TenantAccessTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-29.8")]
-    public async Task A_user_without_the_admin_role_is_refused_by_the_role_first()
+    [Trait("AC", "AC-31.9")]
+    public async Task A_signed_in_user_without_a_membership_is_refused_by_the_tenant_check_whatever_roles_the_account_has()
     {
-        // Authorization runs before the tenant check: a plain 403 without a tenant reason.
-        var user = await factory.CreateUserAsync(admin: false);
+        // The membership decides, so this is the tenant's 403 (the global Admin role itself is covered by the next tests).
+        var user = await factory.CreateUserAsync();
         using var client = await factory.SignInAsync(user, DefaultTenant.Id);
 
         using var response = await client.GetAsync(AdminUrl);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        Assert.NotEqual("tenant_forbidden", await ProblemTestKit.ReasonOrNullAsync(response));
+        Assert.Equal("tenant_forbidden", await ProblemTestKit.ReasonOrNullAsync(response));
+    }
+
+    [Fact]
+    [Trait("AC", "AC-31.9")]
+    public async Task The_global_Admin_role_opens_nothing_neither_without_a_membership_nor_as_a_plain_member()
+    {
+        var withoutMembership = await factory.CreateGlobalAdminAsync();
+        using (var client = await factory.SignInAsync(withoutMembership, DefaultTenant.Id))
+        {
+            using var response = await client.GetAsync(AdminUrl);
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            Assert.Equal("tenant_forbidden", await ProblemTestKit.ReasonOrNullAsync(response));
+        }
+
+        var tenant = await factory.CreateTenantAsync();
+        var member = await factory.CreateGlobalAdminAsync();
+        await factory.AddMemberAsync(tenant, member.Id, SystemRole.Member);
+        using (var client = await factory.SignInAsync(member, tenant))
+        {
+            using var write = await TenantKit.SendAsync(client, HttpMethod.Post, AdminUrl, tenant, new { name = "Depot" });
+
+            Assert.Equal(HttpStatusCode.Forbidden, write.StatusCode);
+            Assert.Equal("permission_denied", await ProblemTestKit.ReasonOrNullAsync(write));
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "AC-31.9")]
+    public async Task The_access_token_of_a_user_who_holds_a_global_role_carries_no_role_claim()
+    {
+        var user = await factory.CreateGlobalAdminAsync();
+        using var browser = factory.CreateBrowser();
+        var tokens = await OAuthFlow.SignInAsync(browser, user.Email, user.Password);
+
+        // The access token is encrypted, so it is read the way the API reads it.
+        var validation = factory.Services.GetRequiredService<OpenIddict.Validation.OpenIddictValidationService>();
+        var principal = await validation.ValidateAccessTokenAsync(tokens.AccessToken);
+
+        Assert.Equal(user.Id.ToString(), principal.FindFirst("sub")?.Value);
+        Assert.Empty(principal.FindAll("role"));
+        Assert.Empty(principal.FindAll(System.Security.Claims.ClaimTypes.Role));
+    }
+
+    [Fact]
+    [Trait("AC", "AC-31.9")]
+    public async Task A_session_from_before_slice_31_that_still_asks_for_the_roles_scope_signs_in_and_refreshes_without_a_role_claim()
+    {
+        const string oldScope = "openid profile roles offline_access";
+        var tenant = await factory.CreateTenantAsync();
+        var user = await factory.CreateGlobalAdminAsync();
+        await factory.AddMemberAsync(tenant, user.Id, SystemRole.Member);
+        using var browser = factory.CreateBrowser();
+        var tokens = await OAuthFlow.SignInAsync(browser, user.Email, user.Password, oldScope);
+
+        // oidc-client-ts sends the stored scope list with every refresh.
+        using var client = factory.CreateClient();
+        var refreshed = await OAuthFlow.RequestTokenAsync(client, new Dictionary<string, string>
+        {
+            ["grant_type"] = "refresh_token",
+            ["client_id"] = OAuthFlow.ClientId,
+            ["refresh_token"] = tokens.RefreshToken!,
+            ["scope"] = oldScope,
+        });
+
+        var validation = factory.Services.GetRequiredService<OpenIddict.Validation.OpenIddictValidationService>();
+        var principal = await validation.ValidateAccessTokenAsync(refreshed.AccessToken);
+        Assert.Empty(principal.FindAll("role"));
+        Assert.Empty(principal.FindAll(System.Security.Claims.ClaimTypes.Role));
+
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", refreshed.AccessToken);
+        using var read = await TenantKit.SendAsync(client, HttpMethod.Get, AdminUrl, tenant);
+        Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+        using var write = await TenantKit.SendAsync(client, HttpMethod.Post, AdminUrl, tenant, new { name = "Depot" });
+        Assert.Equal("permission_denied", await ProblemTestKit.ReasonOrNullAsync(write));
     }
 
     [Fact]

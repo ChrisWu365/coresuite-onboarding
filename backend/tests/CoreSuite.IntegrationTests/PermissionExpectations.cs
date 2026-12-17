@@ -1,0 +1,91 @@
+namespace CoreSuite.IntegrationTests;
+
+/// <summary>
+/// What each system role holds and what each admin route needs, written out by hand from the permission table of
+/// <c>docs/slices/31-roles-and-permissions.md</c> and the design in <c>.ai/current-plan.md</c>. Deliberately independent of
+/// <c>RolePermissions</c> and of the attributes on the controllers: a test that read either would agree with its own mistakes.
+/// </summary>
+internal static class PermissionExpectations
+{
+    private static readonly string[] Areas = ["candidates", "employees", "contracts", "contract_templates", "hs", "sites", "emails"];
+
+    public static readonly IReadOnlySet<string> Member = new HashSet<string>(Areas.Select(area => $"{area}.read"));
+
+    public static readonly IReadOnlySet<string> Admin = new HashSet<string>(
+        Areas.SelectMany(area => new[] { $"{area}.read", $"{area}.manage" })
+            .Concat(["sensitive_data.read", "health.read", "pay.read", "members.read", "members.invite", "members.manage"]));
+
+    public static readonly IReadOnlySet<string> Owner = new HashSet<string>(Admin) { "roles.manage" };
+
+    public static IReadOnlySet<string> Of(string role) => role switch
+    {
+        "Member" => Member,
+        "Admin" => Admin,
+        "Owner" => Owner,
+        _ => throw new ArgumentOutOfRangeException(nameof(role)),
+    };
+
+    /// <summary>Every admin route except <c>me</c>, with the permissions it needs (all of them). Empty means any member.</summary>
+    public static readonly IReadOnlyDictionary<string, string[]> Routes = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["GET api/admin/candidates"] = ["candidates.read"],
+        ["GET api/admin/candidates/{id:guid}"] = ["candidates.read"],
+        ["POST api/admin/candidates"] = ["candidates.manage"],
+        ["POST api/admin/candidates/{id:guid}/link"] = ["candidates.manage"],
+        ["POST api/admin/candidates/{id:guid}/request-changes"] = ["candidates.manage"],
+        ["POST api/admin/candidates/{id:guid}/approve"] = ["candidates.manage", "sensitive_data.read", "health.read", "pay.read"],
+        ["POST api/admin/candidates/{id:guid}/reject"] = ["candidates.manage"],
+        ["POST api/admin/candidates/{id:guid}/documents"] = ["candidates.manage"],
+        ["GET api/admin/candidates/{id:guid}/hs-acknowledgement"] = ["candidates.read", "sensitive_data.read"],
+        ["POST api/admin/candidates/{id:guid}/activate"] = ["candidates.manage"],
+        ["GET api/admin/contract-templates"] = ["contract_templates.read"],
+        ["GET api/admin/contract-templates/sample"] = ["contract_templates.read"],
+        ["GET api/admin/contract-templates/{id:guid}"] = ["contract_templates.read"],
+        ["POST api/admin/contract-templates"] = ["contract_templates.manage"],
+        ["POST api/admin/contract-templates/{id:guid}/versions"] = ["contract_templates.manage"],
+        ["POST api/admin/contract-templates/{id:guid}/active"] = ["contract_templates.manage"],
+        ["POST api/admin/contract-templates/preview"] = ["contract_templates.manage"],
+        ["GET api/admin/employees/{employeeId:guid}/contracts"] = ["contracts.read"],
+        ["POST api/admin/employees/{employeeId:guid}/contracts"] = ["contracts.manage"],
+        ["POST api/admin/contracts/{id:guid}/send"] = ["contracts.manage"],
+        ["POST api/admin/contracts/{id:guid}/signed"] = ["contracts.manage"],
+        ["POST api/admin/contracts/{id:guid}/cancel"] = ["contracts.manage"],
+        ["GET api/admin/dashboard/overview"] = [],
+        ["GET api/admin/dashboard/attention-counts"] = [],
+        ["GET api/admin/dashboard/activity"] = [],
+        ["GET api/admin/documents/{id:guid}/content"] = ["sensitive_data.read"],
+        ["GET api/admin/email-outbox"] = ["emails.read"],
+        ["POST api/admin/email-outbox/{id:guid}/retry"] = ["emails.manage"],
+        ["POST api/admin/email-outbox/retry-failed"] = ["emails.manage"],
+        ["GET api/admin/email-templates"] = ["emails.read"],
+        ["GET api/admin/email-templates/{key}"] = ["emails.read"],
+        ["PUT api/admin/email-templates/{key}"] = ["emails.manage"],
+        ["POST api/admin/email-templates/{key}/preview"] = ["emails.manage"],
+        ["POST api/admin/email-templates/{key}/test-email"] = ["emails.manage"],
+        ["POST api/admin/email-templates/{key}/reset"] = ["emails.manage"],
+        ["GET api/admin/employees"] = ["employees.read"],
+        ["GET api/admin/employees/{id:guid}"] = ["employees.read"],
+        ["PUT api/admin/employees/{id:guid}"] = ["employees.manage"],
+        ["POST api/admin/employees/{id:guid}/offboarding"] = ["employees.manage"],
+        ["POST api/admin/employees/{id:guid}/offboarding/complete"] = ["employees.manage"],
+        ["POST api/admin/employees/{id:guid}/documents"] = ["employees.manage"],
+        ["POST api/admin/employees/{id:guid}/sites"] = ["employees.manage"],
+        ["POST api/admin/employees/{id:guid}/sites/{assignmentId:guid}/end"] = ["employees.manage"],
+        ["GET api/admin/hs-documents"] = ["hs.read"],
+        ["GET api/admin/hs-documents/sample"] = ["hs.read"],
+        ["GET api/admin/hs-documents/{id:guid}"] = ["hs.read"],
+        ["POST api/admin/hs-documents"] = ["hs.manage"],
+        ["POST api/admin/hs-documents/{id:guid}/versions"] = ["hs.manage"],
+        ["POST api/admin/hs-documents/{id:guid}/active"] = ["hs.manage"],
+        ["POST api/admin/hs-documents/{id:guid}/assignments"] = ["hs.manage"],
+        ["GET api/admin/employees/{employeeId:guid}/hs-acknowledgements"] = ["hs.read"],
+        ["POST api/admin/employees/{employeeId:guid}/hs-link"] = ["hs.manage"],
+        ["POST api/admin/employees/{employeeId:guid}/hs-link/email"] = ["hs.manage"],
+        ["GET api/admin/sites"] = ["sites.read"],
+        ["GET api/admin/sites/{id:guid}"] = ["sites.read"],
+        ["GET api/admin/sites/{id:guid}/assignments"] = ["sites.read", "employees.read"],
+        ["POST api/admin/sites"] = ["sites.manage"],
+        ["PUT api/admin/sites/{id:guid}"] = ["sites.manage"],
+        ["PUT api/admin/sites/{id:guid}/active"] = ["sites.manage"],
+    };
+}

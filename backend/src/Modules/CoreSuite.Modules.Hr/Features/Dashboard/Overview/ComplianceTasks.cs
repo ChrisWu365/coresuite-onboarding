@@ -3,19 +3,22 @@ using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.HsDocuments;
 using CoreSuite.Modules.Hr.Outbox;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Features.Dashboard.Overview;
 
 /// <summary>The tasks about compliance and delivery: expired visas, failed emails, contracts and H&amp;S acknowledgements.</summary>
-internal sealed class ComplianceTasks(HrDbContext db)
+internal sealed class ComplianceTasks(HrDbContext db, ICurrentMember member)
 {
+    // Each task belongs to one area and is looked up only when the member may read it: no query runs for the others (AC-31.10).
+    // The visa rule follows employees.read until slice 40 moves it behind sensitive_data.read (AC-31.22).
     public async Task<IReadOnlyList<DashboardTask>> LoadAsync(DateOnly today, CancellationToken ct) =>
         TaskRows.Order(
-            await VisaExpiredAsync(today, ct),
-            await EmailFailedAsync(ct),
-            await ContractsAwaitingAsync(today, ct),
-            await HsOutstandingAsync(ct));
+            member.Has(PermissionKey.EmployeesRead) ? await VisaExpiredAsync(today, ct) : null,
+            member.Has(PermissionKey.EmailsRead) ? await EmailFailedAsync(ct) : null,
+            member.Has(PermissionKey.ContractsRead) ? await ContractsAwaitingAsync(today, ct) : null,
+            member.Has(PermissionKey.HsRead) ? await HsOutstandingAsync(ct) : null);
 
     private async Task<DashboardTask?> VisaExpiredAsync(DateOnly today, CancellationToken ct)
     {

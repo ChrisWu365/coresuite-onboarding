@@ -39,7 +39,7 @@ public class ContractTemplateAuthorizationTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task A_user_without_the_admin_role_gets_403()
+    public async Task A_user_without_a_membership_gets_403()
     {
         using var client = await factory.CreateStaffClientAsync();
 

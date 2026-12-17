@@ -42,7 +42,7 @@ public class CandidatesAuthorizationTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Token_for_user_without_admin_role_returns_403_and_changes_nothing()
+    public async Task Token_for_user_without_a_membership_returns_403_and_changes_nothing()
     {
         using var admin = await AdminAsync();
         var existing = await CreateAsync(admin);

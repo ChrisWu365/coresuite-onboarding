@@ -2,6 +2,7 @@ import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { errorMessage } from '@/api/api-field-error'
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -18,6 +19,9 @@ export function HsLinkPanel({ employeeId }: Readonly<{ employeeId: string }>) {
   const [queued, setQueued] = useState(false)
   const [error, setError] = useState<string>()
   const [copyState, setCopyState] = useState<CopyState>('idle')
+  // Only the buttons follow the role: a message the panel is showing stays on screen when the role changes (AC-31.21).
+  const canManage = useCan('hs.manage')
+  const canOpenOutbox = useCan('emails.read')
 
   async function run(action: () => Promise<void>) {
     setBusy(true)
@@ -61,16 +65,21 @@ export function HsLinkPanel({ employeeId }: Readonly<{ employeeId: string }>) {
     }
   }
 
+  // Without hs.manage there is nothing to offer: render nothing, so the card has no gap, unless a message is still to be shown.
+  if (!canManage && !link && !queued && !error && !confirming) return null
+
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex gap-2">
-        <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => setConfirming(true)}>
-          Copy new link
-        </Button>
-        <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => void sendEmail()}>
-          Email link
-        </Button>
-      </div>
+      {canManage && (
+        <div className="flex gap-2">
+          <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => setConfirming(true)}>
+            Copy new link
+          </Button>
+          <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => void sendEmail()}>
+            Email link
+          </Button>
+        </div>
+      )}
       {link && (
         <div className="flex flex-col gap-1.5">
           <div className="flex gap-2">
@@ -91,9 +100,11 @@ export function HsLinkPanel({ employeeId }: Readonly<{ employeeId: string }>) {
       {queued && (
         <p role="status" className="text-sm text-body">
           Link email queued.{' '}
-          <Link to="/email-outbox" className="text-accent underline">
-            Open the Email outbox
-          </Link>
+          {canOpenOutbox && (
+            <Link to="/email-outbox" className="text-accent underline">
+              Open the Email outbox
+            </Link>
+          )}
         </p>
       )}
       {error && !confirming && (

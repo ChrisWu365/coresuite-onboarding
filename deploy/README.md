@@ -173,7 +173,7 @@ No value may contain a line break. A missing or invalid secret fails the deploy 
 
 ## Restore an administrator's rights
 
-A restart never gives an administrator's rights back (Slice 29). If an account that still exists has lost its administrator right or its membership of the first company, give both back on the server:
+A restart never gives an administrator's rights back (Slice 29). If an account that still exists has lost its membership of the first company, or its `Owner` role there, give both back on the server:
 
 ```bash
 cd ~/coresuite
@@ -181,7 +181,7 @@ read -r EMAIL   # type the account's email and press Enter
 docker compose exec -T postgres psql -U coresuite -d coresuite -v ON_ERROR_STOP=1 -v email="$EMAIL" < restore-admin.sql
 ```
 
-The last lines show the account and its company. `(0 rows)` means that no account has this email and nothing changed. The script creates no account and changes no password. It is not needed after too many wrong passwords: that lock ends by itself after 5 minutes. The person then signs in again.
+The last lines show the account, its company and its role (`Owner`). `(0 rows)` means that no account has this email and nothing changed. The script creates no account and changes no password. It is not needed after too many wrong passwords: that lock ends by itself after 5 minutes. The person then signs in again.
 
 ## One-time migration from a hand-edited `.env` (Slice 09)
 

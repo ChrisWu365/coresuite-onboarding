@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { DetailHeader } from '@/components/layout/detail-header'
+import { useCan } from '@/components/layout/use-can'
 import { Badge } from '@/components/ui/badge'
 import { formatDate } from '@/features/hr/shared/format-date-time'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
@@ -23,6 +24,7 @@ function subline(c: CandidateDetail): string {
 
 /** Identity, status, the actions legal today and the onboarding progress. */
 export function CandidateHeader({ candidate: c, breadcrumb }: Props) {
+  const canOpenEmployee = useCan('employees.read')
   return (
     <DetailHeader
       breadcrumb={[...breadcrumb, <span key="current">{c.fullName}</span>]}
@@ -31,7 +33,7 @@ export function CandidateHeader({ candidate: c, breadcrumb }: Props) {
         <>
           <StatusBadge kind="candidate" status={c.status} />
           {c.convertedEmployeeId && <Badge tone="success">Activated</Badge>}
-          {c.convertedEmployeeId && (
+          {c.convertedEmployeeId && canOpenEmployee && (
             <Link to="/employees/$employeeId" params={{ employeeId: c.convertedEmployeeId }} className="font-medium text-accent hover:underline">
               Employee record
             </Link>

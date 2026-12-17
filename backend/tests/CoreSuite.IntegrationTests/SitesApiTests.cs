@@ -30,7 +30,7 @@ public class SitesApiTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Token_for_user_without_admin_role_returns_403()
+    public async Task Token_for_user_without_a_membership_returns_403()
     {
         var email = $"staff-{Guid.NewGuid():N}@coresuite.test";
         var password = $"Aa1!{Guid.NewGuid():N}";

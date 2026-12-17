@@ -18,7 +18,7 @@ public class DashboardComplianceSeededTests(ApiFactory factory)
         {
             await seed(db);
             await db.SaveChangesAsync();
-            var overview = await new DashboardOverviewHandler(db).HandleAsync(CancellationToken.None);
+            var overview = await new DashboardOverviewHandler(db, FakeMember.All).HandleAsync(CancellationToken.None);
             return overview.Compliance.SingleOrDefault(task => task.Kind == kind);
         });
 

@@ -13,6 +13,7 @@ public sealed class DocumentsController : AdminControllerBase
     // A file has no JSON body, so the return type is a plain ActionResult instead of ActionResult<T>;
     // the attributes describe the two possible outcomes for the OpenAPI document. The 200 is declared
     // as a Stream because that is the type the generator writes as a binary string.
+    [RequirePermission(PermissionKey.SensitiveDataRead)]
     [HttpGet("{id:guid}/content")]
     [ProducesResponseType<Stream>(StatusCodes.Status200OK, PdfUploadRules.ContentType, ProofUploadRules.JpegContentType, ProofUploadRules.PngContentType, DocxUploadRules.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

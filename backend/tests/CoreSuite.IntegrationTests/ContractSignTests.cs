@@ -168,7 +168,7 @@ public class ContractSignTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-04.18")]
-    public async Task A_user_without_the_admin_role_cannot_upload_a_signed_pdf()
+    public async Task A_user_without_a_membership_cannot_upload_a_signed_pdf()
     {
         var (admin, employeeId, contractId) = await SentContractAsync();
         using var _ = admin;

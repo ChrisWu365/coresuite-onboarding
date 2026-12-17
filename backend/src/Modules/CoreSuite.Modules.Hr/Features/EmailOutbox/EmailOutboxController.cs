@@ -15,6 +15,7 @@ namespace CoreSuite.Modules.Hr.Features.EmailOutbox;
 public sealed class EmailOutboxController : AdminControllerBase
 {
     /// <summary>One page of email jobs (50 per page), newest first, optionally of one status.</summary>
+    [RequirePermission(PermissionKey.EmailsRead)]
     [HttpGet]
     [ProducesResponseType<EmailOutboxPageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -26,6 +27,7 @@ public sealed class EmailOutboxController : AdminControllerBase
         ToActionResult(await handler.HandleAsync(status, page, ct));
 
     /// <summary>Puts one failed email back in the queue.</summary>
+    [RequirePermission(PermissionKey.EmailsManage)]
     [HttpPost("{id:guid}/retry")]
     [ProducesResponseType<EmailOutboxItemResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -35,6 +37,7 @@ public sealed class EmailOutboxController : AdminControllerBase
         ToActionResult(await handler.HandleAsync(id, ct));
 
     /// <summary>Retries the newest failed email of every employee who has none waiting; the rest are skipped.</summary>
+    [RequirePermission(PermissionKey.EmailsManage)]
     [HttpPost("retry-failed")]
     [ProducesResponseType<RetryFailedEmailsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]

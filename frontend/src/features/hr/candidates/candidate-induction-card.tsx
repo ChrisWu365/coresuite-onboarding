@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { failureMessage } from '@/api/api-field-error'
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
@@ -14,6 +16,7 @@ export function CandidateInductionCard({ candidate }: Readonly<{ candidate: Cand
   const [downloading, setDownloading] = useState(false)
   const [error, setError] = useState<string>()
   const reveal = useReveal()
+  const canDownload = useCan('sensitive_data.read')
   const induction = candidate.induction
   if (!induction) return null
 
@@ -22,8 +25,8 @@ export function CandidateInductionCard({ candidate }: Readonly<{ candidate: Cand
     setError(undefined)
     try {
       saveBlob(await downloadHsAcknowledgement(candidate.id), 'H&S acknowledgement (signed).pdf')
-    } catch {
-      setError('Could not download the H&S acknowledgement. Please try again.')
+    } catch (failure) {
+      setError(failureMessage(failure, 'Could not download the H&S acknowledgement. Please try again.'))
     } finally {
       setDownloading(false)
     }
@@ -39,11 +42,13 @@ export function CandidateInductionCard({ candidate }: Readonly<{ candidate: Cand
             <span className={hash}>{induction.pdfSha256}</span>
           </Field>
         </dl>
-        <div>
-          <Button type="button" variant="secondary" disabled={downloading} onClick={() => void download()}>
-            {downloading ? 'Downloading…' : 'Download H&S acknowledgement PDF'}
-          </Button>
-        </div>
+        {canDownload && (
+          <div>
+            <Button type="button" variant="secondary" disabled={downloading} onClick={() => void download()}>
+              {downloading ? 'Downloading…' : 'Download H&S acknowledgement PDF'}
+            </Button>
+          </div>
+        )}
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}

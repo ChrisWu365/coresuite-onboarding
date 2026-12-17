@@ -19,6 +19,9 @@ internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         builder.Property(tenant => tenant.CreatedBy).HasColumnName("created_by").HasMaxLength(100);
         builder.Property(tenant => tenant.UpdatedAt).HasColumnName("updated_at");
         builder.Property(tenant => tenant.UpdatedBy).HasColumnName("updated_by").HasMaxLength(100);
+
+        builder.HasMany(tenant => tenant.Roles).WithOne().HasForeignKey(role => role.TenantId).OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(tenant => tenant.Roles).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
 
@@ -30,11 +33,19 @@ internal sealed class TenantMemberConfiguration : IEntityTypeConfiguration<Tenan
         builder.HasKey(member => new { member.TenantId, member.UserId });
         builder.Property(member => member.TenantId).HasColumnName("tenant_id").HasMaxLength(Tenant.IdMaxLength);
         builder.Property(member => member.UserId).HasColumnName("user_id");
+        builder.Property(member => member.RoleId).HasColumnName("role_id");
         builder.Property(member => member.CreatedAt).HasColumnName("created_at");
 
         // A tenant is never deleted, so its memberships are never cascaded away; a removed user takes their memberships along.
         builder.HasOne<Tenant>().WithMany().HasForeignKey(member => member.TenantId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<IdentityUser<Guid>>().WithMany().HasForeignKey(member => member.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(member => member.UserId).HasDatabaseName("ix_tenant_members_user_id");
+
+        // The role must belong to the member's own tenant: the foreign key is (tenant_id, role_id) to the role's (tenant_id, id).
+        builder.HasOne<TenantRole>().WithMany()
+            .HasForeignKey(member => new { member.TenantId, member.RoleId })
+            .HasPrincipalKey(role => new { role.TenantId, role.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(member => new { member.TenantId, member.RoleId }).HasDatabaseName("ix_tenant_members_tenant_id_role_id");
     }
 }

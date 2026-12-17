@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { listSites, siteListKey } from '@/api/sites-list-api'
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -18,6 +19,9 @@ import { EndAssignmentDialog } from './end-assignment-dialog'
 export function EmployeeAssignments({ employeeId, assignments }: Readonly<{ employeeId: string; assignments: Assignment[] }>) {
   const [assigning, setAssigning] = useState(false)
   const [ending, setEnding] = useState<Assignment>()
+  // AC-31.15: assigning and ending change the employee (`employees.manage`); the site name links to a page that needs `sites.read`.
+  const canManage = useCan('employees.manage')
+  const canOpenSite = useCan('sites.read')
   // Same query as the Sites page's default list: active sites only. Fetched only while the dialog is open.
   const sites = useQuery({ queryKey: siteListKey(false), queryFn: () => listSites(false), enabled: assigning })
 
@@ -26,10 +30,12 @@ export function EmployeeAssignments({ employeeId, assignments }: Readonly<{ empl
       <CardHeader
         title="Site assignments"
         actions={
-          <Button variant="secondary" size="sm" onClick={() => setAssigning(true)}>
-            <Plus className="size-4" />
-            Assign to a site
-          </Button>
+          canManage && (
+            <Button variant="secondary" size="sm" onClick={() => setAssigning(true)}>
+              <Plus className="size-4" />
+              Assign to a site
+            </Button>
+          )
         }
       />
       {assignments.length === 0 ? (
@@ -43,18 +49,24 @@ export function EmployeeAssignments({ employeeId, assignments }: Readonly<{ empl
               <TableHead>Start</TableHead>
               <TableHead>End</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
+              {canManage && (
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
             {assignments.map((a) => (
               <TableRow key={a.id}>
                 <TableCell>
-                  <Link to="/sites/$siteId" params={{ siteId: a.siteId }} className="font-medium hover:underline">
-                    {a.siteName}
-                  </Link>
+                  {canOpenSite ? (
+                    <Link to="/sites/$siteId" params={{ siteId: a.siteId }} className="font-medium hover:underline">
+                      {a.siteName}
+                    </Link>
+                  ) : (
+                    <span className="font-medium">{a.siteName}</span>
+                  )}
                 </TableCell>
                 <TableCell>{a.roleAtSite || <EmptyCell />}</TableCell>
                 <TableCell>{formatDate(a.startDate)}</TableCell>
@@ -62,13 +74,15 @@ export function EmployeeAssignments({ employeeId, assignments }: Readonly<{ empl
                 <TableCell>
                   <AssignmentStatus isActive={a.isActive} endDate={a.endDate} />
                 </TableCell>
-                <TableCell>
-                  {a.isActive && (
-                    <Button variant="ghost" size="sm" aria-label={`End assignment at ${a.siteName}`} onClick={() => setEnding(a)}>
-                      End
-                    </Button>
-                  )}
-                </TableCell>
+                {canManage && (
+                  <TableCell>
+                    {a.isActive && (
+                      <Button variant="ghost" size="sm" aria-label={`End assignment at ${a.siteName}`} onClick={() => setEnding(a)}>
+                        End
+                      </Button>
+                    )}
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>

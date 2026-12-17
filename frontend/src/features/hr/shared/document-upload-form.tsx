@@ -36,6 +36,11 @@ type Props = Readonly<{
   note?: string
   /** Queries refreshed after the upload (candidates by default). */
   queryKey?: readonly unknown[]
+  /**
+   * Whether the member may upload (AC-31.21). Without it only the messages show: after a refused upload `me` is read again
+   * and the form is no longer offered, but the refusal and the last result stay on screen.
+   */
+  permitted?: boolean
 }>
 
 export function DocumentUploadForm({
@@ -43,6 +48,7 @@ export function DocumentUploadForm({
   upload,
   note = 'Uploading a type that already has a document replaces it.',
   queryKey,
+  permitted = true,
 }: Props) {
   const { run, pending, error, clearError } = useCandidateAction(queryKey)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -66,6 +72,22 @@ export function DocumentUploadForm({
       setFileKey((key) => key + 1)
     }
   }
+
+  const messages = (
+    <>
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+      {uploaded && (
+        <p role="status" className="text-sm text-success">
+          Uploaded {uploaded}.
+        </p>
+      )}
+    </>
+  )
+  if (!permitted) return error || uploaded ? <div className="flex flex-col gap-3">{messages}</div> : null
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3 border-t border-divider pt-4">
@@ -99,16 +121,7 @@ export function DocumentUploadForm({
           </Button>
         </div>
       </div>
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
-      {uploaded && (
-        <p role="status" className="text-sm text-success">
-          Uploaded {uploaded}.
-        </p>
-      )}
+      {messages}
     </form>
   )
 }

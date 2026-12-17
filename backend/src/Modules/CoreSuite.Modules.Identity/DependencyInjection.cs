@@ -44,13 +44,15 @@ public static class DependencyInjection
         services.AddScoped<TokenPrincipalFactory>();
         services.AddScoped<IdentitySeeder>();
         services.AddScoped<TenantAccessGuard>();
+        services.AddScoped<CurrentMember>();
+        services.AddScoped<ICurrentMember>(provider => provider.GetRequiredService<CurrentMember>());
         services.AddScoped<ITenantDirectory, TenantDirectory>();
         services.AddScoped<GetMeHandler>();
         return services;
     }
 
     /// <summary>
-    /// Applies pending migrations and seeds the Admin role, the admin user and the SPA client, with the owner's connection (Slice 30);
+    /// Applies pending migrations and seeds the admin user and the SPA client, with the owner's connection (Slice 30);
     /// then grants the application role the tables of the <c>identity</c> schema, so a table a migration just added is usable.
     /// </summary>
     public static async Task InitializeIdentityModuleAsync(this IServiceProvider services)

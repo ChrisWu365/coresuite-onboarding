@@ -3,6 +3,8 @@ import { Building2, Plus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { listSites, siteListKey, type Site } from '@/api/sites-list-api'
 import { PageHeader } from '@/components/layout/page-header'
+import { useCan } from '@/components/layout/use-can'
+import { failureMessage } from '@/api/api-field-error'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -29,6 +31,7 @@ export function SitesPage() {
     queryFn: () => listSites(showInactive),
   })
   const active = useSiteActive()
+  const canManage = useCan('sites.manage')
 
   const all = sites.data ?? noSites
   const visible = useMemo(() => {
@@ -46,10 +49,12 @@ export function SitesPage() {
         title="Sites"
         meta={sites.data && <span className="text-heading text-muted-foreground tabular-nums">{visible.length}<span className="sr-only"> {visible.length === 1 ? 'site' : 'sites'}</span></span>}
         actions={
-          <Button onClick={openCreate}>
-            <Plus className="size-4" />
-            New site
-          </Button>
+          canManage && (
+            <Button onClick={openCreate}>
+              <Plus className="size-4" />
+              New site
+            </Button>
+          )
         }
       />
 
@@ -71,7 +76,7 @@ export function SitesPage() {
 
         {active.failed && (
           <p role="alert" className="border-b border-border px-5 py-2.5 text-sm text-danger">
-            Could not change the site status. Please try again.
+            {failureMessage(active.error, 'Could not change the site status. Please try again.')}
           </p>
         )}
 
@@ -83,9 +88,9 @@ export function SitesPage() {
           visible={visible}
           showInactive={showInactive}
           busy={active.pending}
-          onCreate={openCreate}
-          onEdit={openEdit}
-          onSetActive={active.setActive}
+          onCreate={canManage ? openCreate : undefined}
+          onEdit={canManage ? openEdit : undefined}
+          onSetActive={canManage ? active.setActive : undefined}
         />
       </Card>
 
@@ -112,9 +117,10 @@ type ContentProps = Readonly<{
   visible: Site[]
   showInactive: boolean
   busy: boolean
-  onCreate: () => void
-  onEdit: (site: Site) => void
-  onSetActive: (site: Site, isActive: boolean) => void
+  /** The three actions are undefined for a member without `sites.manage` (AC-31.15). */
+  onCreate: (() => void) | undefined
+  onEdit: ((site: Site) => void) | undefined
+  onSetActive: ((site: Site, isActive: boolean) => void) | undefined
 }>
 
 const messageClass = 'p-12 text-center text-sm text-muted-foreground'
@@ -136,14 +142,16 @@ function SitesContent({ loading, failed, onRetry, total, visible, showInactive, 
         title={showInactive ? 'No sites yet' : 'No active sites'}
         description={
           showInactive
-            ? 'Sites are the workplaces employees are assigned to. Add the first one to get started.'
-            : 'Add a site, or turn on "Show inactive" to see deactivated ones.'
+            ? 'Sites are the workplaces employees are assigned to.' + (onCreate ? ' Add the first one to get started.' : '')
+            : (onCreate ? 'Add a site, or turn on "Show inactive"' : 'Turn on "Show inactive"') + ' to see deactivated ones.'
         }
         action={
-          <Button onClick={onCreate}>
-            <Plus className="size-4" />
-            Add a site
-          </Button>
+          onCreate && (
+            <Button onClick={onCreate}>
+              <Plus className="size-4" />
+              Add a site
+            </Button>
+          )
         }
       />
     )

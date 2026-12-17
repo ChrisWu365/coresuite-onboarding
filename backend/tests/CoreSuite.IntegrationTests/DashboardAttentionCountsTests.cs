@@ -34,7 +34,7 @@ public class DashboardAttentionCountsTests(ApiFactory factory)
     [Trait("AC", "AC-23.13")]
     public async Task With_nothing_to_do_both_counts_are_zero()
     {
-        var counts = await factory.InEmptyDatabaseAsync(db => new AttentionCountsHandler(db).HandleAsync(CancellationToken.None));
+        var counts = await factory.InEmptyDatabaseAsync(db => new AttentionCountsHandler(db, FakeMember.All).HandleAsync(CancellationToken.None));
 
         Assert.Equal((0, 0), (counts.CandidatesToReview, counts.FailedEmails));
     }

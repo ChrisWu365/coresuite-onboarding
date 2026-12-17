@@ -17,6 +17,7 @@ public sealed class ContractsController : AdminControllerBase
 {
     private const string EmployeeContractsRoute = "~/api/admin/employees/{employeeId:guid}/contracts";
 
+    [RequirePermission(PermissionKey.ContractsRead)]
     [HttpGet(EmployeeContractsRoute)]
     [ProducesResponseType<IReadOnlyList<ContractResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -24,6 +25,7 @@ public sealed class ContractsController : AdminControllerBase
         Guid employeeId, [FromServices] ListContractsHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(employeeId, ct));
 
+    [RequirePermission(PermissionKey.ContractsManage)]
     [HttpPost(EmployeeContractsRoute)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(PdfUploadRules.MaxRequestBytes)]
@@ -38,6 +40,7 @@ public sealed class ContractsController : AdminControllerBase
         return ToCreatedResult(await handler.HandleAsync(employeeId, request, ct));
     }
 
+    [RequirePermission(PermissionKey.ContractsManage)]
     [HttpPost("{id:guid}/send")]
     [ProducesResponseType<ContractResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -48,6 +51,7 @@ public sealed class ContractsController : AdminControllerBase
         Guid id, [FromBody] SendContractRequest request, [FromServices] SendContractHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, request, ct));
 
+    [RequirePermission(PermissionKey.ContractsManage)]
     [HttpPost("{id:guid}/signed")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(PdfUploadRules.MaxRequestBytes)]
@@ -60,6 +64,7 @@ public sealed class ContractsController : AdminControllerBase
         Guid id, [FromForm] SignContractRequest request, [FromServices] SignContractHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, request, ct));
 
+    [RequirePermission(PermissionKey.ContractsManage)]
     [HttpPost("{id:guid}/cancel")]
     [ProducesResponseType<ContractResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

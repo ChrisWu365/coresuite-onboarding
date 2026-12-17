@@ -3,9 +3,12 @@ import { expect, vi } from 'vitest'
 import type { TenantSummary } from '@/api/me-api'
 import { getAccessToken, signOut } from '@/auth/userManager'
 import { adminUser } from '@/test/render-app'
+import { inRole, type SystemRole } from '@/test/roles'
 
 /** Shared by the company-access specs (`components/layout/company-*.test.tsx`): the companies, and a fetch that answers /me from `scene`. */
-export const co = (id: string, name: string, over: Partial<TenantSummary> = {}): TenantSummary => ({ id, name, status: 'Active', hasAccess: true, ...over })
+export const co = (id: string, name: string, over: Partial<TenantSummary> = {}): TenantSummary => ({ id, name, status: 'Active', hasAccess: true, ...inRole('Owner'), ...over })
+/** A company in which the user holds a system role (Owner is the default of `co`). */
+export const asRole = (role: SystemRole, id = 't-alpha', name = 'Alpha Ltd', over: Partial<TenantSummary> = {}): TenantSummary => co(id, name, { ...inRole(role), ...over })
 export const alpha = co('t-alpha', 'Alpha Ltd')
 export const beta = co('t-beta', 'Beta Ltd')
 export const suspended = co('t-susp', 'Summit Ltd', { status: 'Suspended', hasAccess: false })

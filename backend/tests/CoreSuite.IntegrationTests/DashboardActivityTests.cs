@@ -72,11 +72,11 @@ public class DashboardActivityTests(ApiFactory factory)
         var (empty, three) = await factory.InEmptyDatabaseAsync(
             async db =>
             {
-                var none = await new RecentActivityHandler(db).HandleAsync(CancellationToken.None);
+                var none = await new RecentActivityHandler(db, FakeMember.All).HandleAsync(CancellationToken.None);
                 db.AuditLogs.AddRange(Enumerable.Range(0, 3).Select(i =>
                     new AuditLog(AuditLog.EmployeeEntity, Guid.NewGuid(), "Probe", null, null, null, "actor", DateTimeOffset.UtcNow.AddMinutes(i))));
                 await db.SaveChangesAsync();
-                return (none, await new RecentActivityHandler(db).HandleAsync(CancellationToken.None));
+                return (none, await new RecentActivityHandler(db, FakeMember.All).HandleAsync(CancellationToken.None));
             });
 
         Assert.Empty(empty);
@@ -106,7 +106,7 @@ public class DashboardActivityTests(ApiFactory factory)
                 new AuditLog(AuditLog.HsDocumentEntity, Guid.NewGuid(), "Probe", null, null, null, "admin", start.AddMinutes(4)),
                 new AuditLog(AuditLog.CandidateEntity, candidate.Id, CandidateAuditActions.StepSaved, null, null, "identity", "candidate", start.AddMinutes(5)));
             await db.SaveChangesAsync();
-            return (await new RecentActivityHandler(db).HandleAsync(CancellationToken.None), candidate.FullName, employee.FullName, contract.Id);
+            return (await new RecentActivityHandler(db, FakeMember.All).HandleAsync(CancellationToken.None), candidate.FullName, employee.FullName, contract.Id);
         });
 
         Assert.DoesNotContain(items, row => row.Action == CandidateAuditActions.StepSaved);
@@ -138,7 +138,7 @@ public class DashboardActivityTests(ApiFactory factory)
                 new AuditLog(AuditLog.ContractEntity, onboarding.Id, "Signed", null, null, null, "candidate", start.AddMinutes(1)),
                 new AuditLog(AuditLog.ContractEntity, assigned.Id, "Signed", null, null, null, "candidate", start.AddMinutes(2)));
             await db.SaveChangesAsync();
-            return (await new RecentActivityHandler(db).HandleAsync(CancellationToken.None), candidate.FullName, employee.FullName, onboarding.Id, assigned.Id);
+            return (await new RecentActivityHandler(db, FakeMember.All).HandleAsync(CancellationToken.None), candidate.FullName, employee.FullName, onboarding.Id, assigned.Id);
         });
 
         Assert.Equal(candidateName, items.Single(row => row.EntityId == onboardingId).SubjectName);
