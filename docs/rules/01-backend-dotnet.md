@@ -45,6 +45,9 @@ backend/
   - A unique rule that people see (names, titles, keys, emails) is unique per tenant: its index starts with `tenant_id`. Token hashes and storage keys stay unique across the installation.
   - A missing tenant is `403` `tenant_required`; an unknown one and one the user does not belong to are both `403` `tenant_forbidden`. Only a member can get `tenant_suspended` or `tenant_expired` (membership is checked first; suspended wins). The server never guesses a tenant.
   - Finbuckle stays pinned to an exact 10.x version, never 11 or later (maintenance fee; needs a human decision).
+- **Permissions** (Slice 31): what a member may do comes from their role in the tenant, read from the database on every request, never from the token. Every `api/admin` endpoint names what it needs with `[RequirePermission(PermissionKey.X)]` (repeatable: all are needed) or says `[AnyMember]`; only `me` has neither, and tests fail for a route without one and for a route missing from the role matrix. `TenantMiddleware` enforces it after the tenant check (`403` `permission_denied`, before binding and validation), so no handler repeats the check for the endpoint. A handler that trims its answer by permission asks `ICurrentMember`.
+  - Reads need the area's `read`, every change its `manage`. The permissions of the system roles live in `RolePermissions` (Identity module), so a new permission needs no data change; `Owner` holds all of them. Code never decides by role name.
+  - System roles cannot be changed or deleted (`IdentityDbContext` refuses the save), and the foreign key `(tenant_id, role_id)` keeps a role inside its tenant.
 
 ## 3. Architecture Tests
 `backend/tests/CoreSuite.UnitTests/ArchitectureTests.cs` (ArchUnitNET) enforces five rules on every `dotnet test`:

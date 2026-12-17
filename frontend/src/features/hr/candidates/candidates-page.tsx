@@ -3,6 +3,7 @@ import { Plus, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { candidatesQueryKey } from '@/api/query-keys'
 import { PageHeader } from '@/components/layout/page-header'
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -31,6 +32,7 @@ type Props = Readonly<{
 export function CandidatesPage({ status, onStatusChange }: Props) {
   const [search, setSearch] = useState('')
   const [creating, setCreating] = useState(false)
+  const canManage = useCan('candidates.manage')
 
   // One unfiltered query: the tab and the search are applied below, so switching never refetches.
   const candidates = useQuery({ queryKey: [...candidatesQueryKey, 'all'], queryFn: () => listCandidates() })
@@ -53,10 +55,12 @@ export function CandidatesPage({ status, onStatusChange }: Props) {
         title="Candidates"
         meta={candidates.data && <span className="text-heading text-muted-foreground tabular-nums">{all.length}</span>}
         actions={
-          <Button onClick={() => setCreating(true)}>
-            <Plus className="size-4" />
-            New candidate
-          </Button>
+          canManage && (
+            <Button onClick={() => setCreating(true)}>
+              <Plus className="size-4" />
+              New candidate
+            </Button>
+          )
         }
       />
 
@@ -81,7 +85,7 @@ export function CandidatesPage({ status, onStatusChange }: Props) {
           visible={rows}
           filtered={status !== undefined}
           searching={search.trim() !== ''}
-          onCreate={() => setCreating(true)}
+          onCreate={canManage ? () => setCreating(true) : undefined}
         />
       </Card>
 
@@ -98,7 +102,7 @@ type ContentProps = Readonly<{
   visible: Candidate[]
   filtered: boolean
   searching: boolean
-  onCreate: () => void
+  onCreate: (() => void) | undefined
 }>
 
 function CandidatesContent({ loading, failed, onRetry, total, visible, filtered, searching, onCreate }: ContentProps) {
@@ -111,12 +115,18 @@ function CandidatesContent({ loading, failed, onRetry, total, visible, filtered,
       <EmptyState
         icon={Users}
         title="No candidates yet"
-        description="Candidates fill in their own details through a link you send them. Add the first one to get started."
+        description={
+          onCreate
+            ? 'Candidates fill in their own details through a link you send them. Add the first one to get started.'
+            : 'Candidates fill in their own details through a link a colleague sends them.'
+        }
         action={
-          <Button onClick={onCreate}>
-            <Plus className="size-4" />
-            Add a candidate
-          </Button>
+          onCreate && (
+            <Button onClick={onCreate}>
+              <Plus className="size-4" />
+              Add a candidate
+            </Button>
+          )
         }
       />
     )

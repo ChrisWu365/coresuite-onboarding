@@ -6,10 +6,12 @@ import { signOut } from '@/auth/userManager'
 import { Button } from '@/components/ui/button'
 import { Loading } from '@/components/ui/loading'
 import { RailTip } from './rail-tip'
+import { useTenants } from './tenant-context'
 
 /** Current user at the bottom of the sidebar, with the sign-out action; the icon rail shows only the sign-out button. */
 export function UserPanel({ collapsed = false }: Readonly<{ collapsed?: boolean }>) {
   const me = useQuery(meQueryOptions)
+  const role = useTenants()?.active.role // AC-31.16: the role in the open company
 
   const signOutButton = (
     <Button variant="ghost" size="icon" aria-label="Sign out" className="group relative" onClick={() => void signOut()}>
@@ -46,7 +48,7 @@ export function UserPanel({ collapsed = false }: Readonly<{ collapsed?: boolean 
                 <p className="truncate text-[13px] font-semibold text-foreground" title={me.data.email}>
                   {me.data.email}
                 </p>
-                <p className="truncate text-xs text-muted-foreground">{me.data.roles.join(', ')}</p>
+                <p className="truncate text-xs text-muted-foreground">{role}</p>
               </>
             )}
           </div>

@@ -27,6 +27,8 @@ The approved design is `docs/design/` (PRD §11): `README.md` holds the tokens, 
 - **Lists**: plain tables in a `Card`, row name first, row actions as ghost buttons; status filters as `StatusTabs`; empty, loading and error states through `EmptyState` and `LoadError`. No pagination at the current size except the email outbox (PRD §11).
 - **Icons**: `lucide-react` only (`size-4` in buttons and navigation).
 - **Company of the page** (Slice 37): `TenantGate` picks the company once per page load, before any other request can run. Changing it is always a full page load (`switchTenant`), never a state change, because query keys carry no tenant and cached data would show under the wrong company. The API client reports a `403` `tenant_suspended` / `tenant_expired` to the gate, which replaces the app with the blocked page; no page handles these reasons itself.
+- **Permissions on screens** (Slice 31): `useCan(...keys)` (`src/components/layout/use-can.ts`) reads the open company's permissions from `me`; never compare a role name. A page follows the read permission of its area in `src/components/layout/area-access.ts`: a new admin route gets its entry there, and without access the page never mounts. A card that shows another area's data is neither rendered nor requested without that area's `read`.
+  - Gate the button that starts an action, never the dialog, form or alert that shows its result: after a refused action `me` is read again and the button disappears, so a message inside the `useCan` condition would vanish with it.
 
 ## 4. Code Organisation & Shared Code
 These rules exist because the same nits recurred across review cycles (cross-feature imports, lax date checks, missing load states, copied markup).

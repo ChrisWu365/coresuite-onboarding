@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { PageHeader } from '@/components/layout/page-header'
+import { useCan } from '@/components/layout/use-can'
 import { LoadError } from '@/components/ui/load-error'
 import { Loading } from '@/components/ui/loading'
 import { getOverview, overviewKey } from './dashboard-api'
@@ -14,6 +15,9 @@ import { WorkforceRow } from './workforce-row'
  */
 export function DashboardPage() {
   const overview = useQuery({ queryKey: overviewKey, queryFn: getOverview })
+  // AC-31.10: the server leaves out what the member cannot read; a card for an area they cannot read would only say "nothing to do".
+  const canSeeCandidates = useCan('candidates.read')
+  const canSeeSites = useCan('sites.read')
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Dashboard" />
@@ -23,13 +27,13 @@ export function DashboardPage() {
         <>
           <WorkforceRow workforce={overview.data.workforce} />
           <div className="grid items-start gap-5 lg:grid-cols-2">
-            <TaskList title="Onboarding" tasks={overview.data.onboarding} />
+            {canSeeCandidates && <TaskList title="Onboarding" tasks={overview.data.onboarding} />}
             <TaskList title="Contracts & compliance" tasks={overview.data.compliance} />
           </div>
         </>
       )}
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        {overview.isSuccess && <SiteAllocation sites={overview.data.sites} unassigned={overview.data.unassigned} />}
+        {overview.isSuccess && canSeeSites && <SiteAllocation sites={overview.data.sites} unassigned={overview.data.unassigned} />}
         <RecentActivity />
       </div>
     </div>

@@ -224,7 +224,7 @@ public class CandidateActivationTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-17.11")]
-    public async Task An_unauthenticated_request_returns_401_and_a_user_without_the_admin_role_403()
+    public async Task An_unauthenticated_request_returns_401_and_a_user_without_a_membership_403()
     {
         using var admin = await AdminAsync();
         var (id, _) = await factory.NewCandidateInAsync(admin, CandidateStatus.ReadyForActivation);

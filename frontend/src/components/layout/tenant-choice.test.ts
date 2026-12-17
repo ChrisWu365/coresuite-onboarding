@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { TenantSummary } from '@/api/me-api'
+import { inRole } from '@/test/roles'
 import { loadHome } from './page-load'
 import { chooseTenant, rememberTenant, switchTenant } from './tenant-choice'
 
 vi.mock('./page-load')
 
-const tenant = (id: string, over: Partial<TenantSummary> = {}): TenantSummary => ({ id, name: id, status: 'Active', hasAccess: true, ...over })
+const tenant = (id: string, over: Partial<TenantSummary> = {}): TenantSummary => ({ id, name: id, status: 'Active', hasAccess: true, ...inRole(), ...over })
 const list = [tenant('a', { status: 'Suspended', hasAccess: false }), tenant('b'), tenant('c')]
 
 afterEach(() => {

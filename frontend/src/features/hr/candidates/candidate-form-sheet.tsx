@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { FormSection } from '@/components/ui/form-section'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { failureMessage } from '@/api/api-field-error'
 import { CandidateApiError } from '@/api/candidate-api-error'
 import { candidatesQueryKey } from '@/api/query-keys'
 import { TextField } from '@/features/hr/shared/text-field'
@@ -91,7 +92,7 @@ function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
       }
       // The picker is not rendered when no template is active, so a template refusal is shown on the form.
       if (fieldErrors.contractTemplateId?.[0]) form.setError('root', { message: fieldErrors.contractTemplateId[0] })
-      else if (rejected.length === 0) form.setError('root', { message: 'Could not create the candidate. Please try again.' })
+      else if (rejected.length === 0) form.setError('root', { message: failureMessage(error, 'Could not create the candidate. Please try again.') })
     } finally {
       onPending(false)
     }

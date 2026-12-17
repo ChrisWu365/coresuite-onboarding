@@ -4,6 +4,7 @@ import { FileSignature, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { contractTemplatesQueryKey } from '@/api/query-keys'
 import { PageHeader } from '@/components/layout/page-header'
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -18,6 +19,7 @@ import { Loading } from '@/components/ui/loading'
 
 export function ContractTemplatesPage() {
   const [uploading, setUploading] = useState(false)
+  const canManage = useCan('contract_templates.manage')
   const templates = useQuery({ queryKey: contractTemplatesQueryKey, queryFn: listContractTemplates })
 
   return (
@@ -25,10 +27,12 @@ export function ContractTemplatesPage() {
       <PageHeader
         title="Contract templates"
         actions={
-          <Button onClick={() => setUploading(true)}>
-            <Plus className="size-4" />
-            Upload template
-          </Button>
+          canManage && (
+            <Button onClick={() => setUploading(true)}>
+              <Plus className="size-4" />
+              Upload template
+            </Button>
+          )
         }
       />
 
@@ -41,10 +45,12 @@ export function ContractTemplatesPage() {
             title="No contract templates yet."
             action={
               <>
-                <Button onClick={() => setUploading(true)}>
-                  <Plus className="size-4" />
-                  Upload the first one
-                </Button>
+                {canManage && (
+                  <Button onClick={() => setUploading(true)}>
+                    <Plus className="size-4" />
+                    Upload the first one
+                  </Button>
+                )}
                 <SampleDownload kind="contract-template" />
               </>
             }

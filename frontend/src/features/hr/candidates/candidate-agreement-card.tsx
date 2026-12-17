@@ -1,3 +1,4 @@
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
@@ -22,6 +23,7 @@ export function hsOutcome(document: LockedHs): string {
 export function CandidateAgreementCard({ candidate: c }: Readonly<{ candidate: CandidateDetail }>) {
   const { downloading, error, download } = useDocumentDownload()
   const agreement = c.agreement
+  const canDownload = useCan('sensitive_data.read')
 
   return (
     <Card aria-label="Agreement">
@@ -49,7 +51,7 @@ export function CandidateAgreementCard({ candidate: c }: Readonly<{ candidate: C
             {agreement ? `${agreement.title}, ${agreement.status}, generated ${formatDateTime(agreement.generatedAt)}` : 'Not generated yet'}
           </Field>
         </dl>
-        {agreement && (
+        {agreement && canDownload && (
           <div className="pb-2">
             <Button type="button" variant="secondary" size="sm" disabled={downloading !== undefined} onClick={() => void download(agreement.document)}>
               {downloading ? 'Downloading…' : 'Download agreement PDF'}

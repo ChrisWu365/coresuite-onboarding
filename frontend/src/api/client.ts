@@ -47,18 +47,28 @@ export function onTenantAccessLost(listener: (reason: AccessLostReason) => void)
   return () => accessLostListeners.delete(listener)
 }
 
-// A 403 on an admin request (not /me itself, which would loop) whose `reason` says the company has lost access.
-// Reads a clone, so the caller still reads the body it expects.
-async function accessLostReason(request: Request, response: Response): Promise<AccessLostReason | undefined> {
-  if (response.status !== 403) return undefined
+const permissionListeners = new Set<() => void>()
+
+/** AC-31.21: an admin request was refused because the member's role lacks the permission. The shell listens and asks `me` again. */
+export function onPermissionDenied(listener: () => void): () => void {
+  permissionListeners.add(listener)
+  return () => permissionListeners.delete(listener)
+}
+
+// A 403 on an admin request (not /me itself, which would loop) says in `reason` why: the company lost access, or the role lacks
+// the permission. Reads a clone, so the caller still reads the body it expects.
+async function reportRefusal(request: Request, response: Response) {
+  if (response.status !== 403) return
   const path = new URL(request.url).pathname
-  if (!path.startsWith('/api/admin/') || path === '/api/admin/me') return undefined
+  if (!path.startsWith('/api/admin/') || path === '/api/admin/me') return
+  let reason: unknown
   try {
-    const reason = ((await response.clone().json()) as { reason?: unknown } | null)?.reason
-    return reason === 'tenant_suspended' || reason === 'tenant_expired' ? reason : undefined
+    reason = ((await response.clone().json()) as { reason?: unknown } | null)?.reason
   } catch {
-    return undefined
+    return
   }
+  if (reason === 'tenant_suspended' || reason === 'tenant_expired') for (const listener of accessLostListeners) listener(reason)
+  else if (reason === 'permission_denied') for (const listener of permissionListeners) listener()
 }
 
 api.use({
@@ -74,8 +84,7 @@ api.use({
   },
   // Returns nothing: the response is passed through unchanged in every case.
   async onResponse({ request, response }) {
-    const lost = await accessLostReason(request, response)
-    if (lost) for (const listener of accessLostListeners) listener(lost)
+    await reportRefusal(request, response)
     if (response.status !== 401) {
       setRedirected(false)
     } else if (redirectedAlready()) {

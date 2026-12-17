@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { sitesQueryKey } from '@/api/query-keys'
+import { failureMessage } from '@/api/api-field-error'
 import { SiteApiError } from '@/api/site-api-error'
 import type { Site } from '@/api/sites-list-api'
 import { Button } from '@/components/ui/button'
@@ -63,7 +64,7 @@ function SiteForm({ site, onClose }: Readonly<Pick<Props, 'site' | 'onClose'>>) 
         form.setError(field, { message: fieldErrors[field]![0] })
       }
       if (rejected.length === 0) {
-        form.setError('root', { message: 'Could not save the site. Please try again.' })
+        form.setError('root', { message: failureMessage(error, 'Could not save the site. Please try again.') })
       }
       return
     }

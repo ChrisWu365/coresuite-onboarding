@@ -22,7 +22,7 @@ public class DashboardOverviewSeededTests(ApiFactory factory)
         {
             await seed(db);
             await db.SaveChangesAsync();
-            return await new DashboardOverviewHandler(db).HandleAsync(CancellationToken.None);
+            return await new DashboardOverviewHandler(db, FakeMember.All).HandleAsync(CancellationToken.None);
         });
 
     [Fact]

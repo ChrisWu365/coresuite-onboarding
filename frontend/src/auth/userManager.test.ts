@@ -32,7 +32,7 @@ describe('UserManager settings', () => {
       authority: origin,
       client_id: 'coresuite-spa',
       response_type: 'code',
-      scope: 'openid profile roles offline_access',
+      scope: 'openid profile offline_access',
       redirect_uri: `${origin}/auth/callback`,
       automaticSilentRenew: true,
     })

@@ -24,7 +24,8 @@ public static partial class OAuthFlow
 
     public const string RedirectUri = ApiFactory.SpaOrigin + "/auth/callback";
 
-    private const string Scope = "openid profile roles offline_access";
+    /// <summary>What the SPA asks for today; before slice 31 it also asked for <c>roles</c>.</summary>
+    public const string Scope = "openid profile offline_access";
 
     public static HttpClient CreateBrowser(this WebApplicationFactory<Program> factory) =>
         factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
@@ -70,7 +71,7 @@ public static partial class OAuthFlow
         }));
     }
 
-    public static async Task<TokenResponse> SignInAsync(HttpClient browser, string email, string password)
+    public static async Task<TokenResponse> SignInAsync(HttpClient browser, string email, string password, string scope = Scope)
     {
         var verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
         var challenge = Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
@@ -79,7 +80,7 @@ public static partial class OAuthFlow
             ["client_id"] = ClientId,
             ["response_type"] = "code",
             ["redirect_uri"] = RedirectUri,
-            ["scope"] = Scope,
+            ["scope"] = scope,
             ["state"] = "test-state",
             ["code_challenge"] = challenge,
             ["code_challenge_method"] = "S256",

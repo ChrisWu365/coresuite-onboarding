@@ -10,7 +10,7 @@ export const userManager = new UserManager({
   authority: origin,
   client_id: 'coresuite-spa',
   response_type: 'code', // oidc-client-ts always adds PKCE to the code flow
-  scope: 'openid profile roles offline_access',
+  scope: 'openid profile offline_access',
   redirect_uri: origin + callbackPath,
   // The trailing slash is required: the server seeds exactly `<origin>/`.
   post_logout_redirect_uri: origin + '/',

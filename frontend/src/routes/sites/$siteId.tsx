@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useCan } from '@/components/layout/use-can'
 import { ActiveAssignmentCount } from '@/features/hr/assignments/active-assignment-count'
 import { SiteAssignments } from '@/features/hr/assignments/site-assignments'
 import { SiteDetailPage } from '@/features/hr/sites/site-detail-page'
@@ -8,13 +9,15 @@ export const Route = createFileRoute('/sites/$siteId')({
 })
 
 // The assignments belong to another feature: the route composes them into the site page, which never imports it.
+// They are the people of another area: not shown, and not requested, without `employees.read` (AC-31.15).
 function RouteComponent() {
   const { siteId } = Route.useParams()
+  const canSeePeople = useCan('employees.read')
   return (
     <SiteDetailPage
       siteId={siteId}
-      peopleAssigned={<ActiveAssignmentCount siteId={siteId} />}
-      assignments={(site) => <SiteAssignments siteId={siteId} isActive={site.isActive} />}
+      peopleAssigned={canSeePeople ? <ActiveAssignmentCount siteId={siteId} /> : undefined}
+      assignments={(site) => (canSeePeople ? <SiteAssignments siteId={siteId} isActive={site.isActive} /> : null)}
     />
   )
 }

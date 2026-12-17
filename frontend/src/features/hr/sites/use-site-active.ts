@@ -44,5 +44,6 @@ export function useSiteActive() {
     pending: mutation.isPending,
     // A refusal that opens the confirmation dialog is not an error to report.
     failed: mutation.isError && !confirmation,
+    error: confirmation ? undefined : mutation.error,
   }
 }

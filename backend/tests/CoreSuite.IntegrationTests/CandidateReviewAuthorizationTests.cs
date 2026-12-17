@@ -50,7 +50,7 @@ public class CandidateReviewAuthorizationTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task A_user_without_the_admin_role_gets_403_and_changes_nothing()
+    public async Task A_user_without_a_membership_gets_403_and_changes_nothing()
     {
         using var client = await factory.CreateStaffClientAsync();
 

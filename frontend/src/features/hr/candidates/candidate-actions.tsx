@@ -2,6 +2,7 @@ import type { QueryKey } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { employeesQueryKey } from '@/api/query-keys'
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { useCandidateAction } from '@/features/hr/shared/use-candidate-action'
 import { ConfirmDialog } from '@/features/hr/shared/confirm-dialog'
@@ -43,14 +44,17 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
   const [approved, setApproved] = useState<ApproveResult>()
   const navigate = useNavigate()
   const id = candidate.id
+  const canManage = useCan('candidates.manage')
+  // Approving means checking every detail and confirming the pay rate, so it needs the permissions for all three (AC-31.15).
+  const canApprove = useCan('candidates.manage', 'sensitive_data.read', 'health.read', 'pay.read')
 
   // AC-22.16: the destructive action first, the page's one primary action last.
   const actions = [
-    canDecide(candidate) && { label: 'Reject', variant: 'danger' as const, onClick: () => open('reject') },
-    canDecide(candidate) && { label: 'Request changes', variant: 'secondary' as const, onClick: () => open('request-changes') },
-    canDecide(candidate) && { label: 'Approve & Generate Contract', variant: 'primary' as const, onClick: () => open('approve') },
-    canRegenerate(candidate) && { label: 'Regenerate link', variant: 'secondary' as const, onClick: () => open('regenerate') },
-    canActivate(candidate) && { label: 'Activate worker', variant: 'primary' as const, onClick: () => open('activate') },
+    canManage && canDecide(candidate) && { label: 'Reject', variant: 'danger' as const, onClick: () => open('reject') },
+    canManage && canDecide(candidate) && { label: 'Request changes', variant: 'secondary' as const, onClick: () => open('request-changes') },
+    canApprove && canDecide(candidate) && { label: 'Approve & Generate Contract', variant: 'primary' as const, onClick: () => open('approve') },
+    canManage && canRegenerate(candidate) && { label: 'Regenerate link', variant: 'secondary' as const, onClick: () => open('regenerate') },
+    canManage && canActivate(candidate) && { label: 'Activate worker', variant: 'primary' as const, onClick: () => open('activate') },
   ].filter((action) => action !== false)
 
   function open(name: DialogName) {

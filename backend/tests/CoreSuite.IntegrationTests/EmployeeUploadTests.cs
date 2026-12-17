@@ -148,16 +148,16 @@ public class EmployeeUploadTests(ApiFactory factory)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Refused_requests_return_401_or_403_and_store_nothing(bool authenticatedWithoutAdminRole)
+    public async Task Refused_requests_return_401_or_403_and_store_nothing(bool signedInWithoutMembership)
     {
         using var admin = await AdminAsync();
         var employee = await factory.NewEmployeeAsync(admin);
-        using var client = authenticatedWithoutAdminRole ? await factory.CreateStaffClientAsync() : factory.CreateClient();
+        using var client = signedInWithoutMembership ? await factory.CreateStaffClientAsync() : factory.CreateClient();
         var filesBefore = factory.StoredFiles();
 
         using var response = await PostEmployeeUploadAsync(client, employee.Id, Pdf(), DocumentTypeIds.IdDocs);
 
-        Assert.Equal(authenticatedWithoutAdminRole ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(signedInWithoutMembership ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal(filesBefore, factory.StoredFiles());
         Assert.Empty(await factory.EmployeeAuditAsync(employee.Id));
     }

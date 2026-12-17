@@ -4,6 +4,7 @@ import { render } from '@testing-library/react'
 import { vi } from 'vitest'
 import { routerDefaults } from '@/components/layout/router-defaults'
 import { routeTree } from '@/routeTree.gen'
+import { currentRole, inRole } from './roles'
 
 /** Renders the real route tree at `path`, the way main.tsx does, on an in-memory history. */
 export function renderApp(path: string) {
@@ -34,9 +35,12 @@ export function mockApiResponse(status: number, body?: unknown) {
 export const adminUser = {
   userId: '7f0c1f0e-0000-4000-8000-000000000001',
   email: 'admin@example.com',
-  roles: ['Admin'],
-  tenants: [{ id: '3b9f6a52-0000-4000-8000-0000000000a1', name: 'Acme Ltd', status: 'Active' as const, hasAccess: true }],
+  // AC-31.17: the existing journeys run as the Owner of the company.
+  tenants: [{ id: '3b9f6a52-0000-4000-8000-0000000000a1', name: 'Acme Ltd', status: 'Active' as const, hasAccess: true, ...inRole('Owner') }],
 }
+
+/** What `me` answers with: the test user in the role set by `signInAs` (Owner unless a test chose another). */
+const meBody = () => ({ ...adminUser, tenants: adminUser.tenants.map((tenant) => ({ ...tenant, ...currentRole() })) })
 
 // JSON bodies are parsed; a multipart body becomes `{ <text field>: value, file: <file name> }` (jsdom
 // cannot parse multipart through Request.formData); an empty body is undefined.
@@ -66,7 +70,7 @@ export function mockApi(reply: (method: string, url: URL, body: unknown) => ApiR
     const request = input as Request
     const url = new URL(request.url)
     const body = request.method === 'GET' ? undefined : await readBody(request)
-    const answer = url.pathname === '/api/admin/me' ? { status: 200, body: adminUser } : reply(request.method, url, body)
+    const answer = url.pathname === '/api/admin/me' ? { status: 200, body: meBody() } : reply(request.method, url, body)
     return new Response(answer.body === undefined ? null : JSON.stringify(answer.body), {
       status: answer.status,
       headers: { 'Content-Type': 'application/json' },
@@ -83,7 +87,7 @@ export function mockSignedInApi() {
 export function mockUnansweredApi() {
   vi.mocked(fetch).mockImplementation((input) =>
     new URL((input as Request).url).pathname === '/api/admin/me'
-      ? Promise.resolve(new Response(JSON.stringify(adminUser), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+      ? Promise.resolve(new Response(JSON.stringify(meBody()), { status: 200, headers: { 'Content-Type': 'application/json' } }))
       : new Promise(() => undefined),
   )
 }

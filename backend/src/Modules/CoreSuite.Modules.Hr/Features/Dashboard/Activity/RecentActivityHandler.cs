@@ -1,18 +1,37 @@
 using CoreSuite.Modules.Hr.Auditing;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Features.Dashboard.Activity;
 
-public sealed class RecentActivityHandler(HrDbContext db)
+/// <summary>The latest audit rows, only of the record kinds the member may read (AC-31.10): the others are left out of the query, so the feed still fills up to five.</summary>
+public sealed class RecentActivityHandler(HrDbContext db, ICurrentMember member)
 {
     public const int Limit = 5;
 
+    // The area whose read permission shows the rows about a record kind.
+    private static readonly IReadOnlyDictionary<string, PermissionKey> ReadOf = new Dictionary<string, PermissionKey>
+    {
+        [AuditLog.CandidateEntity] = PermissionKey.CandidatesRead,
+        [AuditLog.EmployeeEntity] = PermissionKey.EmployeesRead,
+        [AuditLog.ContractEntity] = PermissionKey.ContractsRead,
+        [AuditLog.HsDocumentEntity] = PermissionKey.HsRead,
+        [AuditLog.EmailTemplateEntity] = PermissionKey.EmailsRead,
+        [AuditLog.ContractTemplateEntity] = PermissionKey.ContractTemplatesRead,
+    };
+
     public async Task<IReadOnlyList<ActivityItem>> HandleAsync(CancellationToken ct)
     {
+        var visible = ReadOf.Where(pair => member.Has(pair.Value)).Select(pair => pair.Key).ToArray();
+        if (visible.Length == 0)
+        {
+            return [];
+        }
+
         // Projected in SQL so the free-text reason and the statuses are never read (AC-06.16: no personal data). Wizard step
         // saves are left out: one candidate filling the form would push every real event off a five-row feed (AC-23.14).
         var rows = await db.AuditLogs.AsNoTracking()
-            .Where(log => log.Action != CandidateAuditActions.StepSaved)
+            .Where(log => log.Action != CandidateAuditActions.StepSaved && visible.Contains(log.EntityType))
             .OrderByDescending(log => log.OccurredAt)
             .ThenByDescending(log => log.Id)
             .Take(Limit)

@@ -9,15 +9,17 @@ namespace CoreSuite.Api.Tenancy;
 
 /// <summary>
 /// Gives a <see cref="TenantAccessMode.Member"/> endpoint its tenant: reads <c>X-Tenant-Id</c>, asks the
-/// <see cref="TenantAccessGuard"/> (membership is read from the database on every request) and sets the tenant
-/// for the rest of the request, or answers 403. Runs after authorization, so 401 and the role's 403 come first.
+/// <see cref="TenantAccessGuard"/> (membership and role are read from the database on every request) and sets the tenant
+/// for the rest of the request. Then it checks the permissions the endpoint names (<see cref="RequirePermissionAttribute"/> or
+/// <see cref="AnyMemberAttribute"/>) against the member's role, or answers 403. Runs after authorization, so 401 comes first;
+/// the permission's 403 comes before model binding, validation and any lookup (AC-31.8).
 /// A <see cref="TenantAccessMode.PortalLink"/> endpoint gets the tenant of its link and ignores the header; when that tenant has
 /// no access (the guard decides) it answers 403 <c>unavailable</c>, and an unknown link goes on to its 404. Every other
 /// endpoint (<c>me</c>, health, sign-in) ignores the header and has no tenant.
 /// </summary>
 public sealed class TenantMiddleware(RequestDelegate next)
 {
-    public async Task InvokeAsync(HttpContext context, TenantAccessGuard guard, ICurrentUser currentUser, PortalLinkTenants portalLinks)
+    public async Task InvokeAsync(HttpContext context, TenantAccessGuard guard, ICurrentUser currentUser, CurrentMember currentMember, PortalLinkTenants portalLinks)
     {
         var mode = context.GetEndpoint()?.Metadata.GetMetadata<TenantAccessAttribute>()?.Mode;
         if (mode == TenantAccessMode.PortalLink)
@@ -49,16 +51,38 @@ public sealed class TenantMiddleware(RequestDelegate next)
             return;
         }
 
-        context.SetTenantInfo(new TenantInfo { Id = result.Value.Id, Identifier = result.Value.Id, Name = result.Value.Name }, resetServiceProviderScope: false);
+        var member = result.Value;
+        if (!Permitted(context.GetEndpoint(), member.Permissions))
+        {
+            await WriteForbiddenAsync(context, TenantAccessErrors.PermissionDenied);
+            return;
+        }
+
+        currentMember.Set(member.Permissions);
+        context.SetTenantInfo(new TenantInfo { Id = member.Tenant.Id, Identifier = member.Tenant.Id, Name = member.Tenant.Name }, resetServiceProviderScope: false);
         await next(context);
     }
 
-    private static async Task<Result<TenantSummary>> Resolve(HttpContext context, TenantAccessGuard guard, ICurrentUser currentUser)
+    // Every permission an endpoint names is needed (all of them). An endpoint that names none and is not [AnyMember] is refused:
+    // a forgotten attribute closes the endpoint instead of opening it (a test also fails for it, AC-31.5).
+    private static bool Permitted(Endpoint? endpoint, IReadOnlySet<PermissionKey> held)
+    {
+        // A named permission wins over [AnyMember]: an endpoint that carries both fails closed (a test also fails for it).
+        var needed = endpoint?.Metadata.GetOrderedMetadata<RequirePermissionAttribute>() ?? [];
+        if (needed.Count > 0)
+        {
+            return needed.All(attribute => held.Contains(attribute.Permission));
+        }
+
+        return endpoint?.Metadata.GetMetadata<AnyMemberAttribute>() is not null;
+    }
+
+    private static async Task<Result<MemberAccess>> Resolve(HttpContext context, TenantAccessGuard guard, ICurrentUser currentUser)
     {
         StringValues values = context.Request.Headers[TenantAccessAttribute.HeaderName];
         // Two header lines are ambiguous: refuse rather than pick one. A single line holding a list is no tenant id either.
         return values.Count > 1
-            ? Result.Failure<TenantSummary>(TenantAccessErrors.NotAllowed)
+            ? Result.Failure<MemberAccess>(TenantAccessErrors.NotAllowed)
             : await guard.CheckAsync(currentUser.UserId, values.Count == 1 ? values[0] : null, context.RequestAborted);
     }
 

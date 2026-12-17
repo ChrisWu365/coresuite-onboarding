@@ -20,6 +20,7 @@ namespace CoreSuite.Modules.Hr.Features.EmailTemplates;
 public sealed class EmailTemplatesController : AdminControllerBase
 {
     /// <summary>Every template: the three emails, then the default layout.</summary>
+    [RequirePermission(PermissionKey.EmailsRead)]
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<EmailTemplateResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<EmailTemplateResponse>>> List(
@@ -27,6 +28,7 @@ public sealed class EmailTemplatesController : AdminControllerBase
         Ok(await handler.HandleAsync(ct));
 
     /// <summary>One template.</summary>
+    [RequirePermission(PermissionKey.EmailsRead)]
     [HttpGet("{key}")]
     [ProducesResponseType<EmailTemplateResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -37,6 +39,7 @@ public sealed class EmailTemplatesController : AdminControllerBase
     /// Saves new wording. 400 names the field and the placeholder when the subject or body uses an unknown placeholder or the
     /// body lacks a required one; 409 when <c>version</c> is not the stored one (someone saved in between).
     /// </summary>
+    [RequirePermission(PermissionKey.EmailsManage)]
     [HttpPut("{key}")]
     [ProducesResponseType<EmailTemplateResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -47,6 +50,7 @@ public sealed class EmailTemplatesController : AdminControllerBase
         ToActionResult(await handler.HandleAsync(key, request, ct));
 
     /// <summary>Renders unsaved wording with sample data inside the default layout. Nothing is saved or sent.</summary>
+    [RequirePermission(PermissionKey.EmailsManage)]
     [HttpPost("{key}/preview")]
     [ProducesResponseType<EmailTemplatePreviewResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -59,6 +63,7 @@ public sealed class EmailTemplatesController : AdminControllerBase
     /// Sends the unsaved wording with sample data to the signed-in admin's own address (subject prefixed <c>[Test] </c>), nothing
     /// else. 502 when email is not configured or the send fails.
     /// </summary>
+    [RequirePermission(PermissionKey.EmailsManage)]
     [HttpPost("{key}/test-email")]
     [ProducesResponseType<TestEmailResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -69,6 +74,7 @@ public sealed class EmailTemplatesController : AdminControllerBase
         ToActionResult(await handler.HandleAsync(key, request, ct));
 
     /// <summary>Restores the predefined wording and clears the last-edit information.</summary>
+    [RequirePermission(PermissionKey.EmailsManage)]
     [HttpPost("{key}/reset")]
     [ProducesResponseType<EmailTemplateResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

@@ -125,9 +125,10 @@ Launch checklist, before the first outside customer:
 - Backups run every day, and a restore has been tried (slice 36). Decide again whether one copy on the operator's own computer is enough.
 - Alerts reach a person: today Grafana shows them and notifies nobody (AC-18.13). A check from outside reports when the site is down or backups stop.
 - The server has room: container limits already add up to 3.75 GB of 4 GB.
+- A log of who viewed sensitive details (personal details, health answers, pay rates and personal files): who, whose record, which group and when, never the values. Slice 41. (Added: human, 2026-12-17.)
 - A written way to export a customer's data and to delete it when they leave.
 - Terms, a data processing agreement, a plan for data breaches, and a lawyer's review, including where the data is hosted.
 - One invitation accepted by hand with a real email address, for a new and for an existing account.
 - A full rehearsal with a made-up second company.
 
-To be delivered as slices 29-39 (`docs/slices/`), in this order: 36 backup and restore, 29 tenants and access, 39 tenant data isolation, 30 tenant isolation in the database, 37 tenant status and screens, 31 roles and permissions, 32 account security, 38 two-factor sign-in, 33 invitations and members, 34 platform administration. Then the launch checklist and the first customer; 35 custom roles follows when a customer needs it. (Order: human, 2026-12-16; 39 split from 29, human, 2026-12-17.)
+To be delivered as slices 29-41 (`docs/slices/`), in this order: 36 backup and restore, 29 tenants and access, 39 tenant data isolation, 30 tenant isolation in the database, 37 tenant status and screens, 31 roles and permissions, 40 withholding sensitive details, 41 log of who viewed sensitive details, 32 account security, 38 two-factor sign-in, 33 invitations and members, 34 platform administration. Then the launch checklist and the first customer; 35 custom roles follows when a customer needs it. (Order: human, 2026-12-16; 39 split from 29, and 40 from 31, human, 2026-12-17; 41 added, human, 2026-12-17.)

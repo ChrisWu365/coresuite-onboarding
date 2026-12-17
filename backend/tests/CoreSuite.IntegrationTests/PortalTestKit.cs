@@ -138,7 +138,7 @@ internal static partial class PortalTestKit
             }
         });
 
-    /// <summary>A signed-in user who exists but does not have the Admin role.</summary>
+    /// <summary>A signed-in user who exists but belongs to no tenant.</summary>
     public static async Task<HttpClient> CreateStaffClientAsync(this ApiFactory factory)
     {
         var email = $"staff-{Guid.NewGuid():N}@coresuite.test";

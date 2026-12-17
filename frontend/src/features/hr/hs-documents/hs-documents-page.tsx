@@ -5,6 +5,7 @@ import { Plus, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { hsDocumentsQueryKey } from '@/api/query-keys'
 import { PageHeader } from '@/components/layout/page-header'
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -18,6 +19,7 @@ import { Loading } from '@/components/ui/loading'
 
 export function HsDocumentsPage() {
   const [uploading, setUploading] = useState(false)
+  const canManage = useCan('hs.manage')
   const documents = useQuery({ queryKey: hsDocumentsQueryKey, queryFn: listHsDocuments })
 
   return (
@@ -25,10 +27,12 @@ export function HsDocumentsPage() {
       <PageHeader
         title="H&amp;S documents"
         actions={
-          <Button onClick={() => setUploading(true)}>
-            <Plus className="size-4" />
-            Upload H&amp;S document
-          </Button>
+          canManage && (
+            <Button onClick={() => setUploading(true)}>
+              <Plus className="size-4" />
+              Upload H&amp;S document
+            </Button>
+          )
         }
       />
 
@@ -43,10 +47,12 @@ export function HsDocumentsPage() {
             title="No H&amp;S documents yet."
             action={
               <>
-                <Button onClick={() => setUploading(true)}>
-                  <Plus className="size-4" />
-                  Upload the first one
-                </Button>
+                {canManage && (
+                  <Button onClick={() => setUploading(true)}>
+                    <Plus className="size-4" />
+                    Upload the first one
+                  </Button>
+                )}
                 <SampleDownload kind="hs-document" />
               </>
             }

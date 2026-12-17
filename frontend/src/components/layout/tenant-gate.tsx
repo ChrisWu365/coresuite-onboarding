@@ -9,6 +9,7 @@ import { TenantContext } from './tenant-context'
 import { loadHome } from './page-load'
 import { chooseTenant } from './tenant-choice'
 import { useAccessLost } from './use-access-lost'
+import { usePermissionRefresh } from './use-permission-refresh'
 import { useRememberTenant } from './use-remember-tenant'
 
 /**
@@ -42,6 +43,7 @@ function GateForUser({ me, children }: Readonly<{ me: MeResponse; children: Reac
   // Chosen once per page load: a later list (after "Check again", or a refetch) never switches the company under an open page.
   const [chosenId] = useState(() => chooseTenant(tenants)?.id)
   const lost = useAccessLost(chosenId)
+  usePermissionRefresh() // AC-31.21
   useRememberTenant(chosenId)
 
   if (tenants.length === 0) {

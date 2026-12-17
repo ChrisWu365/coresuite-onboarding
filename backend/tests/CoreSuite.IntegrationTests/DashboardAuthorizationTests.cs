@@ -25,7 +25,7 @@ public class DashboardAuthorizationTests(ApiFactory factory)
     [MemberData(nameof(Urls))]
     [Trait("AC", "AC-06.18")]
     [Trait("AC", "AC-23.12")]
-    public async Task A_user_without_the_admin_role_gets_403(string url)
+    public async Task A_user_without_a_membership_gets_403(string url)
     {
         using var client = await factory.CreateStaffClientAsync();
 

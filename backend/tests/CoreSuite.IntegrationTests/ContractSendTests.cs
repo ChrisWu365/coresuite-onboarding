@@ -213,7 +213,7 @@ public class ContractSendTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-04.18")]
-    public async Task A_user_without_the_admin_role_cannot_send_and_the_contract_stays_ready()
+    public async Task A_user_without_a_membership_cannot_send_and_the_contract_stays_ready()
     {
         using var admin = await AdminAsync();
         var employee = await factory.NewLegacyEmployeeAsync(admin);

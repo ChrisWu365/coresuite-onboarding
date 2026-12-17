@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { ApiFieldError, errorMessage } from '@/api/api-field-error'
 import { emailTemplateDetailKey, emailTemplatesQueryKey } from '@/api/query-keys'
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -43,6 +44,8 @@ type Props = Readonly<{ template: EmailTemplate; reload: () => Promise<EmailTemp
 export function EmailTemplateForm({ template, reload }: Props) {
   const queryClient = useQueryClient()
   const hasSubject = template.subject !== null
+  // AC-31.15 / AC-31.17: a member who may only read sees the wording, read-only, with none of its actions.
+  const canManage = useCan('emails.manage')
   const form = useForm<FormValues>({ resolver: zodResolver(schema(hasSubject)), defaultValues: valuesOf(template) })
   const { errors, isSubmitting } = form.formState
   const [preview, setPreview] = useState<EmailTemplatePreview>()
@@ -121,7 +124,7 @@ export function EmailTemplateForm({ template, reload }: Props) {
   const testError = test.error instanceof ApiFieldError && test.error.status === 400 ? undefined : test.error ? errorMessage(test.error) : undefined
 
   return (
-    <form onSubmit={(event) => void onSave(event)} noValidate className="flex flex-wrap items-start gap-5">
+    <form onSubmit={(event) => (canManage ? void onSave(event) : event.preventDefault())} noValidate className="flex flex-wrap items-start gap-5">
       <div className="min-w-0 flex-[1_1_480px]">
         <Card>
           <CardHeader title="Content" />
@@ -129,7 +132,7 @@ export function EmailTemplateForm({ template, reload }: Props) {
             {hasSubject && (
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="template-subject">Subject</Label>
-                <Input id="template-subject" maxLength={200} aria-invalid={!!errors.subject} {...form.register('subject', dropPreview)} />
+                <Input id="template-subject" readOnly={!canManage} maxLength={200} aria-invalid={!!errors.subject} {...form.register('subject', dropPreview)} />
                 {errors.subject && (
                   <p role="alert" className="text-xs text-danger">
                     {errors.subject.message}
@@ -139,14 +142,14 @@ export function EmailTemplateForm({ template, reload }: Props) {
             )}
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="template-body">Body</Label>
-              <Textarea id="template-body" rows={10} maxLength={10000} aria-invalid={!!errors.body} {...form.register('body', dropPreview)} />
+              <Textarea id="template-body" readOnly={!canManage} rows={10} maxLength={10000} aria-invalid={!!errors.body} {...form.register('body', dropPreview)} />
               {errors.body && (
                 <p role="alert" className="text-xs text-danger">
                   {errors.body.message}
                 </p>
               )}
             </div>
-            <PlaceholderChips template={template} />
+            {canManage && <PlaceholderChips template={template} />}
             {errors.root && (
               <p role="alert" className="text-sm text-danger">
                 {errors.root.message}
@@ -165,20 +168,22 @@ export function EmailTemplateForm({ template, reload }: Props) {
                 {notice}
               </p>
             )}
-            <div className="flex flex-wrap gap-2 border-t border-divider pt-4">
-              <Button type="submit" disabled={isSubmitting}>
-                Save
-              </Button>
-              <Button type="button" variant="secondary" onClick={() => void onPreview()}>
-                Preview
-              </Button>
-              <Button type="button" variant="secondary" onClick={() => setDialog('test')}>
-                Send me a test email
-              </Button>
-              <Button type="button" variant="ghost" className="ml-auto" onClick={() => setDialog('reset')}>
-                Reset to predefined
-              </Button>
-            </div>
+            {canManage && (
+              <div className="flex flex-wrap gap-2 border-t border-divider pt-4">
+                <Button type="submit" disabled={isSubmitting}>
+                  Save
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => void onPreview()}>
+                  Preview
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => setDialog('test')}>
+                  Send me a test email
+                </Button>
+                <Button type="button" variant="ghost" className="ml-auto" onClick={() => setDialog('reset')}>
+                  Reset to predefined
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

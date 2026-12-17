@@ -42,16 +42,23 @@ internal static class DashboardKit
     /// afterwards: the API's database is shared by all tests, so an empty state cannot be produced there. The owner migrates and
     /// grants (as start-up does); <paramref name="act"/> runs as the restricted application role with those grants, as the handlers do.
     /// </summary>
-    public static async Task<T> InEmptyDatabaseAsync<T>(this ApiFactory factory, Func<HrDbContext, Task<T>> act)
+    public static Task<T> InEmptyDatabaseAsync<T>(this ApiFactory factory, Func<HrDbContext, Task<T>> act) =>
+        factory.InEmptyDatabaseAsync(null, act);
+
+    /// <summary>
+    /// As above; <paramref name="spy"/>, when given, sees every command the application-role context runs (a test of which
+    /// tables a handler touches). One shared instance, not one per call: each distinct interceptor makes EF build another service provider.
+    /// </summary>
+    public static async Task<T> InEmptyDatabaseAsync<T>(this ApiFactory factory, Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor? spy, Func<HrDbContext, Task<T>> act)
     {
         var database = $"empty_{Guid.NewGuid():N}";
         // Copies the API's options (its field encryption and audit interceptors) and only points them at the new database, so the
         // rows a test saves are encrypted and the handler under test reads them back the way the API does.
         await using var scope = factory.Services.CreateAsyncScope();
         var template = scope.ServiceProvider.GetRequiredService<DbContextOptions<HrDbContext>>();
-        HrDbContext NewContext(string connectionString) => new(
+        HrDbContext NewContext(string connectionString, bool spied = false) => new(
             new StaticMultiTenantContextAccessor<TenantInfo>(new TenantInfo { Id = DefaultTenant.Id, Identifier = DefaultTenant.Id }),
-            new DbContextOptionsBuilder<HrDbContext>(template)
+            Spied(new DbContextOptionsBuilder<HrDbContext>(template), spied ? spy : null)
                 .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HrDbContext.Schema)).Options);
 
         await using var owner = NewContext(factory.OwnerConnectionStringFor(database));
@@ -63,7 +70,7 @@ internal static class DashboardKit
                 ["ConnectionStrings:Default"] = factory.AppConnectionString(database),
                 ["ConnectionStrings:Owner"] = factory.OwnerConnectionStringFor(database),
             }).Build(), HrDbContext.Schema, [PortalLinkTenants.Function]);
-            await using var app = NewContext(factory.AppConnectionString(database));
+            await using var app = NewContext(factory.AppConnectionString(database), spied: true);
             var result = await act(app);
             NpgsqlConnection.ClearAllPools();
             return result;
@@ -73,4 +80,7 @@ internal static class DashboardKit
             await owner.Database.EnsureDeletedAsync();
         }
     }
+
+    private static DbContextOptionsBuilder<HrDbContext> Spied(DbContextOptionsBuilder<HrDbContext> builder, Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor? spy) =>
+        spy is null ? builder : builder.AddInterceptors(spy);
 }

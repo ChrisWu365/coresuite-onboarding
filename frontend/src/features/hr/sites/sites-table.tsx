@@ -12,8 +12,9 @@ type Props = Readonly<{
   sites: Site[]
   /** Disables the row actions while an activate/deactivate call is running. */
   busy: boolean
-  onEdit: (site: Site) => void
-  onSetActive: (site: Site, isActive: boolean) => void
+  /** Both are undefined for a member without `sites.manage`: the actions column is not shown (AC-31.15). */
+  onEdit: ((site: Site) => void) | undefined
+  onSetActive: ((site: Site, isActive: boolean) => void) | undefined
 }>
 
 const features = tableFeatures({})
@@ -43,30 +44,34 @@ export function SitesTable({ sites, busy, onEdit, onSetActive }: Props) {
           header: 'Last updated',
           cell: (info) => formatDateTime(info.getValue()),
         }),
-        helper.display({
-          id: 'actions',
-          header: () => <span className="sr-only">Actions</span>,
-          cell: ({ row }) => {
-            const site = row.original
-            const verb = site.isActive ? 'Deactivate' : 'Activate'
-            return (
-              <div className="flex justify-end gap-1">
-                <Button variant="ghost" size="sm" aria-label={`Edit ${site.name}`} onClick={() => onEdit(site)}>
-                  Edit
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={busy}
-                  aria-label={`${verb} ${site.name}`}
-                  onClick={() => onSetActive(site, !site.isActive)}
-                >
-                  {verb}
-                </Button>
-              </div>
-            )
-          },
-        }),
+        ...(onEdit && onSetActive
+          ? [
+            helper.display({
+              id: 'actions',
+              header: () => <span className="sr-only">Actions</span>,
+              cell: ({ row }) => {
+                const site = row.original
+                const verb = site.isActive ? 'Deactivate' : 'Activate'
+                return (
+                  <div className="flex justify-end gap-1">
+                    <Button variant="ghost" size="sm" aria-label={`Edit ${site.name}`} onClick={() => onEdit(site)}>
+                      Edit
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={busy}
+                      aria-label={`${verb} ${site.name}`}
+                      onClick={() => onSetActive(site, !site.isActive)}
+                    >
+                      {verb}
+                    </Button>
+                  </div>
+                )
+              },
+            }),
+            ]
+          : []),
       ]),
     [busy, onEdit, onSetActive],
   )

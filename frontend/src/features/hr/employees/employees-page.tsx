@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { employeeListKey, listEmployees, type Employee, type LifecycleStatus } from '@/api/employees-list-api'
 import { listSites, siteListKey } from '@/api/sites-list-api'
 import { PageHeader } from '@/components/layout/page-header'
+import { useCan } from '@/components/layout/use-can'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
@@ -45,7 +46,7 @@ export function EmployeesPage({ status, onStatusChange, site, onSiteChange }: Pr
   const employees = useQuery({ queryKey: employeeListKey(), queryFn: () => listEmployees() })
   const all = employees.data ?? noEmployees
   // A site id the active-site list does not know (a stale link) falls back to all sites; the list is the select's own query.
-  const sites = useQuery({ queryKey: siteListKey(false), queryFn: () => listSites(false) })
+  const sites = useQuery({ queryKey: siteListKey(false), queryFn: () => listSites(false), enabled: useCan('sites.read') })
   const siteId = site === '' || site === notAssignedSite || !sites.data || sites.data.some((s) => s.id === site) ? site : ''
   const { rows, counts } = useMemo(() => filterEmployees(all, { tab, search, siteId }), [all, tab, search, siteId])
 

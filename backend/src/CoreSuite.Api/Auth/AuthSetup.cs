@@ -37,6 +37,9 @@ public static class AuthSetup
                     .SetEndSessionEndpointUris("connect/logout");
 
                 options.AllowAuthorizationCodeFlow().AllowRefreshTokenFlow().RequireProofKeyForCodeExchange();
+                // "roles" grants nothing and puts no claim in any token. It stays registered only so that sessions and open tabs from
+                // before slice 31 (they ask for it at sign-in and on every refresh; refresh tokens live 14 days) are not refused with
+                // invalid_scope. Slice 32 removes it.
                 options.RegisterScopes(Scopes.Profile, Scopes.Roles, Scopes.OfflineAccess);
                 options.SetAccessTokenLifetime(TimeSpan.FromMinutes(15)).SetRefreshTokenLifetime(TimeSpan.FromDays(14));
 
@@ -70,11 +73,10 @@ public static class AuthSetup
                 options.UseAspNetCore();
             });
 
-        // Pinned to bearer tokens: the Identity login cookie must never authorize an API call.
+        // Pinned to bearer tokens: the Identity login cookie must never authorize an API call. Any signed-in user passes; permissions are checked per endpoint (slice 31).
         builder.Services.AddAuthorizationBuilder().AddPolicy(AdminControllerBase.PolicyName, policy => policy
             .AddAuthenticationSchemes(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)
-            .RequireAuthenticatedUser()
-            .RequireRole(AdminControllerBase.RoleName));
+            .RequireAuthenticatedUser());
 
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();

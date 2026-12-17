@@ -20,12 +20,11 @@ public sealed class TokenPrincipalFactory(
             return null;
         }
 
-        var identity = new ClaimsIdentity(
-            authenticationType: "OpenIddict", nameType: Claims.Name, roleType: Claims.Role);
+        // No role claim: what a user may do is read from the tenant membership on every request (slice 31), never from the token.
+        var identity = new ClaimsIdentity(authenticationType: "OpenIddict", nameType: Claims.Name);
         identity.SetClaim(Claims.Subject, user.Id.ToString())
             .SetClaim(Claims.Email, user.Email)
-            .SetClaim(Claims.Name, user.UserName)
-            .SetClaims(Claims.Role, [.. await userManager.GetRolesAsync(user)]);
+            .SetClaim(Claims.Name, user.UserName);
 
         identity.SetScopes(scopes);
         identity.SetDestinations(GetDestinations);
@@ -33,19 +32,12 @@ public sealed class TokenPrincipalFactory(
     }
 
     // Every claim goes into the access token (the API authorizes on it); the identity token only
-    // receives what the client asked for through the profile / roles scopes.
+    // receives what the client asked for through the profile scope.
     private static IEnumerable<string> GetDestinations(Claim claim)
     {
         yield return Destinations.AccessToken;
 
-        var scope = claim.Type switch
-        {
-            Claims.Name or Claims.Email => Scopes.Profile,
-            Claims.Role => Scopes.Roles,
-            _ => null,
-        };
-
-        if (scope is not null && claim.Subject is not null && claim.Subject.HasScope(scope))
+        if (claim.Type is Claims.Name or Claims.Email && claim.Subject is not null && claim.Subject.HasScope(Scopes.Profile))
         {
             yield return Destinations.IdentityToken;
         }

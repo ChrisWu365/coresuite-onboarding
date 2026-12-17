@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Mail, MapPin, Pencil, Phone } from 'lucide-react'
 import { DetailHeader, Fact } from '@/components/layout/detail-header'
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { formatDate } from '@/features/hr/shared/format-date-time'
@@ -26,6 +27,8 @@ function EmployeeRecordLink({ label, link }: Readonly<{ label: string; link: Non
 /** AC-22.5: identity, status, where they work and how to reach them, and the page's actions. */
 export function EmployeeHeader({ employee: e, breadcrumb, onEdit }: Props) {
   const sites = e.assignments.filter((assignment) => assignment.isActive)
+  const canManage = useCan('employees.manage')
+  const canOpenCandidate = useCan('candidates.read')
   return (
     <DetailHeader
       breadcrumb={[...breadcrumb, <span key="current">{e.fullName}</span>]}
@@ -40,10 +43,14 @@ export function EmployeeHeader({ employee: e, breadcrumb, onEdit }: Props) {
               <span>{formatDate(e.startDate)}</span>
             </>
           )}
-          {' · '}
-          <Link to="/candidates/$candidateId" params={{ candidateId: e.candidateId }} className="font-medium text-accent hover:underline">
-            Candidate record
-          </Link>
+          {canOpenCandidate && (
+            <>
+              {' · '}
+              <Link to="/candidates/$candidateId" params={{ candidateId: e.candidateId }} className="font-medium text-accent hover:underline">
+                Candidate record
+              </Link>
+            </>
+          )}
           {e.rehireOf && <EmployeeRecordLink label="Rehire of" link={e.rehireOf} />}
           {e.rehiredAs && <EmployeeRecordLink label="Rehired as" link={e.rehiredAs} />}
         </>
@@ -51,10 +58,12 @@ export function EmployeeHeader({ employee: e, breadcrumb, onEdit }: Props) {
       actions={
         <>
           <OffboardingActions employee={e} />
-          <Button onClick={onEdit}>
-            <Pencil className="size-4" />
-            Edit profile
-          </Button>
+          {canManage && (
+            <Button onClick={onEdit}>
+              <Pencil className="size-4" />
+              Edit profile
+            </Button>
+          )}
         </>
       }
       facts={

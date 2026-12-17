@@ -1,7 +1,10 @@
-import { Outlet, createRootRoute, useLocation } from '@tanstack/react-router'
+import { Outlet, createRootRoute, useLocation, useRouterState } from '@tanstack/react-router'
 import { callbackPath, getAccessToken, signIn } from '@/auth/userManager'
 import { useAttentionCounts } from '@/api/attention-counts-api'
+import { canOpen } from '@/components/layout/area-access'
+import { NoAccessPage } from '@/components/layout/no-access-page'
 import { TenantGate } from '@/components/layout/tenant-gate'
+import { useTenants } from '@/components/layout/tenant-context'
 import { AppShell } from '@/components/layout/app-shell'
 import { PortalFrame } from '@/components/layout/portal-frame'
 
@@ -44,6 +47,11 @@ function RootLayout() {
 /** The signed-in shell. The sidebar badges are composed here (the layout never imports a feature) and refetch on every navigation. */
 function AdminLayout({ pathname }: Readonly<{ pathname: string }>) {
   const counts = useAttentionCounts(pathname)
+  // AC-31.15: the one guard of every admin page. The page does not mount, so it asks for nothing it may not read.
+  // The route id, not the URL: the router matches case-insensitively, so /Candidates opens the candidates route and needs its permission.
+  // An unknown URL matches only the root (id `__root__`), which has no area and stays open.
+  const routeId = useRouterState({ select: (state) => state.matches.at(-1)?.routeId ?? '' })
+  const allowed = canOpen(useTenants()?.active.permissions, routeId)
   return (
     <AppShell
       navCounts={{
@@ -51,7 +59,7 @@ function AdminLayout({ pathname }: Readonly<{ pathname: string }>) {
         '/email-outbox': Number(counts?.failedEmails) || 0,
       }}
     >
-      <Outlet />
+      {allowed ? <Outlet /> : <NoAccessPage />}
     </AppShell>
   )
 }

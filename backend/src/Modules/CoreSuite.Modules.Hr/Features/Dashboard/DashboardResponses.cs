@@ -15,26 +15,26 @@ public sealed record DashboardOverviewResponse(
     IReadOnlyList<SiteAllocationItem> Sites,
     IReadOnlyList<UnassignedPerson> Unassigned);
 
-/// <summary>The workforce counts; the optional dates and name are <c>null</c> when there is nobody to describe.</summary>
-/// <param name="Active">Employees in <c>Active</c> status.</param>
-/// <param name="ActiveSites">Active sites.</param>
-/// <param name="Onboarding">Candidates still moving through onboarding.</param>
+/// <summary>The workforce counts. A count is <c>null</c> when the member may not read its area; the optional dates and name are <c>null</c> when there is nobody to describe or the area is not readable.</summary>
+/// <param name="Active">Employees in <c>Active</c> status; <c>null</c> without <c>employees.read</c>.</param>
+/// <param name="ActiveSites">Active sites; <c>null</c> without <c>sites.read</c>.</param>
+/// <param name="Onboarding">Candidates still moving through onboarding; <c>null</c> without <c>candidates.read</c>.</param>
 /// <param name="OnboardingFirstStart">Earliest start date among them.</param>
 /// <param name="OnboardingLastStart">Latest start date among them.</param>
-/// <param name="Offboarding">Employees being offboarded.</param>
+/// <param name="Offboarding">Employees being offboarded; <c>null</c> without <c>employees.read</c>.</param>
 /// <param name="NextOffboardingName">Name of the employee leaving next.</param>
 /// <param name="NextOffboardingDate">Last day of the employee leaving next.</param>
-/// <param name="NotAssigned">Active employees with no current site assignment.</param>
+/// <param name="NotAssigned">Active employees with no current site assignment; <c>null</c> without <c>employees.read</c>.</param>
 public sealed record WorkforceSummary(
-    int Active,
-    int ActiveSites,
-    int Onboarding,
+    int? Active,
+    int? ActiveSites,
+    int? Onboarding,
     DateOnly? OnboardingFirstStart,
     DateOnly? OnboardingLastStart,
-    int Offboarding,
+    int? Offboarding,
     string? NextOffboardingName,
     DateOnly? NextOffboardingDate,
-    int NotAssigned);
+    int? NotAssigned);
 
 /// <summary>One task row: <c>Count</c> subjects need attention for <c>Kind</c>.</summary>
 /// <param name="Kind">What needs attention.</param>
@@ -73,9 +73,9 @@ public sealed record SiteAllocationItem(Guid SiteId, string SiteName, int Headco
 public sealed record UnassignedPerson(Guid Id, string FullName);
 
 /// <summary>The numbers behind the sidebar badges.</summary>
-/// <param name="CandidatesToReview">Candidates in <c>PendingReview</c>.</param>
-/// <param name="FailedEmails">Emails that failed to send.</param>
-public sealed record AttentionCountsResponse(int CandidatesToReview, int FailedEmails);
+/// <param name="CandidatesToReview">Candidates in <c>PendingReview</c>; <c>null</c> without <c>candidates.read</c>.</param>
+/// <param name="FailedEmails">Emails that failed to send; <c>null</c> without <c>emails.read</c>.</param>
+public sealed record AttentionCountsResponse(int? CandidatesToReview, int? FailedEmails);
 
 /// <summary>One audit row without personal data: no reason text and no status values.</summary>
 /// <param name="OccurredAt">When the action happened.</param>

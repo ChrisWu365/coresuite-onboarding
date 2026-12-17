@@ -13,7 +13,6 @@ namespace CoreSuite.Modules.Identity;
 /// <summary>Startup initialisation for the identity schema. Safe to run on every boot; the first administrator is created on the first one only.</summary>
 public sealed partial class IdentitySeeder(
     IdentityDbContext dbContext,
-    RoleManager<IdentityRole<Guid>> roleManager,
     UserManager<IdentityUser<Guid>> userManager,
     IOpenIddictApplicationManager applicationManager,
     IConfiguration configuration,
@@ -38,11 +37,6 @@ public sealed partial class IdentitySeeder(
 
     private async Task SeedAdminAsync()
     {
-        if (!await roleManager.RoleExistsAsync(AdminControllerBase.RoleName))
-        {
-            Ensure(await roleManager.CreateAsync(new IdentityRole<Guid>(AdminControllerBase.RoleName)), "create the Admin role");
-        }
-
         var email = configuration["ADMIN_EMAIL"];
         var password = configuration["ADMIN_PASSWORD"];
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
@@ -65,12 +59,12 @@ public sealed partial class IdentitySeeder(
             return;
         }
 
-        // The account, its role and its membership of the default tenant become real together or not at all.
+        // The account and its Owner membership of the default tenant become real together or not at all (the global Admin role is gone, AC-31.9).
         await using var transaction = await dbContext.Database.BeginTransactionAsync();
         var user = new IdentityUser<Guid> { UserName = email, Email = email, EmailConfirmed = true };
         Ensure(await userManager.CreateAsync(user, password), "create the admin user");
-        Ensure(await userManager.AddToRoleAsync(user, AdminControllerBase.RoleName), "grant the Admin role");
-        dbContext.TenantMembers.Add(new TenantMember { TenantId = DefaultTenant.Id, UserId = user.Id, CreatedAt = DateTimeOffset.UtcNow });
+        var ownerRole = await dbContext.TenantRoles.SingleAsync(role => role.TenantId == DefaultTenant.Id && role.SystemKey == SystemRole.Owner);
+        dbContext.TenantMembers.Add(new TenantMember { TenantId = DefaultTenant.Id, UserId = user.Id, RoleId = ownerRole.Id, CreatedAt = DateTimeOffset.UtcNow });
         await dbContext.SaveChangesAsync();
         await transaction.CommitAsync();
     }
@@ -98,6 +92,8 @@ public sealed partial class IdentitySeeder(
                 Permissions.GrantTypes.RefreshToken,
                 Permissions.ResponseTypes.Code,
                 Permissions.Scopes.Profile,
+                // Grants nothing and puts no claim in any token; kept so sessions and open tabs from before slice 31 keep working
+                // (they request it and refresh tokens live 14 days). Slice 32 removes it.
                 Permissions.Scopes.Roles,
             },
             Requirements = { Requirements.Features.ProofKeyForCodeExchange },

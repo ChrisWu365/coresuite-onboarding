@@ -4,6 +4,7 @@ import { Pencil } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { Site } from '@/api/sites-list-api'
 import { PageHeader } from '@/components/layout/page-header'
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
@@ -22,14 +23,15 @@ const listCrumb = (
 
 type Props = Readonly<{
   siteId: string
-  /** The "People assigned" value: composed by the route, because the assignments belong to another feature. */
-  peopleAssigned: ReactNode
-  /** The assignments section: composed by the route, because it belongs to another feature. */
+  /** The "People assigned" value: composed by the route, because the assignments belong to another feature. Absent when the member cannot read employees. */
+  peopleAssigned?: ReactNode
+  /** The assignments section: composed by the route, because it belongs to another feature. Renders nothing when the member cannot read employees. */
   assignments: (site: Site) => ReactNode
 }>
 
 export function SiteDetailPage({ siteId, peopleAssigned, assignments }: Props) {
   const [editing, setEditing] = useState(false)
+  const canManage = useCan('sites.manage')
   const site = useQuery({
     queryKey: siteDetailKey(siteId),
     queryFn: () => getSite(siteId),
@@ -53,10 +55,12 @@ export function SiteDetailPage({ siteId, peopleAssigned, assignments }: Props) {
             breadcrumb={[listCrumb, <span key="current">{site.data.name}</span>]}
             meta={<StatusBadge kind="activation" status={site.data.isActive ? 'Active' : 'Inactive'} />}
             actions={
-              <Button variant="secondary" onClick={() => setEditing(true)}>
-                <Pencil className="size-4" />
-                Edit site
-              </Button>
+              canManage && (
+                <Button variant="secondary" onClick={() => setEditing(true)}>
+                  <Pencil className="size-4" />
+                  Edit site
+                </Button>
+              )
             }
           />
           <Card>
@@ -64,7 +68,7 @@ export function SiteDetailPage({ siteId, peopleAssigned, assignments }: Props) {
             <CardContent>
               <dl className="grid gap-4 sm:grid-cols-3">
                 <Field label="Address">{site.data.address || undefined}</Field>
-                <Field label="People assigned">{peopleAssigned}</Field>
+                {peopleAssigned && <Field label="People assigned">{peopleAssigned}</Field>}
                 <Field label="Updated">{formatDateTime(site.data.updatedAt)}</Field>
               </dl>
             </CardContent>

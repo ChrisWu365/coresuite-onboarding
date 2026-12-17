@@ -1,12 +1,11 @@
 # Slice 31: Roles and permissions
 
 ## Goal
-What a member may do depends on their role in the tenant, checked on the server for every endpoint. Sensitive personal details leave the server only for members allowed to see them (PRD §14).
+What a member may do depends on their role in the tenant, checked on the server for every endpoint (PRD §14). Withholding sensitive details is slice 40 (split at Gate 1b, human, 2026-12-17).
 
 ## Scope
 - Tenant roles in our own tables (ASP.NET Identity role names are global). Three system roles per tenant: `Owner`, `Admin`, `Member`.
 - A permission list in code, and one authorization policy mechanism that replaces the single `Admin` policy on all admin controllers.
-- Server-side withholding of sensitive details (the follow-up of slice 28).
 - UI: pages, menu items and actions follow the member's permissions.
 
 ## Out of scope
@@ -18,7 +17,7 @@ Inviting members and changing their role (slice 33); custom roles (slice 35); se
 |---|---|---|---|---|
 | `candidates.read`, `employees.read`, `contracts.read`, `contract_templates.read`, `hs.read`, `sites.read`, `emails.read` | See the area | yes | yes | yes |
 | `candidates.manage`, `employees.manage`, `contracts.manage`, `contract_templates.manage`, `hs.manage`, `sites.manage`, `emails.manage` | Every change in the area | no | yes | yes |
-| `sensitive_data.read` | IRD number, bank account, date of birth, address, visa expiry, signer IP, and personal documents | no | yes | yes |
+| `sensitive_data.read` | IRD number, bank account, tax code, KiwiSaver, date of birth, address, visa expiry (the date and whether it has passed), signer IP, and personal documents | no | yes | yes |
 | `health.read` | Health answers and the topics to follow up | no | yes | yes |
 | `pay.read` | Pay rates, wherever they appear | no | yes | yes |
 | `members.read` | See members and invitations | no | yes | yes |
@@ -35,7 +34,7 @@ Inviting members and changing their role (slice 33); custom roles (slice 35); se
 
 ## Acceptance Criteria
 
-Status: **DRAFT** (2026-12-16; the role defaults are approved, the table and criteria wait for this slice's Gate 1a).
+Status: **CONFIRMED** (human, 2026-12-17, Gate 1a: the table and all criteria, with "yes" to the five questions at the end).
 
 ### Roles
 - **AC-31.1** Every tenant has the three system roles; a new tenant gets them when it is created. Existing members of the default tenant become `Owner`, and nobody loses access they had.
@@ -47,27 +46,25 @@ Status: **DRAFT** (2026-12-16; the role defaults are approved, the table and cri
 - **AC-31.5** Every admin endpoint names its permission. A test lists all admin routes and fails for one that names none; the dashboard needs membership only, and `me` needs only a signed-in user.
 - **AC-31.6** A test calls every admin route as `Member`, `Admin` and `Owner` and compares the result with the table above.
 - **AC-31.7** Given a member whose role changes, then the next request follows the new role with the same access token.
-- **AC-31.8** Checks run in this order: signed in (`401`), tenant access (`403`, slices 29 and 37), permission (`403`), record exists (`404`). A member without the permission cannot find out whether a record exists.
+- **AC-31.8** Checks run in this order: signed in (`401`), tenant access (`403`, slices 29 and 37), permission (`403`), record exists (`404`). A member without the permission cannot find out whether a record exists. Validation (`400`) runs after the permission check.
 - **AC-31.9** The global `Admin` role no longer gives access to anything.
+- **AC-31.21** (added 2026-12-17) Given a page that was open when the member's role changed, when an action answers `permission_denied`, then the page says "You do not have permission to do this." and the menu and buttons follow the new role without a new sign-in.
 
 ### Dashboard
 - **AC-31.10** The dashboard shows only the tasks, counts and activity of areas the member can read.
 
 ### Sensitive details
-- **AC-31.11** Given a member without `sensitive_data.read`, `health.read` or `pay.read`, when they open a candidate or employee, then the response does not contain the values of that permission at all and says which group is withheld. Each permission works alone: with only `pay.read`, pay is shown and the rest is withheld. Tests check the response body, not the page.
-- **AC-31.18** Withheld values do not appear elsewhere in a response either: history entries that state a pay rate ("Pay rate changed from ...") are shown without the amounts to a member without `pay.read`, and the health alert gives no topics to a member without `health.read`.
-- **AC-31.12** Files of a candidate, employee or contract need `sensitive_data.read`. Employment agreements also need `pay.read`, because they state the pay rate. Otherwise `403`. Contract templates and H&S documents need only their own read permission.
-- **AC-31.19** Given a member with `employees.manage` but not `sensitive_data.read`, when they edit an employee, then the form does not offer the withheld fields and saving keeps their stored values (the update replaces the whole record today, so a missing value would erase it). A request that sends a withheld field is `403`.
-- **AC-31.20** Given a member without one of the three permissions, then approving a candidate is `403` and the page says what is missing. Without `pay.read` they can invite a candidate but not set a pay rate; that candidate then goes to review, as one without a pay rate does today.
-- **AC-31.13** The page shows "You do not have access to these details" instead of the masked value and the Show button.
-- **AC-31.14** With the permission the pages behave as in slice 28: masked until Show. Pay rates are shown without masking, as today.
+Moved to slice 40 (human, 2026-12-17, Gate 1b): AC-31.11 to 31.14, 31.18 to 31.20 and 31.22 to 31.24. Until then downloading any file needs `sensitive_data.read`.
 
 ### Screens
 - **AC-31.15** Menu items, pages and buttons a member has no permission for are not shown. Opening such a page by URL shows "You do not have access to this page."
-- **AC-31.16** `GET /api/admin/me` returns the role and permissions for the selected tenant, if one is named.
+- **AC-31.16** `GET /api/admin/me` returns, for each of the user's companies, their role and permissions there (reworded at Gate 1b, human, 2026-12-17).
+- **AC-31.25** (added 2026-12-17) The past-due banner is shown to owners only (replaces "every member" in AC-37.11).
 - **AC-31.17** Browser: an `Owner` completes the existing admin journeys. The read-only `Member` view is covered by component and integration tests.
 
-## Open questions for Gate 1a
-1. Is the permission table right, in particular one `manage` permission per area? Default: yes.
-2. Should approving a candidate need all three permissions for details (IRD and bank, health, pay)? Default: yes.
-3. May `Member` see names, emails and phone numbers, but not pay rates? Default: yes. Slice 28 treats pay as openly visible (AC-28.1); this replaces that for members without `pay.read`.
+## Questions answered at Gate 1a (human, 2026-12-17: yes to all)
+1. Is the permission table right: one `manage` permission per area, and approving a candidate needs all three permissions for details? Default: yes.
+2. `Member` sees names, emails, phone numbers and emergency contacts, but no pay rates, tax code or KiwiSaver? Default: yes. Slice 28 treats these three as openly visible (AC-28.1); this replaces that for members without the permission.
+3. Is "visa expired" withheld like the date itself, including its dashboard task (AC-31.22)? Default: yes.
+4. Is a candidate's personal link shown only to members who may see everything behind it (AC-31.23)? Default: yes.
+5. Is the past-due banner limited to owners (AC-31.25)? Default: yes.

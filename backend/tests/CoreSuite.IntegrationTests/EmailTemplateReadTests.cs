@@ -141,7 +141,7 @@ public class EmailTemplateReadTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-08.9")]
-    public async Task Every_template_endpoint_answers_401_without_a_token_and_403_for_a_user_without_the_admin_role()
+    public async Task Every_template_endpoint_answers_401_without_a_token_and_403_for_a_user_without_a_membership()
     {
         using var anonymous = factory.CreateClient();
         using var staff = await factory.CreateStaffClientAsync();

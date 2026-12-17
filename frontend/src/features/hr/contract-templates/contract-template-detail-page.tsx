@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { ApiFieldError, errorMessage } from '@/api/api-field-error'
 import { contractTemplateDetailKey, contractTemplatesQueryKey } from '@/api/query-keys'
 import { PageHeader } from '@/components/layout/page-header'
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Alert } from '@/components/ui/alert'
 import { LoadError } from '@/components/ui/load-error'
@@ -23,6 +24,7 @@ const listCrumb = (
 export function ContractTemplateDetailPage({ templateId }: Readonly<{ templateId: string }>) {
   const queryClient = useQueryClient()
   const [uploading, setUploading] = useState(false)
+  const canManage = useCan('contract_templates.manage')
   const detail = useQuery({ queryKey: contractTemplateDetailKey(templateId), queryFn: () => getContractTemplate(templateId) })
   const toggle = useMutation({
     mutationFn: (isActive: boolean) => setContractTemplateActive(templateId, isActive),
@@ -52,17 +54,19 @@ export function ContractTemplateDetailPage({ templateId }: Readonly<{ templateId
             breadcrumb={[listCrumb, <span key="current">{template.title}</span>]}
             meta={<StatusBadge kind="activation" status={template.isActive ? 'Active' : 'Inactive'} />}
             actions={
-              <>
-                <Button variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(!template.isActive)}>
-                  {template.isActive ? 'Deactivate' : 'Reactivate'}
-                </Button>
-                {template.isActive && (
-                  <Button onClick={() => setUploading(true)}>
-                    <Upload className="size-4" />
-                    Upload new version
+              canManage && (
+                <>
+                  <Button variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(!template.isActive)}>
+                    {template.isActive ? 'Deactivate' : 'Reactivate'}
                   </Button>
-                )}
-              </>
+                  {template.isActive && (
+                    <Button onClick={() => setUploading(true)}>
+                      <Upload className="size-4" />
+                      Upload new version
+                    </Button>
+                  )}
+                </>
+              )
             }
           />
           {toggle.isError && (
@@ -70,7 +74,7 @@ export function ContractTemplateDetailPage({ templateId }: Readonly<{ templateId
               {errorMessage(toggle.error)}
             </p>
           )}
-          {template.isActive ? (
+          {!canManage ? null : template.isActive ? (
             <Alert tone="info" title="Uploading a new version">
               A .docx of up to 10 MB with merge tags such as {'{{legal_full_name}}'}. Preview it with sample data before you publish.
             </Alert>

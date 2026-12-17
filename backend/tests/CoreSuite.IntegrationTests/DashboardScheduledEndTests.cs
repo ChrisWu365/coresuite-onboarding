@@ -30,7 +30,7 @@ public class DashboardScheduledEndTests(ApiFactory factory)
             db.EmployeeSites.Local.Single(row => row.EmployeeId == endsNextWeek.Id).End(today.AddDays(7), today);
             db.EmployeeSites.Local.Single(row => row.EmployeeId == lapsed.Id).End(today.AddDays(-1), today.AddDays(-1));
             await db.SaveChangesAsync();
-            return await new DashboardOverviewHandler(db).HandleAsync(CancellationToken.None);
+            return await new DashboardOverviewHandler(db, FakeMember.All).HandleAsync(CancellationToken.None);
         });
 
         Assert.Equal(("Alpha", 2), (overview.Sites.Single().SiteName, overview.Sites.Single().Headcount));

@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { employeesQueryKey } from '@/api/query-keys'
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { CompleteOffboardingDialog } from './complete-offboarding-dialog'
 import type { EmployeeDetail } from './employees-api'
@@ -15,6 +16,7 @@ export function OffboardingActions({ employee }: Readonly<{ employee: EmployeeDe
   const queryClient = useQueryClient()
   const [dialog, setDialog] = useState<'start' | 'complete'>()
   const [conflict, setConflict] = useState<string>()
+  const canManage = useCan('employees.manage')
   const status = employee.lifecycleStatus
   const canStart = status === 'OnboardingInProgress' || status === 'Active'
   const actionable = canStart || status === 'OffboardingInProgress'
@@ -44,7 +46,7 @@ export function OffboardingActions({ employee }: Readonly<{ employee: EmployeeDe
           {conflict}
         </p>
       )}
-      {actionable && (
+      {actionable && canManage && (
         <Button variant="secondary" size="sm" onClick={open}>
           {canStart ? 'Start offboarding' : 'Complete offboarding'}
         </Button>

@@ -26,7 +26,6 @@ public class TenantMigrationTests(ApiFactory factory)
         Assert.Contains("'A Company'", sql, StringComparison.Ordinal);
         Assert.Contains("'Admin'", sql, StringComparison.Ordinal);
         Assert.Equal("A Company", DefaultTenant.Name);
-        Assert.Equal("Admin", AdminControllerBase.RoleName);
     }
 
     [Fact]

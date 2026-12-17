@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { ApiFieldError, errorMessage } from '@/api/api-field-error'
 import { hsDocumentDetailKey, hsDocumentsQueryKey } from '@/api/query-keys'
 import { PageHeader } from '@/components/layout/page-header'
+import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { LoadError } from '@/components/ui/load-error'
@@ -27,6 +28,9 @@ export function HsDocumentDetailPage({ hsDocumentId }: Readonly<{ hsDocumentId: 
   const queryClient = useQueryClient()
   const [publishing, setPublishing] = useState(false)
   const [assigning, setAssigning] = useState(false)
+  const canManage = useCan('hs.manage')
+  // The assign dialog also lists the employees to choose from.
+  const canAssign = useCan('hs.manage', 'employees.read')
   const detail = useQuery({ queryKey: hsDocumentDetailKey(hsDocumentId), queryFn: () => getHsDocument(hsDocumentId) })
   const toggle = useMutation({
     mutationFn: (isActive: boolean) => setHsDocumentActive(hsDocumentId, isActive),
@@ -59,14 +63,18 @@ export function HsDocumentDetailPage({ hsDocumentId }: Readonly<{ hsDocumentId: 
             meta={<StatusBadge kind="activation" status={document.isActive ? 'Active' : 'Inactive'} />}
             actions={
               <>
-                <Button variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(!document.isActive)}>
-                  {document.isActive ? 'Deactivate' : 'Reactivate'}
-                </Button>
-                <Button variant="secondary" disabled={!document.isActive} onClick={() => setAssigning(true)}>
-                  <UserPlus className="size-4" />
-                  Assign
-                </Button>
-                {document.isActive && (
+                {canManage && (
+                  <Button variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(!document.isActive)}>
+                    {document.isActive ? 'Deactivate' : 'Reactivate'}
+                  </Button>
+                )}
+                {canAssign && (
+                  <Button variant="secondary" disabled={!document.isActive} onClick={() => setAssigning(true)}>
+                    <UserPlus className="size-4" />
+                    Assign
+                  </Button>
+                )}
+                {canManage && document.isActive && (
                   <Button onClick={() => setPublishing(true)}>
                     <Upload className="size-4" />
                     Publish new version

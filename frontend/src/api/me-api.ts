@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import { api, onTenantAccessLost, setActiveTenant, type AccessLostReason } from '@/api/client'
+import { api, onPermissionDenied, onTenantAccessLost, setActiveTenant, type AccessLostReason } from '@/api/client'
 import type { components } from '@/api/schema'
 import { MeApiError } from '@/api/me-api-error'
 
@@ -22,8 +22,10 @@ export async function getCurrentUser() {
 export const meQueryOptions = queryOptions({ queryKey: ['me'], queryFn: getCurrentUser, staleTime: Infinity })
 
 /** The tenant gate sets the work company through this module, like every other API call (feature code never imports the client). */
-export { onTenantAccessLost, setActiveTenant }
+export { onPermissionDenied, onTenantAccessLost, setActiveTenant }
 export type { AccessLostReason }
 
-export type TenantSummary = components['schemas']['TenantSummary']
+/** A company of the signed-in user, with their role and permissions there. */
+export type TenantSummary = components['schemas']['MeTenant']
+export type PermissionKey = components['schemas']['PermissionKey']
 export type MeResponse = components['schemas']['MeResponse']

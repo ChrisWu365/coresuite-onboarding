@@ -11,10 +11,11 @@ import { employeeHsAcknowledgementsKey, listEmployeeHsAcknowledgements } from '.
 import { Loading } from '@/components/ui/loading'
 
 /** The employee's H&S rows. The card and the page's outstanding alert read it through this one query (same key, one request). */
-export function useEmployeeHsAcknowledgements(employeeId: string) {
+export function useEmployeeHsAcknowledgements(employeeId: string, enabled = true) {
   return useQuery({
     queryKey: employeeHsAcknowledgementsKey(employeeId),
     queryFn: () => listEmployeeHsAcknowledgements(employeeId),
+    enabled,
   })
 }
 

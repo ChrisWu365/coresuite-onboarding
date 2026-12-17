@@ -17,6 +17,7 @@ namespace CoreSuite.Modules.Hr.Features.Employees;
 [ProducesResponseType(StatusCodes.Status403Forbidden)]
 public sealed class EmployeesController : AdminControllerBase
 {
+    [RequirePermission(PermissionKey.EmployeesRead)]
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<EmployeeSummary>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -28,12 +29,14 @@ public sealed class EmployeesController : AdminControllerBase
         [FromQuery] Guid? siteId = null) =>
         Ok(await handler.HandleAsync(lifecycleStatus, siteId, ct));
 
+    [RequirePermission(PermissionKey.EmployeesRead)]
     [HttpGet("{id:guid}")]
     [ProducesResponseType<EmployeeDetail>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EmployeeDetail>> Get(Guid id, [FromServices] GetEmployeeHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, ct));
 
+    [RequirePermission(PermissionKey.EmployeesManage)]
     [HttpPut("{id:guid}")]
     [ProducesResponseType<EmployeeDetail>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -42,6 +45,7 @@ public sealed class EmployeesController : AdminControllerBase
         Guid id, UpdateEmployeeRequest request, [FromServices] UpdateEmployeeHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, request, ct));
 
+    [RequirePermission(PermissionKey.EmployeesManage)]
     [HttpPost("{id:guid}/offboarding")]
     [ProducesResponseType<EmployeeDetail>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -51,6 +55,7 @@ public sealed class EmployeesController : AdminControllerBase
         Guid id, StartOffboardingRequest request, [FromServices] StartOffboardingHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, request, ct));
 
+    [RequirePermission(PermissionKey.EmployeesManage)]
     [HttpPost("{id:guid}/offboarding/complete")]
     [ProducesResponseType<EmployeeDetail>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -59,6 +64,7 @@ public sealed class EmployeesController : AdminControllerBase
         Guid id, [FromServices] CompleteOffboardingHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, ct));
 
+    [RequirePermission(PermissionKey.EmployeesManage)]
     [HttpPost("{id:guid}/documents")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(PdfUploadRules.MaxRequestBytes)]
@@ -72,6 +78,7 @@ public sealed class EmployeesController : AdminControllerBase
         return ToCreatedResult(await handler.HandleAsync(id, request, ct));
     }
 
+    [RequirePermission(PermissionKey.EmployeesManage)]
     [HttpPost("{id:guid}/sites")]
     [ProducesResponseType<EmployeeSiteResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -83,6 +90,7 @@ public sealed class EmployeesController : AdminControllerBase
         return ToCreatedResult(await handler.HandleAsync(id, request, ct));
     }
 
+    [RequirePermission(PermissionKey.EmployeesManage)]
     [HttpPost("{id:guid}/sites/{assignmentId:guid}/end")]
     [ProducesResponseType<EmployeeSiteResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

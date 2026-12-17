@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { failureMessage } from '@/api/api-field-error'
 import { downloadDocument } from '@/api/documents-api'
 import { saveBlob } from './save-blob'
 
@@ -14,8 +15,8 @@ export function useDocumentDownload() {
     setError(undefined)
     try {
       saveBlob(await downloadDocument(document.id), document.originalFileName)
-    } catch {
-      setError(`Could not download ${document.originalFileName}. Please try again.`)
+    } catch (failure) {
+      setError(failureMessage(failure, `Could not download ${document.originalFileName}. Please try again.`))
     } finally {
       setDownloading(undefined)
     }

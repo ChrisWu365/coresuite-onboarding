@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Identity.Tenants;
+using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -11,14 +12,41 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
 {
     public const string Schema = "identity";
 
+    /// <summary>Why a change or delete of a system role is refused, whoever asks (AC-31.2).</summary>
+    public static readonly Error SystemRoleLocked = new(
+        ErrorKind.Conflict, "system_role_locked", "A system role cannot be changed or deleted.");
+
     public DbSet<Tenant> Tenants => Set<Tenant>();
 
     public DbSet<TenantMember> TenantMembers => Set<TenantMember>();
+
+    public DbSet<TenantRole> TenantRoles => Set<TenantRole>();
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        RefuseSystemRoleChanges();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        RefuseSystemRoleChanges();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
         builder.HasDefaultSchema(Schema);
         builder.ApplyConfigurationsFromAssembly(typeof(IdentityDbContext).Assembly);
+    }
+
+    // Every role is a system role until slice 35 adds custom ones; a role is created with its tenant and never touched again.
+    private void RefuseSystemRoleChanges()
+    {
+        if (ChangeTracker.Entries<TenantRole>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new DomainException(SystemRoleLocked);
+        }
     }
 }

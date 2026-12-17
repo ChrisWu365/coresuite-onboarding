@@ -1,5 +1,6 @@
 import { Download } from 'lucide-react'
 import { useState } from 'react'
+import { failureMessage } from '@/api/api-field-error'
 import { downloadSample, type SampleKind } from '@/api/sample-documents-api'
 import { Button } from '@/components/ui/button'
 import { saveBlob } from './save-blob'
@@ -20,8 +21,8 @@ export function SampleDownload({ kind }: Readonly<{ kind: SampleKind }>) {
     setError(undefined)
     try {
       saveBlob(await downloadSample(kind), fileName)
-    } catch {
-      setError(`Could not download ${fileName}. Please try again.`)
+    } catch (failure) {
+      setError(failureMessage(failure, `Could not download ${fileName}. Please try again.`))
     } finally {
       setBusy(false)
     }

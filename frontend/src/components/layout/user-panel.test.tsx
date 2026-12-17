@@ -5,17 +5,22 @@ import { createQueryClient } from '@/api/query-retry'
 import { removeUser } from '@/auth/__mocks__/userManager'
 import { getAccessToken, signIn, signOut } from '@/auth/userManager'
 import { adminUser, mockApiResponse } from '@/test/render-app'
+import { inRole } from '@/test/roles'
+import { TenantContext } from './tenant-context'
 import { UserPanel } from './user-panel'
 
 vi.mock('@/auth/userManager')
 
 // The app's retry policy, without the back-off delay.
-function renderPanel(collapsed = false) {
+function renderPanel(collapsed = false, role = 'Owner') {
+  const active = { ...adminUser.tenants[0]!, ...inRole(), role }
   const client = createQueryClient()
   client.setDefaultOptions({ queries: { ...client.getDefaultOptions().queries, retryDelay: 0 } })
   render(
     <QueryClientProvider client={client}>
-      <UserPanel collapsed={collapsed} />
+      <TenantContext.Provider value={{ tenants: [active], active }}>
+        <UserPanel collapsed={collapsed} />
+      </TenantContext.Provider>
     </QueryClientProvider>,
   )
 }
@@ -26,13 +31,13 @@ beforeEach(() => {
 })
 
 describe('UserPanel', () => {
-  it('shows a loading state, then the email and roles', async () => {
-    mockApiResponse(200, { ...adminUser, roles: ['Admin', 'Auditor'] })
-    renderPanel()
+  it('AC-31.16 shows a loading state, then the email and the role in the open company', async () => {
+    mockApiResponse(200, adminUser)
+    renderPanel(false, 'Member')
 
     expect(screen.getByText('Loading…')).toBeTruthy()
     expect(await screen.findByText('admin@example.com')).toBeTruthy()
-    expect(screen.getByText('Admin, Auditor')).toBeTruthy()
+    expect(screen.getByText('Member')).toBeTruthy()
     expect(screen.queryByText('Loading…')).toBeNull()
   })
 

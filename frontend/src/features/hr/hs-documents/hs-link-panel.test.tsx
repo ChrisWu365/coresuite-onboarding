@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId, employeeDetailOf } from '@/test/employees'
 import { mockApi, renderApp } from '@/test/render-app'
+import { signInAs } from '@/test/roles'
 
 vi.mock('@/auth/userManager')
 
@@ -139,5 +140,29 @@ describe('AC-05.11 panel state', () => {
     const second = within(await screen.findByRole('dialog'))
     expect(second.queryByRole('alert')).toBeNull()
     expect(second.getByText(/Any link email still waiting to be sent is cancelled/)).toBeTruthy()
+  })
+})
+
+describe('AC-31.15 the panel follows hs.manage', () => {
+  it('renders nothing for a Member, so the card has no empty gap', async () => {
+    signInAs('Member')
+    const { section } = await open(issued)
+
+    expect(section.queryByRole('button', { name: 'Copy new link' })).toBeNull()
+    expect(section.queryByRole('button', { name: 'Email link' })).toBeNull()
+    // No empty wrapper is left in the card content.
+    expect(screen.getByRole('region', { name: 'H&S documents' }).querySelectorAll('div:empty')).toHaveLength(0)
+  })
+
+  it('AC-31.21 keeps the refusal on screen after the buttons are withdrawn', async () => {
+    const refusal = { status: 403, body: { title: 'Forbidden', reason: 'permission_denied' } }
+    const { section } = await open(issued, () => refusal)
+    signInAs('Member')
+
+    fireEvent.click(section.getByRole('button', { name: 'Email link' }))
+
+    expect((await section.findByRole('alert')).textContent).toBe('You do not have permission to do this.')
+    await waitFor(() => expect(section.queryByRole('button', { name: 'Email link' })).toBeNull())
+    expect(section.getByRole('alert').textContent).toBe('You do not have permission to do this.')
   })
 })

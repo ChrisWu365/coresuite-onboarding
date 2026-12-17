@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setActiveTenant } from '@/api/me-api'
 import { getAccessToken, signOut } from '@/auth/userManager'
 import { adminUser, mockApi, renderApp } from '@/test/render-app'
+import { inRole } from '@/test/roles'
 
 vi.mock('@/auth/userManager')
 
@@ -45,8 +46,8 @@ async function returnToWindowLater() {
 describe('tenant chosen once per page load', () => {
   afterEach(() => vi.useRealTimers())
 
-  const tenantA = { id: 'tenant-a', name: 'Beta Ltd', status: 'Active' as const, hasAccess: true }
-  const tenantB = { id: 'tenant-b', name: 'Alpha Ltd', status: 'Active' as const, hasAccess: true }
+  const tenantA = { id: 'tenant-a', name: 'Beta Ltd', status: 'Active' as const, hasAccess: true, ...inRole() }
+  const tenantB = { id: 'tenant-b', name: 'Alpha Ltd', status: 'Active' as const, hasAccess: true, ...inRole() }
 
   it('AC-29.30 sends no second /me request on a window focus after a minute', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -95,7 +96,7 @@ describe('tenant gate', () => {
   it('AC-29.30 sends no admin request before the tenant is known, then the first of several tenants on every one', async () => {
     mockApi(() => ({ status: 200, body: [] }))
     // The mock answers /me with the shared admin; give it several companies, sorted by name by the server.
-    adminUser.tenants.push({ id: 'second-tenant', name: 'Zed Ltd', status: 'Active', hasAccess: true })
+    adminUser.tenants.push({ id: 'second-tenant', name: 'Zed Ltd', status: 'Active', hasAccess: true, ...inRole() })
     try {
       renderApp('/sites')
       expect(await screen.findByRole('heading', { name: 'Sites' })).toBeTruthy()
@@ -161,8 +162,8 @@ describe('tenant gate', () => {
 
 describe('the company used last in this browser', () => {
   const two = [
-    { id: 'tenant-a', name: 'Alpha Ltd', status: 'Active' as const, hasAccess: true },
-    { id: 'tenant-b', name: 'Beta Ltd', status: 'Active' as const, hasAccess: true },
+    { id: 'tenant-a', name: 'Alpha Ltd', status: 'Active' as const, hasAccess: true, ...inRole() },
+    { id: 'tenant-b', name: 'Beta Ltd', status: 'Active' as const, hasAccess: true, ...inRole() },
   ]
 
   it('AC-37.9 is written when the page loads, for this tab and for the browser', async () => {
