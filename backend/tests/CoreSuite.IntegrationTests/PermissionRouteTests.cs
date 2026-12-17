@@ -120,7 +120,7 @@ public class PermissionRouteTests(ApiFactory factory)
 
         context.Response.Body.Position = 0;
         var text = await new StreamReader(context.Response.Body).ReadToEndAsync();
-        var reason = text.Length == 0 ? null : System.Text.Json.JsonDocument.Parse(text).RootElement.GetProperty("reason").GetString();
+        var reason = text.Length == 0 ? null : JsonElement.Parse(text).GetProperty("reason").GetString();
         return (reached, context.Response.StatusCode, reason);
     }
 
