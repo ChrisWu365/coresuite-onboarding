@@ -191,7 +191,7 @@ public class HsAssignTests(ApiFactory factory)
         var employee = await factory.NewEmployeeAsync(admin);
         var document = await CreateHsOkAsync(admin);
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.TenantDb();
+        var db = scope.OwnerTenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // With foreign-key triggers off, the uncommitted raw insert takes no lock on the document or the employee, so the
         // handler gets past its locks and its pre-check and meets the unique index.

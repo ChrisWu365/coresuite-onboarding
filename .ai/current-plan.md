@@ -45,7 +45,7 @@ Slices 26-27 deliver PRD §12 (split at Gate 1b, human 2026-12-14): 26 rehire an
 - [x] 36 Backup and restore — `DONE`, human steps open ([retro](../docs/retrospectives/36-backup-and-restore.md))
 - [x] 29 Tenants and access — `DONE` ([retro](../docs/retrospectives/29-tenants-and-access.md))
 - [x] 39 Tenant data isolation — `DONE`, human steps open before its deploy ([retro](../docs/retrospectives/39-tenant-data-isolation.md))
-- [ ] 30 Tenant isolation in the database — `TODO` ([doc](../docs/slices/30-database-tenant-isolation.md))
+- [x] 30 Tenant isolation in the database — `DONE` ([retro](../docs/retrospectives/30-database-tenant-isolation.md))
 - [ ] 37 Tenant status and screens — `TODO` ([doc](../docs/slices/37-tenant-status-and-screens.md))
 - [ ] 31 Roles and permissions — `TODO` ([doc](../docs/slices/31-roles-and-permissions.md))
 - [ ] 32 Account security — `TODO` ([doc](../docs/slices/32-account-security.md))
@@ -61,9 +61,12 @@ Slices 21-25 deliver PRD §11 (UI/UX redesign). The prototypes of every screen, 
 Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seven decisions (2026-12-07) are binding for all of them. Order constraints: 12 before 13, 15 before 16, 13 before 14 and 16, 17 last.
 
 ## Active design notes
-None. The next slice is 30; its acceptance criteria are `DRAFT` (Human Gate 1a first).
+None. The next slice is 37; its acceptance criteria are `DRAFT` (Human Gate 1a first), and it is the first slice that presents a prototype at Gate 1b.
 
 ## Open items
+- Slice 30, human steps before it is **deployed** (2026-12-17): add the secret `POSTGRES_APP_PASSWORD` to the GitHub `production` environment (`openssl rand -hex 24`, different from `POSTGRES_PASSWORD`); without it the render step fails. The steps of slices 36 and 39 below come first. Every `.env` (local, rehearsal) needs it too.
+- Slice 30 facts for 37, 33 and 34 (2026-12-17): the application connects as `coresuite_app` (`ConnectionStrings:Default`); the owner (`ConnectionStrings:Owner`) is used at start-up only (`SharedKernel/Database/`). Row-level security covers the 18 `hr` tables, not `identity`. A new tenant table needs the `tenant_isolation` policy in its migration; grants run at every start. `TenantConnectionInterceptor` sets `app.tenant_id` on each opened connection. A tenant created at run time (slice 34) gets its email templates from start-up seeding only: that slice must seed them itself, as the application role inside the new tenant's scope. Tests: `OwnerTenantDb()`, `OwnerQueryAsync`, `RowSecurityKit`; all hosts of an `ApiFactory` share one `FieldEncryptionInterceptor` (EF's limit of 20 service providers).
+- Main run 49950726872 (merge of slice 39) is green, quality gate included (2026-12-17).
 - Slice 39, human steps before it is **deployed** (2026-12-17): slice 36's steps below come first; then rehearse the `Slice39TenantData` migration on a restored copy of a production backup and add the result to the slice 39 retrospective. Rolling the app back does not revert the database, and the migration's Down fails once two tenants share a site name or template title.
 - Slice 39 facts for 30 and 37 (2026-12-17): 18 `hr` tables carry `tenant_id` (shadow property `TenantId`); `document_types` is shared. Foreign keys between them are `(tenant_id, x_id)`. Raw SQL names `tenant_id = {db.RequiredTenantId()}` itself; `TenantSourceRules` (unit tests) scans the source for statements that do not. Portal links get their tenant from the token hash (`Hr/Tenancy/PortalLinkTenants.cs`), a read that runs before any tenant is known: slice 30's row-level security must allow exactly that one. An unknown token gets a placeholder tenant, logged without `tenant.id`. The email worker and the start-up work list tenants through `ITenantDirectory` (SharedKernel, implemented in Identity) and then work inside one tenant at a time (`TenantScope`); `EmailOutboxTurns` gives each at most 100 jobs per turn. Tests: `TenantDb()`, `TenantScenario`, `TenantRoutes` (`docs/rules/03-verification.md`).
 - The prototype rule (`AGENTS.md` §4 Phase 1, human, 2026-12-17) first applies to slice 37.

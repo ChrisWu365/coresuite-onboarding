@@ -34,6 +34,12 @@ test('AC-12.17 the converter is a pinned sidecar on an internal network, reachab
   assert.match(api, /- default/);
 });
 
+test('AC-30.6 the api works as the restricted database role and has the owner only as a separate connection', () => {
+  const api = block(block(compose, 0, 'services'), 2, 'api');
+  assert.match(api, /ConnectionStrings__Default:.*Username=coresuite_app;Password=\$\{POSTGRES_APP_PASSWORD:\?/);
+  assert.match(api, /ConnectionStrings__Owner:.*Username=coresuite;Password=\$\{POSTGRES_PASSWORD\}/);
+});
+
 const services = () => block(compose, 0, 'services');
 const serviceNames = () => [...services().matchAll(/^ {2}([a-z_]+):\s*$/gm)].map((m) => m[1]);
 const networksOf = (service) => [...block(service, 4, 'networks').matchAll(/^\s+- (\S+)/gm)].map((m) => m[1]);

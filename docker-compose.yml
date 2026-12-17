@@ -59,7 +59,10 @@ services:
         condition: service_started
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__Default: Host=postgres;Port=5432;Database=coresuite;Username=coresuite;Password=${POSTGRES_PASSWORD}
+      # All normal work runs as a restricted role, so row-level security applies to it (Slice 30). The api creates the role
+      # and sets this password at every start, as the owner, which it uses for nothing else but migrations and seeding.
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=coresuite;Username=coresuite_app;Password=${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD in .env}
+      ConnectionStrings__Owner: Host=postgres;Port=5432;Database=coresuite;Username=coresuite;Password=${POSTGRES_PASSWORD}
       App__PublicUrl: https://${DOMAIN:-localhost}
       ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}

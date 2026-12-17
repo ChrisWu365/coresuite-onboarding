@@ -131,7 +131,7 @@ public class ContractTemplateConcurrencyTests(ApiFactory factory)
         var documentId = (await factory.TemplateVersionsAsync(created.Id))[0].DocumentId;
         var files = factory.StoredFiles();
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.TenantDb();
+        var db = scope.OwnerTenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // With foreign-key triggers off, the raw insert takes no lock on the template row, so the handler gets past
         // its own lock and meets the unique index on (contract_template_id, version).

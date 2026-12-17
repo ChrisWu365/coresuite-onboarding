@@ -1,6 +1,7 @@
 using CoreSuite.Modules.Identity.Features.Me;
 using CoreSuite.Modules.Identity.Tenants;
 using CoreSuite.SharedKernel;
+using CoreSuite.SharedKernel.Database;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -48,10 +49,20 @@ public static class DependencyInjection
         return services;
     }
 
-    /// <summary>Applies pending migrations and seeds the Admin role, the admin user and the SPA client.</summary>
+    /// <summary>
+    /// Applies pending migrations and seeds the Admin role, the admin user and the SPA client, with the owner's connection (Slice 30);
+    /// then grants the application role the tables of the <c>identity</c> schema, so a table a migration just added is usable.
+    /// </summary>
     public static async Task InitializeIdentityModuleAsync(this IServiceProvider services)
     {
-        await using var scope = services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IdentitySeeder>().RunAsync();
+        var configuration = services.GetRequiredService<IConfiguration>();
+        await using (var scope = services.CreateAsyncScope())
+        {
+            // The seeder, the user and application managers all use this scope's one context.
+            scope.ServiceProvider.GetRequiredService<IdentityDbContext>().UseOwnerConnection(configuration);
+            await scope.ServiceProvider.GetRequiredService<IdentitySeeder>().RunAsync();
+        }
+
+        await DatabaseRoleSetup.GrantAsync(configuration, IdentityDbContext.Schema, []);
     }
 }

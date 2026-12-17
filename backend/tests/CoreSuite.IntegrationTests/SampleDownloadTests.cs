@@ -6,7 +6,9 @@ using CoreSuite.SharedKernel;
 using Finbuckle.MultiTenant.Abstractions;
 using Finbuckle.MultiTenant.Extensions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using static CoreSuite.IntegrationTests.ContractTemplateKit;
 
 namespace CoreSuite.IntegrationTests;
@@ -140,6 +142,13 @@ public class SampleDownloadTests(ApiFactory factory)
             services.AddSingleton(factory.Services.GetRequiredService<IFieldProtector>());
             services.AddMultiTenant<TenantInfo>();
             services.AddSingleton<ITenantDirectory>(new FixedTenantDirectory(DefaultTenant.Id));
+            // Start-up runs with the owner's connection and grants the application role: both settings name this empty database.
+            var emptyDatabase = new NpgsqlConnectionStringBuilder(empty.Database.GetConnectionString()).Database;
+            services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Default"] = factory.AppConnectionString(emptyDatabase),
+                ["ConnectionStrings:Owner"] = factory.OwnerConnectionStringFor(emptyDatabase),
+            }).Build());
             services.AddDbContext<HrDbContext>(options => options.UseNpgsql(
                 empty.Database.GetConnectionString(), npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HrDbContext.Schema)));
             await using var provider = services.BuildServiceProvider();

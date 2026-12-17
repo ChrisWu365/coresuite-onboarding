@@ -1,6 +1,5 @@
 using CoreSuite.Modules.Hr.Outbox;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -81,7 +80,7 @@ public class TenantClaimLockTests(ApiFactory factory)
     // NOWAIT fails at once (55P03) when another transaction holds the row, so the test cannot hang on a lock.
     private async Task AssertNotLockedAsync(Guid jobId)
     {
-        await using var connection = new NpgsqlConnection(factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default"));
+        await using var connection = new NpgsqlConnection(factory.OwnerConnectionString);
         await connection.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
         await using var command = new NpgsqlCommand("SELECT id FROM hr.email_outbox WHERE id = @id FOR UPDATE NOWAIT", connection, transaction);

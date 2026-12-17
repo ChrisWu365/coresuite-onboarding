@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -35,7 +34,7 @@ public class TenantMigrationTests(ApiFactory factory)
     public async Task Migrating_a_database_with_existing_users_makes_every_admin_and_nobody_else_a_member()
     {
         var connectionString = new NpgsqlConnectionStringBuilder(
-            factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default"))
+            factory.OwnerConnectionString)
         {
             Database = $"migration_{Guid.NewGuid():N}",
         }.ConnectionString;

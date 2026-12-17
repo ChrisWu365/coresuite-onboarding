@@ -72,6 +72,12 @@ describe('backup wiring', () => {
     assert.match(bootstrap, /^systemctl enable --now coresuite-backup\.timer$/m);
   });
 
+  it('AC-30.15 the dump runs as the owner, whom row-level security does not filter, and would fail rather than skip rows', () => {
+    // pg_dump switches row security off and stops with an error if it would apply; --enable-row-security gives that up.
+    assert.match(text('./backup.sh'), /pg_dump -U coresuite -d coresuite /);
+    assert.doesNotMatch(text('./backup.sh'), /enable-row-security/);
+  });
+
   it('AC-36.7 a deploy backs up before it changes the settings or starts the new version, and stops when that fails', () => {
     const deploy = text('../.github/workflows/deploy.yml');
     const order = ['VPS is not provisioned', 'backup.sh --deploy', 'nothing was deployed', 'exit 1', 'bash ~/coresuite/apply-env.sh', 'docker compose up -d'];

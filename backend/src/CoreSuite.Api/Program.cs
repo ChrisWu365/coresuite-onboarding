@@ -6,6 +6,7 @@ using CoreSuite.Api.Tenancy;
 using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Identity;
 using CoreSuite.SharedKernel;
+using CoreSuite.SharedKernel.Database;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddCoreSuiteObservability();
@@ -46,6 +47,8 @@ var app = builder.Build();
 
 if (!AuthSetup.IsOpenApiBuild)
 {
+    // First, in every environment: an application role that bypasses row-level security stops the start before anything changes (Slice 30).
+    await DatabaseRoleSetup.PrepareAsync(app.Configuration);
     await app.Services.InitializeIdentityModuleAsync();
     await app.Services.InitializeHrModuleAsync();
     StartupSummary.Write(app);

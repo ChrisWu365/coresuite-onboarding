@@ -7,14 +7,44 @@ public class TenantSourceRulesTests
     [Trait("AC", "AC-29.20")]
     public void Every_raw_statement_in_the_application_names_the_tenant()
     {
+        var root = TenantSourceRules.SourceRoot();
         var files = TenantSourceRules.SourceFiles().ToList();
         var calls = files.Sum(file => TenantSourceRules.CountCalls(File.ReadAllText(file)));
 
         // A scan that finds nothing would pass for the wrong reason; Violations itself fails for a call it cannot read.
         Assert.True(calls >= 30, $"Only {calls} raw statements found.");
-        var violations = files.SelectMany(file => TenantSourceRules.Violations(File.ReadAllText(file)).Select(v => $"{Path.GetFileName(file)}: {v}")).ToList();
+        // The start-up that creates the role writes DDL by hand and is named in the rules; no other file is let off.
+        var scanned = files.Where(file => !TenantSourceRules.StartupSqlFiles.Contains(Path.GetRelativePath(root, file).Replace('\\', '/')));
+        var violations = scanned.SelectMany(file => TenantSourceRules.Violations(File.ReadAllText(file)).Select(v => $"{Path.GetFileName(file)}: {v}")).ToList();
         Assert.Empty(violations);
+        // The list holds only files that still need the exception.
+        Assert.All(TenantSourceRules.StartupSqlFiles, named =>
+            Assert.NotEmpty(TenantSourceRules.Violations(File.ReadAllText(Path.Combine(root, named)))));
     }
+
+    [Fact]
+    [Trait("AC", "AC-30.18")]
+    public void Only_the_start_up_code_reads_the_owner_connection_setting()
+    {
+        var root = TenantSourceRules.SourceRoot();
+        var users = TenantSourceRules.SourceFiles()
+            .Select(file => (Path: Path.GetRelativePath(root, file).Replace('\\', '/'), Uses: TenantSourceRules.OwnerSettingUses(File.ReadAllText(file)).ToList()))
+            .Where(file => file.Uses.Count > 0)
+            .ToList();
+
+        Assert.NotEmpty(users);
+        Assert.All(users, file => Assert.True(TenantSourceRules.OwnerSettingFiles.Contains(file.Path), $"{file.Path} reads the owner's connection string; only the start-up may."));
+        Assert.All(TenantSourceRules.OwnerSettingFiles, named => Assert.Contains(users, file => file.Path == named));
+    }
+
+    [Theory]
+    [Trait("AC", "AC-30.18")]
+    [InlineData("""configuration.GetConnectionString("Owner")""")]
+    [InlineData("""configuration["ConnectionStrings:Owner"]""")]
+    [InlineData("db.UseOwnerConnection(configuration)")]
+    [InlineData("DatabaseSettings.OwnerConnectionString(configuration)")]
+    public void The_scan_finds_every_way_to_reach_the_owner_connection(string source) =>
+        Assert.NotEmpty(TenantSourceRules.OwnerSettingUses(source));
 
     [Theory]
     [Trait("AC", "AC-29.20")]
@@ -61,6 +91,9 @@ public class TenantSourceRulesTests
     [InlineData("""db.Database.ExecuteSqlAsync($"DELETE FROM hr.sites WHERE tenant_id = {t} AND id IN (SELECT id FROM other.sites)")""")]
     [InlineData("""db.Database.ExecuteSqlAsync($"UPDATE sites SET name = {name} WHERE tenant_id = {t}")""")]
     [InlineData("""db.Database.ExecuteSqlAsync($"INSERT INTO sites (id, tenant_id) VALUES ({id}, {t})")""")]
+    // Only that one function is no table: another one, or the function beside a table with no condition, is counted.
+    [InlineData("""db.Database.SqlQuery<string>($"SELECT hr.other_function({hash}) AS \"Value\"")""")]
+    [InlineData("""db.Database.SqlQuery<string>($"SELECT hr.tenant_of_portal_link({hash}) AS \"Value\" FROM hr.candidates")""")]
     // The advisory lock key must carry the tenant.
     [InlineData("""db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))")""")]
     public void The_scan_fails_a_statement_that_misses_the_tenant(string source) =>
@@ -68,6 +101,8 @@ public class TenantSourceRulesTests
 
     [Theory]
     [Trait("AC", "AC-29.20")]
+    // The portal link lookup: a function, not a table, and the only statement that needs no tenant.
+    [InlineData("""db.Database.SqlQuery<string?>($"SELECT hr.tenant_of_portal_link({hash}) AS \"Value\"")""")]
     [InlineData("""db.Sites.FromSql($"SELECT * FROM hr.sites WHERE tenant_id = {t} AND id = {id} FOR UPDATE")""")]
     [InlineData("""db.Database.ExecuteSqlAsync($"INSERT INTO hr.sites (id, tenant_id) VALUES ({id}, {t})")""")]
     [InlineData("""db.Database.ExecuteSqlAsync($"INSERT INTO hr.hs_links (tenant_id, employee_id) VALUES ({t}, {e}) ON CONFLICT (employee_id) DO UPDATE SET employee_id = 1 WHERE hr.hs_links.tenant_id = EXCLUDED.tenant_id")""")]

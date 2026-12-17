@@ -251,6 +251,7 @@ jobs:
           {
             echo "DOMAIN=localhost"
             echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "POSTGRES_APP_PASSWORD=$(openssl rand -hex 16)"
             echo "ADMIN_EMAIL=admin@example.com"
             echo "ADMIN_PASSWORD=Aa1!$(openssl rand -hex 12)"
             echo "DATA_ENCRYPTION_KEY=$(openssl rand -base64 32)"

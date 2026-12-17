@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Features.Dashboard;
+using CoreSuite.Modules.Hr.Tenancy;
 using CoreSuite.SharedKernel;
+using CoreSuite.SharedKernel.Database;
 using Finbuckle.MultiTenant.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -37,31 +39,38 @@ internal static class DashboardKit
 
     /// <summary>
     /// Runs <paramref name="act"/> against a new, migrated and empty database in the same PostgreSQL container, dropped
-    /// afterwards: the API's database is shared by all tests, so an empty state cannot be produced there.
+    /// afterwards: the API's database is shared by all tests, so an empty state cannot be produced there. The owner migrates and
+    /// grants (as start-up does); <paramref name="act"/> runs as the restricted application role with those grants, as the handlers do.
     /// </summary>
     public static async Task<T> InEmptyDatabaseAsync<T>(this ApiFactory factory, Func<HrDbContext, Task<T>> act)
     {
-        var connectionString = new NpgsqlConnectionStringBuilder(
-            factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default"))
-        {
-            Database = $"empty_{Guid.NewGuid():N}",
-        }.ConnectionString;
+        var database = $"empty_{Guid.NewGuid():N}";
         // Copies the API's options (its field encryption and audit interceptors) and only points them at the new database, so the
         // rows a test saves are encrypted and the handler under test reads them back the way the API does.
         await using var scope = factory.Services.CreateAsyncScope();
-        var options = new DbContextOptionsBuilder<HrDbContext>(scope.ServiceProvider.GetRequiredService<DbContextOptions<HrDbContext>>())
-            .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HrDbContext.Schema))
-            .Options;
-        await using var db = new HrDbContext(
-            new StaticMultiTenantContextAccessor<TenantInfo>(new TenantInfo { Id = DefaultTenant.Id, Identifier = DefaultTenant.Id }), options);
+        var template = scope.ServiceProvider.GetRequiredService<DbContextOptions<HrDbContext>>();
+        HrDbContext NewContext(string connectionString) => new(
+            new StaticMultiTenantContextAccessor<TenantInfo>(new TenantInfo { Id = DefaultTenant.Id, Identifier = DefaultTenant.Id }),
+            new DbContextOptionsBuilder<HrDbContext>(template)
+                .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HrDbContext.Schema)).Options);
+
+        await using var owner = NewContext(factory.OwnerConnectionStringFor(database));
         try
         {
-            await db.Database.MigrateAsync();
-            return await act(db);
+            await owner.Database.MigrateAsync();
+            await DatabaseRoleSetup.GrantAsync(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Default"] = factory.AppConnectionString(database),
+                ["ConnectionStrings:Owner"] = factory.OwnerConnectionStringFor(database),
+            }).Build(), HrDbContext.Schema, [PortalLinkTenants.Function]);
+            await using var app = NewContext(factory.AppConnectionString(database));
+            var result = await act(app);
+            NpgsqlConnection.ClearAllPools();
+            return result;
         }
         finally
         {
-            await db.Database.EnsureDeletedAsync();
+            await owner.Database.EnsureDeletedAsync();
         }
     }
 }

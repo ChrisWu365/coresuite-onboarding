@@ -106,7 +106,7 @@ public class HsDocumentConcurrencyTests(ApiFactory factory)
         var created = await CreateHsOkAsync(admin);
         var files = factory.StoredFiles();
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.TenantDb();
+        var db = scope.OwnerTenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // With foreign-key triggers off, the raw insert takes no lock on the document rows, so the handler gets past
         // its own lock and meets the unique index on (hs_document_id, version).

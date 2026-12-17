@@ -1,6 +1,8 @@
 using CoreSuite.Modules.Hr;
 using CoreSuite.SharedKernel;
 using Finbuckle.MultiTenant.Abstractions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CoreSuite.IntegrationTests;
@@ -36,6 +38,17 @@ internal static class TenantScopeKit
         scope.ServiceProvider.GetRequiredService<IMultiTenantContextSetter>().MultiTenantContext =
             new MultiTenantContext<TenantInfo>(new TenantInfo { Id = id, Identifier = id });
         return scope.ServiceProvider.GetRequiredService<HrDbContext>();
+    }
+
+    /// <summary>
+    /// Like <see cref="TenantDb"/>, but on the owner's connection: for the few tests that need what the application's role may not do
+    /// (<c>SET session_replication_role</c> to write behind the handler's back) or must see rows of every tenant. Never for the thing under test.
+    /// </summary>
+    public static HrDbContext OwnerTenantDb(this IServiceScope scope, string? tenantId = null)
+    {
+        var db = scope.TenantDb(tenantId);
+        db.Database.SetConnectionString(scope.ServiceProvider.GetRequiredService<IConfiguration>()["ConnectionStrings:Owner"]);
+        return db;
     }
 }
 

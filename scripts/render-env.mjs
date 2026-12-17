@@ -13,7 +13,7 @@
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-export const REQUIRED = ['DOMAIN', 'POSTGRES_PASSWORD', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'DATA_ENCRYPTION_KEY', 'GRAFANA_ADMIN_PASSWORD'];
+export const REQUIRED = ['DOMAIN', 'POSTGRES_PASSWORD', 'POSTGRES_APP_PASSWORD', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'DATA_ENCRYPTION_KEY', 'GRAFANA_ADMIN_PASSWORD'];
 export const OPTIONAL = ['RESEND_API_KEY', 'EMAIL_FROM'];
 // Set by the deploy job itself, not secrets.
 const IMAGE = ['IMAGE_REPO', 'IMAGE_TAG'];
@@ -44,8 +44,15 @@ export function validateSecrets(env) {
   if (present(env, 'DOMAIN') && (!PUBLIC_HOST.test(env.DOMAIN) || RESERVED_TLD.test(env.DOMAIN))) {
     errors.push('DOMAIN must be the public host name only, for example hr.example.com: no scheme, port, path or spaces, not localhost or a reserved name such as .local.');
   }
-  // The password is embedded in the API connection string, where ';' separates the keys.
-  if ((env.POSTGRES_PASSWORD ?? '').includes(';')) errors.push("POSTGRES_PASSWORD must not contain ';'.");
+  // The passwords are embedded in the API connection strings, where ';' separates the keys.
+  for (const name of ['POSTGRES_PASSWORD', 'POSTGRES_APP_PASSWORD']) {
+    if ((env[name] ?? '').includes(';')) errors.push(`${name} must not contain ';'.`);
+  }
+  // With one shared password, whoever holds the restricted role's could sign in as the owner, whom row-level security
+  // does not stop (AC-30.17).
+  if (present(env, 'POSTGRES_APP_PASSWORD') && env.POSTGRES_APP_PASSWORD === env.POSTGRES_PASSWORD) {
+    errors.push('POSTGRES_APP_PASSWORD must differ from POSTGRES_PASSWORD.');
+  }
   return errors;
 }
 

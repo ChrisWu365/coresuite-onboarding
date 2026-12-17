@@ -22,6 +22,7 @@
   <ItemGroup>
     <!-- WorkCalendar (the Auckland calendar day) is internal and has its own unit tests. -->
     <InternalsVisibleTo Include="CoreSuite.UnitTests" />
+    <InternalsVisibleTo Include="CoreSuite.IntegrationTests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\CoreSuite.SharedKernel\CoreSuite.SharedKernel.csproj" />

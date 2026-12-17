@@ -121,7 +121,7 @@ public class HsAssignConcurrencyTests(ApiFactory factory)
         await AssignHsOkAsync(admin, document.Id, employee.Id);
         var files = factory.StoredFiles();
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.TenantDb();
+        var db = scope.OwnerTenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // With foreign-key triggers off, the uncommitted raw v2 row takes no lock on the document or the employee, so the
         // publish gets past its locks and its retarget pre-check and meets the unique index.

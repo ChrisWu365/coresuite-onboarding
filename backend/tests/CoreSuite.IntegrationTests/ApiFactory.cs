@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
+using CoreSuite.Modules.Hr.Encryption;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using Testcontainers.PostgreSql;
 
 namespace CoreSuite.IntegrationTests;
@@ -29,6 +31,57 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     // Generated per run, like the admin password: no key is hard-coded and nothing depends on a particular one.
     public string DataEncryptionKey { get; } = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+
+    /// <summary>The restricted role the application runs as (AC-30.11); start-up creates it with <see cref="AppPassword"/>.</summary>
+    public const string AppRole = "coresuite_app";
+
+    // Generated per run, like the admin password: no password is hard-coded.
+    public string AppPassword { get; } = $"Ap1{Guid.NewGuid():N}";
+
+    /// <summary>The container's superuser, the owner of every table: for set-up and checks that must see across tenants. The application never uses it.</summary>
+    public string OwnerConnectionString => _postgres.GetConnectionString();
+
+    /// <summary>What <c>ConnectionStrings:Default</c> holds: the restricted application role, on <paramref name="database"/> (the API's own when null).</summary>
+    public string AppConnectionString(string? database = null) => ConnectionFor(AppRole, AppPassword, database);
+
+    /// <summary>The owner's connection string on <paramref name="database"/> (the API's own when null).</summary>
+    public string OwnerConnectionStringFor(string? database) => ConnectionFor(null, null, database);
+
+    private string ConnectionFor(string? user, string? password, string? database)
+    {
+        var builder = new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString());
+        if (user is not null)
+        {
+            (builder.Username, builder.Password) = (user, password);
+        }
+
+        if (database is not null)
+        {
+            builder.Database = database;
+        }
+
+        return builder.ConnectionString;
+    }
+
+    /// <summary>Runs a command inside the container (the backup tests use <c>pg_dump</c> as the deploy scripts do).</summary>
+    public async Task<(long ExitCode, string Stderr)> ExecAsync(params string[] command)
+    {
+        var result = await _postgres.ExecAsync(command);
+        return (result.ExitCode ?? -1, result.Stderr);
+    }
+
+    public Task<byte[]> ReadFileAsync(string path) => _postgres.ReadFileAsync(path);
+
+    /// <summary>A host on another database of the same container: the application role and the owner both point at it.</summary>
+    public WebApplicationFactory<Program> WithDatabase(string database) => WithWebHostBuilder(builder =>
+    {
+        builder.UseSetting("ConnectionStrings:Default", AppConnectionString(database));
+        builder.UseSetting("ConnectionStrings:Owner", OwnerConnectionStringFor(database));
+    });
+
+    // Shared by every host built from this factory (they all use its key): EF builds one internal service provider per instance
+    // of a materialization interceptor, and fails after 20 of them in one process (ManyServiceProvidersCreatedWarning).
+    private FieldEncryptionInterceptor? _encryption;
 
     public ClientAddressFilter ClientAddress { get; } = new();
 
@@ -56,7 +109,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
-        builder.UseSetting("ConnectionStrings:Default", _postgres.GetConnectionString());
+        builder.UseSetting("ConnectionStrings:Default", AppConnectionString());
+        builder.UseSetting("ConnectionStrings:Owner", OwnerConnectionString);
         builder.UseSetting("App:PublicUrl", SpaOrigin);
         builder.UseSetting("App:KeysPath", KeysPath);
         builder.UseSetting("App:StoragePath", StoragePath);
@@ -76,6 +130,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             services.AddSingleton<IStartupFilter>(ClientAddress);
             services.AddSingleton<ILoggerProvider>(Logs);
+            services.RemoveAll<FieldEncryptionInterceptor>();
+            services.AddSingleton(_encryption ??= new(new AesGcmFieldProtector(Convert.FromBase64String(DataEncryptionKey))));
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(EmailSender);
             services.RemoveAll<IPdfConverter>();
