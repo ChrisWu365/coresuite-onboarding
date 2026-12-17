@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Documents;
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -15,6 +16,7 @@ internal sealed class ContractSignatureConfiguration : IEntityTypeConfiguration<
             table.HasCheckConstraint("ck_contract_signatures_consent_given", "consent_given");
         });
         builder.HasKey(signature => signature.Id);
+        builder.IsTenantOwned();
         builder.Property(signature => signature.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(signature => signature.ContractId).HasColumnName("contract_id");
         builder.Property(signature => signature.CandidateId).HasColumnName("candidate_id");
@@ -30,9 +32,9 @@ internal sealed class ContractSignatureConfiguration : IEntityTypeConfiguration<
 
         // One signature per contract: the unique index is what makes a concurrent double-sign write one row.
         builder.HasOne<Contract>().WithMany().HasForeignKey(signature => signature.ContractId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasIndex(signature => signature.ContractId).IsUnique().HasDatabaseName("ux_contract_signatures_contract_id");
+        builder.HasIndex(TenantModel.Property, nameof(ContractSignature.ContractId)).IsUnique().HasDatabaseName("ux_contract_signatures_contract_id");
         builder.HasOne<Candidate>().WithMany().HasForeignKey(signature => signature.CandidateId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasIndex(signature => signature.CandidateId).HasDatabaseName("ix_contract_signatures_candidate_id");
+        builder.HasIndex(TenantModel.Property, nameof(ContractSignature.CandidateId)).HasDatabaseName("ix_contract_signatures_candidate_id");
         builder.HasOne<Document>().WithMany().HasForeignKey(signature => signature.SignedDocumentId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(signature => signature.CreatedAt).HasColumnName("created_at");

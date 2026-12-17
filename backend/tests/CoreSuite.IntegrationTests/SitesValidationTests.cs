@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Features.Sites;
 using CoreSuite.Modules.Hr.Sites;
 using Microsoft.EntityFrameworkCore;
@@ -182,7 +181,7 @@ public class SitesValidationTests(ApiFactory factory)
     public async Task The_database_itself_rejects_a_name_that_differs_only_by_case()
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         var name = UniqueName("Index");
         db.Sites.Add(new Site(name, null));
         await db.SaveChangesAsync();

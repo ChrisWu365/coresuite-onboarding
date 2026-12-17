@@ -1,6 +1,7 @@
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Employees;
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -19,6 +20,8 @@ internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
             table.HasCheckConstraint("ck_contracts_has_owner", "employee_id IS NOT NULL OR candidate_id IS NOT NULL");
         });
         builder.HasKey(contract => contract.Id);
+        builder.IsTenantOwned();
+        builder.IsReferencedWithinTenant("contracts");
         builder.Property(contract => contract.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(contract => contract.EmployeeId).HasColumnName("employee_id");
         builder.Property(contract => contract.CandidateId).HasColumnName("candidate_id");
@@ -32,7 +35,7 @@ internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
 
         builder.HasOne<Employee>().WithMany().HasForeignKey(contract => contract.EmployeeId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Candidate>().WithMany().HasForeignKey(contract => contract.CandidateId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasIndex(contract => contract.CandidateId).HasDatabaseName("ix_contracts_candidate_id");
+        builder.HasIndex(TenantModel.Property, nameof(Contract.CandidateId)).HasDatabaseName("ix_contracts_candidate_id");
         builder.HasOne<Document>().WithMany().HasForeignKey(contract => contract.UnsignedDocumentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Document>().WithMany().HasForeignKey(contract => contract.SignedDocumentId).OnDelete(DeleteBehavior.Restrict);
         // The list of one employee, newest first.

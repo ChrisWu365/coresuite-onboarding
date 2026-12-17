@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Sites;
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -18,6 +19,7 @@ internal sealed class EmployeeSiteConfiguration : IEntityTypeConfiguration<Emplo
             table.HasCheckConstraint("ck_employee_sites_end_after_start", "end_date IS NULL OR end_date >= start_date");
         });
         builder.HasKey(row => row.Id);
+        builder.IsTenantOwned();
         builder.Property(row => row.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(row => row.EmployeeId).HasColumnName("employee_id");
         builder.Property(row => row.SiteId).HasColumnName("site_id");
@@ -30,7 +32,7 @@ internal sealed class EmployeeSiteConfiguration : IEntityTypeConfiguration<Emplo
         builder.HasOne<Site>().WithMany().HasForeignKey(row => row.SiteId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(row => new { row.EmployeeId, row.SiteId })
             .IsUnique().HasFilter("is_active").HasDatabaseName(UniqueActiveIndex);
-        builder.HasIndex(row => row.SiteId).HasDatabaseName("ix_employee_sites_site_id");
+        builder.HasIndex(TenantModel.Property, nameof(EmployeeSite.SiteId)).HasDatabaseName("ix_employee_sites_site_id");
 
         builder.Property(row => row.CreatedAt).HasColumnName("created_at");
         builder.Property(row => row.CreatedBy).HasColumnName("created_by").HasMaxLength(100);

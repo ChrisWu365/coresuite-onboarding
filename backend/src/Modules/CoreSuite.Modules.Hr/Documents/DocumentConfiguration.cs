@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -39,6 +40,8 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
     {
         builder.ToTable("documents");
         builder.HasKey(document => document.Id);
+        builder.IsTenantOwned();
+        builder.IsReferencedWithinTenant("documents");
         builder.Property(document => document.Id).HasColumnName("id");
         builder.Property(document => document.DocumentTypeId).HasColumnName("document_type_id");
         builder.Property(document => document.OriginalFileName).HasColumnName("original_file_name").HasMaxLength(Document.FileNameMaxLength);

@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using CoreSuite.Modules.Hr.Features.HsDocuments.EmailHsLink;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,7 +22,7 @@ public class EmailOutboxConcurrencyTests(ApiFactory factory)
     private async Task<T> AssertWaitsAsync<T>(string lockSql, Func<Task<T>> send, string because)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         await db.Database.ExecuteSqlRawAsync(lockSql);
 
@@ -60,7 +59,7 @@ public class EmailOutboxConcurrencyTests(ApiFactory factory)
         using var _ = admin;
         var job = Assert.Single(await factory.JobsOfAsync(employee.Id));
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         await db.Database.ExecuteSqlAsync($"SELECT id FROM hr.email_outbox WHERE id = {job.Id} FOR UPDATE");
 
@@ -156,7 +155,7 @@ public class EmailOutboxConcurrencyTests(ApiFactory factory)
         using var _ = admin;
         var old = Assert.Single(await factory.JobsOfAsync(employee.Id));
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // The sender's position: it holds the job and has fired the transition, but has not committed yet.
         var held = (await db.EmailOutbox.FromSql($"SELECT * FROM hr.email_outbox WHERE id = {old.Id} FOR UPDATE").ToListAsync()).Single();

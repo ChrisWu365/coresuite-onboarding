@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.Candidates;
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
@@ -42,11 +43,19 @@ public sealed class HsLinkService(HrDbContext db, IConfiguration configuration)
     public async Task StoreAsync(PreparedHsLink prepared, CancellationToken ct)
     {
         var link = prepared.Link;
-        await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO hr.hs_links (employee_id, token_hash, expires_at, created_at)
-            VALUES ({link.EmployeeId}, {link.TokenHash}, {link.ExpiresAt}, {link.CreatedAt})
+        var written = await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO hr.hs_links (tenant_id, employee_id, token_hash, expires_at, created_at)
+            VALUES ({db.RequiredTenantId()}, {link.EmployeeId}, {link.TokenHash}, {link.ExpiresAt}, {link.CreatedAt})
             ON CONFLICT (employee_id) DO UPDATE
             SET token_hash = EXCLUDED.token_hash, expires_at = EXCLUDED.expires_at, created_at = EXCLUDED.created_at
+            WHERE hr.hs_links.tenant_id = EXCLUDED.tenant_id
             """, ct);
+
+        // The conflicting row of another tenant would make the upsert write nothing, and the caller would hand out a link that
+        // matches no row. The employee is locked in this tenant, so this cannot happen; if it ever does, fail loudly.
+        if (written != 1)
+        {
+            throw new InvalidOperationException($"The H&S link upsert wrote {written} rows instead of 1.");
+        }
     }
 }

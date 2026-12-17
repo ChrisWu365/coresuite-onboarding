@@ -2,6 +2,7 @@ using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.HsDocuments;
 using CoreSuite.Modules.Hr.Outbox;
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -57,8 +58,8 @@ internal static class HsAssignments
         var employees = rows.Select(row => row.EmployeeId).ToArray();
         var first = rows[0];
         return db.Database.ExecuteSqlAsync($"""
-            INSERT INTO hr.hs_acknowledgements (id, employee_id, hs_document_id, document_version, status, assigned_at)
-            SELECT row.id, row.employee_id, {first.HsDocumentId}, {first.DocumentVersion}, {first.Status.ToString()}, {first.AssignedAt}
+            INSERT INTO hr.hs_acknowledgements (id, tenant_id, employee_id, hs_document_id, document_version, status, assigned_at)
+            SELECT row.id, {db.RequiredTenantId()}, row.employee_id, {first.HsDocumentId}, {first.DocumentVersion}, {first.Status.ToString()}, {first.AssignedAt}
             FROM unnest({ids}, {employees}) AS row(id, employee_id)
             """, ct);
     }
@@ -69,8 +70,8 @@ internal static class HsAssignments
         var entities = audits.Select(audit => audit.EntityId).ToArray();
         var first = audits[0];
         return db.Database.ExecuteSqlAsync($"""
-            INSERT INTO hr.audit_logs (id, entity_type, entity_id, action, reason, actor, occurred_at)
-            SELECT row.id, {first.EntityType}, row.entity_id, {first.Action}, {first.Reason}, {first.Actor}, {first.OccurredAt}
+            INSERT INTO hr.audit_logs (id, tenant_id, entity_type, entity_id, action, reason, actor, occurred_at)
+            SELECT row.id, {db.RequiredTenantId()}, {first.EntityType}, row.entity_id, {first.Action}, {first.Reason}, {first.Actor}, {first.OccurredAt}
             FROM unnest({ids}, {entities}) AS row(id, entity_id)
             """, ct);
     }

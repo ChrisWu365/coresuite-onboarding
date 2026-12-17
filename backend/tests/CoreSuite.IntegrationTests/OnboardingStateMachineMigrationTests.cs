@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr;
+using Finbuckle.MultiTenant.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -27,7 +28,7 @@ public class OnboardingStateMachineMigrationTests(ApiFactory factory)
         var options = new DbContextOptionsBuilder<HrDbContext>()
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HrDbContext.Schema))
             .Options;
-        await using var db = new HrDbContext(options);
+        await using var db = new HrDbContext(new AsyncLocalMultiTenantContextAccessor<TenantInfo>(), options);
         var migrator = db.GetService<IMigrator>();
         try
         {
@@ -55,6 +56,15 @@ public class OnboardingStateMachineMigrationTests(ApiFactory factory)
                         INSERT INTO hr.audit_logs (id, entity_type, entity_id, action, to_status, actor, occurred_at)
                         VALUES ({Guid.NewGuid()}, 'Candidate', {id}, 'Created', {status}, 'admin', now());
                         """);
+                    if (employeeId is not null)
+                    {
+                        // The later migration of slice 39 adds the foreign key again and checks the rows: a converted candidate has its employee.
+                        await db.Database.ExecuteSqlAsync(
+                            $"""
+                            INSERT INTO hr.employees (id, candidate_id, full_name, email, position_title, lifecycle_status, created_at, updated_at)
+                            VALUES ({employeeId}, {id}, 'Jane Doe', 'ciphertext', 'Cook', 'Active', now(), now());
+                            """);
+                    }
                 }
 
                 await transaction.CommitAsync();

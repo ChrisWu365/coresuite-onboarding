@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -9,6 +10,7 @@ internal sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
     {
         builder.ToTable("audit_logs");
         builder.HasKey(log => log.Id);
+        builder.IsTenantOwned();
         builder.Property(log => log.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(log => log.EntityType).HasColumnName("entity_type").HasMaxLength(50);
         builder.Property(log => log.EntityId).HasColumnName("entity_id");

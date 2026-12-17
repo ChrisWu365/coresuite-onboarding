@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Features.Sites;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -51,7 +50,7 @@ public class SitesApiTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.Forbidden, list.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, create.StatusCode);
         await using var check = factory.Services.CreateAsyncScope();
-        var db = check.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = check.TenantDb();
         Assert.False(await db.Sites.AnyAsync(site => site.Name == name));
     }
 
@@ -103,7 +102,7 @@ public class SitesApiTests(ApiFactory factory)
 
         // The audit columns carry the admin's token subject; creation is stamped once.
         await using var scope = factory.Services.CreateAsyncScope();
-        var row = await scope.ServiceProvider.GetRequiredService<HrDbContext>().Sites.SingleAsync(site => site.Id == created.Id);
+        var row = await scope.TenantDb().Sites.SingleAsync(site => site.Id == created.Id);
         Assert.True(Guid.TryParse(row.CreatedBy, out _));
         Assert.Equal(row.CreatedBy, row.UpdatedBy);
         Assert.InRange(row.CreatedAt, created.CreatedAt - ClockTolerance, created.CreatedAt + ClockTolerance);

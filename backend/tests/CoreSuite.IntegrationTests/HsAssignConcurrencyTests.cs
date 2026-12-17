@@ -1,5 +1,5 @@
 using System.Net;
-using CoreSuite.Modules.Hr;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.EmployeeSiteKit;
@@ -17,7 +17,7 @@ public class HsAssignConcurrencyTests(ApiFactory factory)
     private async Task AssertWaitsAsync(string lockSql, Func<Task<HttpResponseMessage>> send, string because)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         await db.Database.ExecuteSqlRawAsync(lockSql);
 
@@ -121,14 +121,14 @@ public class HsAssignConcurrencyTests(ApiFactory factory)
         await AssignHsOkAsync(admin, document.Id, employee.Id);
         var files = factory.StoredFiles();
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // With foreign-key triggers off, the uncommitted raw v2 row takes no lock on the document or the employee, so the
         // publish gets past its locks and its retarget pre-check and meets the unique index.
         await db.Database.ExecuteSqlRawAsync("SET LOCAL session_replication_role = replica");
         await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO hr.hs_acknowledgements (id, employee_id, hs_document_id, document_version, status, assigned_at)
-            VALUES ({Guid.NewGuid()}, {employee.Id}, {document.Id}, 2, 'Pending', now())
+            INSERT INTO hr.hs_acknowledgements (id, tenant_id, employee_id, hs_document_id, document_version, status, assigned_at)
+            VALUES ({Guid.NewGuid()}, {DefaultTenant.Id}, {employee.Id}, {document.Id}, 2, 'Pending', now())
             """);
 
         var request = PublishAsync(admin, document.Id, Pdf());

@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.UploadCandidateDocument;
@@ -224,7 +223,7 @@ public class CandidatePortalUploadTests(ApiFactory factory)
         var (id, token) = await NewCandidateAsync();
         var pdf = Pdf();
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         var handler = scope.ServiceProvider.GetRequiredService<UploadCandidateDocumentHandler>();
         // A pending row that the database will refuse (unknown document type) makes the handler's save fail
         // after it has already stored the file.

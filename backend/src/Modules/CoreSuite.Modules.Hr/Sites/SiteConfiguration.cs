@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -15,6 +16,8 @@ internal sealed class SiteConfiguration : IEntityTypeConfiguration<Site>
     {
         builder.ToTable("sites");
         builder.HasKey(site => site.Id);
+        builder.IsTenantOwned();
+        builder.IsReferencedWithinTenant("sites");
         // Ids are created by the entity, never by the database.
         builder.Property(site => site.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(site => site.Name).HasColumnName("name").HasMaxLength(Site.NameMaxLength);

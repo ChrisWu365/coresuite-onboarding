@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr;
+using Finbuckle.MultiTenant.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -27,7 +28,7 @@ public class MigrationDataCleanupTests(ApiFactory factory)
         var options = new DbContextOptionsBuilder<HrDbContext>()
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HrDbContext.Schema))
             .Options;
-        await using var db = new HrDbContext(options);
+        await using var db = new HrDbContext(new AsyncLocalMultiTenantContextAccessor<TenantInfo>(), options);
         var migrator = db.GetService<IMigrator>();
         try
         {

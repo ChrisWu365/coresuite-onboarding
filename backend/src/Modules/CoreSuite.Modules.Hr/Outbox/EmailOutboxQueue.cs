@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Outbox;
@@ -23,8 +24,8 @@ internal static class EmailOutboxQueue
         var employees = jobs.Select(job => job.EmployeeId!.Value).ToArray();
         var first = jobs[0];
         return await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO hr.email_outbox (id, kind, employee_id, status, attempts, next_attempt_at, created_at)
-            SELECT row.id, {first.Kind.ToString()}, row.employee_id, {first.Status.ToString()}, 0, {first.NextAttemptAt}, {first.CreatedAt}
+            INSERT INTO hr.email_outbox (id, tenant_id, kind, employee_id, status, attempts, next_attempt_at, created_at)
+            SELECT row.id, {db.RequiredTenantId()}, {first.Kind.ToString()}, row.employee_id, {first.Status.ToString()}, 0, {first.NextAttemptAt}, {first.CreatedAt}
             FROM unnest({ids}, {employees}) AS row(id, employee_id)
             ON CONFLICT (kind, employee_id) WHERE status = 'Pending' DO NOTHING
             """, ct);
@@ -45,9 +46,9 @@ internal static class EmailOutboxQueue
     {
         var job = EmailOutboxItem.Create(EmailOutboxKind.HsLink, employeeId, now);
         var rows = await db.Database.SqlQuery<Guid>($"""
-            INSERT INTO hr.email_outbox (id, kind, employee_id, status, attempts, next_attempt_at, created_at)
-            VALUES ({job.Id}, {job.Kind.ToString()}, {employeeId}, {job.Status.ToString()}, 0, {job.NextAttemptAt}, {job.CreatedAt})
-            ON CONFLICT (kind, employee_id) WHERE status = 'Pending' DO UPDATE SET kind = EXCLUDED.kind
+            INSERT INTO hr.email_outbox (id, tenant_id, kind, employee_id, status, attempts, next_attempt_at, created_at)
+            VALUES ({job.Id}, {db.RequiredTenantId()}, {job.Kind.ToString()}, {employeeId}, {job.Status.ToString()}, 0, {job.NextAttemptAt}, {job.CreatedAt})
+            ON CONFLICT (kind, employee_id) WHERE status = 'Pending' DO UPDATE SET kind = EXCLUDED.kind WHERE hr.email_outbox.tenant_id = EXCLUDED.tenant_id
             RETURNING id AS "Value"
             """).ToListAsync(ct);
         return rows.Single();

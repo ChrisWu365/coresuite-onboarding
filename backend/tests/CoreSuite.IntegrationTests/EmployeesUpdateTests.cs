@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Features.Employees;
 using Microsoft.EntityFrameworkCore;
@@ -179,7 +178,7 @@ public class EmployeesUpdateTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var employee = await factory.NewEmployeeAsync(admin);
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         await db.Database.ExecuteSqlAsync($"SELECT id FROM hr.employees WHERE id = {employee.Id} FOR UPDATE");
 

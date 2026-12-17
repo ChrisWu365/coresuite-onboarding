@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Employees;
@@ -11,7 +12,7 @@ internal static class EmployeeLocks
 {
     public static async Task<Employee?> LockEmployeeByIdAsync(this HrDbContext db, Guid id, CancellationToken ct) =>
         // Materialized before SingleOrDefault so the statement runs as written: composing over it would wrap it in a subquery.
-        (await db.Employees.FromSql($"SELECT * FROM hr.employees WHERE id = {id} FOR UPDATE").ToListAsync(ct)).SingleOrDefault();
+        (await db.Employees.FromSql($"SELECT * FROM hr.employees WHERE tenant_id = {db.RequiredTenantId()} AND id = {id} FOR UPDATE").ToListAsync(ct)).SingleOrDefault();
 }
 
 /// <summary>An employee's id and status as read under a share lock.</summary>
@@ -29,7 +30,7 @@ internal static class EmployeeShareLocks
         this HrDbContext db, Guid[] ids, CancellationToken ct)
     {
         var rows = await db.Database.SqlQuery<LockedEmployeeRow>($"""
-            SELECT id AS "Id", lifecycle_status AS "Status" FROM hr.employees WHERE id = ANY({ids}) ORDER BY id FOR SHARE
+            SELECT id AS "Id", lifecycle_status AS "Status" FROM hr.employees WHERE tenant_id = {db.RequiredTenantId()} AND id = ANY({ids}) ORDER BY id FOR SHARE
             """).ToListAsync(ct);
         return [.. rows.Select(row => new LockedEmployee(row.Id, Enum.Parse<LifecycleStatus>(row.Status)))];
     }

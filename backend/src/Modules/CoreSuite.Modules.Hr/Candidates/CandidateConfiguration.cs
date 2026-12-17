@@ -1,6 +1,7 @@
 using CoreSuite.Modules.Hr.ContractTemplates;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Encryption;
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -14,6 +15,8 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
     {
         builder.ToTable(Table);
         builder.HasKey(candidate => candidate.Id);
+        builder.IsTenantOwned();
+        builder.IsReferencedWithinTenant("candidates");
         // Ids are created by the entity, never by the database.
         builder.Property(candidate => candidate.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(candidate => candidate.FullName).HasColumnName("full_name").HasMaxLength(Candidate.NameMaxLength);
@@ -67,7 +70,7 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
             .WithOne()
             .HasForeignKey<Candidate>(candidate => candidate.ConvertedEmployeeId)
             .OnDelete(DeleteBehavior.Restrict);
-        builder.HasIndex(candidate => candidate.ConvertedEmployeeId).IsUnique().HasDatabaseName("ux_candidates_converted_employee_id");
+        builder.HasIndex(TenantModel.Property, nameof(Candidate.ConvertedEmployeeId)).IsUnique().HasDatabaseName("ux_candidates_converted_employee_id");
 
         // The agreement terms fixed at the invite. Not personal information, so not encrypted.
         builder.Property(candidate => candidate.StartDate).HasColumnName("start_date").HasColumnType("date");

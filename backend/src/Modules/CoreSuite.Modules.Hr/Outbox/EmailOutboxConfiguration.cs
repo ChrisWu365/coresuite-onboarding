@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Npgsql;
@@ -25,6 +26,7 @@ internal sealed class EmailOutboxConfiguration : IEntityTypeConfiguration<EmailO
             table.HasCheckConstraint("ck_email_outbox_one_recipient", "(employee_id IS NULL) <> (candidate_id IS NULL)");
         });
         builder.HasKey(item => item.Id);
+        builder.IsTenantOwned();
         builder.Property(item => item.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(item => item.Kind).HasColumnName("kind").HasConversion<string>().HasMaxLength(40);
         builder.Property(item => item.EmployeeId).HasColumnName("employee_id");

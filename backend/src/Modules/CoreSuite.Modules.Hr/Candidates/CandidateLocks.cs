@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Candidates;
@@ -22,19 +23,19 @@ internal static class CandidateLocks
         // A request that waited for the lock re-checks the row it gets: if the token was replaced meanwhile,
         // PostgreSQL no longer returns the row.
         var tokenHash = CandidateToken.Hash(token);
-        return await SingleAsync(db.Candidates.FromSql($"SELECT * FROM hr.candidates WHERE token_hash = {tokenHash} FOR UPDATE"), ct);
+        return await SingleAsync(db.Candidates.FromSql($"SELECT * FROM hr.candidates WHERE tenant_id = {db.RequiredTenantId()} AND token_hash = {tokenHash} FOR UPDATE"), ct);
     }
 
     /// <summary>By id (admin endpoints).</summary>
     public static Task<Candidate?> LockCandidateByIdAsync(this HrDbContext db, Guid id, CancellationToken ct) =>
-        SingleAsync(db.Candidates.FromSql($"SELECT * FROM hr.candidates WHERE id = {id} FOR UPDATE"), ct);
+        SingleAsync(db.Candidates.FromSql($"SELECT * FROM hr.candidates WHERE tenant_id = {db.RequiredTenantId()} AND id = {id} FOR UPDATE"), ct);
 
     /// <summary>
     /// Share-locks a candidate (<c>FOR SHARE</c>) for the email sender: an activation or a link change that needs the row
     /// waits until the send's transaction ends, so the candidate cannot leave the eligible statuses mid-send. Null when gone.
     /// </summary>
     public static Task<Candidate?> LockCandidateForUseAsync(this HrDbContext db, Guid id, CancellationToken ct) =>
-        SingleAsync(db.Candidates.FromSql($"SELECT * FROM hr.candidates WHERE id = {id} FOR SHARE"), ct);
+        SingleAsync(db.Candidates.FromSql($"SELECT * FROM hr.candidates WHERE tenant_id = {db.RequiredTenantId()} AND id = {id} FOR SHARE"), ct);
 
     // Materialized before SingleOrDefault so the statement runs as written: composing over it would wrap it in a
     // subquery.

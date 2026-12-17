@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 namespace CoreSuite.Modules.Hr.Outbox;
 
 /// <summary>
-/// Sends the due email jobs: up to 100 per transaction. H&amp;S link jobs go in one Resend batch request; candidate
+/// Sends the due email jobs of one tenant: up to 100 per transaction. H&amp;S link jobs go in one Resend batch request; candidate
 /// completion jobs go one by one, because each carries attachments.
 /// </summary>
 public sealed partial class EmailOutboxProcessor(
@@ -19,24 +19,12 @@ public sealed partial class EmailOutboxProcessor(
     public const string NotEligibleCode = "employee_not_eligible";
 
     /// <summary>
-    /// Handles every job that is due at <paramref name="now"/>, <see cref="IEmailSender.MaxBatchSize"/> at a time
-    /// (N jobs take ceil(N / 100) requests); returns how many it handled. It ends because every handled job leaves the
-    /// due set: sent, or failed with a back-off into the future. A tick therefore drains the whole due backlog in
-    /// sequential batches and honours <paramref name="ct"/> between and during them.
+    /// One turn: claims the oldest due jobs of the context's tenant, at most <see cref="IEmailSender.MaxBatchSize"/>, and
+    /// handles them in one transaction; returns how many it handled (0 when none is due). Every handled job leaves the due
+    /// set (sent, or failed with a back-off into the future), so repeating turns ends. <see cref="EmailOutboxTurns"/> takes
+    /// the turns, one tenant after the other.
     /// </summary>
-    public async Task<int> ProcessDueAsync(DateTimeOffset now, CancellationToken ct)
-    {
-        var handled = 0;
-        int batch;
-        while ((batch = await ProcessBatchAsync(now, ct)) > 0)
-        {
-            handled += batch;
-        }
-
-        return handled;
-    }
-
-    private async Task<int> ProcessBatchAsync(DateTimeOffset now, CancellationToken ct)
+    public async Task<int> ProcessTurnAsync(DateTimeOffset now, CancellationToken ct)
     {
         db.ChangeTracker.Clear();
         // The claim holds the job rows until the commit, so the send and its outcomes are one unit. A crash after Resend

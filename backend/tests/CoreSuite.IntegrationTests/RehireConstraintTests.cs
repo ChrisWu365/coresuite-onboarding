@@ -1,5 +1,6 @@
 using System.Net;
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.ActivationKit;
@@ -51,7 +52,7 @@ public class RehireConstraintTests(ApiFactory factory)
         var strayCandidate = await CreateAsync(admin);
         var strayId = Guid.NewGuid();
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<CoreSuite.Modules.Hr.HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         try
         {
@@ -61,8 +62,8 @@ public class RehireConstraintTests(ApiFactory factory)
             await db.Database.ExecuteSqlRawAsync("SET LOCAL session_replication_role = replica");
             await db.Database.ExecuteSqlAsync(
                 $"""
-                INSERT INTO hr.employees (id, candidate_id, full_name, email, position_title, lifecycle_status, previous_employee_id, created_at, updated_at)
-                VALUES ({strayId}, {strayCandidate.Candidate.Id}, 'Stray', 'x', 'Cook', 'Inactive', {formerId}, now(), now())
+                INSERT INTO hr.employees (id, tenant_id, candidate_id, full_name, email, position_title, lifecycle_status, previous_employee_id, created_at, updated_at)
+                VALUES ({strayId}, {DefaultTenant.Id}, {strayCandidate.Candidate.Id}, 'Stray', 'x', 'Cook', 'Inactive', {formerId}, now(), now())
                 """);
 
             var request = PostActivateAsync(admin, created.Candidate.Id);
@@ -98,7 +99,7 @@ public class RehireConstraintTests(ApiFactory factory)
         var strayId = Guid.NewGuid();
         var fingerprint = PersonFingerprint(created.Candidate.Email);
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<CoreSuite.Modules.Hr.HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         try
         {
@@ -107,8 +108,8 @@ public class RehireConstraintTests(ApiFactory factory)
             await db.Database.ExecuteSqlRawAsync("SET LOCAL session_replication_role = replica");
             await db.Database.ExecuteSqlAsync(
                 $"""
-                INSERT INTO hr.employees (id, candidate_id, full_name, email, position_title, lifecycle_status, email_fingerprint, created_at, updated_at)
-                VALUES ({strayId}, {strayCandidate.Candidate.Id}, 'Stray', 'x', 'Cook', 'Active', {fingerprint}, now(), now())
+                INSERT INTO hr.employees (id, tenant_id, candidate_id, full_name, email, position_title, lifecycle_status, email_fingerprint, created_at, updated_at)
+                VALUES ({strayId}, {DefaultTenant.Id}, {strayCandidate.Candidate.Id}, 'Stray', 'x', 'Cook', 'Active', {fingerprint}, now(), now())
                 """);
 
             var request = PostActivateAsync(admin, created.Candidate.Id);
@@ -142,8 +143,8 @@ public class RehireConstraintTests(ApiFactory factory)
         ids.Add(id);
         await factory.QueryAsync(db => db.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO hr.employees (id, candidate_id, full_name, email, position_title, lifecycle_status, previous_employee_id, email_fingerprint, created_at, updated_at)
-            VALUES ({id}, {candidateId}, 'Index', 'x', 'Cook', {status}, {previous}, {fingerprint}, now(), now())
+            INSERT INTO hr.employees (id, tenant_id, candidate_id, full_name, email, position_title, lifecycle_status, previous_employee_id, email_fingerprint, created_at, updated_at)
+            VALUES ({id}, {DefaultTenant.Id}, {candidateId}, 'Index', 'x', 'Cook', {status}, {previous}, {fingerprint}, now(), now())
             """));
     }
 

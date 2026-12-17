@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.HsDocuments;
@@ -14,6 +15,6 @@ internal static class HsAcknowledgementLocks
         this HrDbContext db, Guid acknowledgementId, Guid employeeId, CancellationToken ct) =>
         // Materialized before SingleOrDefault so the statement runs as written: composing over it would wrap it in a subquery.
         (await db.HsAcknowledgements.FromSql($"""
-            SELECT * FROM hr.hs_acknowledgements WHERE id = {acknowledgementId} AND employee_id = {employeeId} FOR UPDATE
+            SELECT * FROM hr.hs_acknowledgements WHERE tenant_id = {db.RequiredTenantId()} AND id = {acknowledgementId} AND employee_id = {employeeId} FOR UPDATE
             """).ToListAsync(ct)).SingleOrDefault();
 }

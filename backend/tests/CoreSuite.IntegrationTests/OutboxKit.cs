@@ -32,9 +32,7 @@ internal static partial class OutboxKit
     /// <summary>One processor run as the background sender would make it; returns how many jobs it handled.</summary>
     public static async Task<int> ProcessAsync(this ApiFactory factory, DateTimeOffset? now = null)
     {
-        await using var scope = factory.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<EmailOutboxProcessor>()
-            .ProcessDueAsync(now ?? DateTimeOffset.UtcNow, CancellationToken.None);
+        return await factory.Services.GetRequiredService<EmailOutboxTurns>().RunAsync(now ?? DateTimeOffset.UtcNow, CancellationToken.None);
     }
 
     /// <summary>

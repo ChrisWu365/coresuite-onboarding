@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -11,6 +12,7 @@ internal sealed class HsLinkConfiguration : IEntityTypeConfiguration<HsLink>
     {
         builder.ToTable("hs_links");
         builder.HasKey(link => link.EmployeeId);
+        builder.IsTenantOwned();
         builder.Property(link => link.EmployeeId).HasColumnName("employee_id").ValueGeneratedNever();
         builder.Property(link => link.TokenHash).HasColumnName("token_hash").HasMaxLength(CandidateToken.HashLength).IsFixedLength();
         builder.Property(link => link.ExpiresAt).HasColumnName("expires_at");

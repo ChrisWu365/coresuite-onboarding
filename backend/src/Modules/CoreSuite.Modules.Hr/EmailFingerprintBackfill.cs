@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
+using CoreSuite.Modules.Hr.Tenancy;
 using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -10,7 +11,8 @@ namespace CoreSuite.Modules.Hr;
 /// Fills <c>email_fingerprint</c> for rows written before the column existed. Runs at startup right after the
 /// migrations and does nothing once every row has one. It reads the raw ciphertext and updates only the fingerprint
 /// column, so entities, audit stamps (<c>updated_at</c>) and the encryption interceptor are not involved. After this,
-/// the entities keep the column current on every save.
+/// the entities keep the column current on every save. One tenant at a time (the context's): the statements name it, and a
+/// clash is a clash between employees of that tenant only.
 /// </summary>
 internal static class EmailFingerprintBackfill
 {
@@ -24,12 +26,13 @@ internal static class EmailFingerprintBackfill
 
     private static async Task FillCandidatesAsync(HrDbContext db, IFieldProtector protector, CancellationToken ct)
     {
+        var tenantId = db.RequiredTenantId();
         var field = Candidate.ProtectedFields.Single(candidate => candidate.Column == "email");
         var lastId = Guid.Empty;
         while (true)
         {
             var batch = await db.Database.SqlQuery<Stored>(
-                $"""SELECT id AS "Id", email AS "Ciphertext" FROM hr.candidates WHERE email_fingerprint IS NULL AND id > {lastId} ORDER BY id LIMIT {BatchSize}""")
+                $"""SELECT id AS "Id", email AS "Ciphertext" FROM hr.candidates WHERE tenant_id = {tenantId} AND email_fingerprint IS NULL AND id > {lastId} ORDER BY id LIMIT {BatchSize}""")
                 .ToListAsync(ct);
             if (batch.Count == 0)
             {
@@ -40,7 +43,7 @@ internal static class EmailFingerprintBackfill
             {
                 var fingerprint = protector.FingerprintOf(protector.Unprotect(row.Ciphertext, field.Context(CandidateConfiguration.Table, row.Id)));
                 await db.Database.ExecuteSqlAsync(
-                    $"UPDATE hr.candidates SET email_fingerprint = {fingerprint} WHERE id = {row.Id} AND email_fingerprint IS NULL", ct);
+                    $"UPDATE hr.candidates SET email_fingerprint = {fingerprint} WHERE tenant_id = {tenantId} AND id = {row.Id} AND email_fingerprint IS NULL", ct);
             }
 
             lastId = batch[^1].Id;
@@ -49,13 +52,14 @@ internal static class EmailFingerprintBackfill
 
     private static async Task FillEmployeesAsync(HrDbContext db, IFieldProtector protector, CancellationToken ct)
     {
+        var tenantId = db.RequiredTenantId();
         var field = Employee.ProtectedFields.Single(employee => employee.Column == "email");
         var clashing = new SortedSet<Guid>();
         var lastId = Guid.Empty;
         while (true)
         {
             var batch = await db.Database.SqlQuery<Stored>(
-                $"""SELECT id AS "Id", email AS "Ciphertext" FROM hr.employees WHERE email_fingerprint IS NULL AND id > {lastId} ORDER BY id LIMIT {BatchSize}""")
+                $"""SELECT id AS "Id", email AS "Ciphertext" FROM hr.employees WHERE tenant_id = {tenantId} AND email_fingerprint IS NULL AND id > {lastId} ORDER BY id LIMIT {BatchSize}""")
                 .ToListAsync(ct);
             if (batch.Count == 0)
             {
@@ -68,7 +72,7 @@ internal static class EmailFingerprintBackfill
                 try
                 {
                     await db.Database.ExecuteSqlAsync(
-                        $"UPDATE hr.employees SET email_fingerprint = {fingerprint} WHERE id = {row.Id} AND email_fingerprint IS NULL", ct);
+                        $"UPDATE hr.employees SET email_fingerprint = {fingerprint} WHERE tenant_id = {tenantId} AND id = {row.Id} AND email_fingerprint IS NULL", ct);
                 }
                 catch (PostgresException exception) when (IsEmailClash(exception))
                 {

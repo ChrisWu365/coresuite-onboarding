@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Features.ContractTemplates;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.ContractTemplateKit;
@@ -140,8 +140,8 @@ public class ContractTemplateCreateTests(ApiFactory factory)
         var created = await CreateOkAsync(admin, $"Index {Guid.NewGuid():N}");
 
         var exception = await Assert.ThrowsAnyAsync<Exception>(() => factory.QueryAsync(db => db.Database.ExecuteSqlAsync($"""
-            INSERT INTO hr.contract_templates (id, title, is_active, current_version, created_at, updated_at)
-            VALUES ({Guid.NewGuid()}, {created.Title.ToUpperInvariant()}, true, 1, now(), now())
+            INSERT INTO hr.contract_templates (id, tenant_id, title, is_active, current_version, created_at, updated_at)
+            VALUES ({Guid.NewGuid()}, {DefaultTenant.Id}, {created.Title.ToUpperInvariant()}, true, 1, now(), now())
             """)));
 
         var postgres = Assert.IsType<Npgsql.PostgresException>(exception is Npgsql.PostgresException ? exception : exception.InnerException);
@@ -156,13 +156,13 @@ public class ContractTemplateCreateTests(ApiFactory factory)
         var title = $"Race {Guid.NewGuid():N}";
         var files = factory.StoredFiles();
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // The uncommitted row is invisible to the handler's duplicate check, so the handler meets the unique index
         // and waits for this transaction; once it commits, the index refuses the handler's insert.
         await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO hr.contract_templates (id, title, is_active, current_version, created_at, updated_at)
-            VALUES ({Guid.NewGuid()}, {title}, true, 1, now(), now())
+            INSERT INTO hr.contract_templates (id, tenant_id, title, is_active, current_version, created_at, updated_at)
+            VALUES ({Guid.NewGuid()}, {DefaultTenant.Id}, {title}, true, 1, now(), now())
             """);
 
         var request = PostTemplateAsync(admin, Docx(), title);

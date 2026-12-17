@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.Candidates;
 using Microsoft.EntityFrameworkCore;
@@ -20,7 +19,7 @@ public class CandidatesGuardTests(ApiFactory factory)
     private async Task<bool> ExistsAsync(string fullName)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<HrDbContext>().Candidates.AnyAsync(candidate => candidate.FullName == fullName);
+        return await scope.TenantDb().Candidates.AnyAsync(candidate => candidate.FullName == fullName);
     }
 
     [Theory]
@@ -121,7 +120,7 @@ public class CandidatesGuardTests(ApiFactory factory)
         await AssertFieldErrorAsync(
             response, HttpStatusCode.Conflict, "status", $"'RegenerateLink' is not allowed while the candidate is {status}.");
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         var row = await db.Candidates.AsNoTracking().SingleAsync(candidate => candidate.Id == created.Candidate.Id);
         Assert.Equal(CandidateToken.Hash(TokenOf(created)), row.TokenHash);
         Assert.Equal(status, row.Status);

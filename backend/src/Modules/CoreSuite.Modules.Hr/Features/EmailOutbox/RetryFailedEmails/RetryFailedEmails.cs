@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Outbox;
+using CoreSuite.Modules.Hr.Tenancy;
 using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 
@@ -69,8 +70,8 @@ public sealed class RetryFailedEmailsHandler(HrDbContext db, ICurrentUser curren
         var recipients = jobs.Select(RecipientOf).ToArray();
         var details = jobs.Select(job => job.Id.ToString()).ToArray();
         await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO hr.audit_logs (id, entity_type, entity_id, action, reason, actor, occurred_at)
-            SELECT row.id, {entityType}, row.entity_id, {action}, row.detail, {actor}, {now}
+            INSERT INTO hr.audit_logs (id, tenant_id, entity_type, entity_id, action, reason, actor, occurred_at)
+            SELECT row.id, {db.RequiredTenantId()}, {entityType}, row.entity_id, {action}, row.detail, {actor}, {now}
             FROM unnest({ids}, {recipients}, {details}) AS row(id, entity_id, detail)
             """, ct);
     }

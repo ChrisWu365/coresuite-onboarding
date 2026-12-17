@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Net;
-using CoreSuite.Modules.Hr;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.EmployeeSiteKit;
@@ -45,7 +44,7 @@ public class EmployeeSitesConcurrencyTests(ApiFactory factory)
         var employee = await factory.NewEmployeeAsync(admin);
         var site = await admin.NewSiteAsync();
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // The deactivation takes a NO KEY UPDATE lock on the site row, which only the handler's FOR SHARE read
         // conflicts with (the key-share lock of the inserted row's foreign key does not).
@@ -79,7 +78,7 @@ public class EmployeeSitesConcurrencyTests(ApiFactory factory)
         var employee = await factory.NewEmployeeAsync(admin);
         var assignment = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id);
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // NO KEY UPDATE conflicts with the handler's FOR UPDATE but not with the key-share lock of the audit row's
         // writes, so only the handler's own lock can make the request wait.
@@ -107,7 +106,7 @@ public class EmployeeSitesConcurrencyTests(ApiFactory factory)
         var employee = await factory.NewEmployeeAsync(admin);
         var site = await admin.NewSiteAsync();
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // NO KEY UPDATE conflicts with the handler's FOR UPDATE but not with the key-share lock the foreign key of an
         // inserted assignment takes, so only the handler's own lock can make the request wait.

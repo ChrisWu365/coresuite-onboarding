@@ -64,8 +64,8 @@ public class EmailFingerprintBackfillTests(ApiFactory factory)
             var ciphertext = protector.Protect(email, $"hr.employees.email|{ids[i]:D}");
             await factory.QueryAsync(db => db.Database.ExecuteSqlAsync(
                 $"""
-                INSERT INTO hr.employees (id, candidate_id, full_name, email, position_title, lifecycle_status, created_at, updated_at)
-                VALUES ({ids[i]}, {candidates[i]}, 'Clash', {ciphertext}, 'Site Manager', 'OnboardingInProgress', now(), now())
+                INSERT INTO hr.employees (id, tenant_id, candidate_id, full_name, email, position_title, lifecycle_status, created_at, updated_at)
+                VALUES ({ids[i]}, {DefaultTenant.Id}, {candidates[i]}, 'Clash', {ciphertext}, 'Site Manager', 'OnboardingInProgress', now(), now())
                 """));
         }
 
@@ -103,8 +103,8 @@ public class EmailFingerprintBackfillTests(ApiFactory factory)
                 var ciphertext = protector.Protect(email, $"hr.employees.email|{ids[i]:D}");
                 await factory.QueryAsync(db => db.Database.ExecuteSqlAsync(
                     $"""
-                    INSERT INTO hr.employees (id, candidate_id, full_name, email, position_title, lifecycle_status, created_at, updated_at)
-                    VALUES ({ids[i]}, {candidates[i]}, 'Rehire', {ciphertext}, 'Site Manager', {statuses[i]}, now(), now())
+                    INSERT INTO hr.employees (id, tenant_id, candidate_id, full_name, email, position_title, lifecycle_status, created_at, updated_at)
+                    VALUES ({ids[i]}, {DefaultTenant.Id}, {candidates[i]}, 'Rehire', {ciphertext}, 'Site Manager', {statuses[i]}, now(), now())
                     """));
             }
 
@@ -136,8 +136,8 @@ public class EmailFingerprintBackfillTests(ApiFactory factory)
                 var ciphertext = protector.Protect(email, $"hr.employees.email|{ids[i]:D}");
                 await factory.QueryAsync(db => db.Database.ExecuteSqlAsync(
                     $"""
-                    INSERT INTO hr.employees (id, candidate_id, full_name, email, position_title, lifecycle_status, created_at, updated_at)
-                    VALUES ({ids[i]}, {candidateId}, 'Mixed', {ciphertext}, 'Site Manager', {statuses[i]}, now(), now())
+                    INSERT INTO hr.employees (id, tenant_id, candidate_id, full_name, email, position_title, lifecycle_status, created_at, updated_at)
+                    VALUES ({ids[i]}, {DefaultTenant.Id}, {candidateId}, 'Mixed', {ciphertext}, 'Site Manager', {statuses[i]}, now(), now())
                     """));
             }
 

@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Employees;
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Npgsql;
@@ -20,6 +21,7 @@ internal sealed class HsAcknowledgementConfiguration : IEntityTypeConfiguration<
             // An acknowledged row always says when.
             table.HasCheckConstraint("ck_hs_acknowledgements_acknowledged_has_time", "status <> 'Acknowledged' OR acknowledged_at IS NOT NULL"));
         builder.HasKey(row => row.Id);
+        builder.IsTenantOwned();
         builder.Property(row => row.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(row => row.EmployeeId).HasColumnName("employee_id");
         builder.Property(row => row.HsDocumentId).HasColumnName("hs_document_id");

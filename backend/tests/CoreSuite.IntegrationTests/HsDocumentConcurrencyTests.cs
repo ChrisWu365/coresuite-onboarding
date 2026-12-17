@@ -1,5 +1,5 @@
 using System.Net;
-using CoreSuite.Modules.Hr;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -51,7 +51,7 @@ public class HsDocumentConcurrencyTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var created = await CreateHsOkAsync(admin);
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // KEY SHARE conflicts only with FOR UPDATE: the publishing UPDATE (no key change) would pass it, so only the
         // handler's own lock can make the request wait.
@@ -79,7 +79,7 @@ public class HsDocumentConcurrencyTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var created = await CreateHsOkAsync(admin);
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         await db.Database.ExecuteSqlAsync($"SELECT id FROM hr.hs_documents WHERE id = {created.Id} FOR KEY SHARE");
 
@@ -106,14 +106,14 @@ public class HsDocumentConcurrencyTests(ApiFactory factory)
         var created = await CreateHsOkAsync(admin);
         var files = factory.StoredFiles();
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // With foreign-key triggers off, the raw insert takes no lock on the document rows, so the handler gets past
         // its own lock and meets the unique index on (hs_document_id, version).
         await db.Database.ExecuteSqlRawAsync("SET LOCAL session_replication_role = replica");
         await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO hr.hs_document_versions (id, hs_document_id, version, document_id, published_at)
-            VALUES ({Guid.NewGuid()}, {created.Id}, 2, {created.CurrentDocument.Id}, now())
+            INSERT INTO hr.hs_document_versions (id, tenant_id, hs_document_id, version, document_id, published_at)
+            VALUES ({Guid.NewGuid()}, {DefaultTenant.Id}, {created.Id}, 2, {created.CurrentDocument.Id}, now())
             """);
 
         var request = PublishAsync(admin, created.Id, Pdf());
@@ -143,8 +143,8 @@ public class HsDocumentConcurrencyTests(ApiFactory factory)
         var created = await CreateHsOkAsync(admin);
 
         var exception = await Assert.ThrowsAnyAsync<Exception>(() => factory.QueryAsync(db => db.Database.ExecuteSqlAsync($"""
-            INSERT INTO hr.hs_document_versions (id, hs_document_id, version, document_id, published_at)
-            VALUES ({Guid.NewGuid()}, {created.Id}, 1, {created.CurrentDocument.Id}, now())
+            INSERT INTO hr.hs_document_versions (id, tenant_id, hs_document_id, version, document_id, published_at)
+            VALUES ({Guid.NewGuid()}, {DefaultTenant.Id}, {created.Id}, 1, {created.CurrentDocument.Id}, now())
             """)));
 
         var postgres = Assert.IsType<PostgresException>(exception is PostgresException ? exception : exception.InnerException);

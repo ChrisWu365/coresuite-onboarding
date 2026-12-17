@@ -1,4 +1,3 @@
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,7 +23,7 @@ public class EmailOutboxBatchLockTests(ApiFactory factory)
         var held = await EmployeeWithJobAsync(admin);
         var free = await EmployeeWithJobAsync(admin);
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         await db.Database.ExecuteSqlAsync($"SELECT id FROM hr.email_outbox WHERE id = {held.JobId} FOR UPDATE");
         var requests = factory.EmailSender.BatchRequests;
@@ -57,7 +56,7 @@ public class EmailOutboxBatchLockTests(ApiFactory factory)
         await EmployeeWithJobAsync(admin);
         var changing = await EmployeeWithJobAsync(admin);
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // NO KEY UPDATE conflicts with FOR SHARE but not with the foreign key's key share, so only the sender's lock waits.
         await db.Database.ExecuteSqlAsync($"SELECT id FROM hr.employees WHERE id = {changing.EmployeeId} FOR NO KEY UPDATE");

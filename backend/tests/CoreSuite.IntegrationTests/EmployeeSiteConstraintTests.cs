@@ -1,5 +1,6 @@
 using System.Net;
 using CoreSuite.Modules.Hr;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -15,8 +16,8 @@ public class EmployeeSiteConstraintTests(ApiFactory factory)
 
     private static Task<int> InsertAsync(HrDbContext db, Guid employeeId, Guid siteId, bool isActive, DateOnly? endDate) =>
         db.Database.ExecuteSqlAsync($"""
-            INSERT INTO hr.employee_sites (id, employee_id, site_id, role_at_site, start_date, end_date, is_active, created_at, updated_at)
-            VALUES ({Guid.NewGuid()}, {employeeId}, {siteId}, '', {Start}, {endDate}::date, {isActive}, now(), now())
+            INSERT INTO hr.employee_sites (id, tenant_id, employee_id, site_id, role_at_site, start_date, end_date, is_active, created_at, updated_at)
+            VALUES ({Guid.NewGuid()}, {DefaultTenant.Id}, {employeeId}, {siteId}, '', {Start}, {endDate}::date, {isActive}, now(), now())
             """);
 
     private static async Task AssertViolationAsync(Func<Task> action, string sqlState, string constraint)
@@ -98,7 +99,7 @@ public class EmployeeSiteConstraintTests(ApiFactory factory)
         var employee = await factory.NewEmployeeAsync(admin);
         var site = await admin.NewSiteAsync();
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // With foreign-key triggers off, the raw insert takes no lock on the employee or site rows, so the handler
         // gets past its own lock and its duplicate check (the row is uncommitted) and meets the unique index.

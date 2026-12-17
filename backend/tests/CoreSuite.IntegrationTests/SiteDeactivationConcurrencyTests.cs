@@ -1,5 +1,4 @@
 using System.Net;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -51,7 +50,7 @@ public class SiteDeactivationConcurrencyTests(ApiFactory factory)
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var site = await admin.NewSiteAsync();
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // What an assignment in flight holds: a shared lock on the site row.
         await db.Database.ExecuteSqlAsync($"SELECT id FROM hr.sites WHERE id = {site.Id} FOR SHARE");
@@ -79,7 +78,7 @@ public class SiteDeactivationConcurrencyTests(ApiFactory factory)
         var employee = await factory.NewEmployeeAsync(admin);
         var assignment = await AssignOkAsync(admin, employee.Id, (await admin.NewSiteAsync()).Id);
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // What a site deactivation in flight does to the row: it ends it and holds the row lock until it commits.
         await db.Database.ExecuteSqlAsync(

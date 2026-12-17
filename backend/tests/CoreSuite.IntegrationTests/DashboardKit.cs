@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Features.Dashboard;
+using CoreSuite.SharedKernel;
+using Finbuckle.MultiTenant.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,7 +52,8 @@ internal static class DashboardKit
         var options = new DbContextOptionsBuilder<HrDbContext>(scope.ServiceProvider.GetRequiredService<DbContextOptions<HrDbContext>>())
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HrDbContext.Schema))
             .Options;
-        await using var db = new HrDbContext(options);
+        await using var db = new HrDbContext(
+            new StaticMultiTenantContextAccessor<TenantInfo>(new TenantInfo { Id = DefaultTenant.Id, Identifier = DefaultTenant.Id }), options);
         try
         {
             await db.Database.MigrateAsync();

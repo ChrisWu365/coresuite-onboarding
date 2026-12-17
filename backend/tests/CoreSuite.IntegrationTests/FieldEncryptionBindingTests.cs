@@ -130,7 +130,7 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
             properties.Where(property => !property.Shadow).Select(property => property.Name).Order(StringComparer.Ordinal));
 
         // Every other column is a text shadow property that only FieldEncryptionInterceptor writes.
-        var encrypted = properties.Where(property => property.Shadow && property.Name != "email_fingerprint").ToList();
+        var encrypted = properties.Where(property => property.Shadow && property.Name is not ("email_fingerprint" or "TenantId")).ToList();
         Assert.Equal(
             [
                 "address", "bank_account", "date_of_birth", "email", "emergency_contact_name", "emergency_contact_phone",
@@ -141,6 +141,9 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
 
         // The one other shadow column is the blind index of the email (AC-03.33): a plain string, written by the same interceptor.
         var blindIndex = Assert.Single(properties, property => property.Shadow && property.Name == "email_fingerprint");
+        // The tenant column (slice 39) is the other plain shadow column: an id, written by Finbuckle and never personal data.
+        var tenantColumn = Assert.Single(properties, property => property.Shadow && property.Name == "TenantId");
+        Assert.Equal(("tenant_id", typeof(string)), (tenantColumn.Column, tenantColumn.Type));
         Assert.Equal(typeof(string), blindIndex.Type);
         Assert.All(encrypted, property =>
         {
@@ -175,7 +178,7 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
             properties.Where(property => !property.Shadow).Select(property => property.Name).Order(StringComparer.Ordinal));
 
         // Every other column is a text shadow property that only FieldEncryptionInterceptor writes.
-        var encrypted = properties.Where(property => property.Shadow && property.Name != "email_fingerprint").ToList();
+        var encrypted = properties.Where(property => property.Shadow && property.Name is not ("email_fingerprint" or "TenantId")).ToList();
         Assert.Equal(
             [
                 "address", "bank_account", "date_of_birth", "email", "emergency_contact_name", "emergency_contact_phone",
@@ -186,6 +189,9 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
 
         // The one other shadow column is the blind index of the email (AC-03.33): a plain string, written by the same interceptor.
         var blindIndex = Assert.Single(properties, property => property.Shadow && property.Name == "email_fingerprint");
+        // The tenant column (slice 39) is the other plain shadow column: an id, written by Finbuckle and never personal data.
+        var tenantColumn = Assert.Single(properties, property => property.Shadow && property.Name == "TenantId");
+        Assert.Equal(("tenant_id", typeof(string)), (tenantColumn.Column, tenantColumn.Type));
         Assert.Equal(typeof(string), blindIndex.Type);
         Assert.All(encrypted, property =>
         {

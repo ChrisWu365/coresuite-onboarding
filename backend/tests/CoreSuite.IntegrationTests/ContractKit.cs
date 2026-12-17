@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Features.Contracts;
@@ -137,7 +136,7 @@ internal static class ContractKit
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var storage = scope.ServiceProvider.GetRequiredService<IFileStorageService>();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var content = new MemoryStream(pdf);
         var storageKey = await storage.UploadAsync(content, fileName, "application/pdf", CancellationToken.None);
         var document = Document.ForEmployee(employeeId, DocumentTypeIds.SignedContracts, fileName, "application/pdf", pdf.Length, storageKey);

@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Outbox;
@@ -12,7 +13,7 @@ internal static class EmailOutboxLocks
     public static async Task<List<EmailOutboxItem>> ClaimDueEmailsAsync(this HrDbContext db, DateTimeOffset now, int limit, CancellationToken ct) =>
         await db.EmailOutbox.FromSql($"""
             SELECT * FROM hr.email_outbox
-            WHERE status = 'Pending' AND next_attempt_at <= {now}
+            WHERE tenant_id = {db.RequiredTenantId()} AND status = 'Pending' AND next_attempt_at <= {now}
             ORDER BY next_attempt_at, id LIMIT {limit} FOR UPDATE SKIP LOCKED
             """).ToListAsync(ct);
 
@@ -21,13 +22,13 @@ internal static class EmailOutboxLocks
     /// and the sender (or a second retry) take turns. Null when it does not exist.
     /// </summary>
     public static async Task<EmailOutboxItem?> LockEmailOutboxItemAsync(this HrDbContext db, Guid id, CancellationToken ct) =>
-        (await db.EmailOutbox.FromSql($"SELECT * FROM hr.email_outbox WHERE id = {id} FOR UPDATE").ToListAsync(ct)).SingleOrDefault();
+        (await db.EmailOutbox.FromSql($"SELECT * FROM hr.email_outbox WHERE tenant_id = {db.RequiredTenantId()} AND id = {id} FOR UPDATE").ToListAsync(ct)).SingleOrDefault();
 
     /// <summary>
     /// Loads every <c>Failed</c> job and locks them (<c>FOR UPDATE</c>, id order so two retry-all requests never deadlock).
     /// </summary>
     public static async Task<List<EmailOutboxItem>> LockFailedEmailsAsync(this HrDbContext db, CancellationToken ct) =>
-        await db.EmailOutbox.FromSql($"SELECT * FROM hr.email_outbox WHERE status = 'Failed' ORDER BY id FOR UPDATE").ToListAsync(ct);
+        await db.EmailOutbox.FromSql($"SELECT * FROM hr.email_outbox WHERE tenant_id = {db.RequiredTenantId()} AND status = 'Failed' ORDER BY id FOR UPDATE").ToListAsync(ct);
 
     /// <summary>
     /// Loads and locks (<c>FOR UPDATE</c>, id order) the employee's <c>Pending</c> and <c>Failed</c> H&amp;S link jobs so the
@@ -39,7 +40,7 @@ internal static class EmailOutboxLocks
     public static async Task<List<EmailOutboxItem>> LockHsLinkJobsToCancelAsync(this HrDbContext db, Guid employeeId, CancellationToken ct) =>
         await db.EmailOutbox.FromSql($"""
             SELECT * FROM hr.email_outbox
-            WHERE kind = 'HsLink' AND employee_id = {employeeId} AND status IN ('Pending', 'Failed')
+            WHERE tenant_id = {db.RequiredTenantId()} AND kind = 'HsLink' AND employee_id = {employeeId} AND status IN ('Pending', 'Failed')
             ORDER BY id FOR UPDATE
             """).ToListAsync(ct);
 }

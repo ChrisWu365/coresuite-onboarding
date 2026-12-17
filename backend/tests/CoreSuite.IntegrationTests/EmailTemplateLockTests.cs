@@ -1,5 +1,4 @@
 using System.Net;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.EmailTemplates;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,7 +20,7 @@ public class EmailTemplateLockTests(ApiFactory factory)
     private async Task<HttpResponseMessage> SendWhileRowIsLockedAsync(EmailTemplateKey key, Func<Task<HttpResponseMessage>> request)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         var name = key.ToString();
         await db.Database.ExecuteSqlAsync($"SELECT 1 FROM hr.email_templates WHERE key = {name} FOR KEY SHARE");
