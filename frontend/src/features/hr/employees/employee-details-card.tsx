@@ -3,24 +3,45 @@ import { Field } from '@/components/ui/field'
 import { formatDate } from '@/features/hr/shared/format-date-time'
 import { maskAddress, maskDate } from '@/features/hr/shared/mask'
 import { RevealToggle, useReveal } from '@/features/hr/shared/reveal-toggle'
+import { isWithheld, NoAccess } from '@/features/hr/shared/withheld'
 import type { EmployeeDetail } from './employees-api'
 
 type Props = Readonly<{ employee: EmployeeDetail }>
 
-/** Side-panel rows: label beside value, an empty value reads "Not provided". AC-28.2: date of birth and address are partly masked until Show. */
+const dateOfBirthText = (e: EmployeeDetail, shown: boolean) => {
+  if (!e.dateOfBirth) return null
+  return shown ? formatDate(e.dateOfBirth) : maskDate(e.dateOfBirth)
+}
+
+const addressText = (e: EmployeeDetail, shown: boolean) => {
+  if (!e.address) return null
+  return shown ? e.address : maskAddress(e.address)
+}
+
+/** Side-panel rows: label beside value, an empty value reads "Not provided". AC-28.2: date of birth and address are partly masked until Show.
+ * AC-31.13: with `Personal` withheld one row says so for both, with no Show. */
 export function EmployeePersonalCard({ employee: e }: Props) {
   const reveal = useReveal()
+  const withheld = isWithheld(e.withheld, 'Personal')
   return (
     <Card aria-label="Personal details">
-      <CardHeader title="Personal details" actions={(e.dateOfBirth || e.address) && <RevealToggle what="personal details" shown={reveal.shown} onToggle={reveal.toggle} />} />
+      <CardHeader title="Personal details" actions={!withheld && (e.dateOfBirth || e.address) && <RevealToggle what="personal details" shown={reveal.shown} onToggle={reveal.toggle} />} />
       <CardContent className="py-2">
         <dl>
-          <Field layout="inline" label="Date of birth">
-            {e.dateOfBirth ? (reveal.shown ? formatDate(e.dateOfBirth) : maskDate(e.dateOfBirth)) : null}
-          </Field>
-          <Field layout="inline" label="Address">
-            {e.address ? (reveal.shown ? e.address : maskAddress(e.address)) : null}
-          </Field>
+          {withheld ? (
+            <Field layout="inline" label="Date of birth and address">
+              <NoAccess />
+            </Field>
+          ) : (
+            <>
+              <Field layout="inline" label="Date of birth">
+                {dateOfBirthText(e, reveal.shown)}
+              </Field>
+              <Field layout="inline" label="Address">
+                {addressText(e, reveal.shown)}
+              </Field>
+            </>
+          )}
         </dl>
       </CardContent>
     </Card>

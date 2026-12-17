@@ -10,12 +10,19 @@ import { failureMessage } from '@/api/api-field-error'
 import { CandidateApiError } from '@/api/candidate-api-error'
 import { candidatesQueryKey } from '@/api/query-keys'
 import { TextField } from '@/features/hr/shared/text-field'
-import { candidateSchema, candidateTextFields, type CandidateFormValues } from './candidate-form-schema'
+import { useDetailAccess } from '@/features/hr/shared/use-detail-access'
+import { candidateSchema, candidateSchemaWithoutPay, candidateTextFields, type CandidateFormValues } from './candidate-form-schema'
 import { ContractTemplateSelect } from './contract-template-select'
 import { createCandidate, type CandidateLink } from './candidates-api'
 import { SubmissionLinkPanel } from './submission-link-panel'
 
 type Props = Readonly<{ open: boolean; onClose: () => void }>
+
+function description(created: CandidateLink | undefined) {
+  if (!created) return 'Add a candidate and issue the link they use to submit their details.'
+  if (created.submissionUrl === null) return 'The candidate was added.'
+  return 'Give the candidate this link so they can fill in their details and upload documents.'
+}
 
 export function CandidateFormSheet({ open, onClose }: Props) {
   // The link is shown inside the sheet that created it, so it never leaves this component.
@@ -34,15 +41,13 @@ export function CandidateFormSheet({ open, onClose }: Props) {
         <SheetHeader>
           <SheetTitle>{created ? 'Candidate created' : 'New candidate'}</SheetTitle>
           <SheetDescription>
-            {created
-              ? 'Give the candidate this link so they can fill in their details and upload documents.'
-              : 'Add a candidate and issue the link they use to submit their details.'}
+            {description(created)}
           </SheetDescription>
         </SheetHeader>
         {created ? (
           <>
             <div className="px-4">
-              <SubmissionLinkPanel link={created} />
+              <SubmissionLinkPanel link={created} created />
             </div>
             <SheetFooter>
               <Button type="button" onClick={close}>
@@ -66,8 +71,11 @@ type FormProps = Readonly<{
 
 function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
   const queryClient = useQueryClient()
+  // AC-31.20: without `pay.read` the pay rate is not offered and null is sent. AC-31.23: the link opens everything the candidate entered, so only a caller
+  // with all three permissions chooses whether to email it; for anyone else the server always does.
+  const { pay: canSetPay, all: choosesEmail } = useDetailAccess()
   const form = useForm<CandidateFormValues>({
-    resolver: zodResolver(candidateSchema),
+    resolver: zodResolver(canSetPay ? candidateSchema : candidateSchemaWithoutPay),
     defaultValues: { fullName: '', email: '', mobilePhone: '', positionTitle: '', payRate: '', startDate: '', contractTemplateId: '', requireReviewBeforeContract: false, sendEmail: false },
   })
   const { errors, isSubmitting } = form.formState
@@ -78,7 +86,8 @@ function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
       const { mobilePhone, payRate, contractTemplateId, ...rest } = values
       const link = await createCandidate({
         ...rest,
-        payRate: Number(payRate),
+        payRate: canSetPay ? Number(payRate) : null,
+        sendEmail: choosesEmail ? rest.sendEmail : true,
         mobilePhone: mobilePhone || undefined,
         contractTemplateId: contractTemplateId || undefined,
       })
@@ -109,7 +118,9 @@ function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
         <FormSection title="Offer">
           <TextField id="candidate-position" label="Job role" error={errors.positionTitle?.message} maxLength={200} registration={form.register('positionTitle')} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <TextField id="candidate-pay-rate" label="Pay rate (NZD per hour)" inputMode="decimal" error={errors.payRate?.message} maxLength={8} registration={form.register('payRate')} />
+            {canSetPay && (
+              <TextField id="candidate-pay-rate" label="Pay rate (NZD per hour)" inputMode="decimal" error={errors.payRate?.message} maxLength={8} registration={form.register('payRate')} />
+            )}
             <TextField id="candidate-start-date" label="Start date" type="date" error={errors.startDate?.message} maxLength={10} registration={form.register('startDate')} />
           </div>
           <ContractTemplateSelect id="candidate-template" registration={form.register('contractTemplateId')} />
@@ -118,15 +129,12 @@ function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
           <input id="candidate-review" type="checkbox" className="size-4 accent-accent" {...form.register('requireReviewBeforeContract')} />
           <Label htmlFor="candidate-review">Review the details before the agreement is generated</Label>
         </div>
-        <div className="flex items-center gap-2">
-          <input
-            id="candidate-send-email"
-            type="checkbox"
-            className="size-4 accent-accent"
-            {...form.register('sendEmail')}
-          />
-          <Label htmlFor="candidate-send-email">Send the link by email</Label>
-        </div>
+        {choosesEmail && (
+          <div className="flex items-center gap-2">
+            <input id="candidate-send-email" type="checkbox" className="size-4 accent-accent" {...form.register('sendEmail')} />
+            <Label htmlFor="candidate-send-email">Send the link by email</Label>
+          </div>
+        )}
         {errors.root && (
           <p role="alert" className="text-sm text-danger">
             {errors.root.message}

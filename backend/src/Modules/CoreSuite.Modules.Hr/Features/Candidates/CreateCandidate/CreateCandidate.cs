@@ -12,13 +12,14 @@ namespace CoreSuite.Modules.Hr.Features.Candidates.CreateCandidate;
 /// in the wizard) and <c>PositionTitle</c> the job role; <c>PayRate</c> is NZD per hour and <c>StartDate</c> the first
 /// working day (today or later, New Zealand date). <c>RequireReviewBeforeContract</c> sends the details to HR before the
 /// agreement is generated. <c>ContractTemplateId</c> picks the agreement template; empty means the most recently changed
-/// active one. The template's current version is locked to the candidate.
+/// active one. The template's current version is locked to the candidate. <c>PayRate</c> must not be sent without
+/// <c>pay.read</c> (403 <c>permission_denied</c>); with it, a missing pay rate is a 400 under <c>payRate</c>.
 /// </summary>
 public sealed record CreateCandidateRequest(
     string FullName,
     string Email,
     string PositionTitle,
-    [property: JsonRequired] decimal PayRate,
+    decimal? PayRate,
     [property: JsonRequired] DateOnly StartDate,
     string? MobilePhone = null,
     bool SendEmail = false,
@@ -44,7 +45,8 @@ public sealed class CreateCandidateValidator : AbstractValidator<CreateCandidate
         RuleFor(request => request.PayRate)
             .Custom((payRate, context) =>
             {
-                if (Candidate.CheckPayRate(payRate) is { } error)
+                // Whether a pay rate is required depends on the caller (pay.read), so the handler decides that; only the range is checked here.
+                if (payRate is { } rate && Candidate.CheckPayRate(rate) is { } error)
                 {
                     context.AddFailure(error.Message);
                 }
@@ -56,10 +58,24 @@ public sealed class CreateCandidateValidator : AbstractValidator<CreateCandidate
     }
 }
 
-public sealed class CreateCandidateHandler(HrDbContext db, ICurrentUser currentUser, IFieldProtector protector, CandidateLinkService links)
+public sealed class CreateCandidateHandler(
+    HrDbContext db, ICurrentUser currentUser, ICurrentMember member, IFieldProtector protector, CandidateLinkService links)
 {
     public async Task<Result<CandidateLinkResponse>> HandleAsync(CreateCandidateRequest request, CancellationToken ct)
     {
+        // A pay rate from a member who may not read pay is refused, not ignored; with pay.read it is required. Without pay.read the
+        // candidate is created with none and goes to review on submit (Candidate.NeedsReview), where someone with pay.read sets it (AC-31.20).
+        var mayReadPay = member.Has(PermissionKey.PayRead);
+        if (!mayReadPay && request.PayRate is not null)
+        {
+            return Result.Failure<CandidateLinkResponse>(PermissionErrors.PermissionDenied);
+        }
+
+        if (mayReadPay && request.PayRate is null)
+        {
+            return Result.Failure<CandidateLinkResponse>(Candidate.PayRateRequired);
+        }
+
         var now = DateTimeOffset.UtcNow;
         Candidate candidate;
         string token;

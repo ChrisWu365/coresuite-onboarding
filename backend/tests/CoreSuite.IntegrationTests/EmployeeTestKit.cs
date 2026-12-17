@@ -28,6 +28,7 @@ internal static class EmployeeTestKit
         ["emergencyContactName"] = "Sam Smith",
         ["emergencyContactPhone"] = "022 123 4567",
         ["emergencyContactRelationship"] = "Sibling",
+        ["keepPersonalDetails"] = false,
     };
 
     /// <summary>An activated worker, made through the real flow (<see cref="ActivationKit.ActivateWorkerAsync"/>).</summary>

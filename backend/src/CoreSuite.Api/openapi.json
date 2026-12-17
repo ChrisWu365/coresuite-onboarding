@@ -4447,6 +4447,7 @@
         "tags": [
           "Documents"
         ],
+        "summary": "A file's content. What the caller may download depends on the file: agreements (signed or not) need\n`sensitive_data.read` and `pay.read`, contract template files `contract_templates.read`, H&amp;S\ndocuments `hs.read` (the file without a candidate or employee), everything else `sensitive_data.read`.\nAnything else is 403 `permission_denied`; an unknown id is 404 only for a caller with all four of these\npermissions, otherwise 403.",
         "parameters": [
           {
             "name": "id",
@@ -6371,6 +6372,7 @@
         "tags": [
           "Candidates"
         ],
+        "summary": "Invites a candidate. A request that carries `payRate` without `pay.read` is refused with 403\n`permission_denied`; with `pay.read` a missing pay rate is 400 under `payRate`. The response's\n`submissionUrl` is `null` unless the caller holds `sensitive_data.read`, `health.read` and\n`pay.read`; the link is then emailed whatever `sendEmail` says.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -10396,7 +10398,8 @@
           "agreement",
           "signature",
           "induction",
-          "previousEmployment"
+          "previousEmployment",
+          "withheld"
         ],
         "type": "object",
         "properties": {
@@ -10507,7 +10510,7 @@
             "format": "double"
           },
           "onboarding": {
-            "$ref": "#/components/schemas/OnboardingDetails"
+            "$ref": "#/components/schemas/CandidateOnboardingDetail"
           },
           "startDate": {
             "type": [
@@ -10574,8 +10577,15 @@
                 "$ref": "#/components/schemas/PreviousEmploymentInfo"
               }
             ]
+          },
+          "withheld": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WithheldGroup"
+            }
           }
-        }
+        },
+        "description": "A candidate detail. `Withheld` lists every group of details the caller's role may not read (empty for full access);\nthe values of those groups are `null`: `Personal` (no `sensitive_data.read`) the date of birth, address,\nvisa, IRD, tax, KiwiSaver and bank details and the signer IP addresses, `Health` (no `health.read`) the\n`health` object, `Pay` (no `pay.read`) the `payRate`, and the amounts in the history reason of an\napproval, which then reads \"Pay rate changed.\". Names, work rights status, phone, emergency contacts, file names and\nnotes typed by HR are always shown."
       },
       "CandidateFormResponse": {
         "required": [
@@ -10734,8 +10744,11 @@
             "description": "The same moment in New Zealand time with its zone, e.g. `8 December 2026 14:05 NZDT`."
           },
           "ipAddress": {
-            "type": "string",
-            "description": "The address the signing request came from."
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The address the signing request came from; `null` when the caller lacks `sensitive_data.read` (`Personal` is then in `withheld`)."
           },
           "userAgent": {
             "type": "string",
@@ -10778,7 +10791,10 @@
             "$ref": "#/components/schemas/CandidateSummary"
           },
           "submissionUrl": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "expiresAt": {
             "type": "string",
@@ -10798,7 +10814,115 @@
             ]
           }
         },
-        "description": "The only response that carries the submission link. The token in `SubmissionUrl` is not stored,\nso it cannot be shown again; a lost link is replaced by regenerating it. `ContractTemplate` is the template version\nthe candidate is locked to (empty for candidates from before versions were locked)."
+        "description": "The only response that carries the submission link. The token in `SubmissionUrl` is not stored,\nso it cannot be shown again; a lost link is replaced by regenerating it. `SubmissionUrl` is `null` unless the\ncaller holds `sensitive_data.read`, `health.read` and `pay.read` (the link opens all three kinds of detail);\nthe link is then emailed to the candidate even when `sendEmail` was false. `ContractTemplate` is the template version\nthe candidate is locked to (empty for candidates from before versions were locked)."
+      },
+      "CandidateOnboardingDetail": {
+        "required": [
+          "legalFirstName",
+          "legalMiddleName",
+          "legalLastName",
+          "workRightsStatus",
+          "visaExpiryDate",
+          "visaExpired",
+          "irdNumber",
+          "taxCode",
+          "kiwiSaverStatus",
+          "kiwiSaverRate",
+          "bankAccount",
+          "health"
+        ],
+        "type": "object",
+        "properties": {
+          "legalFirstName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "legalMiddleName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "legalLastName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "workRightsStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkRightsStatus"
+              }
+            ]
+          },
+          "visaExpiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "visaExpired": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "irdNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "taxCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kiwiSaverStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KiwiSaverStatus"
+              }
+            ]
+          },
+          "kiwiSaverRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "bankAccount": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "health": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HealthDetail"
+              }
+            ]
+          }
+        },
+        "description": "What the wizard collected, as the administrator's candidate detail shows it. Everything is `null` until its step\nis saved. A value of a withheld group (see `withheld` on the detail) is also `null`: `Personal` covers\nthe visa expiry date, `visaExpired` (true when that date is before today in New Zealand), the IRD number, tax code, KiwiSaver status and rate and the bank account;\n`Health` covers `health`. The legal names and the work rights status are always shown. The candidate's own\nform uses `OnboardingDetails`, which never withholds."
       },
       "CandidateSignatureResponse": {
         "required": [
@@ -10824,8 +10948,11 @@
             "description": "The same moment in New Zealand time with its zone, e.g. `8 December 2026 14:05 NZDT`."
           },
           "ipAddress": {
-            "type": "string",
-            "description": "The address the signing request came from."
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The address the signing request came from; `null` when the caller lacks `sensitive_data.read` (`Personal` is then in `withheld`)."
           },
           "userAgent": {
             "type": "string",
@@ -11339,6 +11466,7 @@
           "payRate": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
+              "null",
               "number",
               "string"
             ],
@@ -11370,7 +11498,7 @@
             "format": "uuid"
           }
         },
-        "description": "The recruiter's invite. `FullName` is the candidate's preferred name (the candidate enters the legal names\nin the wizard) and `PositionTitle` the job role; `PayRate` is NZD per hour and `StartDate` the first\nworking day (today or later, New Zealand date). `RequireReviewBeforeContract` sends the details to HR before the\nagreement is generated. `ContractTemplateId` picks the agreement template; empty means the most recently changed\nactive one. The template's current version is locked to the candidate."
+        "description": "The recruiter's invite. `FullName` is the candidate's preferred name (the candidate enters the legal names\nin the wizard) and `PositionTitle` the job role; `PayRate` is NZD per hour and `StartDate` the first\nworking day (today or later, New Zealand date). `RequireReviewBeforeContract` sends the details to HR before the\nagreement is generated. `ContractTemplateId` picks the agreement template; empty means the most recently changed\nactive one. The template's current version is locked to the candidate. `PayRate` must not be sent without\n`pay.read` (403 `permission_denied`); with it, a missing pay rate is a 400 under `payRate`."
       },
       "CreateSiteRequest": {
         "required": [
@@ -11857,7 +11985,8 @@
           "assignments",
           "payroll",
           "rehireOf",
-          "rehiredAs"
+          "rehiredAs",
+          "withheld"
         ],
         "type": "object",
         "properties": {
@@ -12000,9 +12129,15 @@
                 "$ref": "#/components/schemas/EmployeeLink"
               }
             ]
+          },
+          "withheld": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WithheldGroup"
+            }
           }
         },
-        "description": "An employee detail. `RehireOf` is the earlier, ended employment this one continues (`null` for a first\nemployment); `RehiredAs` is the later employment that continues this ended one (`null` if the person\nwas not rehired)."
+        "description": "An employee detail. `Withheld` lists every group of details the caller's role may not read (empty for full access);\nthe values of those groups are `null`: `Personal` (no `sensitive_data.read`) the date of birth, address and the\nIRD number, tax code, KiwiSaver, bank account, visa expiry date and `visaExpired` of `payroll`. Names, work rights\nstatus, phone, emergency contacts, file names and notes typed by HR are always shown. `RehireOf` is the earlier, ended employment this one continues (`null` for a first\nemployment); `RehiredAs` is the later employment that continues this ended one (`null` if the person\nwas not rehired)."
       },
       "EmployeeHistoryEntry": {
         "required": [
@@ -12206,10 +12341,13 @@
             "format": "date"
           },
           "visaExpired": {
-            "type": "boolean"
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
-        "description": "The payroll and right-to-work details copied from the candidate when the worker was activated; read-only.\nThe whole object is `null` for an employee that has none of them. `VisaExpired` is true when the visa\nexpiry date is before today in New Zealand (the same rule as the candidate's `visaExpired`)."
+        "description": "The payroll and right-to-work details copied from the candidate when the worker was activated; read-only.\nThe whole object is `null` for an employee that has none of them. `VisaExpired` is true when the visa\nexpiry date is before today in New Zealand (the same rule as the candidate's `visaExpired`); it is `null` when\nwithheld (the caller lacks `sensitive_data.read`)."
       },
       "EmployeeResponse": {
         "required": [
@@ -13978,7 +14116,8 @@
           "address",
           "emergencyContactName",
           "emergencyContactPhone",
-          "emergencyContactRelationship"
+          "emergencyContactRelationship",
+          "keepPersonalDetails"
         ],
         "type": "object",
         "properties": {
@@ -14034,9 +14173,12 @@
               "null",
               "string"
             ]
+          },
+          "keepPersonalDetails": {
+            "type": "boolean"
           }
         },
-        "description": "Whole-object replace: an optional field that is null, missing or blank is cleared."
+        "description": "Whole-object replace: an optional field that is null, missing or blank is cleared. Exception: without\n`sensitive_data.read`, a null `dateOfBirth` or `address` keeps the stored value, and a non-null one is\nrefused with 403 `permission_denied`. `KeepPersonalDetails` is required: a request without it is 400, so a client\nthat does not know the flag cannot erase the two values by leaving it out. True keeps both stored values whatever the caller\nmay read: a form that did not offer the two fields sends true, so a permission granted while the form was open cannot turn\n\"not offered\" into \"clear\". True together with a non-null `dateOfBirth` or `address` is 400."
       },
       "UpdateSiteRequest": {
         "required": [
@@ -14099,6 +14241,14 @@
             }
           }
         }
+      },
+      "WithheldGroup": {
+        "enum": [
+          "Personal",
+          "Health",
+          "Pay"
+        ],
+        "description": "A group of sensitive details that an administrator's detail response leaves out because the caller's role lacks the\npermission that guards it. Each value is the name the response lists in `withheld`."
       },
       "WorkforceSummary": {
         "required": [

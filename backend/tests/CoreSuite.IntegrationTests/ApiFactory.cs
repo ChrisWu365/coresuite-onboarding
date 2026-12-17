@@ -128,7 +128,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimiting:IpWritesPerMinute", "100000");
         builder.ConfigureTestServices(services =>
         {
-            services.AddSingleton<IStartupFilter>(ClientAddress);
+            services.AddSingleton<IStartupFilter>(ClientAddress).AddRestrictedMemberFilter();
             services.AddSingleton<ILoggerProvider>(Logs);
             services.RemoveAll<FieldEncryptionInterceptor>();
             services.AddSingleton(_encryption ??= new(new AesGcmFieldProtector(Convert.FromBase64String(DataEncryptionKey))));

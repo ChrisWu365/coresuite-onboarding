@@ -39,6 +39,12 @@ public sealed class CandidatesController : AdminControllerBase
     public async Task<ActionResult<CandidateDetail>> Get(Guid id, [FromServices] GetCandidateHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, ct));
 
+    /// <summary>
+    /// Invites a candidate. A request that carries <c>payRate</c> without <c>pay.read</c> is refused with 403
+    /// <c>permission_denied</c>; with <c>pay.read</c> a missing pay rate is 400 under <c>payRate</c>. The response's
+    /// <c>submissionUrl</c> is <c>null</c> unless the caller holds <c>sensitive_data.read</c>, <c>health.read</c> and
+    /// <c>pay.read</c>; the link is then emailed whatever <c>sendEmail</c> says.
+    /// </summary>
     [RequirePermission(PermissionKey.CandidatesManage)]
     [HttpPost]
     [ProducesResponseType<CandidateLinkResponse>(StatusCodes.Status201Created)]
@@ -136,7 +142,9 @@ public sealed class CandidatesController : AdminControllerBase
     /// records the onboarding H&amp;S results. <c>200</c> with the employee, also for a candidate that already has one (nothing is
     /// written then); <c>409</c> in any other status, for an expired visa (<c>right_to_work_expired</c>) or a taken email.
     /// </summary>
+    // sensitive_data.read too: the 409 right_to_work_expired would tell a caller without it that the visa has expired, a withheld value.
     [RequirePermission(PermissionKey.CandidatesManage)]
+    [RequirePermission(PermissionKey.SensitiveDataRead)]
     [HttpPost("{id:guid}/activate")]
     [ProducesResponseType<EmployeeResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

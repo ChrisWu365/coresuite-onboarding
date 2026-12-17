@@ -58,7 +58,7 @@ public partial class PermissionMatrixTests(ApiFactory factory)
         {
             using var response = await CallAsync(client, route, tenant);
             var denied = response.StatusCode == HttpStatusCode.Forbidden && await ProblemTestKit.ReasonOrNullAsync(response) == "permission_denied";
-            var shouldBeDenied = !needed.All(held.Contains);
+            var shouldBeDenied = !(PermissionExpectations.HandlerChecks.TryGetValue(route, out var byHandler) ? byHandler : needed).All(held.Contains);
             if (denied != shouldBeDenied)
             {
                 wrong.Add($"{role} {route}: expected {(shouldBeDenied ? "permission_denied" : "past the check")}, got {(int)response.StatusCode}");

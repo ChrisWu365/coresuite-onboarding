@@ -66,3 +66,31 @@ describe('SubmissionLinkPanel', () => {
     expect(select).toHaveBeenCalled()
   })
 })
+
+describe('SubmissionLinkPanel without a link (AC-31.23)', () => {
+  const hidden = { ...link, submissionUrl: null }
+
+  it('says the link went to the candidate by email and shows no link, input or Copy button', () => {
+    render(<SubmissionLinkPanel link={hidden} />)
+
+    expect(screen.getByText('New link sent')).toBeTruthy()
+    expect(screen.getByText(/It is not shown here because it opens details you do not have access to/)).toBeTruthy()
+    expect(screen.queryByLabelText('Submission link')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull()
+    expect(screen.queryByRole('note')).toBeNull()
+  })
+
+  it('names a new candidate\'s link "Link sent"', () => {
+    render(<SubmissionLinkPanel link={hidden} created />)
+
+    expect(screen.getByText('Link sent')).toBeTruthy()
+  })
+
+  it('says sending failed and a colleague with full access must make a new link', () => {
+    render(<SubmissionLinkPanel link={{ ...hidden, emailSent: false }} />)
+
+    expect(screen.getByRole('alert').textContent).toContain('The link could not be sent')
+    expect(screen.getByRole('alert').textContent).toContain('the old link no longer works')
+    expect(screen.getByRole('alert').textContent).toContain('Ask a colleague with full access to make a new link.')
+  })
+})

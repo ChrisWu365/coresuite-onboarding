@@ -100,6 +100,7 @@ export function detailOf(over: Partial<CandidateDetail> = {}): CandidateDetail {
     signature: null,
     induction: null,
     previousEmployment: null,
+    withheld: [],
     ...over,
   }
 }

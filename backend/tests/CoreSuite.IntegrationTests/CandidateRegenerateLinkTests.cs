@@ -53,7 +53,7 @@ public class CandidateRegenerateLinkTests(ApiFactory factory)
         // The new link (not the old one) was emailed, and the regeneration is in the audit trail.
         Assert.True(link.EmailSent);
         var sent = Assert.Single(factory.EmailSender.Sent, message => message.To == email);
-        Assert.Contains(link.SubmissionUrl, sent.Body);
+        Assert.Contains(link.SubmissionUrl!, sent.Body);
         Assert.DoesNotContain(oldToken, sent.Body);
         var actions = await QueryAsync(db => db.AuditLogs.AsNoTracking()
             .Where(log => log.EntityId == created.Candidate.Id).OrderBy(log => log.OccurredAt).Select(log => log.Action).ToListAsync());

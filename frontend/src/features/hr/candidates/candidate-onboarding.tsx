@@ -15,7 +15,7 @@ export function CandidateOnboarding({ candidate, healthReveal }: Readonly<{ cand
         actions={candidate.submittedAt && <span className="text-[13px] text-muted-foreground">Submitted {formatDateTime(candidate.submittedAt)}</span>}
       />
       <CardContent>
-        <OnboardingSummary source={candidate} highlight masked healthReveal={healthReveal} />
+        <OnboardingSummary source={candidate} highlight masked healthReveal={healthReveal} withheld={candidate.withheld} />
       </CardContent>
     </Card>
   )

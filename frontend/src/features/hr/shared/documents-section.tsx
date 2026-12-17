@@ -1,12 +1,12 @@
 import { Download } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { components } from '@/api/schema'
-import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { documentTypeLabel } from './document-types'
+import { NoAccessLabel, useCanDownloadType } from './file-access'
 import { formatDateTime } from './format-date-time'
 import { useDocumentDownload } from './use-document-download'
 
@@ -24,8 +24,7 @@ type SectionProps = Readonly<{ documents: ApiDocument[]; children?: ReactNode }>
 /** The documents table with downloads; `children` is the upload form, when the record accepts one. */
 export function DocumentsSection({ documents, children }: SectionProps) {
   const { downloading, error, download } = useDocumentDownload()
-  // A personal document opens with the permission for personal details (until slice 40 withholds the rest).
-  const canDownload = useCan('sensitive_data.read')
+  const canDownload = useCanDownloadType()
 
   return (
     <Card>
@@ -40,11 +39,9 @@ export function DocumentsSection({ documents, children }: SectionProps) {
               <TableHead>File</TableHead>
               <TableHead>Size</TableHead>
               <TableHead>Uploaded</TableHead>
-              {canDownload && (
-                <TableHead>
-                  <span className="sr-only">Download</span>
-                </TableHead>
-              )}
+              <TableHead>
+                <span className="sr-only">Download</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -54,8 +51,8 @@ export function DocumentsSection({ documents, children }: SectionProps) {
                 <TableCell className="break-all whitespace-normal">{document.originalFileName}</TableCell>
                 <TableCell>{formatSize(document.sizeBytes)}</TableCell>
                 <TableCell>{formatDateTime(document.updatedAt)}</TableCell>
-                {canDownload && (
-                  <TableCell className="text-right">
+                <TableCell className="text-right">
+                  {canDownload(document.documentTypeId) ? (
                     <Button
                       variant="ghost"
                       size="sm"
@@ -66,8 +63,10 @@ export function DocumentsSection({ documents, children }: SectionProps) {
                       <Download className="size-4" />
                       {downloading === document.id ? 'Downloading…' : 'Download'}
                     </Button>
-                  </TableCell>
-                )}
+                  ) : (
+                    <NoAccessLabel />
+                  )}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

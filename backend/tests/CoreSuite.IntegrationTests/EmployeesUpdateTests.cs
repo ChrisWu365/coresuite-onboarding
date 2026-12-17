@@ -197,4 +197,29 @@ public class EmployeesUpdateTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(1, (await factory.EmployeeAuditAsync(employee.Id)).Count(log => log.Action == EmployeeAuditActions.ProfileUpdated));
     }
+
+    [Fact]
+    [Trait("AC", "AC-31.19")]
+    public async Task An_edit_without_keepPersonalDetails_is_400_and_changes_nothing()
+    {
+        using var admin = await AdminAsync();
+        var employee = await factory.NewEmployeeAsync(admin);
+        var before = await factory.EmployeeAsync(employee.Id);
+        // What a tab with the old bundle sends: the personal fields as null and no flag. Read as "false" it would erase both stored values.
+        var body = ValidUpdate("Must Not Be Saved");
+        body["dateOfBirth"] = null;
+        body["address"] = null;
+        body.Remove("keepPersonalDetails");
+
+        using var response = await PutAsync(admin, employee.Id, body);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var after = await factory.EmployeeAsync(employee.Id);
+        Assert.Equal(before.FullName, after.FullName);
+        Assert.NotNull(before.DateOfBirth);
+        Assert.Equal(before.DateOfBirth, after.DateOfBirth);
+        Assert.NotNull(before.Address);
+        Assert.Equal(before.Address, after.Address);
+        Assert.Empty(await factory.EmployeeAuditAsync(employee.Id));
+    }
 }

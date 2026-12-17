@@ -9,7 +9,7 @@ namespace CoreSuite.Modules.Hr.Features.Candidates;
 /// The steps the review decisions that only move the status share (request changes, reject): lock the candidate,
 /// fire the transition, write its audit row in the same save, commit. Each slice says only which transition.
 /// </summary>
-public sealed class CandidateReviewRunner(HrDbContext db, ICurrentUser currentUser)
+public sealed class CandidateReviewRunner(HrDbContext db, ICurrentUser currentUser, ICurrentMember member)
 {
     /// <param name="id">The candidate to move.</param>
     /// <param name="auditAction">One of <see cref="CandidateAuditActions"/>.</param>
@@ -43,7 +43,7 @@ public sealed class CandidateReviewRunner(HrDbContext db, ICurrentUser currentUs
         }
 
         // Read back as the detail endpoint does (history and documents included), after the lock is released.
-        return await db.LoadCandidateDetailAsync(id, ct);
+        return await db.LoadCandidateDetailAsync(id, DetailAccess.Of(member), ct);
     }
 }
 

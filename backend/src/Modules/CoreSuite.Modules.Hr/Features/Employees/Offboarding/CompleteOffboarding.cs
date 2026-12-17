@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Features.Employees.Offboarding;
 
-public sealed class CompleteOffboardingHandler(HrDbContext db, ICurrentUser currentUser)
+public sealed class CompleteOffboardingHandler(HrDbContext db, ICurrentUser currentUser, ICurrentMember member)
 {
     public async Task<Result<EmployeeDetail>> HandleAsync(Guid employeeId, CancellationToken ct)
     {
@@ -61,6 +61,6 @@ public sealed class CompleteOffboardingHandler(HrDbContext db, ICurrentUser curr
         await db.SaveChangesAsync(ct);
         // Not cancellable: once COMMIT is on its way, abandoning it would leave the outcome unknown.
         await transaction.CommitAsync(CancellationToken.None);
-        return Result.Success(await db.BuildDetailAsync(employee, ct));
+        return Result.Success(await db.BuildDetailAsync(employee, DetailAccess.Of(member), ct));
     }
 }

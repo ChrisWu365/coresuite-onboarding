@@ -13,6 +13,9 @@ export const documentTypes = [
 /** The proof of right to work the candidate uploads in the wizard (backend `DocumentTypeIds.RightToWork`). */
 export const rightToWorkDocumentTypeId = 8
 
+/** The generated and the signed employment contract (backend `DocumentTypeIds`): they state the pay rate. */
+export const agreementTypeIds: readonly number[] = [3, 4]
+
 export function documentTypeLabel(id: number | string): string {
   return documentTypes.find((type) => type.id === Number(id))?.label ?? `Type ${id}`
 }

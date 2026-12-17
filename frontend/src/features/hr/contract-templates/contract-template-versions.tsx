@@ -1,5 +1,5 @@
 import { Download } from 'lucide-react'
-import { useCan } from '@/components/layout/use-can'
+import { useCanDownload } from '@/features/hr/shared/file-access'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -11,8 +11,8 @@ import type { ContractTemplateDetail } from './contract-templates-api'
 /** Every published version, newest first, each with its original `.docx` download. */
 export function ContractTemplateVersions({ versions }: Readonly<{ versions: ContractTemplateDetail['versions'] }>) {
   const { downloading, error, download } = useDocumentDownload()
-  // Until slice 40 sorts files by kind, any file is read through the document content endpoint, which needs `sensitive_data.read`. Template files will then need only `contract_templates.read`.
-  const canDownload = useCan('sensitive_data.read')
+  // A template file needs only `contract_templates.read` (AC-31.12), which the page already requires; `useCanDownload` is the one rule.
+  const canDownload = useCanDownload('contractTemplate')
 
   return (
     <Card aria-label="Version history">

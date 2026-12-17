@@ -24,7 +24,7 @@ Inviting members and changing their role (slice 33); custom roles (slice 35); se
 | `members.invite`, `members.manage` | Invite; change a role or remove | no | yes | yes |
 | `roles.manage` | Custom roles (slice 35) | no | no | yes |
 
-`emails` covers the outbox and the email templates. A `manage` permission includes the `read` permission of its area and nothing else, so a tenant can have a "Payroll" role without health answers, or a recruiter without bank details. Approving a candidate needs `candidates.manage` and all three of the permissions for details, because approving means checking them and confirming the pay rate.
+`emails` covers the outbox and the email templates. A `manage` permission includes the `read` permission of its area and nothing else, so a tenant can have a "Payroll" role without health answers, or a recruiter without bank details. Approving a candidate needs `candidates.manage` and all three of the permissions for details, because approving means checking them and confirming the pay rate. Activating a candidate needs `candidates.manage` and `sensitive_data.read`, because it is refused for an expired visa (AC-31.26, slice 40, 2026-12-18).
 
 ## Domain invariants
 - A member has exactly one role per tenant, and it belongs to the same tenant.

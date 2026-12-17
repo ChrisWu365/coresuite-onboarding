@@ -31,7 +31,7 @@ public class CandidatesEmailAndEncryptionTests(ApiFactory factory)
 
         Assert.True(link.EmailSent);
         var sent = Assert.Single(factory.EmailSender.Sent, message => message.To == email);
-        Assert.Contains(link.SubmissionUrl, sent.Body);
+        Assert.Contains(link.SubmissionUrl!, sent.Body);
         Assert.Contains("Jane Doe", sent.Body);
         Assert.NotEmpty(sent.Subject);
     }

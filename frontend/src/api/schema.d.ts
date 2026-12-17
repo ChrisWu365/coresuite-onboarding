@@ -2923,6 +2923,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * A file's content. What the caller may download depends on the file: agreements (signed or not) need
+         *     `sensitive_data.read` and `pay.read`, contract template files `contract_templates.read`, H&amp;S
+         *     documents `hs.read` (the file without a candidate or employee), everything else `sensitive_data.read`.
+         *     Anything else is 403 `permission_denied`; an unknown id is 404 only for a caller with all four of these
+         *     permissions, otherwise 403.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -4223,6 +4230,12 @@ export interface paths {
             };
         };
         put?: never;
+        /**
+         * Invites a candidate. A request that carries `payRate` without `pay.read` is refused with 403
+         *     `permission_denied`; with `pay.read` a missing pay rate is 400 under `payRate`. The response's
+         *     `submissionUrl` is `null` unless the caller holds `sensitive_data.read`, `health.read` and
+         *     `pay.read`; the link is then emailed whatever `sendEmail` says.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -6875,6 +6888,14 @@ export interface components {
              */
             generatedAt: string;
         };
+        /**
+         * @description A candidate detail. `Withheld` lists every group of details the caller's role may not read (empty for full access);
+         *     the values of those groups are `null`: `Personal` (no `sensitive_data.read`) the date of birth, address,
+         *     visa, IRD, tax, KiwiSaver and bank details and the signer IP addresses, `Health` (no `health.read`) the
+         *     `health` object, `Pay` (no `pay.read`) the `payRate`, and the amounts in the history reason of an
+         *     approval, which then reads "Pay rate changed.". Names, work rights status, phone, emergency contacts, file names and
+         *     notes typed by HR are always shown.
+         */
         CandidateDetail: {
             /** Format: uuid */
             id: string;
@@ -6904,7 +6925,7 @@ export interface components {
             documents: components["schemas"]["DocumentResponse"][];
             /** Format: double */
             payRate: null | number | string;
-            onboarding: components["schemas"]["OnboardingDetails"];
+            onboarding: components["schemas"]["CandidateOnboardingDetail"];
             /** Format: date */
             startDate: null | string;
             requireReviewBeforeContract: boolean;
@@ -6914,6 +6935,7 @@ export interface components {
             signature: null | components["schemas"]["CandidateSignatureResponse"];
             induction: null | components["schemas"]["CandidateInduction"];
             previousEmployment: null | components["schemas"]["PreviousEmploymentInfo"];
+            withheld: components["schemas"]["WithheldGroup"][];
         };
         /**
          * @description What the candidate sees when opening the link: who the form is for, what they entered before, the reviewer's
@@ -6960,8 +6982,8 @@ export interface components {
             signedAt: string;
             /** @description The same moment in New Zealand time with its zone, e.g. `8 December 2026 14:05 NZDT`. */
             signedAtNz: string;
-            /** @description The address the signing request came from. */
-            ipAddress: string;
+            /** @description The address the signing request came from; `null` when the caller lacks `sensitive_data.read` (`Personal` is then in `withheld`). */
+            ipAddress: null | string;
             /** @description The browser's user agent (truncated to 512 characters). */
             userAgent: string;
             /** @description `Drawn` or `Typed`. */
@@ -6978,16 +7000,41 @@ export interface components {
         };
         /**
          * @description The only response that carries the submission link. The token in `SubmissionUrl` is not stored,
-         *     so it cannot be shown again; a lost link is replaced by regenerating it. `ContractTemplate` is the template version
+         *     so it cannot be shown again; a lost link is replaced by regenerating it. `SubmissionUrl` is `null` unless the
+         *     caller holds `sensitive_data.read`, `health.read` and `pay.read` (the link opens all three kinds of detail);
+         *     the link is then emailed to the candidate even when `sendEmail` was false. `ContractTemplate` is the template version
          *     the candidate is locked to (empty for candidates from before versions were locked).
          */
         CandidateLinkResponse: {
             candidate: components["schemas"]["CandidateSummary"];
-            submissionUrl: string;
+            submissionUrl: null | string;
             /** Format: date-time */
             expiresAt: string;
             emailSent: boolean;
             contractTemplate: null | components["schemas"]["LockedTemplate"];
+        };
+        /**
+         * @description What the wizard collected, as the administrator's candidate detail shows it. Everything is `null` until its step
+         *     is saved. A value of a withheld group (see `withheld` on the detail) is also `null`: `Personal` covers
+         *     the visa expiry date, `visaExpired` (true when that date is before today in New Zealand), the IRD number, tax code, KiwiSaver status and rate and the bank account;
+         *     `Health` covers `health`. The legal names and the work rights status are always shown. The candidate's own
+         *     form uses `OnboardingDetails`, which never withholds.
+         */
+        CandidateOnboardingDetail: {
+            legalFirstName: null | string;
+            legalMiddleName: null | string;
+            legalLastName: null | string;
+            workRightsStatus: null | components["schemas"]["WorkRightsStatus"];
+            /** Format: date */
+            visaExpiryDate: null | string;
+            visaExpired: null | boolean;
+            irdNumber: null | string;
+            taxCode: null | string;
+            kiwiSaverStatus: null | components["schemas"]["KiwiSaverStatus"];
+            /** Format: double */
+            kiwiSaverRate: null | number | string;
+            bankAccount: null | string;
+            health: null | components["schemas"]["HealthDetail"];
         };
         /** @description The evidence of the candidate's electronic signature; download the sealed PDF through the document content endpoint. */
         CandidateSignatureResponse: {
@@ -6998,8 +7045,8 @@ export interface components {
             signedAt: string;
             /** @description The same moment in New Zealand time with its zone, e.g. `8 December 2026 14:05 NZDT`. */
             signedAtNz: string;
-            /** @description The address the signing request came from. */
-            ipAddress: string;
+            /** @description The address the signing request came from; `null` when the caller lacks `sensitive_data.read` (`Personal` is then in `withheld`). */
+            ipAddress: null | string;
             /** @description The browser's user agent (truncated to 512 characters). */
             userAgent: string;
             /** @description `Drawn` or `Typed`. */
@@ -7188,14 +7235,15 @@ export interface components {
          *     in the wizard) and `PositionTitle` the job role; `PayRate` is NZD per hour and `StartDate` the first
          *     working day (today or later, New Zealand date). `RequireReviewBeforeContract` sends the details to HR before the
          *     agreement is generated. `ContractTemplateId` picks the agreement template; empty means the most recently changed
-         *     active one. The template's current version is locked to the candidate.
+         *     active one. The template's current version is locked to the candidate. `PayRate` must not be sent without
+         *     `pay.read` (403 `permission_denied`); with it, a missing pay rate is a 400 under `payRate`.
          */
         CreateCandidateRequest: {
             fullName: string;
             email: string;
             positionTitle: string;
             /** Format: double */
-            payRate: number | string;
+            payRate: null | number | string;
             /** Format: date */
             startDate: string;
             mobilePhone?: null | string;
@@ -7393,7 +7441,10 @@ export interface components {
             version: number | string;
         };
         /**
-         * @description An employee detail. `RehireOf` is the earlier, ended employment this one continues (`null` for a first
+         * @description An employee detail. `Withheld` lists every group of details the caller's role may not read (empty for full access);
+         *     the values of those groups are `null`: `Personal` (no `sensitive_data.read`) the date of birth, address and the
+         *     IRD number, tax code, KiwiSaver, bank account, visa expiry date and `visaExpired` of `payroll`. Names, work rights
+         *     status, phone, emergency contacts, file names and notes typed by HR are always shown. `RehireOf` is the earlier, ended employment this one continues (`null` for a first
          *     employment); `RehiredAs` is the later employment that continues this ended one (`null` if the person
          *     was not rehired).
          */
@@ -7430,6 +7481,7 @@ export interface components {
             payroll: null | components["schemas"]["EmployeePayrollResponse"];
             rehireOf: null | components["schemas"]["EmployeeLink"];
             rehiredAs: null | components["schemas"]["EmployeeLink"];
+            withheld: components["schemas"]["WithheldGroup"][];
         };
         EmployeeHistoryEntry: {
             action: string;
@@ -7490,7 +7542,8 @@ export interface components {
         /**
          * @description The payroll and right-to-work details copied from the candidate when the worker was activated; read-only.
          *     The whole object is `null` for an employee that has none of them. `VisaExpired` is true when the visa
-         *     expiry date is before today in New Zealand (the same rule as the candidate's `visaExpired`).
+         *     expiry date is before today in New Zealand (the same rule as the candidate's `visaExpired`); it is `null` when
+         *     withheld (the caller lacks `sensitive_data.read`).
          */
         EmployeePayrollResponse: {
             irdNumber: null | string;
@@ -7502,7 +7555,7 @@ export interface components {
             workRightsStatus: null | components["schemas"]["WorkRightsStatus"];
             /** Format: date */
             visaExpiryDate: null | string;
-            visaExpired: boolean;
+            visaExpired: null | boolean;
         };
         EmployeeResponse: {
             /** Format: uuid */
@@ -8143,7 +8196,14 @@ export interface components {
              */
             version: number | string;
         };
-        /** @description Whole-object replace: an optional field that is null, missing or blank is cleared. */
+        /**
+         * @description Whole-object replace: an optional field that is null, missing or blank is cleared. Exception: without
+         *     `sensitive_data.read`, a null `dateOfBirth` or `address` keeps the stored value, and a non-null one is
+         *     refused with 403 `permission_denied`. `KeepPersonalDetails` is required: a request without it is 400, so a client
+         *     that does not know the flag cannot erase the two values by leaving it out. True keeps both stored values whatever the caller
+         *     may read: a form that did not offer the two fields sends true, so a permission granted while the form was open cannot turn
+         *     "not offered" into "clear". True together with a non-null `dateOfBirth` or `address` is 400.
+         */
         UpdateEmployeeRequest: {
             fullName: string;
             email: string;
@@ -8157,6 +8217,7 @@ export interface components {
             emergencyContactName: null | string;
             emergencyContactPhone: null | string;
             emergencyContactRelationship: null | string;
+            keepPersonalDetails: boolean;
         };
         UpdateSiteRequest: {
             name: string;
@@ -8173,6 +8234,12 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /**
+         * @description A group of sensitive details that an administrator's detail response leaves out because the caller's role lacks the
+         *     permission that guards it. Each value is the name the response lists in `withheld`.
+         * @enum {unknown}
+         */
+        WithheldGroup: "Personal" | "Health" | "Pay";
         /** @description The workforce counts. A count is `null` when the member may not read its area; the optional dates and name are `null` when there is nobody to describe or the area is not readable. */
         WorkforceSummary: {
             /**

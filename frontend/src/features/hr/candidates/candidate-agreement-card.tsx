@@ -1,7 +1,7 @@
-import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
+import { NoAccessLabel, useCanDownload } from '@/features/hr/shared/file-access'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { useDocumentDownload } from '@/features/hr/shared/use-document-download'
 import type { CandidateDetail } from './candidates-api'
@@ -23,7 +23,7 @@ export function hsOutcome(document: LockedHs): string {
 export function CandidateAgreementCard({ candidate: c }: Readonly<{ candidate: CandidateDetail }>) {
   const { downloading, error, download } = useDocumentDownload()
   const agreement = c.agreement
-  const canDownload = useCan('sensitive_data.read')
+  const canDownload = useCanDownload('agreement')
 
   return (
     <Card aria-label="Agreement">
@@ -51,11 +51,15 @@ export function CandidateAgreementCard({ candidate: c }: Readonly<{ candidate: C
             {agreement ? `${agreement.title}, ${agreement.status}, generated ${formatDateTime(agreement.generatedAt)}` : 'Not generated yet'}
           </Field>
         </dl>
-        {agreement && canDownload && (
+        {agreement && (
           <div className="pb-2">
-            <Button type="button" variant="secondary" size="sm" disabled={downloading !== undefined} onClick={() => void download(agreement.document)}>
-              {downloading ? 'Downloading…' : 'Download agreement PDF'}
-            </Button>
+            {canDownload ? (
+              <Button type="button" variant="secondary" size="sm" disabled={downloading !== undefined} onClick={() => void download(agreement.document)}>
+                {downloading ? 'Downloading…' : 'Download agreement PDF'}
+              </Button>
+            ) : (
+              <NoAccessLabel />
+            )}
           </div>
         )}
         {error && (

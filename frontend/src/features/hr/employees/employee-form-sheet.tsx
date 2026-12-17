@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { FormSection } from '@/components/ui/form-section'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { isWithheld, NoAccess } from '@/features/hr/shared/withheld'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { employeeFields, employeeSchema, toDefaults, toRequest, type EmployeeValues } from './employee-schema'
 import { updateEmployee, type EmployeeDetail } from './employees-api'
@@ -66,13 +67,16 @@ type FormProps = Readonly<{ employee: EmployeeDetail; onDone: () => void; onPend
 
 function EmployeeForm({ employee, onDone, onPending }: FormProps) {
   const queryClient = useQueryClient()
+  // AC-31.19: without `sensitive_data.read` the server sends no date of birth or address; the form leaves them out and saving keeps the stored values.
+  // Decided once, when the form opens, together with the defaults: a refetch while it is open must not turn "not offered" into empty values to save.
+  const [personalWithheld] = useState(() => isWithheld(employee.withheld, 'Personal'))
   const form = useForm<EmployeeValues>({ resolver: zodResolver(employeeSchema), defaultValues: toDefaults(employee) })
   const { errors, isSubmitting } = form.formState
 
   const onSubmit = form.handleSubmit(async (values) => {
     onPending(true)
     try {
-      await updateEmployee(employee.id, toRequest(values))
+      await updateEmployee(employee.id, toRequest(values, personalWithheld))
       await queryClient.invalidateQueries({ queryKey: employeesQueryKey })
       onPending(false)
       onDone()
@@ -95,7 +99,7 @@ function EmployeeForm({ employee, onDone, onPending }: FormProps) {
         )}
         {sections.map(({ title, fields }) => (
           <FormSection key={title} title={title}>
-            {fields.map(({ name, label, type, maxLength }) => (
+            {fields.filter(({ name }) => !(personalWithheld && (name === 'dateOfBirth' || name === 'address'))).map(({ name, label, type, maxLength }) => (
               <div key={name} className="flex flex-col gap-1.5">
                 <Label htmlFor={`employee-${name}`}>{label}</Label>
                 <Input
@@ -113,6 +117,7 @@ function EmployeeForm({ employee, onDone, onPending }: FormProps) {
                 )}
               </div>
             ))}
+            {personalWithheld && title === 'Personal details' && <NoAccess label="Date of birth and address" hint="Saving keeps the stored values." />}
           </FormSection>
         ))}
         {isSubmitting && (
