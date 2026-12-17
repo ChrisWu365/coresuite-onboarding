@@ -1,5 +1,4 @@
 using System.Net;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.HsDocuments;
@@ -51,7 +50,7 @@ public class CandidateActivationLockTests(ApiFactory factory)
         (await factory.SignInductionOkAsync(token, id)).Dispose();
         var agreement = Assert.Single(await factory.ContractsOfCandidateAsync(id));
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // KEY SHARE conflicts only with FOR UPDATE: the activation's UPDATE of the contract (no key change) would pass it,
         // so only the handler's own lock can make the request wait.
@@ -80,7 +79,7 @@ public class CandidateActivationLockTests(ApiFactory factory)
         var (id, _) = await factory.InductedAsync(admin);
         var added = await MandatoryDocumentAsync(admin, NewTitle());
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // NO KEY UPDATE conflicts with the handler's FOR UPDATE but not with the key share the acknowledgement's foreign key
         // takes, so only the handler's own lock can make the request wait.

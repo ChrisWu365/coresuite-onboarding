@@ -1,5 +1,5 @@
 using System.Net;
-using CoreSuite.Modules.Hr;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.ContractTemplateKit;
@@ -46,7 +46,7 @@ public class ContractTemplateConcurrencyTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var created = await CreateOkAsync(admin);
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // KEY SHARE conflicts only with FOR UPDATE: the publishing UPDATE (no key change) would pass it, so only the
         // handler's own lock can make the request wait.
@@ -74,7 +74,7 @@ public class ContractTemplateConcurrencyTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var created = await CreateOkAsync(admin);
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         await db.Database.ExecuteSqlAsync($"SELECT id FROM hr.contract_templates WHERE id = {created.Id} FOR KEY SHARE");
 
@@ -101,7 +101,7 @@ public class ContractTemplateConcurrencyTests(ApiFactory factory)
         var created = await CreateOkAsync(admin);
         var before = await factory.SnapshotAsync();
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // The deactivation is uncommitted while the publish arrives; the publish must wait and then re-read the committed row.
         await db.Database.ExecuteSqlAsync($"UPDATE hr.contract_templates SET is_active = false WHERE id = {created.Id}");
@@ -131,14 +131,14 @@ public class ContractTemplateConcurrencyTests(ApiFactory factory)
         var documentId = (await factory.TemplateVersionsAsync(created.Id))[0].DocumentId;
         var files = factory.StoredFiles();
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // With foreign-key triggers off, the raw insert takes no lock on the template row, so the handler gets past
         // its own lock and meets the unique index on (contract_template_id, version).
         await db.Database.ExecuteSqlRawAsync("SET LOCAL session_replication_role = replica");
         await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO hr.contract_template_versions (id, contract_template_id, version, document_id, published_at, published_by)
-            VALUES ({Guid.NewGuid()}, {created.Id}, 2, {documentId}, now(), 'raw')
+            INSERT INTO hr.contract_template_versions (id, tenant_id, contract_template_id, version, document_id, published_at, published_by)
+            VALUES ({Guid.NewGuid()}, {DefaultTenant.Id}, {created.Id}, 2, {documentId}, now(), 'raw')
             """);
 
         var request = PublishAsync(admin, created.Id, Docx());
@@ -168,8 +168,8 @@ public class ContractTemplateConcurrencyTests(ApiFactory factory)
         var documentId = (await factory.TemplateVersionsAsync(created.Id))[0].DocumentId;
 
         var exception = await Assert.ThrowsAnyAsync<Exception>(() => factory.QueryAsync(context => context.Database.ExecuteSqlAsync($"""
-            INSERT INTO hr.contract_template_versions (id, contract_template_id, version, document_id, published_at, published_by)
-            VALUES ({Guid.NewGuid()}, {created.Id}, 1, {documentId}, now(), 'raw')
+            INSERT INTO hr.contract_template_versions (id, tenant_id, contract_template_id, version, document_id, published_at, published_by)
+            VALUES ({Guid.NewGuid()}, {DefaultTenant.Id}, {created.Id}, 1, {documentId}, now(), 'raw')
             """)));
 
         var postgres = Assert.IsType<Npgsql.PostgresException>(exception is Npgsql.PostgresException ? exception : exception.InnerException);

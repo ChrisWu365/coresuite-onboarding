@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CoreSuite.Modules.Hr.Documents;
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -11,6 +12,8 @@ internal sealed class HsDocumentConfiguration : IEntityTypeConfiguration<HsDocum
     {
         builder.ToTable("hs_documents");
         builder.HasKey(document => document.Id);
+        builder.IsTenantOwned();
+        builder.IsReferencedWithinTenant("hs_documents");
         builder.Property(document => document.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(document => document.Title).HasColumnName("title").HasMaxLength(HsDocument.TitleMaxLength);
         builder.Property(document => document.Description).HasColumnName("description").HasMaxLength(HsDocument.DescriptionMaxLength);
@@ -38,6 +41,8 @@ internal sealed class HsDocumentVersionConfiguration : IEntityTypeConfiguration<
     {
         builder.ToTable("hs_document_versions");
         builder.HasKey(version => version.Id);
+        builder.IsTenantOwned();
+        builder.IsReferencedWithinTenant("hs_document_versions");
         builder.Property(version => version.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(version => version.HsDocumentId).HasColumnName("hs_document_id");
         builder.Property(version => version.Version).HasColumnName("version");

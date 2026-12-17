@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Sites;
+using CoreSuite.Modules.Hr.Tenancy;
 using CoreSuite.SharedKernel;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -22,7 +23,7 @@ internal static class SiteRules
         // The usual case is answered here without making PostgreSQL raise (and log) an error.
         // Raw SQL because Npgsql cannot translate a culture-safe case-insensitive comparison; lower(name) is
         // exactly the expression of the unique index, so the check and the index agree on what "same name" means.
-        var taken = db.Sites.FromSql($"SELECT * FROM hr.sites WHERE lower(name) = lower({site.Name}) AND id <> {site.Id}");
+        var taken = db.Sites.FromSql($"SELECT * FROM hr.sites WHERE tenant_id = {db.RequiredTenantId()} AND lower(name) = lower({site.Name}) AND id <> {site.Id}");
         if (await taken.AnyAsync(ct))
         {
             return Result.Failure<SiteResponse>(SiteErrors.DuplicateName);

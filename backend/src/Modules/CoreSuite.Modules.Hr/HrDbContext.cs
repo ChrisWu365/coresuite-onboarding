@@ -8,14 +8,29 @@ using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.HsDocuments;
 using CoreSuite.Modules.Hr.Outbox;
 using CoreSuite.Modules.Hr.Sites;
+using CoreSuite.Modules.Hr.Tenancy;
+using Finbuckle.MultiTenant.Abstractions;
+using Finbuckle.MultiTenant.EntityFrameworkCore;
+using Finbuckle.MultiTenant.EntityFrameworkCore.Extensions;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr;
 
-/// <summary>HR module tables, all in the <c>hr</c> schema with their own migrations history table.</summary>
-public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbContext(options)
+/// <summary>
+/// HR module tables, all in the <c>hr</c> schema with their own migrations history table. Every table except the shared
+/// <c>document_types</c> belongs to one tenant: the context binds to the tenant of its scope when it is created, filters
+/// every query by it and refuses a row of another tenant (Slice 39). Without a tenant a read throws and an insert fails.
+/// </summary>
+public sealed class HrDbContext : MultiTenantDbContext
 {
     public const string Schema = "hr";
+
+    public HrDbContext(IMultiTenantContextAccessor accessor, DbContextOptions<HrDbContext> options)
+        : base(accessor, options)
+    {
+        // Gives a tracked entity its TenantId (a shadow property that is part of the composite keys) when it is attached.
+        this.EnforceMultiTenantOnTracking();
+    }
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
@@ -79,5 +94,8 @@ public sealed class HrDbContext(DbContextOptions<HrDbContext> options) : DbConte
         modelBuilder.ApplyConfiguration(new HsInductionConfiguration());
         modelBuilder.ApplyConfiguration(new HsLinkConfiguration());
         modelBuilder.ApplyConfiguration(new SiteConfiguration());
+        TenantModel.MakeForeignKeysTenantScoped(modelBuilder.Model);
+        // Last: Finbuckle adds the query filter to every table marked multi-tenant above.
+        base.OnModelCreating(modelBuilder);
     }
 }

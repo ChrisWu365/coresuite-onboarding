@@ -2,6 +2,7 @@ using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.ContractTemplates;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Features.Documents;
+using CoreSuite.Modules.Hr.Tenancy;
 using CoreSuite.SharedKernel;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
@@ -55,7 +56,7 @@ public sealed class CreateContractTemplateHandler(HrDbContext db, ICurrentUser c
         // The usual duplicate is answered here without making PostgreSQL raise (and log) an error. lower(title) is
         // exactly the expression of the unique index, so the check and the index agree on what "same title" means.
         var title = request.Title!.Trim();
-        if (await db.ContractTemplates.FromSql($"SELECT * FROM hr.contract_templates WHERE lower(title) = lower({title})").AnyAsync(ct))
+        if (await db.ContractTemplates.FromSql($"SELECT * FROM hr.contract_templates WHERE tenant_id = {db.RequiredTenantId()} AND lower(title) = lower({title})").AnyAsync(ct))
         {
             return Result.Failure<ContractTemplateResponse>(ContractTemplateErrors.DuplicateTitle);
         }

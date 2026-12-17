@@ -44,7 +44,7 @@ Slices 26-27 deliver PRD §12 (split at Gate 1b, human 2026-12-14): 26 rehire an
 
 - [x] 36 Backup and restore — `DONE`, human steps open ([retro](../docs/retrospectives/36-backup-and-restore.md))
 - [x] 29 Tenants and access — `DONE` ([retro](../docs/retrospectives/29-tenants-and-access.md))
-- [ ] 39 Tenant data isolation — `TODO`, criteria and design approved with 29 ([doc](../docs/slices/39-tenant-data-isolation.md))
+- [x] 39 Tenant data isolation — `DONE`, human steps open before its deploy ([retro](../docs/retrospectives/39-tenant-data-isolation.md))
 - [ ] 30 Tenant isolation in the database — `TODO` ([doc](../docs/slices/30-database-tenant-isolation.md))
 - [ ] 37 Tenant status and screens — `TODO` ([doc](../docs/slices/37-tenant-status-and-screens.md))
 - [ ] 31 Roles and permissions — `TODO` ([doc](../docs/slices/31-roles-and-permissions.md))
@@ -61,9 +61,13 @@ Slices 21-25 deliver PRD §11 (UI/UX redesign). The prototypes of every screen, 
 Slices 10-17 deliver PRD §7 (`docs/NZ_ONBOARDING_COMPLIANCE_SPEC.md`); its seven decisions (2026-12-07) are binding for all of them. Order constraints: 12 before 13, 15 before 16, 13 before 14 and 16, 17 last.
 
 ## Active design notes
-None. The approved design of slice 39 is in its slice doc; its Gate 1b only confirms what changed since.
+None. The next slice is 30; its acceptance criteria are `DRAFT` (Human Gate 1a first).
 
 ## Open items
+- Slice 39, human steps before it is **deployed** (2026-12-17): slice 36's steps below come first; then rehearse the `Slice39TenantData` migration on a restored copy of a production backup and add the result to the slice 39 retrospective. Rolling the app back does not revert the database, and the migration's Down fails once two tenants share a site name or template title.
+- Slice 39 facts for 30 and 37 (2026-12-17): 18 `hr` tables carry `tenant_id` (shadow property `TenantId`); `document_types` is shared. Foreign keys between them are `(tenant_id, x_id)`. Raw SQL names `tenant_id = {db.RequiredTenantId()}` itself; `TenantSourceRules` (unit tests) scans the source for statements that do not. Portal links get their tenant from the token hash (`Hr/Tenancy/PortalLinkTenants.cs`), a read that runs before any tenant is known: slice 30's row-level security must allow exactly that one. An unknown token gets a placeholder tenant, logged without `tenant.id`. The email worker and the start-up work list tenants through `ITenantDirectory` (SharedKernel, implemented in Identity) and then work inside one tenant at a time (`TenantScope`); `EmailOutboxTurns` gives each at most 100 jobs per turn. Tests: `TenantDb()`, `TenantScenario`, `TenantRoutes` (`docs/rules/03-verification.md`).
+- The prototype rule (`AGENTS.md` §4 Phase 1, human, 2026-12-17) first applies to slice 37.
+- Main run 49903950761 (merge of slice 29) is green on attempt 3, quality gate included (2026-12-17); attempts 1 and 2 failed only on Docker Hub pulls by GitHub's runners (actions/runner-images#15549).
 - Slice 29 facts for 39, 30 and 37 (2026-12-17): `TenantMiddleware` (`CoreSuite.Api/Tenancy`) runs after `UseAuthorization` and acts on `[TenantAccess(Member)]` endpoints only; `PortalLink` is declared on `PublicControllerBase` but not resolved yet (slice 39). `TenantAccessGuard.CheckAsync(userId, tenantId, ct)` (Identity module) is the one decision. The default tenant's id is `DefaultTenant.Id` (SharedKernel) and a literal in the `AddTenants` migration and in `deploy/restore-admin.sql`. `TenantLogProcessor` adds `tenant.id` to log entries whenever Finbuckle's context holds a tenant, so portal links and emails get it once slice 39 sets one. Tests: `CreateApiClientAsync` sends the header, `TenantKit` creates tenants and members. Frontend: `TenantGate` in `__root.tsx` picks the company once per page load (`staleTime: Infinity` on `/me`, on purpose); `mockUnansweredApi` for loading-state tests; a change in `__root.tsx` needs all of `src/features` in the targeted checks. EF 10 does not translate `Join(...)` followed by `OrderBy` on a record: use query syntax.
 - Main run 49788064892 (merge of slice 36) failed only in `sonar` (security rating of `fetch-backup.mjs`); fixed by `fix/36-fetch-backup-arguments`; main run 49791964625 is green, quality gate included (2026-12-17).
 - Slice 36, human steps before slice 29 is **deployed** (slice 29 can be built meanwhile): make the two key pairs, re-run `bootstrap-vps.sh` with the public keys (a deploy over existing data is refused until then), deploy, set up the daily fetch task, and rehearse one restore on another machine with a version newer than the backup (AC-36.17, AC-36.13). Time and result go into the slice 36 retrospective (`deploy/README.md`, "Backups").

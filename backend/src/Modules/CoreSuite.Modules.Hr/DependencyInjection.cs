@@ -51,6 +51,7 @@ using CoreSuite.Modules.Hr.Features.Sites.SetSiteActive;
 using CoreSuite.Modules.Hr.Features.Sites.UpdateSite;
 using CoreSuite.Modules.Hr.HsDocuments;
 using CoreSuite.Modules.Hr.Outbox;
+using CoreSuite.Modules.Hr.Tenancy;
 using CoreSuite.SharedKernel;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -76,6 +77,8 @@ public static partial class DependencyInjection
             options.AddInterceptors(
                 provider.GetRequiredService<FieldEncryptionInterceptor>(), provider.GetRequiredService<AuditInterceptor>());
         });
+
+        services.AddSingleton<PortalLinkTenants>();
 
         // Site slices. Validators are found by ValidateRequestAttribute through IValidator<TRequest>.
         services.AddSingleton<IValidator<CreateSiteRequest>, CreateSiteValidator>();
@@ -166,22 +169,36 @@ public static partial class DependencyInjection
         // Email outbox: the background sender and the processor it calls every few seconds.
         services.AddScoped<OnboardingCompleteSender>();
         services.AddScoped<EmailOutboxProcessor>();
+        services.AddSingleton<EmailOutboxTurns>();
         services.AddHostedService<EmailOutboxWorker>();
 
         return services;
     }
 
     /// <summary>
-    /// Applies pending migrations of the <c>hr</c> schema (which also seed the document types), then fills the email
-    /// fingerprints of rows that predate them. Synchronous on purpose: no request is served before it is done, and a
-    /// duplicate employee email stops the application with a message naming the employee ids.
+    /// Applies pending migrations of the <c>hr</c> schema (which also seed the document types), then, for every tenant in
+    /// its own scope, adds the email templates it lacks and fills the email fingerprints of rows that predate them.
+    /// Synchronous on purpose: no request is served before it is done, and a duplicate employee email stops the
+    /// application with a message naming the employee ids.
     /// </summary>
     public static async Task InitializeHrModuleAsync(this IServiceProvider services)
     {
-        await using var scope = services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
-        await db.Database.MigrateAsync();
-        await EmailTemplateSeeder.SeedAsync(db, CancellationToken.None);
-        await EmailFingerprintBackfill.RunAsync(db, scope.ServiceProvider.GetRequiredService<IFieldProtector>(), CancellationToken.None);
+        IReadOnlyList<string> tenantIds;
+        await using (var scope = services.CreateAsyncScope())
+        {
+            // Needs no tenant: a migration changes the schema, not a tenant's rows.
+            await scope.ServiceProvider.GetRequiredService<HrDbContext>().Database.MigrateAsync();
+            tenantIds = await scope.ServiceProvider.GetRequiredService<ITenantDirectory>().ListIdsAsync(CancellationToken.None);
+        }
+
+        foreach (var tenantId in tenantIds)
+        {
+            await TenantScope.RunAsync(services, tenantId, async provider =>
+            {
+                var db = provider.GetRequiredService<HrDbContext>();
+                await EmailTemplateSeeder.SeedAsync(db, CancellationToken.None);
+                await EmailFingerprintBackfill.RunAsync(db, provider.GetRequiredService<IFieldProtector>(), CancellationToken.None);
+            });
+        }
     }
 }

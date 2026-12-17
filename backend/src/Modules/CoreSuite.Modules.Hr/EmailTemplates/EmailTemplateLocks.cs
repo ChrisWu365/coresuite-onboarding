@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.EmailTemplates;
@@ -15,7 +16,7 @@ internal static class EmailTemplateLocks
     public static async Task<EmailTemplate?> LockEmailTemplateAsync(this HrDbContext db, EmailTemplateKey key, CancellationToken ct)
     {
         var name = key.ToString();
-        return (await db.EmailTemplates.FromSql($"SELECT *, xmin FROM hr.email_templates WHERE key = {name} FOR UPDATE").ToListAsync(ct))
+        return (await db.EmailTemplates.FromSql($"SELECT *, xmin FROM hr.email_templates WHERE tenant_id = {db.RequiredTenantId()} AND key = {name} FOR UPDATE").ToListAsync(ct))
             .SingleOrDefault();
     }
 }

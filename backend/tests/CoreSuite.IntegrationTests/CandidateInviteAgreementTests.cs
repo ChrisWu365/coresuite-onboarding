@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.Candidates;
@@ -202,7 +201,7 @@ public class CandidateInviteAgreementTests(ApiFactory factory)
         var template = await CreateOkAsync(admin, $"Held {Guid.NewGuid():N}");
         var email = UniqueEmail();
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // FOR NO KEY UPDATE conflicts with the handler's FOR SHARE but not with a plain read, and the candidate row's
         // foreign key points at the version, not at the template: only the handler's own lock can make the invite wait.

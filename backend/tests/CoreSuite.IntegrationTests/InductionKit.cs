@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.Induction;
 using CoreSuite.Modules.Hr.Features.HsDocuments;
@@ -161,7 +160,7 @@ internal static class InductionLockKit
         this ApiFactory factory, Guid id, Func<Task<T>> send)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         await db.Database.ExecuteSqlAsync($"SELECT id FROM hr.candidates WHERE id = {id} FOR UPDATE");
 

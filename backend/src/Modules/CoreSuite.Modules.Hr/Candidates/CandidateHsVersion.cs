@@ -1,7 +1,8 @@
 using System.Text.Json.Serialization;
+using CoreSuite.Modules.Hr.HsDocuments;
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using CoreSuite.Modules.Hr.HsDocuments;
 
 namespace CoreSuite.Modules.Hr.Candidates;
 
@@ -89,6 +90,7 @@ internal sealed class CandidateHsVersionConfiguration : IEntityTypeConfiguration
         builder.ToTable("candidate_hs_versions", table =>
             table.HasCheckConstraint("ck_candidate_hs_versions_completion_pair", "(completed_at IS NULL) = (completion IS NULL)"));
         builder.HasKey(row => new { row.CandidateId, row.HsDocumentVersionId });
+        builder.IsTenantOwned();
         builder.Property(row => row.CandidateId).HasColumnName("candidate_id");
         builder.Property(row => row.HsDocumentVersionId).HasColumnName("hs_document_version_id");
         builder.Property(row => row.QuizAttempts).HasColumnName("quiz_attempts").HasDefaultValue(0);

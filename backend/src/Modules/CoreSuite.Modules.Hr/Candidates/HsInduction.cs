@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Documents;
+using CoreSuite.Modules.Hr.Tenancy;
 using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -73,6 +74,7 @@ internal sealed class HsInductionConfiguration : IEntityTypeConfiguration<HsIndu
     {
         builder.ToTable("hs_inductions");
         builder.HasKey(induction => induction.Id);
+        builder.IsTenantOwned();
         builder.Property(induction => induction.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(induction => induction.CandidateId).HasColumnName("candidate_id");
         builder.Property(induction => induction.DocumentId).HasColumnName("document_id");
@@ -86,7 +88,7 @@ internal sealed class HsInductionConfiguration : IEntityTypeConfiguration<HsIndu
 
         // One induction per candidate: the unique index is what makes a concurrent double-sign write one row.
         builder.HasOne<Candidate>().WithMany().HasForeignKey(induction => induction.CandidateId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasIndex(induction => induction.CandidateId).IsUnique().HasDatabaseName("ux_hs_inductions_candidate_id");
+        builder.HasIndex(TenantModel.Property, nameof(HsInduction.CandidateId)).IsUnique().HasDatabaseName("ux_hs_inductions_candidate_id");
         builder.HasOne<Document>().WithMany().HasForeignKey(induction => induction.DocumentId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(induction => induction.CreatedAt).HasColumnName("created_at");

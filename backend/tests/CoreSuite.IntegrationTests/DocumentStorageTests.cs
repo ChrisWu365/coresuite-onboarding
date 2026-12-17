@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +13,7 @@ public class DocumentStorageTests(ApiFactory factory)
     public async Task The_ten_document_types_are_seeded()
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
 
         var codes = await db.DocumentTypes.OrderBy(type => type.Id).Select(type => type.Code).ToListAsync();
 
@@ -27,7 +26,7 @@ public class DocumentStorageTests(ApiFactory factory)
     public async Task Hr_migrations_are_recorded_in_the_hr_schema()
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
 
         var applied = await db.Database
             .SqlQuery<string>($"""SELECT "MigrationId" AS "Value" FROM hr."__EFMigrationsHistory" """)
@@ -42,7 +41,7 @@ public class DocumentStorageTests(ApiFactory factory)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var storage = scope.ServiceProvider.GetRequiredService<IFileStorageService>();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         var content = RandomNumberGenerator.GetBytes(200_000);
         const string fileName = "passport scan.pdf";
 
@@ -94,7 +93,7 @@ public class DocumentStorageTests(ApiFactory factory)
     public async Task Two_documents_cannot_share_a_storage_key()
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         var storageKey = LocalFileStorageService.GenerateKey(DateTimeOffset.UtcNow);
 
         db.Documents.Add(NewDocument(storageKey));
@@ -108,7 +107,7 @@ public class DocumentStorageTests(ApiFactory factory)
     public async Task A_document_cannot_reference_an_unknown_type()
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
 
         db.Documents.Add(NewDocument(LocalFileStorageService.GenerateKey(DateTimeOffset.UtcNow), documentTypeId: 99));
 

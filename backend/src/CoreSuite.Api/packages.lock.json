@@ -656,6 +656,7 @@
         "dependencies": {
           "CoreSuite.SharedKernel": "[1.0.0, )",
           "DocumentFormat.OpenXml": "[3.5.1, )",
+          "Finbuckle.MultiTenant.EntityFrameworkCore": "[10.2.2, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "PDFsharp": "[6.2.4, )",
           "Stateless": "[5.21.0, )",
@@ -687,6 +688,16 @@
         "contentHash": "zxdOf5VVCe/uNklbRhj8dVBzQGj3DoqkUuqOp9cAZVuN8mNYDjof1lvSQA2OQNr8Ptc9d7pbA7Azq/ReaI3FpA==",
         "dependencies": {
           "DocumentFormat.OpenXml.Framework": "3.5.1"
+        }
+      },
+      "Finbuckle.MultiTenant.EntityFrameworkCore": {
+        "type": "CentralTransitive",
+        "requested": "[10.2.2, )",
+        "resolved": "10.2.2",
+        "contentHash": "OO6uLw2lqtC7WyPnpvv5CLyTLlZZJiWc9Vp7LA32a7PUJ0hndkB79ZgNv2qu8loaGbbgj9lEelWb0ojSCZl9SQ==",
+        "dependencies": {
+          "Finbuckle.MultiTenant": "10.2.2",
+          "Microsoft.EntityFrameworkCore.Relational": "10.0.16"
         }
       },
       "FluentValidation": {

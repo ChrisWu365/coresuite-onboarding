@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using CoreSuite.Modules.Hr;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +15,7 @@ public class AuditInterceptorTests(ApiFactory factory)
     public async Task Insert_stamps_creation_and_update_with_the_token_subject_in_utc()
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         SignIn(scope, "user-1");
         var before = DateTimeOffset.UtcNow;
 
@@ -37,7 +36,7 @@ public class AuditInterceptorTests(ApiFactory factory)
     public async Task Update_restamps_the_update_columns_and_never_the_creation_columns()
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         SignIn(scope, "creator");
         var document = DocumentStorageTests.NewDocument(LocalFileStorageService.GenerateKey(DateTimeOffset.UtcNow));
         db.Documents.Add(document);
@@ -68,7 +67,7 @@ public class AuditInterceptorTests(ApiFactory factory)
     public async Task Without_a_current_user_the_timestamps_are_set_and_the_user_columns_stay_null()
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
 
         var document = DocumentStorageTests.NewDocument(LocalFileStorageService.GenerateKey(DateTimeOffset.UtcNow));
         db.Documents.Add(document);
@@ -84,7 +83,7 @@ public class AuditInterceptorTests(ApiFactory factory)
     public async Task Saving_without_changes_leaves_the_audit_columns_alone()
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         var document = DocumentStorageTests.NewDocument(LocalFileStorageService.GenerateKey(DateTimeOffset.UtcNow));
         db.Documents.Add(document);
         await db.SaveChangesAsync();

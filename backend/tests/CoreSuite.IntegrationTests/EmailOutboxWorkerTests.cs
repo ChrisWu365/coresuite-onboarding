@@ -38,7 +38,7 @@ public class EmailOutboxWorkerTests(ApiFactory factory)
         var (admin, employeeId) = await QueuedEmployeeAsync();
         using var _ = admin;
         using var worker = new EmailOutboxWorker(
-            new FlakyScopeFactory(factory.Services.GetRequiredService<IServiceScopeFactory>()), Settings(true), NullLogger<EmailOutboxWorker>.Instance);
+            new EmailOutboxTurns(new FlakyScopeFactory(factory.Services.GetRequiredService<IServiceScopeFactory>()), NullLogger<EmailOutboxTurns>.Instance), Settings(true), NullLogger<EmailOutboxWorker>.Instance);
 
         await worker.StartAsync(CancellationToken.None);
         try
@@ -64,7 +64,7 @@ public class EmailOutboxWorkerTests(ApiFactory factory)
         var (admin, employeeId) = await QueuedEmployeeAsync();
         using var _ = admin;
         using var worker = new EmailOutboxWorker(
-            factory.Services.GetRequiredService<IServiceScopeFactory>(), Settings(false), NullLogger<EmailOutboxWorker>.Instance);
+            factory.Services.GetRequiredService<EmailOutboxTurns>(), Settings(false), NullLogger<EmailOutboxWorker>.Instance);
 
         await worker.StartAsync(CancellationToken.None);
         await worker.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));

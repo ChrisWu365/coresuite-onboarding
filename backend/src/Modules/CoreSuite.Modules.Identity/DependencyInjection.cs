@@ -43,6 +43,7 @@ public static class DependencyInjection
         services.AddScoped<TokenPrincipalFactory>();
         services.AddScoped<IdentitySeeder>();
         services.AddScoped<TenantAccessGuard>();
+        services.AddScoped<ITenantDirectory, TenantDirectory>();
         services.AddScoped<GetMeHandler>();
         return services;
     }

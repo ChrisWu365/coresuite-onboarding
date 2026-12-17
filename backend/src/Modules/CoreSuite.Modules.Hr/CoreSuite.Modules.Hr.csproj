@@ -5,6 +5,8 @@
   <ItemGroup>
     <!-- Reads and merges the {{tags}} of contract templates (.docx), Slice 12. -->
     <PackageReference Include="DocumentFormat.OpenXml" />
+    <!-- Slice 39: every business table is multi-tenant; the tenant is a shadow property (TenantId). Pinned exactly, never v11 (licence). -->
+    <PackageReference Include="Finbuckle.MultiTenant.EntityFrameworkCore" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <!-- Seals the signed agreement (footer and certificate page), Slice 14. -->
     <PackageReference Include="PDFsharp" />

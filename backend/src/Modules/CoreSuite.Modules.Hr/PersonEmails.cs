@@ -1,6 +1,7 @@
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Encryption;
+using CoreSuite.Modules.Hr.Tenancy;
 using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,14 +28,16 @@ internal static class PersonEmails
         protector.Fingerprint(Normalize(email), Purpose);
 
     /// <summary>
-    /// Takes a transaction-scoped advisory lock on the normalized email. Two requests about the same address run one
+    /// Takes a transaction-scoped advisory lock on the tenant and the normalized email. Two requests about the same address run one
     /// after the other, and the second sees what the first committed. The rule spans two tables, so no single unique
     /// index can enforce it; the lock does, and the unique index on employees is the backstop for that table.
     /// </summary>
     public static async Task LockEmailAsync(this HrDbContext db, string email, CancellationToken ct)
     {
-        var key = Normalize(email);
-        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", ct);
+        // The tenant is part of the key: the same address in two tenants is two people, so their requests need not wait for each other.
+        // Built inside the statement, so the source scan can see that the tenant is in the key.
+        var normalized = Normalize(email);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({db.RequiredTenantId()} || ':' || {normalized}, 0))", ct);
     }
 
     /// <summary>

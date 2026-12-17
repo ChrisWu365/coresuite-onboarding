@@ -1,5 +1,4 @@
 using System.Net.Http.Json;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
@@ -78,7 +77,7 @@ internal static class ReviewTestKit
         this ApiFactory factory, Guid id, Action<Candidate> change, Func<Task<HttpResponseMessage>> send)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         var locked = await db.Candidates.FromSql($"SELECT * FROM hr.candidates WHERE id = {id} FOR UPDATE").ToListAsync();
         change(Assert.Single(locked));

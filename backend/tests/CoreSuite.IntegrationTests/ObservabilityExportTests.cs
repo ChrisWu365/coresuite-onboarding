@@ -88,7 +88,7 @@ public class ObservabilityExportTests(ApiFactory factory)
         var watch = Stopwatch.StartNew();
         await using (var scope = host.Services.CreateAsyncScope())
         {
-            var handled = await scope.ServiceProvider.GetRequiredService<EmailOutboxProcessor>().ProcessDueAsync(DateTimeOffset.UtcNow, CancellationToken.None);
+            var handled = await scope.ServiceProvider.GetRequiredService<EmailOutboxTurns>().RunAsync(DateTimeOffset.UtcNow, CancellationToken.None);
             Assert.True(handled >= 1);
         }
 

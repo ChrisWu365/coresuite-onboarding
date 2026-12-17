@@ -31,7 +31,7 @@ public class CandidatesApiTests(ApiFactory factory)
     /// active contract template exists first: the invite refuses without one.
     /// </summary>
     public static async Task<CandidateLinkResponse> CreateAsync(
-        HttpClient client, string? email = null, bool sendEmail = false, string fullName = "Jane Doe", bool requireReview = false)
+        HttpClient client, string? email = null, bool sendEmail = false, string fullName = "Jane Doe", bool requireReview = false, Guid? contractTemplateId = null)
     {
         await ContractTemplateKit.EnsureActiveTemplateAsync(client);
         using var response = await client.PostAsJsonAsync(
@@ -45,6 +45,7 @@ public class CandidatesApiTests(ApiFactory factory)
                 startDate = FutureStartDate,
                 requireReviewBeforeContract = requireReview,
                 sendEmail,
+                contractTemplateId,
             });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<CandidateLinkResponse>())!;
@@ -54,7 +55,7 @@ public class CandidatesApiTests(ApiFactory factory)
     internal static async Task ChangeAsync(ApiFactory factory, Guid id, Action<Candidate> change)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         change(await db.Candidates.SingleAsync(candidate => candidate.Id == id));
         await db.SaveChangesAsync();
     }
@@ -71,7 +72,7 @@ public class CandidatesApiTests(ApiFactory factory)
     private async Task<T> QueryAsync<T>(Func<HrDbContext, Task<T>> query)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        return await query(scope.ServiceProvider.GetRequiredService<HrDbContext>());
+        return await query(scope.TenantDb());
     }
 
     [Fact]

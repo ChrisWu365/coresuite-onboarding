@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Candidates;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +18,7 @@ public class CandidatesAuthorizationTests(ApiFactory factory)
     private async Task<bool> ExistsAsync(string fullName)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<HrDbContext>().Candidates.AnyAsync(candidate => candidate.FullName == fullName);
+        return await scope.TenantDb().Candidates.AnyAsync(candidate => candidate.FullName == fullName);
     }
 
     [Fact]
@@ -72,7 +71,7 @@ public class CandidatesAuthorizationTests(ApiFactory factory)
         Assert.False(await ExistsAsync(fullName));
         // The existing link still works: its hash was not replaced.
         await using var check = factory.Services.CreateAsyncScope();
-        var row = await check.ServiceProvider.GetRequiredService<HrDbContext>().Candidates.SingleAsync(c => c.Id == existing.Candidate.Id);
+        var row = await check.TenantDb().Candidates.SingleAsync(c => c.Id == existing.Candidate.Id);
         Assert.Equal(CandidateToken.Hash(TokenOf(existing)), row.TokenHash);
     }
 }

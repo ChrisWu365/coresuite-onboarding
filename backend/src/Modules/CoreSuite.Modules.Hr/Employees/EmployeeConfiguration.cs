@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Encryption;
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -21,6 +22,8 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
     {
         builder.ToTable(Table);
         builder.HasKey(employee => employee.Id);
+        builder.IsTenantOwned();
+        builder.IsReferencedWithinTenant("employees");
         // Ids are created by the entity, never by the database.
         builder.Property(employee => employee.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(employee => employee.FullName).HasColumnName("full_name").HasMaxLength(Employee.NameMaxLength);
@@ -37,7 +40,7 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
             .WithOne()
             .HasForeignKey<Employee>(employee => employee.CandidateId)
             .OnDelete(DeleteBehavior.Restrict);
-        builder.HasIndex(employee => employee.CandidateId).IsUnique().HasDatabaseName(UniqueCandidateIndex);
+        builder.HasIndex(TenantModel.Property, nameof(Employee.CandidateId)).IsUnique().HasDatabaseName(UniqueCandidateIndex);
 
         // A record is rehired at most once; returns form a chain of records, each pointing at the one before.
         builder.Property(employee => employee.PreviousEmployeeId).HasColumnName("previous_employee_id");
@@ -45,7 +48,7 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
             .WithMany()
             .HasForeignKey(employee => employee.PreviousEmployeeId)
             .OnDelete(DeleteBehavior.Restrict);
-        builder.HasIndex(employee => employee.PreviousEmployeeId).IsUnique().HasDatabaseName(UniquePreviousEmployeeIndex);
+        builder.HasIndex(TenantModel.Property, nameof(Employee.PreviousEmployeeId)).IsUnique().HasDatabaseName(UniquePreviousEmployeeIndex);
 
         // Personal information: the plain property is not mapped. The column is a shadow property holding
         // ciphertext, written and read by FieldEncryptionInterceptor. A plain property that is neither ignored
@@ -74,9 +77,9 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
                 builder.Property<string>(index.Column).HasColumnName(index.Column).HasMaxLength(BlindIndex.Length).IsRequired(false);
             }
         }
-        // The last line of defence behind the advisory lock of PersonEmails: two employed people never share an address.
+        // The last line of defence behind the advisory lock of PersonEmails: two employed people of one tenant never share an address (another tenant may employ the same person).
         // Inactive is final, so an ended employee frees the address and no status change can break the index.
-        builder.HasIndex(PersonEmails.IndexColumn).IsUnique().HasDatabaseName(UniqueEmailIndex)
+        builder.HasIndex(TenantModel.Property, PersonEmails.IndexColumn).IsUnique().HasDatabaseName(UniqueEmailIndex)
             .HasFilter("email_fingerprint IS NOT NULL AND lifecycle_status <> 'Inactive'");
 
         // Serves the former-employee lookup of a rehire (PersonEmails.FormerEmployeeIdAsync): the unique index above holds

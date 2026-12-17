@@ -1,5 +1,4 @@
 using System.Net;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.HsDocuments;
 using Microsoft.EntityFrameworkCore;
@@ -26,7 +25,7 @@ public class HsPortalConcurrencyTests(ApiFactory factory)
     private async Task AssertAcknowledgeWaitsAsync(string lockSql, Guid ackId, string token, string because)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         await db.Database.ExecuteSqlRawAsync(lockSql);
         using var client = factory.CreateClient();

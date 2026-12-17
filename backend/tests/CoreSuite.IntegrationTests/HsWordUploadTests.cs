@@ -185,7 +185,7 @@ public class HsWordUploadTests(ApiFactory factory)
         factory.PdfConverter.BeforeConvert = async () =>
         {
             await using var scope = factory.Services.CreateAsyncScope();
-            var db = scope.ServiceProvider.GetRequiredService<CoreSuite.Modules.Hr.HrDbContext>();
+            var db = scope.TenantDb();
             await using var transaction = await db.Database.BeginTransactionAsync();
             try
             {

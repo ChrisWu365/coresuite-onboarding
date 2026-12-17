@@ -1,5 +1,4 @@
 using System.Net;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Features.Contracts.CreateContract;
@@ -50,7 +49,7 @@ public class ContractConcurrencyTests(ApiFactory factory)
         var employee = await factory.NewLegacyEmployeeAsync(admin);
         var contract = await CreateContractOkAsync(admin, employee.Id);
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // KEY SHARE conflicts only with FOR UPDATE: the cancelling UPDATE (no key change) would pass it, so only the
         // handler's own lock can make the request wait.
@@ -80,7 +79,7 @@ public class ContractConcurrencyTests(ApiFactory factory)
         var contract = await CreateContractOkAsync(admin, employee.Id);
         await factory.MoveToAsync(ContractStatus.Sent, contract.Id);
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // KEY SHARE conflicts only with FOR UPDATE: the signing UPDATE (no key change) would pass it, so only the
         // handler's own lock can make the request wait. That lock is held across the file write, so a concurrent cancel
@@ -108,7 +107,7 @@ public class ContractConcurrencyTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var employee = await factory.NewLegacyEmployeeAsync(admin);
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // NO KEY UPDATE conflicts with the handler's FOR UPDATE but not with the key-share lock the foreign key of an
         // inserted contract takes, so only the handler's own lock can make the request wait.
@@ -136,6 +135,7 @@ public class ContractConcurrencyTests(ApiFactory factory)
         var employee = await factory.NewLegacyEmployeeAsync(admin);
         var filesBefore = factory.StoredFiles();
         await using var scope = factory.Services.CreateAsyncScope();
+        scope.TenantDb();
         // An actor wider than audit_logs.actor (100 characters): the database refuses the audit row after the file was stored.
         var handler = ActivatorUtilities.CreateInstance<CreateContractHandler>(scope.ServiceProvider, new FakeUser(new string('a', 101)));
         var pdf = Pdf();

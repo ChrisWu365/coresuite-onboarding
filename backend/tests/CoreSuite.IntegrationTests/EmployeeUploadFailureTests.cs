@@ -20,6 +20,7 @@ public class EmployeeUploadFailureTests(ApiFactory factory)
         var filesBefore = factory.StoredFiles();
         var rowsBefore = (await factory.EmployeeDocumentsAsync(employee.Id)).Count;
         await using var scope = factory.Services.CreateAsyncScope();
+        scope.TenantDb();
         // An actor wider than audit_logs.actor (100 characters): the database refuses the audit row, so the save fails
         // after the file has been stored.
         var handler = ActivatorUtilities.CreateInstance<UploadEmployeeDocumentHandler>(scope.ServiceProvider, new FakeUser(new string('a', 101)));

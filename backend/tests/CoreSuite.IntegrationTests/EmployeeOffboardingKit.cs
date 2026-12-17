@@ -69,7 +69,7 @@ internal static class EmployeeOffboardingKit
         this ApiFactory factory, Func<HrDbContext, Task> hold, Func<Task<HttpResponseMessage>> send)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         await hold(db);
 

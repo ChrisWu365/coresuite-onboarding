@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -9,10 +10,12 @@ internal sealed class EmailTemplateConfiguration : IEntityTypeConfiguration<Emai
     {
         builder.ToTable("email_templates");
         builder.HasKey(template => template.Id);
+        builder.IsTenantOwned();
         builder.Property(template => template.Id).HasColumnName("id").ValueGeneratedNever();
         // The enum is stored by name, so a reader of the table sees which email a row is.
         builder.Property(template => template.Key).HasColumnName("key").HasMaxLength(40).HasConversion<string>();
-        builder.HasIndex(template => template.Key).IsUnique().HasDatabaseName("ux_email_templates_key");
+        // One template per key and tenant.
+        builder.HasIndex(TenantModel.Property, nameof(EmailTemplate.Key)).IsUnique().HasDatabaseName("ux_email_templates_key");
         builder.Property(template => template.Subject).HasColumnName("subject").HasMaxLength(EmailTemplate.SubjectMaxLength);
         builder.Property(template => template.Body).HasColumnName("body").HasMaxLength(EmailTemplate.BodyMaxLength);
         builder.Property(template => template.EditedAt).HasColumnName("edited_at");

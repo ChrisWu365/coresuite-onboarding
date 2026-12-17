@@ -56,6 +56,7 @@ public class DocumentUploadHardeningTests(ApiFactory factory)
         var first = await UploadAsync(client, token, Pdf(), DocumentTypeIds.IdDocs, "first.pdf");
         var oldKey = Assert.Single(await factory.DocumentsOfAsync(id)).StorageKey;
         await using var scope = factory.Services.CreateAsyncScope();
+        scope.TenantDb();
         var storage = new DeleteFailingStorage(scope.ServiceProvider.GetRequiredService<IFileStorageService>(), oldKey, accessDenied);
         var logger = new RecordingLogger();
         // The real handler and database, with a storage that refuses to delete the replaced file.
@@ -93,6 +94,7 @@ public class DocumentUploadHardeningTests(ApiFactory factory)
         await UploadAsync(client, token, Pdf(), DocumentTypeIds.IdDocs);
         var oldKey = Assert.Single(await factory.DocumentsOfAsync(id)).StorageKey;
         await using var scope = factory.Services.CreateAsyncScope();
+        scope.TenantDb();
         var storage = new DeleteFailingStorage(scope.ServiceProvider.GetRequiredService<IFileStorageService>(), oldKey, new InvalidOperationException("bug"));
         var handler = ActivatorUtilities.CreateInstance<UploadCandidateDocumentHandler>(scope.ServiceProvider, storage, new RecordingLogger());
         var pdf = Pdf();

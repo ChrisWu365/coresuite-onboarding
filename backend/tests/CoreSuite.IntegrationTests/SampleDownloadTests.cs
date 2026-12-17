@@ -3,6 +3,8 @@ using System.Text.Json;
 using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.SharedKernel;
+using Finbuckle.MultiTenant.Abstractions;
+using Finbuckle.MultiTenant.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.ContractTemplateKit;
@@ -136,6 +138,8 @@ public class SampleDownloadTests(ApiFactory factory)
         {
             var services = new ServiceCollection();
             services.AddSingleton(factory.Services.GetRequiredService<IFieldProtector>());
+            services.AddMultiTenant<TenantInfo>();
+            services.AddSingleton<ITenantDirectory>(new FixedTenantDirectory(DefaultTenant.Id));
             services.AddDbContext<HrDbContext>(options => options.UseNpgsql(
                 empty.Database.GetConnectionString(), npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HrDbContext.Schema)));
             await using var provider = services.BuildServiceProvider();

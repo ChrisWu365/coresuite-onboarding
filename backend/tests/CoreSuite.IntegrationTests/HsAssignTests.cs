@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Features.HsDocuments.AssignHsDocument;
 using CoreSuite.Modules.Hr.HsDocuments;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.EmployeeSiteKit;
@@ -191,14 +191,14 @@ public class HsAssignTests(ApiFactory factory)
         var employee = await factory.NewEmployeeAsync(admin);
         var document = await CreateHsOkAsync(admin);
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         // With foreign-key triggers off, the uncommitted raw insert takes no lock on the document or the employee, so the
         // handler gets past its locks and its pre-check and meets the unique index.
         await db.Database.ExecuteSqlRawAsync("SET LOCAL session_replication_role = replica");
         await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO hr.hs_acknowledgements (id, employee_id, hs_document_id, document_version, status, assigned_at)
-            VALUES ({Guid.NewGuid()}, {employee.Id}, {document.Id}, 1, 'Pending', now())
+            INSERT INTO hr.hs_acknowledgements (id, tenant_id, employee_id, hs_document_id, document_version, status, assigned_at)
+            VALUES ({Guid.NewGuid()}, {DefaultTenant.Id}, {employee.Id}, {document.Id}, 1, 'Pending', now())
             """);
 
         var request = AssignHsAsync(admin, document.Id, new { employeeIds = new[] { employee.Id } });

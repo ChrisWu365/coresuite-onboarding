@@ -49,8 +49,8 @@ public class CandidateActivationEdgeTests(ApiFactory factory)
         var strayEmail = factory.Services.GetRequiredService<IFieldProtector>().Protect($"stray-{strayId:N}@example.com", $"hr.employees.email|{strayId:D}");
         await factory.QueryAsync(db => db.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO hr.employees (id, candidate_id, full_name, email, position_title, lifecycle_status, created_at, updated_at)
-            VALUES ({strayId}, {id}, 'Stray Row', {strayEmail}, 'Site Manager', 'OnboardingInProgress', now(), now())
+            INSERT INTO hr.employees (id, tenant_id, candidate_id, full_name, email, position_title, lifecycle_status, created_at, updated_at)
+            VALUES ({strayId}, {DefaultTenant.Id}, {id}, 'Stray Row', {strayEmail}, 'Site Manager', 'OnboardingInProgress', now(), now())
             """));
         try
         {

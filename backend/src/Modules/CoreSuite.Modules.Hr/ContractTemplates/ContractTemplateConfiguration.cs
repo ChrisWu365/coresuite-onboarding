@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Documents;
+using CoreSuite.Modules.Hr.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -16,6 +17,8 @@ internal sealed class ContractTemplateConfiguration : IEntityTypeConfiguration<C
     {
         builder.ToTable("contract_templates");
         builder.HasKey(template => template.Id);
+        builder.IsTenantOwned();
+        builder.IsReferencedWithinTenant("contract_templates");
         builder.Property(template => template.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(template => template.Title).HasColumnName("title").HasMaxLength(ContractTemplate.TitleMaxLength);
         builder.Property(template => template.IsActive).HasColumnName("is_active");
@@ -36,6 +39,8 @@ internal sealed class ContractTemplateVersionConfiguration : IEntityTypeConfigur
     {
         builder.ToTable("contract_template_versions");
         builder.HasKey(version => version.Id);
+        builder.IsTenantOwned();
+        builder.IsReferencedWithinTenant("contract_template_versions");
         builder.Property(version => version.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(version => version.ContractTemplateId).HasColumnName("contract_template_id");
         builder.Property(version => version.Version).HasColumnName("version");

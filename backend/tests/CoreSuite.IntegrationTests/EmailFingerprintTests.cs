@@ -62,8 +62,8 @@ public class EmailFingerprintTests(ApiFactory factory)
         var fingerprint = Expected(strayEmail);
         await factory.QueryAsync(db => db.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO hr.employees (id, candidate_id, full_name, email, email_fingerprint, position_title, lifecycle_status, created_at, updated_at)
-            VALUES ({strayId}, {candidateId}, 'Stray Row', 'not-a-valid-ciphertext', {fingerprint}, 'Site Manager', 'OnboardingInProgress', now(), now())
+            INSERT INTO hr.employees (id, tenant_id, candidate_id, full_name, email, email_fingerprint, position_title, lifecycle_status, created_at, updated_at)
+            VALUES ({strayId}, {DefaultTenant.Id}, {candidateId}, 'Stray Row', 'not-a-valid-ciphertext', {fingerprint}, 'Site Manager', 'OnboardingInProgress', now(), now())
             """));
         try
         {
@@ -96,8 +96,8 @@ public class EmailFingerprintTests(ApiFactory factory)
         var strayEmail = UniqueEmail("former");
         await factory.QueryAsync(db => db.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO hr.employees (id, candidate_id, full_name, email, email_fingerprint, position_title, lifecycle_status, end_date, created_at, updated_at)
-            VALUES ({strayId}, {candidateId}, 'Former Stray', 'not-a-valid-ciphertext', {Expected(strayEmail)}, 'Site Manager', 'Inactive', '2026-03-31', now(), now())
+            INSERT INTO hr.employees (id, tenant_id, candidate_id, full_name, email, email_fingerprint, position_title, lifecycle_status, end_date, created_at, updated_at)
+            VALUES ({strayId}, {DefaultTenant.Id}, {candidateId}, 'Former Stray', 'not-a-valid-ciphertext', {Expected(strayEmail)}, 'Site Manager', 'Inactive', '2026-03-31', now(), now())
             """));
         try
         {

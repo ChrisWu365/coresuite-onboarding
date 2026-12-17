@@ -1,5 +1,4 @@
 using System.Net;
-using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,7 +20,7 @@ public class EmailOutboxAdminConcurrencyTests(ApiFactory factory)
     private async Task<HttpResponseMessage> AssertWaitsAsync(string lockSql, Func<Task<HttpResponseMessage>> send, string because)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         await db.Database.ExecuteSqlRawAsync(lockSql);
 
@@ -81,7 +80,7 @@ public class EmailOutboxAdminConcurrencyTests(ApiFactory factory)
     private async Task<HttpResponseMessage> SendWhilePendingJobIsBeingQueuedAsync(Guid employeeId, Func<Task<HttpResponseMessage>> send)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         db.EmailOutbox.Add(EmailOutboxItem.Create(EmailOutboxKind.HsLink, employeeId, DateTimeOffset.UtcNow));
         await db.SaveChangesAsync();
@@ -163,7 +162,7 @@ public class EmailOutboxAdminConcurrencyTests(ApiFactory factory)
 
         // The sender's side: it holds the job's row (its UPDATE) until it commits Sent.
         await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+        var db = scope.TenantDb();
         await using var transaction = await db.Database.BeginTransactionAsync();
         var job = await db.EmailOutbox.SingleAsync(item => item.Id == id);
         job.MarkSent(DateTimeOffset.UtcNow);

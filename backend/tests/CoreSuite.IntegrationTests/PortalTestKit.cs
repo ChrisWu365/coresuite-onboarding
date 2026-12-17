@@ -70,7 +70,7 @@ internal static partial class PortalTestKit
     public static async Task<T> QueryAsync<T>(this ApiFactory factory, Func<HrDbContext, Task<T>> query)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        return await query(scope.ServiceProvider.GetRequiredService<HrDbContext>());
+        return await query(scope.TenantDb());
     }
 
     public static Task<List<Document>> DocumentsOfAsync(this ApiFactory factory, Guid candidateId) =>

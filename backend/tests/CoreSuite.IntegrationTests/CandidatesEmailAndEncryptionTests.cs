@@ -18,7 +18,7 @@ public class CandidatesEmailAndEncryptionTests(ApiFactory factory)
     private async Task<T> QueryAsync<T>(Func<HrDbContext, Task<T>> query)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        return await query(scope.ServiceProvider.GetRequiredService<HrDbContext>());
+        return await query(scope.TenantDb());
     }
 
     [Fact]

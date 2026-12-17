@@ -65,6 +65,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("reason");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("ToStatus")
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
@@ -80,6 +86,8 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasDatabaseName("ix_audit_logs_occurred_at");
 
                     b.ToTable("audit_logs", "hr");
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Candidates.Candidate", b =>
@@ -146,6 +154,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.Property<DateTimeOffset?>("SubmittedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("submitted_at");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
 
                     b.Property<DateTimeOffset>("TokenExpiresAt")
                         .HasColumnType("timestamp with time zone")
@@ -247,11 +261,8 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ContractTemplateVersionId");
-
-                    b.HasIndex("ConvertedEmployeeId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_candidates_converted_employee_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_candidates_tenant_id_id");
 
                     b.HasIndex("TokenHash")
                         .IsUnique()
@@ -260,7 +271,15 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.HasIndex("email_fingerprint")
                         .HasDatabaseName("ix_candidates_email_fingerprint");
 
+                    b.HasIndex("TenantId", "ContractTemplateVersionId");
+
+                    b.HasIndex("TenantId", "ConvertedEmployeeId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_candidates_converted_employee_id");
+
                     b.ToTable("candidates", "hr");
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Candidates.CandidateHsVersion", b =>
@@ -288,14 +307,24 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasDefaultValue(0)
                         .HasColumnName("quiz_attempts");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
                     b.HasKey("CandidateId", "HsDocumentVersionId");
 
-                    b.HasIndex("HsDocumentVersionId");
+                    b.HasIndex("TenantId", "CandidateId");
+
+                    b.HasIndex("TenantId", "HsDocumentVersionId");
 
                     b.ToTable("candidate_hs_versions", "hr", t =>
                         {
                             t.HasCheckConstraint("ck_candidate_hs_versions_completion_pair", "(completed_at IS NULL) = (completion IS NULL)");
                         });
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Candidates.HsInduction", b =>
@@ -348,6 +377,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("signed_at_nz");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("TypedName")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
@@ -370,13 +405,15 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CandidateId")
+                    b.HasIndex("TenantId", "CandidateId")
                         .IsUnique()
                         .HasDatabaseName("ux_hs_inductions_candidate_id");
 
-                    b.HasIndex("DocumentId");
+                    b.HasIndex("TenantId", "DocumentId");
 
                     b.ToTable("hs_inductions", "hr");
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.ContractTemplates.ContractTemplate", b =>
@@ -402,6 +439,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -419,7 +462,12 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_contract_templates_tenant_id_id");
+
                     b.ToTable("contract_templates", "hr");
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.ContractTemplates.ContractTemplateVersion", b =>
@@ -446,19 +494,32 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("published_by");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
                     b.Property<int>("Version")
                         .HasColumnType("integer")
                         .HasColumnName("version");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DocumentId");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_contract_template_versions_tenant_id_id");
 
                     b.HasIndex("ContractTemplateId", "Version")
                         .IsUnique()
                         .HasDatabaseName("ux_contract_template_versions_contract_template_id_version");
 
+                    b.HasIndex("TenantId", "ContractTemplateId");
+
+                    b.HasIndex("TenantId", "DocumentId");
+
                     b.ToTable("contract_template_versions", "hr");
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Contracts.Contract", b =>
@@ -506,6 +567,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -527,16 +594,21 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CandidateId")
-                        .HasDatabaseName("ix_contracts_candidate_id");
-
-                    b.HasIndex("SignedDocumentId");
-
-                    b.HasIndex("UnsignedDocumentId");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_contracts_tenant_id_id");
 
                     b.HasIndex("EmployeeId", "CreatedAt")
                         .IsDescending(false, true)
                         .HasDatabaseName("ix_contracts_employee_id_created_at");
+
+                    b.HasIndex("TenantId", "CandidateId")
+                        .HasDatabaseName("ix_contracts_candidate_id");
+
+                    b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SignedDocumentId");
+
+                    b.HasIndex("TenantId", "UnsignedDocumentId");
 
                     b.ToTable("contracts", "hr", t =>
                         {
@@ -544,6 +616,8 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                             t.HasCheckConstraint("ck_contracts_signed_has_document", "status <> 'Signed' OR (signed_document_id IS NOT NULL AND signed_at IS NOT NULL)");
                         });
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Contracts.ContractSignature", b =>
@@ -598,6 +672,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("char(64)")
                         .HasColumnName("signed_sha256");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("TypedName")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
@@ -625,19 +705,21 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CandidateId")
+                    b.HasIndex("TenantId", "CandidateId")
                         .HasDatabaseName("ix_contract_signatures_candidate_id");
 
-                    b.HasIndex("ContractId")
+                    b.HasIndex("TenantId", "ContractId")
                         .IsUnique()
                         .HasDatabaseName("ux_contract_signatures_contract_id");
 
-                    b.HasIndex("SignedDocumentId");
+                    b.HasIndex("TenantId", "SignedDocumentId");
 
                     b.ToTable("contract_signatures", "hr", t =>
                         {
                             t.HasCheckConstraint("ck_contract_signatures_consent_given", "consent_given");
                         });
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Documents.Document", b =>
@@ -690,6 +772,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(300)")
                         .HasColumnName("storage_key");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -701,9 +789,10 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DocumentTypeId");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_documents_tenant_id_id");
 
-                    b.HasIndex("EmployeeId");
+                    b.HasIndex("DocumentTypeId");
 
                     b.HasIndex("StorageKey")
                         .IsUnique();
@@ -713,7 +802,13 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasDatabaseName("ux_documents_candidate_id_document_type_id")
                         .HasFilter("candidate_id IS NOT NULL");
 
+                    b.HasIndex("TenantId", "CandidateId");
+
+                    b.HasIndex("TenantId", "EmployeeId");
+
                     b.ToTable("documents", "hr");
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Documents.DocumentType", b =>
@@ -845,6 +940,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("subject");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -862,11 +963,13 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Key")
+                    b.HasIndex("TenantId", "Key")
                         .IsUnique()
                         .HasDatabaseName("ux_email_templates_key");
 
                     b.ToTable("email_templates", "hr");
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Employees.Employee", b =>
@@ -921,6 +1024,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.Property<DateOnly?>("StartDate")
                         .HasColumnType("date")
                         .HasColumnName("start_date");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -999,15 +1108,18 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CandidateId")
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_employees_tenant_id_id");
+
+                    b.HasIndex("TenantId", "CandidateId")
                         .IsUnique()
                         .HasDatabaseName("ux_employees_candidate_id");
 
-                    b.HasIndex("PreviousEmployeeId")
+                    b.HasIndex("TenantId", "PreviousEmployeeId")
                         .IsUnique()
                         .HasDatabaseName("ux_employees_previous_employee_id");
 
-                    b.HasIndex("email_fingerprint")
+                    b.HasIndex("TenantId", "email_fingerprint")
                         .IsUnique()
                         .HasDatabaseName("ux_employees_email_fingerprint")
                         .HasFilter("email_fingerprint IS NOT NULL AND lifecycle_status <> 'Inactive'");
@@ -1017,6 +1129,8 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasFilter("lifecycle_status = 'Inactive'");
 
                     b.ToTable("employees", "hr");
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Employees.EmployeeSite", b =>
@@ -1060,6 +1174,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("date")
                         .HasColumnName("start_date");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -1071,13 +1191,15 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SiteId")
-                        .HasDatabaseName("ix_employee_sites_site_id");
-
                     b.HasIndex("EmployeeId", "SiteId")
                         .IsUnique()
                         .HasDatabaseName("ux_employee_sites_active")
                         .HasFilter("is_active");
+
+                    b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SiteId")
+                        .HasDatabaseName("ix_employee_sites_site_id");
 
                     b.ToTable("employee_sites", "hr", t =>
                         {
@@ -1085,6 +1207,8 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                             t.HasCheckConstraint("ck_employee_sites_end_after_start", "end_date IS NULL OR end_date >= start_date");
                         });
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.HsDocuments.HsAcknowledgement", b =>
@@ -1123,7 +1247,17 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "HsDocumentId");
 
                     b.HasIndex("EmployeeId", "HsDocumentId", "DocumentVersion")
                         .IsUnique()
@@ -1136,6 +1270,8 @@ namespace CoreSuite.Modules.Hr.Migrations
                         {
                             t.HasCheckConstraint("ck_hs_acknowledgements_acknowledged_has_time", "status <> 'Acknowledged' OR acknowledged_at IS NOT NULL");
                         });
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.HsDocuments.HsDocument", b =>
@@ -1174,6 +1310,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_mandatory");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -1191,9 +1333,14 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CurrentDocumentId");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_hs_documents_tenant_id_id");
+
+                    b.HasIndex("TenantId", "CurrentDocumentId");
 
                     b.ToTable("hs_documents", "hr");
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.HsDocuments.HsDocumentVersion", b =>
@@ -1226,19 +1373,32 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasDefaultValue("Pdf")
                         .HasColumnName("source_format");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
                     b.Property<int>("Version")
                         .HasColumnType("integer")
                         .HasColumnName("version");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DocumentId");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_hs_document_versions_tenant_id_id");
 
                     b.HasIndex("HsDocumentId", "Version")
                         .IsUnique()
                         .HasDatabaseName("ux_hs_document_versions_hs_document_id_version");
 
+                    b.HasIndex("TenantId", "DocumentId");
+
+                    b.HasIndex("TenantId", "HsDocumentId");
+
                     b.ToTable("hs_document_versions", "hr");
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.HsDocuments.HsLink", b =>
@@ -1255,6 +1415,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("TokenHash")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -1268,7 +1434,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_hs_links_token_hash");
 
+                    b.HasIndex("TenantId", "EmployeeId")
+                        .IsUnique();
+
                     b.ToTable("hs_links", "hr");
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Outbox.EmailOutboxItem", b =>
@@ -1318,11 +1489,13 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
                     b.HasKey("Id");
-
-                    b.HasIndex("CandidateId");
-
-                    b.HasIndex("EmployeeId");
 
                     b.HasIndex("Kind", "CandidateId")
                         .IsUnique()
@@ -1337,12 +1510,18 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.HasIndex("Status", "NextAttemptAt")
                         .HasDatabaseName("ix_email_outbox_status_next_attempt");
 
+                    b.HasIndex("TenantId", "CandidateId");
+
+                    b.HasIndex("TenantId", "EmployeeId");
+
                     b.ToTable("email_outbox", "hr", t =>
                         {
                             t.HasCheckConstraint("ck_email_outbox_one_recipient", "(employee_id IS NULL) <> (candidate_id IS NULL)");
 
                             t.HasCheckConstraint("ck_email_outbox_sent_has_time", "status <> 'Sent' OR sent_at IS NOT NULL");
                         });
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Sites.Site", b =>
@@ -1378,6 +1557,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("name");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -1389,19 +1574,26 @@ namespace CoreSuite.Modules.Hr.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_sites_tenant_id_id");
+
                     b.ToTable("sites", "hr");
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Candidates.Candidate", b =>
                 {
                     b.HasOne("CoreSuite.Modules.Hr.ContractTemplates.ContractTemplateVersion", null)
                         .WithMany()
-                        .HasForeignKey("ContractTemplateVersionId")
+                        .HasForeignKey("TenantId", "ContractTemplateVersionId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
                         .WithOne()
-                        .HasForeignKey("CoreSuite.Modules.Hr.Candidates.Candidate", "ConvertedEmployeeId")
+                        .HasForeignKey("CoreSuite.Modules.Hr.Candidates.Candidate", "TenantId", "ConvertedEmployeeId")
+                        .HasPrincipalKey("CoreSuite.Modules.Hr.Employees.Employee", "TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
@@ -1409,13 +1601,15 @@ namespace CoreSuite.Modules.Hr.Migrations
                 {
                     b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
                         .WithMany()
-                        .HasForeignKey("CandidateId")
+                        .HasForeignKey("TenantId", "CandidateId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("CoreSuite.Modules.Hr.HsDocuments.HsDocumentVersion", null)
                         .WithMany()
-                        .HasForeignKey("HsDocumentVersionId")
+                        .HasForeignKey("TenantId", "HsDocumentVersionId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -1424,13 +1618,15 @@ namespace CoreSuite.Modules.Hr.Migrations
                 {
                     b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
                         .WithMany()
-                        .HasForeignKey("CandidateId")
+                        .HasForeignKey("TenantId", "CandidateId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("CoreSuite.Modules.Hr.Documents.Document", null)
                         .WithMany()
-                        .HasForeignKey("DocumentId")
+                        .HasForeignKey("TenantId", "DocumentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -1439,13 +1635,15 @@ namespace CoreSuite.Modules.Hr.Migrations
                 {
                     b.HasOne("CoreSuite.Modules.Hr.ContractTemplates.ContractTemplate", null)
                         .WithMany()
-                        .HasForeignKey("ContractTemplateId")
+                        .HasForeignKey("TenantId", "ContractTemplateId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("CoreSuite.Modules.Hr.Documents.Document", null)
                         .WithMany()
-                        .HasForeignKey("DocumentId")
+                        .HasForeignKey("TenantId", "DocumentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -1454,22 +1652,26 @@ namespace CoreSuite.Modules.Hr.Migrations
                 {
                     b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
                         .WithMany()
-                        .HasForeignKey("CandidateId")
+                        .HasForeignKey("TenantId", "CandidateId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
                         .WithMany()
-                        .HasForeignKey("EmployeeId")
+                        .HasForeignKey("TenantId", "EmployeeId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("CoreSuite.Modules.Hr.Documents.Document", null)
                         .WithMany()
-                        .HasForeignKey("SignedDocumentId")
+                        .HasForeignKey("TenantId", "SignedDocumentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("CoreSuite.Modules.Hr.Documents.Document", null)
                         .WithMany()
-                        .HasForeignKey("UnsignedDocumentId")
+                        .HasForeignKey("TenantId", "UnsignedDocumentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -1478,39 +1680,44 @@ namespace CoreSuite.Modules.Hr.Migrations
                 {
                     b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
                         .WithMany()
-                        .HasForeignKey("CandidateId")
+                        .HasForeignKey("TenantId", "CandidateId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("CoreSuite.Modules.Hr.Contracts.Contract", null)
                         .WithMany()
-                        .HasForeignKey("ContractId")
+                        .HasForeignKey("TenantId", "ContractId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("CoreSuite.Modules.Hr.Documents.Document", null)
                         .WithMany()
-                        .HasForeignKey("SignedDocumentId")
+                        .HasForeignKey("TenantId", "SignedDocumentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Documents.Document", b =>
                 {
-                    b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
-                        .WithMany()
-                        .HasForeignKey("CandidateId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("CoreSuite.Modules.Hr.Documents.DocumentType", "DocumentType")
                         .WithMany()
                         .HasForeignKey("DocumentTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CandidateId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
                         .WithMany()
-                        .HasForeignKey("EmployeeId")
+                        .HasForeignKey("TenantId", "EmployeeId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("DocumentType");
@@ -1520,13 +1727,15 @@ namespace CoreSuite.Modules.Hr.Migrations
                 {
                     b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
                         .WithOne()
-                        .HasForeignKey("CoreSuite.Modules.Hr.Employees.Employee", "CandidateId")
+                        .HasForeignKey("CoreSuite.Modules.Hr.Employees.Employee", "TenantId", "CandidateId")
+                        .HasPrincipalKey("CoreSuite.Modules.Hr.Candidates.Candidate", "TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
                         .WithMany()
-                        .HasForeignKey("PreviousEmployeeId")
+                        .HasForeignKey("TenantId", "PreviousEmployeeId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
@@ -1534,13 +1743,15 @@ namespace CoreSuite.Modules.Hr.Migrations
                 {
                     b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
                         .WithMany()
-                        .HasForeignKey("EmployeeId")
+                        .HasForeignKey("TenantId", "EmployeeId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("CoreSuite.Modules.Hr.Sites.Site", null)
                         .WithMany()
-                        .HasForeignKey("SiteId")
+                        .HasForeignKey("TenantId", "SiteId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -1549,13 +1760,15 @@ namespace CoreSuite.Modules.Hr.Migrations
                 {
                     b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
                         .WithMany()
-                        .HasForeignKey("EmployeeId")
+                        .HasForeignKey("TenantId", "EmployeeId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("CoreSuite.Modules.Hr.HsDocuments.HsDocument", null)
                         .WithMany()
-                        .HasForeignKey("HsDocumentId")
+                        .HasForeignKey("TenantId", "HsDocumentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -1564,7 +1777,8 @@ namespace CoreSuite.Modules.Hr.Migrations
                 {
                     b.HasOne("CoreSuite.Modules.Hr.Documents.Document", null)
                         .WithMany()
-                        .HasForeignKey("CurrentDocumentId")
+                        .HasForeignKey("TenantId", "CurrentDocumentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -1573,13 +1787,15 @@ namespace CoreSuite.Modules.Hr.Migrations
                 {
                     b.HasOne("CoreSuite.Modules.Hr.Documents.Document", null)
                         .WithMany()
-                        .HasForeignKey("DocumentId")
+                        .HasForeignKey("TenantId", "DocumentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("CoreSuite.Modules.Hr.HsDocuments.HsDocument", null)
                         .WithMany()
-                        .HasForeignKey("HsDocumentId")
+                        .HasForeignKey("TenantId", "HsDocumentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -1588,7 +1804,8 @@ namespace CoreSuite.Modules.Hr.Migrations
                 {
                     b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
                         .WithOne()
-                        .HasForeignKey("CoreSuite.Modules.Hr.HsDocuments.HsLink", "EmployeeId")
+                        .HasForeignKey("CoreSuite.Modules.Hr.HsDocuments.HsLink", "TenantId", "EmployeeId")
+                        .HasPrincipalKey("CoreSuite.Modules.Hr.Employees.Employee", "TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -1597,12 +1814,14 @@ namespace CoreSuite.Modules.Hr.Migrations
                 {
                     b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
                         .WithMany()
-                        .HasForeignKey("CandidateId")
+                        .HasForeignKey("TenantId", "CandidateId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
                         .WithMany()
-                        .HasForeignKey("EmployeeId")
+                        .HasForeignKey("TenantId", "EmployeeId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 #pragma warning restore 612, 618
