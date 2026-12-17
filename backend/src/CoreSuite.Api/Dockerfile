@@ -1,9 +1,10 @@
 # Build context: backend/   (docker build -f backend/src/CoreSuite.Api/Dockerfile backend)
+# The SDK version comes from this image tag: global.json is in the repo root, outside the build context.
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Restore first so the package layer stays cached until a project file changes.
-COPY global.json Directory.Build.props Directory.Packages.props ./
+COPY Directory.Build.props Directory.Packages.props ./
 # Each project with its packages.lock.json: the image restores exactly the locked package graph.
 COPY src/CoreSuite.Api/CoreSuite.Api.csproj src/CoreSuite.Api/packages.lock.json src/CoreSuite.Api/
 COPY src/CoreSuite.SharedKernel/CoreSuite.SharedKernel.csproj src/CoreSuite.SharedKernel/packages.lock.json src/CoreSuite.SharedKernel/
