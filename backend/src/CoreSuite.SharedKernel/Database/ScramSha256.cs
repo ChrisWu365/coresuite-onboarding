@@ -11,7 +11,9 @@ namespace CoreSuite.SharedKernel.Database;
 /// </summary>
 internal static class ScramSha256
 {
-    private const int Iterations = 4096;
+    // PostgreSQL's own default is 4096. The verifier carries its count and the client follows it, so a stronger one needs no server
+    // setting; the client pays it only when it opens a physical connection, which the pool reuses.
+    private const int Iterations = 100_000;
 
     public static string Verifier(string password) => Verifier(password, RandomNumberGenerator.GetBytes(16));
 
