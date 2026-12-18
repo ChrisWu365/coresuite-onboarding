@@ -1,13 +1,21 @@
 using System.ComponentModel.DataAnnotations;
+using CoreSuite.Api.Auth;
+using CoreSuite.Modules.Identity.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CoreSuite.Api.Pages.Account;
 
 [AllowAnonymous]
-public sealed partial class LoginModel(SignInManager<IdentityUser<Guid>> signInManager, ILogger<LoginModel> logger) : PageModel
+[EnableRateLimiting(AccountRateLimiting.SignInPolicy)]
+public sealed partial class LoginModel(
+    SignInManager<IdentityUser<Guid>> signInManager,
+    UserManager<IdentityUser<Guid>> userManager,
+    AccountAudit audit,
+    ILogger<LoginModel> logger) : PageModel
 {
     [BindProperty]
     [Required]
@@ -34,6 +42,10 @@ public sealed partial class LoginModel(SignInManager<IdentityUser<Guid>> signInM
             return Page();
         }
 
+        // Asked before the attempt: only an attempt that causes the lockout is a history row, not the ones made during it (AC-32.12).
+        var user = await userManager.FindByNameAsync(Email);
+        var wasLocked = user is not null && await userManager.IsLockedOutAsync(user);
+
         // Session cookie only; repeated failures lock the account (Identity defaults) to slow down guessing.
         var result = await signInManager.PasswordSignInAsync(Email, Password, isPersistent: false, lockoutOnFailure: true);
         if (result.Succeeded)
@@ -42,9 +54,19 @@ public sealed partial class LoginModel(SignInManager<IdentityUser<Guid>> signInM
             return LocalRedirect(Url.IsLocalUrl(ReturnUrl) ? ReturnUrl : "/");
         }
 
+        if (result.RequiresTwoFactor)
+        {
+            // The password alone signs nobody in (AC-38.4): the second step comes next, or the set-up for a member without one.
+            return RedirectToPage("TwoFactor", new { ReturnUrl = Url.IsLocalUrl(ReturnUrl) ? ReturnUrl : null });
+        }
+
         if (result.IsLockedOut)
         {
             LogLockedOut();
+            if (user is not null && !wasLocked)
+            {
+                await audit.RecordAsync(user.Id, AuditAction.AccountLocked);
+            }
         }
 
         // The address only, never the email entered: it may be a real person's, and a typo of one is still personal data.

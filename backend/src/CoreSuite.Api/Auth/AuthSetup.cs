@@ -82,6 +82,9 @@ public static class AuthSetup
         builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
 
         builder.Services.AddScoped<TokenRevoker>();
+        builder.Services.AddScoped<AccountPasswords>();
+        builder.Services.AddScoped<AccountTwoFactor>();
+        builder.Services.AddScoped<SetupKeys>();
         builder.AddCoreSuiteForwardedHeaders();
     }
 }

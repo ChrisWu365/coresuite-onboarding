@@ -1,20 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-
-const email = process.env.ADMIN_EMAIL
-const password = process.env.ADMIN_PASSWORD
-
-test.beforeAll(() => {
-  if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
-})
-
-async function signIn(page: Page) {
-  await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Sign in to CoreSuite' })).toBeVisible()
-  await page.getByLabel('Email').fill(email!)
-  await page.getByLabel('Password').fill(password!)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).toHaveURL(/\/$/)
-}
+import { signIn } from './support/sign-in'
 
 test('AC-21.6 the admin collapses the sidebar to the icon rail and it stays collapsed after a reload', async ({ page }) => {
   await signIn(page)

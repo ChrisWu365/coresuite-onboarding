@@ -27,8 +27,12 @@ public static partial class OAuthFlow
     /// <summary>What the SPA asks for today; before slice 31 it also asked for <c>roles</c>.</summary>
     public const string Scope = "openid profile offline_access";
 
-    public static HttpClient CreateBrowser(this WebApplicationFactory<Program> factory) =>
-        factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+    public static HttpClient CreateBrowser(this WebApplicationFactory<Program> factory)
+    {
+        var browser = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+        TwoFactorKit.Remember(browser, factory);
+        return browser;
+    }
 
     /// <summary>
     /// Signs the given user in through the full flow and returns a client that sends the bearer token and, like the
@@ -93,7 +97,7 @@ public static partial class OAuthFlow
         Assert.Equal("/account/login", loginUrl.AbsolutePath);
 
         // 2. Submitting valid credentials returns the browser to the authorize endpoint.
-        using var loggedIn = await PostLoginAsync(browser, loginUrl, email, password);
+        using var loggedIn = await TwoFactorKit.LoginAsync(browser, loginUrl, email, password);
         Assert.Equal(HttpStatusCode.Redirect, loggedIn.StatusCode);
 
         // 3. Now authenticated by the Identity cookie: an authorization code is sent to the SPA callback.

@@ -32,6 +32,8 @@ This folder holds the approved UI redesign (PRD §11). Implementation slices rea
 | `prototype/CompanyAccess.dc.html` | Company switcher, past-due banner, company without access, user without a company (State tweak) | 37 |
 | `prototype/RolesAccess.dc.html` | What each role sees: candidate, candidate to activate, edit employee, dashboard, page without access, role changed while working (role and screen buttons, State tweak) | 31, 40 |
 | `prototype/SensitiveViews.dc.html` | Who viewed sensitive details: Show loads and logs, forms that load values, downloads, the owner's list, dashboard visa task (role and screen buttons, State tweak) | 41 |
+| `prototype/AccountSignIn.dc.html` | Sign-in pages: sign in, two-factor code and recovery code, forced set-up, recovery codes shown once, forgot and reset password, too many attempts (State tweak, click-through, two prototype switches) | 32 |
+| `prototype/AccountSecurity.dc.html` | Signed-in account security page: change password, move two-factor to a new phone, make new recovery codes (State tweak, click-through) | 32 |
 | `prototype/canvas.json` | Board layout of the canvas, in six pages (one per slice area) | n/a |
 | `generator/build.mjs` | Tokens and component helpers every prototype is built from | n/a |
 | `generator/pages.mjs` | Design system, employees and dashboard screens with their mock data | n/a |

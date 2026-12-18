@@ -1,12 +1,6 @@
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
-
-const email = process.env.ADMIN_EMAIL
-const password = process.env.ADMIN_PASSWORD
-
-test.beforeAll(() => {
-  if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
-})
+import { signIn } from './support/sign-in'
 
 // `npm run e2e` runs from the frontend folder.
 const fixture = (name: string) => path.join(process.cwd(), 'e2e', 'fixtures', name)
@@ -15,10 +9,7 @@ test('the admin previews and publishes a contract template, then uploads a secon
   // The database is shared and never reset: every run needs its own title.
   const title = `E2E Agreement ${Date.now()}-${Math.floor(Math.random() * 10_000)}`
 
-  await page.goto('/')
-  await page.getByLabel('Email').fill(email!)
-  await page.getByLabel('Password').fill(password!)
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await signIn(page)
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
 
   await page.getByRole('complementary').getByRole('link', { name: 'Contracts' }).click()
@@ -55,10 +46,7 @@ test('the admin previews and publishes a contract template, then uploads a secon
 })
 
 test('the admin downloads the sample contract template from the upload dialog (AC-20.5)', async ({ page }) => {
-  await page.goto('/')
-  await page.getByLabel('Email').fill(email!)
-  await page.getByLabel('Password').fill(password!)
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await signIn(page)
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
 
   await page.getByRole('complementary').getByRole('link', { name: 'Contracts' }).click()

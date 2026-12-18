@@ -1,0 +1,23 @@
+@page "/account/security"
+@model CoreSuite.Api.Pages.Account.SecurityModel
+@{
+    ViewData["Title"] = "Account security";
+    ViewData["Wide"] = true;
+}
+<a href="/">&larr; Back to CoreSuite</a>
+<h1>Account security</h1>
+<p class="small">Signed in as @Model.Email</p>
+<section class="card">
+    <h2>Password</h2>
+    <p>Changing your password signs you out everywhere else.</p>
+    <div class="actions"><a class="btn secondary" href="/account/change-password">Change password</a></div>
+</section>
+<section class="card">
+    <div class="head"><h2>Two-factor sign-in</h2><span class="badge">On</span></div>
+    <p>Required for every member. It cannot be switched off.</p>
+    <dl class="row"><dt>Recovery codes</dt><dd>@Model.RecoveryCodesLeft left</dd></dl>
+    <div class="actions">
+        <a class="btn secondary" href="/account/move-two-factor">Move to a new phone</a>
+        <a class="btn secondary" href="/account/recovery-codes">Make new recovery codes</a>
+    </div>
+</section>

@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Identity.Features.Me;
+using CoreSuite.Modules.Identity.Security;
 using CoreSuite.Modules.Identity.Tenants;
 using CoreSuite.SharedKernel;
 using CoreSuite.SharedKernel.Database;
@@ -32,8 +33,20 @@ public static class DependencyInjection
                 options.Lockout.AllowedForNewUsers = true;
                 options.Lockout.MaxFailedAccessAttempts = 5;
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+                // AC-32.8: the length is the rule, safe because every member signs in with two factors; no character types are demanded.
+                // The email and the common list are checked by AccountPasswordValidator.
+                options.Password.RequiredLength = 8;
+                options.Password.RequireDigit = false;
+                options.Password.RequireLowercase = false;
+                options.Password.RequireUppercase = false;
+                options.Password.RequireNonAlphanumeric = false;
             })
-            .AddEntityFrameworkStores<IdentityDbContext>();
+            .AddEntityFrameworkStores<IdentityDbContext>()
+            .AddDefaultTokenProviders()
+            // Slice 32: every member signs in with two factors; the secrets are protected; a code is accepted once.
+            .AddSignInManager<TwoFactorSignInManager>()
+            .AddTokenProvider<TotpAuthenticatorProvider>(TokenOptions.DefaultAuthenticatorProvider);
+        services.AddAccountSecurity();
 
         // The Identity cookie only carries the user from the login page to /connect/authorize.
         services.ConfigureApplicationCookie(options => options.LoginPath = "/account/login");
@@ -65,6 +78,6 @@ public static class DependencyInjection
             await scope.ServiceProvider.GetRequiredService<IdentitySeeder>().RunAsync();
         }
 
-        await DatabaseRoleSetup.GrantAsync(configuration, IdentityDbContext.Schema, []);
+        await DatabaseRoleSetup.GrantAsync(configuration, IdentityDbContext.Schema, [], ["audit_logs"]);
     }
 }

@@ -1,12 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { onboardWorker } from './support/onboard-worker'
-
-const email = process.env.ADMIN_EMAIL
-const password = process.env.ADMIN_PASSWORD
-
-test.beforeAll(() => {
-  if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
-})
+import { signIn } from './support/sign-in'
 
 // The page formats dates with this formatter (`formatDate`); using it here keeps the text in step with the installed ICU data.
 const pageDate = new Intl.DateTimeFormat('en-NZ', { timeZone: 'UTC', dateStyle: 'medium' })
@@ -24,10 +18,7 @@ test('AC-27.2 the admin ends an assignment next week and the site page still lis
   const site = `E2E Site ${suffix}`
   const end = nextWeek()
 
-  await page.goto('/')
-  await page.getByLabel('Email').fill(email!)
-  await page.getByLabel('Password').fill(password!)
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await signIn(page)
   await expect(page).toHaveURL(/\/$/)
 
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Sites' }).click()

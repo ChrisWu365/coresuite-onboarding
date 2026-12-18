@@ -1,22 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { completeAndSubmit, fillNewCandidate, publishContractTemplate } from './support/candidate'
-
-const email = process.env.ADMIN_EMAIL
-const password = process.env.ADMIN_PASSWORD
-
-test.beforeAll(() => {
-  if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
-})
+import { signIn } from './support/sign-in'
 
 // AC-11.11 / AC-11.12 / AC-11.14. The expired-link path is not covered here: the stack cannot expire a link.
 test('a finished candidate reopening the link sees a read-only summary with masked IRD and bank numbers', async ({ page, browser, baseURL }) => {
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const name = `E2E Summary ${suffix}`
 
-  await page.goto('/')
-  await page.getByLabel('Email').fill(email!)
-  await page.getByLabel('Password').fill(password!)
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await signIn(page)
   await expect(page).toHaveURL(/\/$/)
   await publishContractTemplate(page)
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Candidates' }).click()

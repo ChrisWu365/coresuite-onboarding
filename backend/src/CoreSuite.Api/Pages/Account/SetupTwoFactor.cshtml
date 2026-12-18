@@ -1,0 +1,34 @@
+@page "/account/setup-two-factor"
+@model CoreSuite.Api.Pages.Account.SetupTwoFactorModel
+@{
+    ViewData["Title"] = "Set up two-factor sign-in";
+}
+<section class="card">
+    @if (Model.Codes is { } codes)
+    {
+        <h1>Your recovery codes</h1>
+        <p>If you lose your phone, a recovery code lets you sign in.</p>
+        <div role="alert" class="alert warn"><strong>Store these somewhere safe.</strong>Each works once, and you will not see them again.</div>
+        <partial name="_RecoveryCodes" model="@(new RecoveryCodesView(codes, "Continue to CoreSuite", Model.ContinueUrl))" />
+    }
+    else
+    {
+        <h1>Set up two-factor sign-in</h1>
+        <p>CoreSuite holds bank, IRD and health details, so every member signs in with a code as well as a password.</p>
+        <form method="post" class="form">
+            <input type="hidden" asp-for="SealedKey" />
+            <input type="hidden" asp-for="ReturnUrl" />
+            @if (Model.Expired)
+            {
+                <div role="alert" class="alert bad">This page was open for too long. Scan the new code and enter a code from it.</div>
+            }
+            <partial name="_SetupKey" model="@Model.KeyView" />
+            <div class="field">
+                <label asp-for="Code">Code</label>
+                <input asp-for="Code" class="code-field" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" />
+                @Html.FieldErrorList(nameof(Model.Code))
+            </div>
+            <button type="submit" class="btn">Turn on two-factor sign-in</button>
+        </form>
+    }
+</section>

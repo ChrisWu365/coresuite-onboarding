@@ -19,8 +19,9 @@ describe('AppShell', () => {
   it('lists every navigation item, with Dashboard, Candidates, Employees, Contracts, H&S documents, Email outbox, Email templates and Sites as the only links', async () => {
     renderApp('/sites')
 
-    const sidebar = within(await screen.findByRole('complementary'))
-    const links = sidebar.getAllByRole('link')
+    // The user panel under the navigation has its own link (AC-32.6); the navigation lists only the pages.
+    const navigation = within(await screen.findByRole('navigation', { name: 'Main' }))
+    const links = navigation.getAllByRole('link')
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Dashboard', '/'],
       ['Candidates', '/candidates'],

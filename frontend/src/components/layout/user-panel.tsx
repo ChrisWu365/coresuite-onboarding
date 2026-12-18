@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { CircleAlert, LogIn, LogOut } from 'lucide-react'
+import { CircleAlert, LogIn, LogOut, ShieldCheck } from 'lucide-react'
 import { meQueryOptions } from '@/api/me-api'
 import { MeApiError } from '@/api/me-api-error'
 import { signOut } from '@/auth/userManager'
@@ -18,6 +18,14 @@ export function UserPanel({ collapsed = false }: Readonly<{ collapsed?: boolean 
       <LogOut />
       {collapsed && <RailTip label="Sign out" />}
     </Button>
+  )
+
+  // AC-32.6: /account/security is a server-rendered page behind Caddy, so a plain link (a full page load), not a router link.
+  const accountLink = (
+    <a href="/account/security" aria-label="Account security" className="group relative flex size-9 flex-none items-center justify-center rounded-control text-muted-foreground hover:bg-accent-soft hover:text-accent">
+      <ShieldCheck aria-hidden="true" className="size-4" />
+      {collapsed && <RailTip label="Account security" />}
+    </a>
   )
 
   const signInAgain = me.isError && me.error instanceof MeApiError && me.error.status === 401
@@ -69,6 +77,7 @@ export function UserPanel({ collapsed = false }: Readonly<{ collapsed?: boolean 
           )}
         </>
       )}
+      {accountLink}
       {signOutButton}
     </div>
   )

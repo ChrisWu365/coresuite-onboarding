@@ -62,4 +62,23 @@ public class DatabaseRoleTests(ApiFactory factory)
         var startup = await RowSecurityKit.CountAsync(owner, "SELECT count(*) FROM pg_stat_activity WHERE application_name = @n AND pid <> pg_backend_pid()", ("n", CoreSuite.SharedKernel.Database.DatabaseSettings.StartupApplicationName));
         Assert.Equal(0, startup);
     }
+
+    [Fact]
+    [Trait("AC", "AC-32.12")]
+    public async Task The_application_role_may_add_to_the_account_history_but_not_change_or_delete_it()
+    {
+        await using var app = await factory.OpenAppAsync(null);
+        var id = Guid.NewGuid();
+        await RowSecurityKit.ExecuteAsync(app, "INSERT INTO identity.audit_logs (id, user_id, action, occurred_at) VALUES (@id, @user, 'PasswordChanged', now())", ("id", id), ("user", Guid.NewGuid()));
+
+        // Append-only: the right itself is refused, before any row is looked at.
+        foreach (var statement in new[] { "UPDATE identity.audit_logs SET action = action", "DELETE FROM identity.audit_logs", "TRUNCATE identity.audit_logs" })
+        {
+            Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, (await RowSecurityKit.RefusedAsync(app, statement)).SqlState);
+        }
+
+        await using var owner = await factory.OpenOwnerAsync();
+        Assert.Equal(1, await RowSecurityKit.CountAsync(owner, "SELECT count(*) FROM identity.audit_logs WHERE id = @id", ("id", id)));
+        await RowSecurityKit.ExecuteAsync(owner, "DELETE FROM identity.audit_logs WHERE id = @id", ("id", id));
+    }
 }

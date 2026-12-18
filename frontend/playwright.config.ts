@@ -1,11 +1,10 @@
 import { defineConfig, devices } from '@playwright/test'
+import { storageStatePath } from './e2e/support/sign-in'
 
 // E2E tests run against the real Compose stack (Caddy + API + Postgres), never against mocks:
 // their job is to catch what unit and integration tests cannot see - the browser, the proxy and the built SPA together.
 export default defineConfig({
   testDir: './e2e',
-  // Runs in two halves around a backup and restore of the whole stack, in CI only (see the spec).
-  testIgnore: process.env.RESTORE_STATE ? [] : 'restore.spec.ts',
   // Tests share one seeded admin account and one database, so they run one at a time.
   workers: 1,
   fullyParallel: false,
@@ -22,5 +21,22 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    // Signs the admin in once and sets up two-factor sign-in (AC-38.13); the other projects start from its saved state.
+    { name: 'setup', testMatch: /auth\.setup\.ts/, use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'chromium',
+      dependencies: ['setup'],
+      // restore.spec.ts runs in two halves around a backup and restore of the whole stack, in CI only (see the spec).
+      // account-security.spec.ts changes the admin's password and so ends the saved trust cookie (AC-32.15): it runs last.
+      testIgnore: [process.env.RESTORE_STATE ? '' : 'restore.spec.ts', 'account-security.spec.ts'].filter(Boolean),
+      use: { ...devices['Desktop Chrome'], storageState: storageStatePath },
+    },
+    {
+      name: 'account-security',
+      dependencies: ['chromium'],
+      testMatch: 'account-security.spec.ts',
+      use: { ...devices['Desktop Chrome'], storageState: storageStatePath },
+    },
+  ],
 })

@@ -1,0 +1,36 @@
+@page "/account/recovery-codes"
+@model CoreSuite.Api.Pages.Account.RecoveryCodesModel
+@{
+    ViewData["Title"] = "Make new recovery codes";
+    ViewData["Wide"] = true;
+}
+<a href="/account/security">&larr; Account security</a>
+<section class="card">
+    @if (Model.Codes is { } codes)
+    {
+        <h2>Your new recovery codes</h2>
+        <div role="alert" class="alert warn"><strong>Store these somewhere safe.</strong>Each works once, and you will not see them again. Your old recovery codes no longer work.</div>
+        <partial name="_RecoveryCodes" model="@(new RecoveryCodesView(codes, "Done", "/account/security"))" />
+    }
+    else
+    {
+        <h2>Make new recovery codes</h2>
+        <p>First confirm it is you, with the current password and a code from your app.</p>
+        <form method="post" class="form">
+            <div asp-validation-summary="All"></div>
+            <div class="field">
+                <label asp-for="Password">Current password</label>
+                <input asp-for="Password" type="password" autocomplete="current-password" />
+            </div>
+            <div class="field">
+                <label asp-for="Code">Code from your app, or a recovery code</label>
+                <input asp-for="Code" autocomplete="one-time-code" aria-describedby="Code-hint" />
+                <span id="Code-hint" class="hint">Use a code from the app on your phone, or one of your recovery codes.</span>
+            </div>
+            <div class="actions">
+                <button type="submit" class="btn">Continue</button>
+                <a class="btn secondary" href="/account/security">Cancel</a>
+            </div>
+        </form>
+    }
+</section>

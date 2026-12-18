@@ -4,6 +4,7 @@ Main Session: read before Gate 1b and before writing a sub-agent brief. Sub-agen
 
 Moved here from `.ai/current-plan.md` on 2026-12-18, wording unchanged. Dates and slice numbers say when a fact was recorded: check it against the code before relying on it.
 
+- E2E: `context.clearCookies()` does not sign the SPA out (its tokens are in session storage); a step that needs a signed-out browser opens a new context (slice 32, `auth.setup.ts`). Every member signs in with two factors: specs use `e2e/support/sign-in.ts`, and a code step is accepted once, so a second code sign-in waits for the next 30-second step.
 - E2E: a page can hold several `nav` landmarks (`Main`, `Breadcrumb`, `Status filter`); scope navigation queries by name (Slice 21 gate 4).
 - E2E time budget: `activation.spec.ts` took 23.6 s of the 30 s test timeout in a local run (2026-12-12). If it times out in CI, give that journey `test.slow()` rather than raising the global timeout.
 - Slice 17 debt: about 50 contract / outbox tests use `NewLegacyEmployeeAsync` (`OnboardingInProgress`, no H&S rows) while real employees are always `Active`; move some to `NewActiveEmployeeAsync` when contract or outbox rules start depending on lifecycle status. Integration suite ~5.5 min locally since the three parallel collections (2026-12-13; was ~17 min serially). `Candidate.Activation.cs:28` still says "converted to an employee" (pinned by two tests).

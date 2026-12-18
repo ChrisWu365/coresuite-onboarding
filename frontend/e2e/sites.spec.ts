@@ -1,11 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-
-const email = process.env.ADMIN_EMAIL
-const password = process.env.ADMIN_PASSWORD
-
-test.beforeAll(() => {
-  if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
-})
+import { signIn } from './support/sign-in'
 
 // The table row whose name cell is exactly `name`.
 function siteRow(page: Page, name: string) {
@@ -18,11 +12,7 @@ test('the admin creates, edits and deactivates a site, then finds it under "Show
   const name = `E2E Site ${suffix}`
   const renamed = `E2E Renamed ${suffix}`
 
-  await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Sign in to CoreSuite' })).toBeVisible()
-  await page.getByLabel('Email').fill(email!)
-  await page.getByLabel('Password').fill(password!)
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await signIn(page)
   await expect(page).toHaveURL(/\/$/)
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Sites' }).click()
   await expect(page.getByRole('heading', { name: 'Sites' })).toBeVisible()

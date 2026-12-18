@@ -5,13 +5,7 @@ import { completeSteps, fillNewCandidate, publishContractTemplate } from './supp
 import { answerFirstOptions, completeOtherDocuments, drawSignature, scrollToEnd } from './support/induction'
 import { fillQuiz } from './support/hs-quiz'
 import { showAllHistory } from './support/history'
-
-const email = process.env.ADMIN_EMAIL
-const password = process.env.ADMIN_PASSWORD
-
-test.beforeAll(() => {
-  if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
-})
+import { signIn } from './support/sign-in'
 
 // `npm run e2e` runs from the frontend folder.
 const fixture = (name: string) => path.join(process.cwd(), 'e2e', 'fixtures', name)
@@ -27,10 +21,7 @@ test('AC-16.17 the candidate reads the H&S document, fails the quiz once, passes
   const title = `E2E Induction ${suffix}`
 
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.goto('/')
-  await page.getByLabel('Email').fill(email!)
-  await page.getByLabel('Password').fill(password!)
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await signIn(page)
   await expect(page).toHaveURL(/\/$/)
 
   // The invite locks the mandatory H&S documents: publish one with a quiz first (a mandatory document needs one, AC-15.7).

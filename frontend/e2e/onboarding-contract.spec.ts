@@ -1,13 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { completeSteps, fillNewCandidate, publishContractTemplate } from './support/candidate'
-
-const email = process.env.ADMIN_EMAIL
-const password = process.env.ADMIN_PASSWORD
-
-test.beforeAll(() => {
-  if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
-})
+import { signIn } from './support/sign-in'
 
 // AC-13.22 / AC-14.13: invite with review off, the candidate completes step 1, downloads the unsigned draft, signs at step 2
 // and downloads the signed copy; the admin sees ContractSigned and the signature details.
@@ -17,10 +11,7 @@ test('the candidate who needs no review gets the agreement right after step 1, s
   const name = `E2E Agreement Worker ${suffix}`
 
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.goto('/')
-  await page.getByLabel('Email').fill(email!)
-  await page.getByLabel('Password').fill(password!)
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await signIn(page)
   await expect(page).toHaveURL(/\/$/)
 
   // The invite locks the newest active template, so publish one of our own first.
