@@ -163,7 +163,8 @@ public class DashboardOverviewSeededTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-23.4")]
-    public async Task One_expired_visa_names_the_employee_and_carries_the_date()
+    [Trait("AC", "AC-41.7")]
+    public async Task One_expired_visa_names_the_employee_and_no_longer_states_the_date()
     {
         var expiry = EmployeeSiteKit.NzToday().AddDays(-4);
         Guid id = Guid.Empty;
@@ -173,7 +174,7 @@ public class DashboardOverviewSeededTests(ApiFactory factory)
         });
 
         var task = Assert.Single(overview.Compliance);
-        Assert.Equal((DashboardTaskKind.VisaExpired, id, expiry.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)), (task.Kind, task.SubjectId, task.Detail));
+        Assert.Equal((DashboardTaskKind.VisaExpired, id, (string?)null), (task.Kind, task.SubjectId, task.Detail));
     }
 
     [Fact]

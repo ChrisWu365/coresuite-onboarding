@@ -1,7 +1,8 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import type { ContractTemplate } from '@/api/contract-templates-list-api'
 import type { Candidate, CandidateDetail, CandidateLink } from '@/features/hr/candidates/candidates-api'
-import { emptyOnboarding } from './onboarding'
+import { emptyAdminOnboarding } from './onboarding'
+import { isShowCall, sensitiveReply } from './sensitive'
 import { mockApi } from './render-app'
 
 export const ada: Candidate = {
@@ -79,9 +80,9 @@ export const detailId = ada.id
 export function detailOf(over: Partial<CandidateDetail> = {}): CandidateDetail {
   return {
     ...ada,
-    dateOfBirth: '1990-04-02',
+    dateOfBirthMasked: '•• ••• 1990',
     phone: '021 555 0100',
-    address: '1 Queen Street, Auckland',
+    addressMasked: '•••, Auckland',
     emergencyContactName: 'Charles Babbage',
     emergencyContactPhone: '021 555 0199',
     emergencyContactRelationship: 'Friend',
@@ -90,8 +91,8 @@ export function detailOf(over: Partial<CandidateDetail> = {}): CandidateDetail {
     updatedAt: '2026-12-02T23:30:00Z',
     history: [],
     documents: [],
-    payRate: 22.5,
-    onboarding: emptyOnboarding,
+    payRateSet: true,
+    onboarding: emptyAdminOnboarding,
     startDate: '2026-12-14',
     requireReviewBeforeContract: true,
     contractTemplate: issuedLink.contractTemplate,
@@ -115,6 +116,8 @@ export function serveDetail(initial: CandidateDetail, write: (call: Call) => Rep
   mockApi((method, url, body) => {
     const call = { method, path: url.pathname, query: url.search, body }
     calls.push(call)
+    const sensitive = sensitiveReply(method, url, body)
+    if (sensitive) return sensitive
     if (method !== 'GET') {
       const reply = write(call)
       return reply.status === 200 && reply.body === undefined ? { status: 200, body: detail } : reply
@@ -128,6 +131,6 @@ export function serveDetail(initial: CandidateDetail, write: (call: Call) => Rep
     set: (next: CandidateDetail) => {
       detail = next
     },
-    writes: () => calls.filter((call) => call.method !== 'GET'),
+    writes: () => calls.filter((call) => call.method !== 'GET' && !isShowCall(call)),
   }
 }

@@ -167,7 +167,10 @@ test('the candidate completes the wizard on a phone, the admin reviews and gener
     // Admin: the detail page shows everything, the follow-up flagged, the proof listed; ask for changes.
     await page.getByRole('link', { name }).click()
     await expect(page.getByRole('heading', { name })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Candidate', exact: true }).getByText('$31.25 per hour')).toBeVisible()
+    const candidateCard = page.getByRole('region', { name: 'Candidate', exact: true })
+    await expect(candidateCard.getByText('$••.•• per hour')).toBeVisible() // AC-41.3: hidden until Show
+    await candidateCard.getByRole('button', { name: 'Show pay rate' }).click()
+    await expect(candidateCard.getByText('$31.25 per hour')).toBeVisible()
     const tax = page.getByRole('region', { name: 'Tax and bank' })
     await tax.getByRole('button', { name: 'Show tax and bank details' }).click() // AC-28.5
     await expect(tax.getByText('049091850', { exact: true })).toBeVisible()

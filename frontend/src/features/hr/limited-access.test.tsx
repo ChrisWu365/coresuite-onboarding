@@ -190,7 +190,7 @@ describe('AC-31.20 a blocked approval names what is missing', () => {
 describe('AC-31.19 edit employee without sensitive_data.read', () => {
   async function openSheet(permissions: readonly PermissionKey[], withheld: ('Personal' | 'Health' | 'Pay')[]) {
     signInAs('Admin', permissions)
-    const api = serveEmployeeDetail(employeeDetailOf(withheld.length ? { dateOfBirth: null, address: null, withheld } : {}))
+    const api = serveEmployeeDetail(employeeDetailOf(withheld.length ? { dateOfBirthMasked: null, addressMasked: null, withheld } : {}))
     renderApp(`/employees/${employeeId}`)
     fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }))
     return { api, sheet: within(await screen.findByRole('dialog', { name: 'Edit profile' })) }
@@ -215,7 +215,7 @@ describe('AC-31.19 edit employee without sensitive_data.read', () => {
   it('AC-31.14 with the permission both fields are offered and sent as before', async () => {
     const { api, sheet } = await openSheet(permissionsOf.Admin, [])
 
-    expect(sheet.getByLabelText<HTMLInputElement>('Date of birth (optional)').value).toBe('1990-04-02')
+    expect((await sheet.findByLabelText<HTMLInputElement>('Date of birth (optional)')).value).toBe('1990-04-02')
     expect(sheet.getByLabelText<HTMLInputElement>('Address (optional)').value).toBe('1 Queen Street, Auckland')
     expect(sheet.queryByText('Saving keeps the stored values.')).toBeNull()
 
@@ -228,7 +228,7 @@ describe('AC-31.19 edit employee without sensitive_data.read', () => {
   it('withholding Health or Pay alone does not change the form', async () => {
     const { sheet } = await openSheet(without('health.read', 'pay.read'), ['Health', 'Pay'])
 
-    expect(sheet.getByLabelText('Date of birth (optional)')).toBeTruthy()
+    expect(await sheet.findByLabelText('Date of birth (optional)')).toBeTruthy()
     expect(sheet.queryByText(noAccess)).toBeNull()
   })
 })

@@ -49,7 +49,7 @@ describe('employee detail', () => {
     expect(screen.getByText('021 555 0100')).toBeTruthy()
     expect(screen.getByText('•••, Auckland')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Show personal details' }))
-    expect(screen.getByText('2 Apr 1990')).toBeTruthy()
+    expect(await screen.findByText('2 Apr 1990')).toBeTruthy()
     expect(screen.getByText('1 Queen Street, Auckland')).toBeTruthy()
     expect(screen.getByText('Charles Babbage')).toBeTruthy()
     expect(screen.getByText('021 555 0199')).toBeTruthy()
@@ -70,7 +70,7 @@ describe('employee detail', () => {
   })
 
   it('marks missing personal fields as not provided and shows empty lists', async () => {
-    await open({ startDate: null, dateOfBirth: null, phone: null, address: null })
+    await open({ startDate: null, dateOfBirthMasked: null, phone: null, addressMasked: null })
 
     // The start date is no longer a field of its own: the header's subline simply omits it.
     expect(screen.getAllByText('Not provided').length).toBeGreaterThanOrEqual(3)
@@ -112,7 +112,7 @@ describe('employee detail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Download passport.pdf' }))
 
     await waitFor(() => expect(save).toHaveBeenCalled())
-    expect(api.calls.at(-1)!.path).toBe('/api/admin/documents/doc-1/content')
+    expect(api.calls.some((call) => call.path === '/api/admin/documents/doc-1/content')).toBe(true)
     expect(save.mock.calls[0]![1]).toBe('passport.pdf')
   })
 
@@ -199,7 +199,7 @@ describe('employee documents upload', () => {
 
 describe('empty values', () => {
   it('shows "Not provided" for an empty string as well as for null', async () => {
-    await open({ phone: '', address: null })
+    await open({ phone: '', addressMasked: null })
 
     expect(screen.getAllByText('Not provided').length).toBeGreaterThanOrEqual(2)
     expect(screen.queryByText('021 555 0100')).toBeNull()

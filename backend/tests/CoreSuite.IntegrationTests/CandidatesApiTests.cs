@@ -185,9 +185,9 @@ public class CandidatesApiTests(ApiFactory factory)
         Assert.Equal("Site Manager", detail.PositionTitle);
         Assert.Equal(CandidateStatus.DetailsSubmitted, detail.Status);
         Assert.NotNull(detail.SubmittedAt);
-        Assert.Equal(Submission.DateOfBirth, detail.DateOfBirth);
+        Assert.Equal(Masked.Date(Submission.DateOfBirth!.Value), detail.DateOfBirthMasked);
         Assert.Equal(Submission.Phone, detail.Phone);
-        Assert.Equal(Submission.Address, detail.Address);
+        Assert.Equal(Masked.Address(Submission.Address!), detail.AddressMasked);
         Assert.Equal(Submission.EmergencyContactName, detail.EmergencyContactName);
         Assert.Equal(Submission.EmergencyContactPhone, detail.EmergencyContactPhone);
         Assert.Equal(Submission.EmergencyContactRelationship, detail.EmergencyContactRelationship);
@@ -214,9 +214,9 @@ public class CandidatesApiTests(ApiFactory factory)
         var detail = (await client.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{created.Candidate.Id}"))!;
 
         Assert.Equal(CandidateStatus.Invited, detail.Status);
-        Assert.Null(detail.DateOfBirth);
+        Assert.Null(detail.DateOfBirthMasked);
         Assert.Null(detail.Phone);
-        Assert.Null(detail.Address);
+        Assert.Null(detail.AddressMasked);
         Assert.Null(detail.EmergencyContactName);
         Assert.Null(detail.SubmittedAt);
         Assert.Single(detail.History);

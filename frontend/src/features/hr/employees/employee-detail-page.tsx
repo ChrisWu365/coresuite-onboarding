@@ -6,6 +6,7 @@ import { employeeDetailKey } from '@/api/query-keys'
 import { DetailColumns } from '@/components/layout/detail-columns'
 import { PageHeader } from '@/components/layout/page-header'
 import { LoadError } from '@/components/ui/load-error'
+import { SensitiveViewsLog } from '@/features/hr/shared/sensitive-views-log'
 import { Loading } from '@/components/ui/loading'
 import { EmployeeEmergencyCard, EmployeeOffboardingCard, EmployeePersonalCard } from './employee-details-card'
 import { EmployeeDocuments } from './employee-documents'
@@ -63,6 +64,7 @@ export function EmployeeDetailPage({ employeeId, outstanding, assignments, contr
                 {contracts(data)}
                 {hsDocuments(data)}
                 <EmployeeDocuments employee={data} />
+                <SensitiveViewsLog subject="employees" id={data.id} />
               </>
             }
             side={

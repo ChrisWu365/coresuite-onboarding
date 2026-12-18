@@ -46,9 +46,12 @@ public sealed record EmployeeHistoryEntry(
 public sealed record EmployeeLink(Guid Id, string FullName, DateOnly? StartDate, DateOnly? EndDate);
 
 /// <summary>
-/// An employee detail. <c>Withheld</c> lists every group of details the caller's role may not read (empty for full access);
-/// the values of those groups are <c>null</c>: <c>Personal</c> (no <c>sensitive_data.read</c>) the date of birth, address and the
-/// IRD number, tax code, KiwiSaver, bank account, visa expiry date and <c>visaExpired</c> of <c>payroll</c>. Names, work rights
+/// An employee detail. It holds no full value of the group <c>Personal</c> (slice 41): only partly hidden text
+/// (<c>dateOfBirthMasked</c>, <c>addressMasked</c> and the masked fields of <c>payroll</c>) and flags. The full values come from
+/// <c>POST api/admin/employees/{id}/personal-details</c>, which writes a log entry.
+/// <c>Withheld</c> lists every group of details the caller's role may not read (empty for full access);
+/// what belongs to those groups is <c>null</c>: <c>Personal</c> (no <c>sensitive_data.read</c>) the masked date of birth and
+/// address and the IRD number, tax code, KiwiSaver, bank account, visa expiry and <c>visaExpired</c> of <c>payroll</c>. Names, work rights
 /// status, phone, emergency contacts, file names and notes typed by HR are always shown. <c>RehireOf</c> is the earlier, ended employment this one continues (<c>null</c> for a first
 /// employment); <c>RehiredAs</c> is the later employment that continues this ended one (<c>null</c> if the person
 /// was not rehired).
@@ -62,9 +65,9 @@ public sealed record EmployeeDetail(
     DateOnly? StartDate,
     DateTimeOffset CreatedAt,
     Guid CandidateId,
-    DateOnly? DateOfBirth,
+    string? DateOfBirthMasked,
     string? Phone,
-    string? Address,
+    string? AddressMasked,
     string? EmergencyContactName,
     string? EmergencyContactPhone,
     string? EmergencyContactRelationship,
@@ -96,9 +99,9 @@ public sealed record EmployeeDetail(
         employee.StartDate,
         employee.CreatedAt,
         employee.CandidateId,
-        access.Personal ? employee.DateOfBirth : null,
+        access.Personal && employee.DateOfBirth is { } birth ? SensitiveMask.Date(birth) : null,
         employee.Phone,
-        access.Personal ? employee.Address : null,
+        access.Personal && employee.Address is { } address ? SensitiveMask.Address(address) : null,
         employee.EmergencyContactName,
         employee.EmergencyContactPhone,
         employee.EmergencyContactRelationship,
@@ -116,19 +119,20 @@ public sealed record EmployeeDetail(
 }
 
 /// <summary>
-/// The payroll and right-to-work details copied from the candidate when the worker was activated; read-only.
+/// The payroll and right-to-work details copied from the candidate when the worker was activated; read-only, and partly hidden
+/// like the candidate's: <c>irdNumberMasked</c> keeps the last 3 digits, <c>bankAccountMasked</c> the last 4,
+/// <c>visaExpiryMasked</c> the year; tax code and KiwiSaver are only flagged as provided.
 /// The whole object is <c>null</c> for an employee that has none of them. <c>VisaExpired</c> is true when the visa
 /// expiry date is before today in New Zealand (the same rule as the candidate's <c>visaExpired</c>); it is <c>null</c> when
 /// withheld (the caller lacks <c>sensitive_data.read</c>).
 /// </summary>
 public sealed record EmployeePayrollResponse(
-    string? IrdNumber,
-    string? TaxCode,
-    KiwiSaverStatus? KiwiSaverStatus,
-    decimal? KiwiSaverRate,
-    string? BankAccount,
+    string? IrdNumberMasked,
+    bool? TaxCodeProvided,
+    bool? KiwiSaverProvided,
+    string? BankAccountMasked,
     WorkRightsStatus? WorkRightsStatus,
-    DateOnly? VisaExpiryDate,
+    string? VisaExpiryMasked,
     bool? VisaExpired)
 {
     // Without Personal, whether the object exists follows the visible work rights status alone: an object that is there with
@@ -142,13 +146,12 @@ public sealed record EmployeePayrollResponse(
         IsEmpty(employee, access)
             ? null
             : new(
-                access.Personal ? employee.IrdNumber : null,
-                access.Personal ? employee.TaxCode : null,
-                access.Personal ? employee.KiwiSaverStatus : null,
-                access.Personal ? employee.KiwiSaverRate : null,
-                access.Personal ? employee.BankAccount : null,
+                access.Personal && employee.IrdNumber is { } ird ? SensitiveMask.Digits(ird, 3) : null,
+                access.Personal ? employee.TaxCode is not null : null,
+                access.Personal ? employee.KiwiSaverStatus is not null : null,
+                access.Personal && employee.BankAccount is { } bank ? SensitiveMask.Digits(bank, 4) : null,
                 employee.WorkRightsStatus,
-                access.Personal ? employee.VisaExpiryDate : null,
+                access.Personal && employee.VisaExpiryDate is { } visaExpiry ? SensitiveMask.Date(visaExpiry) : null,
                 access.Personal ? employee.VisaExpiryDate is { } expiry && expiry < WorkCalendar.Today(now) : null);
 }
 

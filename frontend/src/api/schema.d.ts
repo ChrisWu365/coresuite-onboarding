@@ -2199,6 +2199,179 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/employees/{id}/personal-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Shows one card of the employee's personal details in full. Writes one log entry (the member, the card, the purpose, the time)
+         *     saved before the values are returned; when the entry cannot be saved nothing is returned. `403` without
+         *     `sensitive_data.read`, before any lookup; `404` for an unknown employee (no entry). The response is never cached.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ShowEmployeePersonalDetailsRequest"];
+                    "text/json": components["schemas"]["ShowEmployeePersonalDetailsRequest"];
+                    "application/*+json": components["schemas"]["ShowEmployeePersonalDetailsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EmployeePersonalDetailsResponse"];
+                        "application/json": components["schemas"]["EmployeePersonalDetailsResponse"];
+                        "text/json": components["schemas"]["EmployeePersonalDetailsResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/employees/{id}/sensitive-views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who viewed the employee's sensitive details, and those of the candidate record the employee came from (`asCandidate`),
+         *     newest first, 20 per page; `before` is the id of the last entry of the previous page. `403` unless the caller holds
+         *     `sensitive_views.read` (the `Owner` role).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    before?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SensitiveViewPage"];
+                        "application/json": components["schemas"]["SensitiveViewPage"];
+                        "text/json": components["schemas"]["SensitiveViewPage"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/email-templates": {
         parameters: {
             query?: never;
@@ -5062,6 +5235,347 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/candidates/{id}/personal-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Shows one card of the candidate's personal details in full. Writes one log entry (the member, the card, the time), saved
+         *     before the values are returned; when the entry cannot be saved nothing is returned. `403` without `sensitive_data.read`, before
+         *     any lookup; `404` for an unknown candidate (no entry). The response is never cached.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ShowCandidatePersonalDetailsRequest"];
+                    "text/json": components["schemas"]["ShowCandidatePersonalDetailsRequest"];
+                    "application/*+json": components["schemas"]["ShowCandidatePersonalDetailsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CandidatePersonalDetailsResponse"];
+                        "application/json": components["schemas"]["CandidatePersonalDetailsResponse"];
+                        "text/json": components["schemas"]["CandidatePersonalDetailsResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/candidates/{id}/health-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Shows the candidate's health answers in full, with one log entry written first (see `personal-details`). `403` without
+         *     `health.read`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CandidateHealthDetailsResponse"];
+                        "application/json": components["schemas"]["CandidateHealthDetailsResponse"];
+                        "text/json": components["schemas"]["CandidateHealthDetailsResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/candidates/{id}/pay-rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Shows the candidate's pay rate, with one log entry written first (see `personal-details`); the purpose is stored with the
+         *     entry. `403` without `pay.read`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ShowPayRateRequest"];
+                    "text/json": components["schemas"]["ShowPayRateRequest"];
+                    "application/*+json": components["schemas"]["ShowPayRateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CandidatePayRateResponse"];
+                        "application/json": components["schemas"]["CandidatePayRateResponse"];
+                        "text/json": components["schemas"]["CandidatePayRateResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/candidates/{id}/sensitive-views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who viewed the candidate's sensitive details, newest first, 20 per page; `before` is the id of the last entry of the
+         *     previous page. `403` unless the caller holds `sensitive_views.read` (the `Owner` role).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    before?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SensitiveViewPage"];
+                        "application/json": components["schemas"]["SensitiveViewPage"];
+                        "text/json": components["schemas"]["SensitiveViewPage"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/candidates/{token}": {
         parameters: {
             query?: never;
@@ -6889,12 +7403,14 @@ export interface components {
             generatedAt: string;
         };
         /**
-         * @description A candidate detail. `Withheld` lists every group of details the caller's role may not read (empty for full access);
-         *     the values of those groups are `null`: `Personal` (no `sensitive_data.read`) the date of birth, address,
-         *     visa, IRD, tax, KiwiSaver and bank details and the signer IP addresses, `Health` (no `health.read`) the
-         *     `health` object, `Pay` (no `pay.read`) the `payRate`, and the amounts in the history reason of an
-         *     approval, which then reads "Pay rate changed.". Names, work rights status, phone, emergency contacts, file names and
-         *     notes typed by HR are always shown.
+         * @description A candidate detail. It holds no full value of the groups `Personal`, `Health` or `Pay` (slice 41): only
+         *     partly hidden text (`dateOfBirthMasked`, `addressMasked`), flags and counts. The full values come from the show
+         *     endpoints (`personal-details`, `health-details`, `pay-rate`), each of which writes a log entry.
+         *     `Withheld` lists every group of details the caller's role may not read (empty for full access); what belongs to those
+         *     groups is `null`: `Personal` (no `sensitive_data.read`) the masked date of birth, address, visa, IRD, tax,
+         *     KiwiSaver and bank details and the signer IP addresses, `Health` (no `health.read`) the health summary,
+         *     `Pay` (no `pay.read`) `payRateSet`. The amounts in the history reason of an approval read "Pay rate changed.".
+         *     Names, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown.
          */
         CandidateDetail: {
             /** Format: uuid */
@@ -6909,10 +7425,9 @@ export interface components {
             submittedAt: null | string;
             /** Format: date-time */
             createdAt: string;
-            /** Format: date */
-            dateOfBirth: null | string;
+            dateOfBirthMasked: null | string;
             phone: null | string;
-            address: null | string;
+            addressMasked: null | string;
             emergencyContactName: null | string;
             emergencyContactPhone: null | string;
             emergencyContactRelationship: null | string;
@@ -6923,8 +7438,7 @@ export interface components {
             updatedAt: string;
             history: components["schemas"]["CandidateHistoryEntry"][];
             documents: components["schemas"]["DocumentResponse"][];
-            /** Format: double */
-            payRate: null | number | string;
+            payRateSet: null | boolean;
             onboarding: components["schemas"]["CandidateOnboardingDetail"];
             /** Format: date */
             startDate: null | string;
@@ -6960,6 +7474,10 @@ export interface components {
             onboarding: components["schemas"]["OnboardingDetails"];
             completedSteps: components["schemas"]["OnboardingStep"][];
         };
+        /** @description Every health answer in full; `Health` is `null` when the candidate has not answered yet. */
+        CandidateHealthDetailsResponse: {
+            health: null | components["schemas"]["HealthDetail"];
+        };
         CandidateHistoryEntry: {
             action: string;
             fromStatus: null | string;
@@ -6982,10 +7500,10 @@ export interface components {
             signedAt: string;
             /** @description The same moment in New Zealand time with its zone, e.g. `8 December 2026 14:05 NZDT`. */
             signedAtNz: string;
-            /** @description The address the signing request came from; `null` when the caller lacks `sensitive_data.read` (`Personal` is then in `withheld`). */
-            ipAddress: null | string;
-            /** @description The browser's user agent (truncated to 512 characters). */
-            userAgent: string;
+            /** @description The address the signing request came from, partly hidden (IPv4: first two parts); `null` when the caller lacks `sensitive_data.read` (`Personal` is then in `withheld`). The full address comes from `POST api/admin/candidates/{id}/personal-details`. */
+            ipAddressMasked: null | string;
+            /** @description The browser's user agent, partly hidden (first word only). */
+            userAgentMasked: string;
             /** @description `Drawn` or `Typed`. */
             method: components["schemas"]["SignatureMethod"];
             /** @description The typed signature; `null` when drawn. */
@@ -7014,28 +7532,48 @@ export interface components {
             contractTemplate: null | components["schemas"]["LockedTemplate"];
         };
         /**
-         * @description What the wizard collected, as the administrator's candidate detail shows it. Everything is `null` until its step
-         *     is saved. A value of a withheld group (see `withheld` on the detail) is also `null`: `Personal` covers
-         *     the visa expiry date, `visaExpired` (true when that date is before today in New Zealand), the IRD number, tax code, KiwiSaver status and rate and the bank account;
-         *     `Health` covers `health`. The legal names and the work rights status are always shown. The candidate's own
-         *     form uses `OnboardingDetails`, which never withholds.
+         * @description What the wizard collected, as the administrator's candidate detail shows it before "Show" (slice 41): no full value of the
+         *     groups `Personal` or `Health`. Everything is `null` until its step is saved. A value of a withheld group (see
+         *     `withheld` on the detail) is also `null`. `Personal` covers `visaExpiryMasked` (the year only),
+         *     `visaExpired` (true when the expiry is before today in New Zealand), `irdNumberMasked` (last 3 digits),
+         *     `taxCodeProvided`, `kiwiSaverProvided` and `bankAccountMasked` (last 4 digits); `Health` covers
+         *     `healthProvided` and `healthFollowUpCount` (answers HR should follow up). The full values come from
+         *     `POST api/admin/candidates/{id}/personal-details` and `health-details`. The legal names and the work rights status
+         *     are always shown. The candidate's own form uses `OnboardingDetails`, which never withholds.
          */
         CandidateOnboardingDetail: {
             legalFirstName: null | string;
             legalMiddleName: null | string;
             legalLastName: null | string;
             workRightsStatus: null | components["schemas"]["WorkRightsStatus"];
-            /** Format: date */
-            visaExpiryDate: null | string;
+            visaExpiryMasked: null | string;
             visaExpired: null | boolean;
-            irdNumber: null | string;
-            taxCode: null | string;
-            kiwiSaverStatus: null | components["schemas"]["KiwiSaverStatus"];
-            /** Format: double */
-            kiwiSaverRate: null | number | string;
-            bankAccount: null | string;
-            health: null | components["schemas"]["HealthDetail"];
+            irdNumberMasked: null | string;
+            taxCodeProvided: null | boolean;
+            kiwiSaverProvided: null | boolean;
+            bankAccountMasked: null | string;
+            healthProvided: null | boolean;
+            /** Format: int32 */
+            healthFollowUpCount: null | number | string;
         };
+        /** @description The candidate's pay rate; `null` while none is set. */
+        CandidatePayRateResponse: {
+            /** Format: double */
+            payRate: null | number | string;
+        };
+        /** @description The part of a candidate's personal details that was asked for is filled; the other parts are `null`. */
+        CandidatePersonalDetailsResponse: {
+            identity: null | components["schemas"]["IdentityValues"];
+            rightToWork: null | components["schemas"]["RightToWorkValues"];
+            taxAndBank: null | components["schemas"]["TaxAndBankValues"];
+            signature: null | components["schemas"]["SignerEvidenceValues"];
+            hsInduction: null | components["schemas"]["SignerEvidenceValues"];
+        };
+        /**
+         * @description Which card of a candidate's personal details to show.
+         * @enum {unknown}
+         */
+        CandidatePersonalPart: "Identity" | "RightToWork" | "TaxAndBank" | "Signature" | "HsInduction";
         /** @description The evidence of the candidate's electronic signature; download the sealed PDF through the document content endpoint. */
         CandidateSignatureResponse: {
             /**
@@ -7045,10 +7583,10 @@ export interface components {
             signedAt: string;
             /** @description The same moment in New Zealand time with its zone, e.g. `8 December 2026 14:05 NZDT`. */
             signedAtNz: string;
-            /** @description The address the signing request came from; `null` when the caller lacks `sensitive_data.read` (`Personal` is then in `withheld`). */
-            ipAddress: null | string;
-            /** @description The browser's user agent (truncated to 512 characters). */
-            userAgent: string;
+            /** @description The address the signing request came from, partly hidden (IPv4: first two parts); `null` when the caller lacks `sensitive_data.read` (`Personal` is then in `withheld`). The full address comes from `POST api/admin/candidates/{id}/personal-details`. */
+            ipAddressMasked: null | string;
+            /** @description The browser's user agent, partly hidden (first word only). */
+            userAgentMasked: string;
             /** @description `Drawn` or `Typed`. */
             method: components["schemas"]["SignatureMethod"];
             /** @description The typed signature; `null` when drawn. */
@@ -7441,9 +7979,12 @@ export interface components {
             version: number | string;
         };
         /**
-         * @description An employee detail. `Withheld` lists every group of details the caller's role may not read (empty for full access);
-         *     the values of those groups are `null`: `Personal` (no `sensitive_data.read`) the date of birth, address and the
-         *     IRD number, tax code, KiwiSaver, bank account, visa expiry date and `visaExpired` of `payroll`. Names, work rights
+         * @description An employee detail. It holds no full value of the group `Personal` (slice 41): only partly hidden text
+         *     (`dateOfBirthMasked`, `addressMasked` and the masked fields of `payroll`) and flags. The full values come from
+         *     `POST api/admin/employees/{id}/personal-details`, which writes a log entry.
+         *     `Withheld` lists every group of details the caller's role may not read (empty for full access);
+         *     what belongs to those groups is `null`: `Personal` (no `sensitive_data.read`) the masked date of birth and
+         *     address and the IRD number, tax code, KiwiSaver, bank account, visa expiry and `visaExpired` of `payroll`. Names, work rights
          *     status, phone, emergency contacts, file names and notes typed by HR are always shown. `RehireOf` is the earlier, ended employment this one continues (`null` for a first
          *     employment); `RehiredAs` is the later employment that continues this ended one (`null` if the person
          *     was not rehired).
@@ -7461,10 +8002,9 @@ export interface components {
             createdAt: string;
             /** Format: uuid */
             candidateId: string;
-            /** Format: date */
-            dateOfBirth: null | string;
+            dateOfBirthMasked: null | string;
             phone: null | string;
-            address: null | string;
+            addressMasked: null | string;
             emergencyContactName: null | string;
             emergencyContactPhone: null | string;
             emergencyContactRelationship: null | string;
@@ -7540,23 +8080,33 @@ export interface components {
             endDate: null | string;
         };
         /**
-         * @description The payroll and right-to-work details copied from the candidate when the worker was activated; read-only.
+         * @description The payroll and right-to-work details copied from the candidate when the worker was activated; read-only, and partly hidden
+         *     like the candidate's: `irdNumberMasked` keeps the last 3 digits, `bankAccountMasked` the last 4,
+         *     `visaExpiryMasked` the year; tax code and KiwiSaver are only flagged as provided.
          *     The whole object is `null` for an employee that has none of them. `VisaExpired` is true when the visa
          *     expiry date is before today in New Zealand (the same rule as the candidate's `visaExpired`); it is `null` when
          *     withheld (the caller lacks `sensitive_data.read`).
          */
         EmployeePayrollResponse: {
-            irdNumber: null | string;
-            taxCode: null | string;
-            kiwiSaverStatus: null | components["schemas"]["KiwiSaverStatus"];
-            /** Format: double */
-            kiwiSaverRate: null | number | string;
-            bankAccount: null | string;
+            irdNumberMasked: null | string;
+            taxCodeProvided: null | boolean;
+            kiwiSaverProvided: null | boolean;
+            bankAccountMasked: null | string;
             workRightsStatus: null | components["schemas"]["WorkRightsStatus"];
-            /** Format: date */
-            visaExpiryDate: null | string;
+            visaExpiryMasked: null | string;
             visaExpired: null | boolean;
         };
+        /** @description The part that was asked for is filled; the other parts are `null`. */
+        EmployeePersonalDetailsResponse: {
+            personalDetails: null | components["schemas"]["IdentityValues"];
+            rightToWork: null | components["schemas"]["RightToWorkValues"];
+            taxAndBank: null | components["schemas"]["TaxAndBankValues"];
+        };
+        /**
+         * @description Which card of an employee's personal details to show.
+         * @enum {unknown}
+         */
+        EmployeePersonalPart: "PersonalDetails" | "RightToWork" | "TaxAndBank";
         EmployeeResponse: {
             /** Format: uuid */
             id: string;
@@ -7597,6 +8147,11 @@ export interface components {
             createdAt: string;
             activeSites: components["schemas"]["ActiveSiteResponse"][];
         };
+        /**
+         * @description Why an employee's personal details are loaded: `Show` is the card, `EditProfile` the "Edit employee" form.
+         * @enum {unknown}
+         */
+        EmployeeViewPurpose: "Show" | "EditProfile";
         EndAssignmentRequest: {
             /** Format: date */
             endDate: string;
@@ -7778,6 +8333,12 @@ export interface components {
          * @enum {unknown}
          */
         HsSourceFormat: "Pdf" | "Word";
+        /** @description The full date of birth and address. */
+        IdentityValues: {
+            /** Format: date */
+            dateOfBirth: null | string;
+            address: null | string;
+        };
         /** Format: binary */
         IFormFile: string;
         /** @description One H&amp;S document version the candidate is locked to, and where they are with it. */
@@ -7932,13 +8493,18 @@ export interface components {
          */
         OnboardingStep: "Identity" | "RightToWork" | "TaxAndBank" | "Health";
         /**
+         * @description Why a candidate's pay rate is loaded: `Show` is the card, `Approve` the approval dialog.
+         * @enum {unknown}
+         */
+        PayRatePurpose: "Show" | "Approve";
+        /**
          * @description What a member may do in a tenant (slice 31). Serialized by its wire name (`candidates.read`); the wire name is also
          *     what the client compares against. A `Manage` permission includes the `Read` of its area and nothing else
          *     (the map of roles to permissions lives in the Identity module). Add a value here and, if a system role should hold it,
          *     in that map; the `Owner` role holds every value by itself.
          * @enum {unknown}
          */
-        PermissionKey: "candidates.read" | "candidates.manage" | "employees.read" | "employees.manage" | "contracts.read" | "contracts.manage" | "contract_templates.read" | "contract_templates.manage" | "hs.read" | "hs.manage" | "sites.read" | "sites.manage" | "emails.read" | "emails.manage" | "sensitive_data.read" | "health.read" | "pay.read" | "members.read" | "members.invite" | "members.manage" | "roles.manage";
+        PermissionKey: "candidates.read" | "candidates.manage" | "employees.read" | "employees.manage" | "contracts.read" | "contracts.manage" | "contract_templates.read" | "contract_templates.manage" | "hs.read" | "hs.manage" | "sites.read" | "sites.manage" | "emails.read" | "emails.manage" | "sensitive_data.read" | "health.read" | "pay.read" | "members.read" | "members.invite" | "members.manage" | "roles.manage" | "sensitive_views.read";
         /**
          * @description The candidate's most recent ended employment, found by email address. `EndDate` is the date that employment
          *     ended, `null` while not set.
@@ -8003,6 +8569,11 @@ export interface components {
              */
             skippedCount: number | string;
         };
+        /** @description The full visa expiry date. */
+        RightToWorkValues: {
+            /** Format: date */
+            visaExpiryDate: null | string;
+        };
         /** @description Step 4: the five health declarations. No answer blocks the submission; HR follows some up. */
         SaveHealthRequest: {
             communicableIllness: components["schemas"]["HealthAnswer"];
@@ -8047,6 +8618,38 @@ export interface components {
              */
             expiresOn: null | string;
         };
+        /** @description One time details were shown or a personal file or link was returned. Never holds a value. */
+        SensitiveViewEntry: {
+            /**
+             * Format: uuid
+             * @description The entry; the last one of a page is the next page's `before`.
+             */
+            id: string;
+            /** @description The member's email at the time. */
+            viewerEmail: string;
+            /** @description The group `Personal` is covered. */
+            personal: boolean;
+            /** @description The group `Health` is covered. */
+            health: boolean;
+            /** @description The group `Pay` is covered. */
+            pay: boolean;
+            item: string;
+            purpose: null | components["schemas"]["SensitiveViewPurpose"];
+            /**
+             * Format: date-time
+             * @description UTC.
+             */
+            viewedAt: string;
+            /** @description On an employee's list: the entry was written on the candidate record the employee came from. */
+            asCandidate: boolean;
+        };
+        /** @description A page of the log, newest first, 20 entries; pass the last entry's id as `before` for the next page. */
+        SensitiveViewPage: {
+            items: components["schemas"]["SensitiveViewEntry"][];
+            hasMore: boolean;
+        };
+        /** @enum {unknown} */
+        SensitiveViewPurpose: "Approve" | "EditProfile";
         SetContractTemplateActiveRequest: {
             /** @description Required in the payload: a body without it must be rejected, not read as "deactivate". */
             isActive: boolean;
@@ -8063,6 +8666,19 @@ export interface components {
              * @default false
              */
             endActiveAssignments: boolean;
+        };
+        /** @description The card to show. `Part` is required. */
+        ShowCandidatePersonalDetailsRequest: {
+            part: components["schemas"]["CandidatePersonalPart"];
+        };
+        /** @description The card to show and why. Both are required. */
+        ShowEmployeePersonalDetailsRequest: {
+            part: components["schemas"]["EmployeePersonalPart"];
+            purpose: components["schemas"]["EmployeeViewPurpose"];
+        };
+        /** @description Why the pay rate is loaded. `Purpose` is required. */
+        ShowPayRateRequest: {
+            purpose: components["schemas"]["PayRatePurpose"];
         };
         /**
          * @description The candidate's signature on the agreement. Exactly one of string? SignAgreementRequest.DrawnSignaturePng and
@@ -8091,6 +8707,11 @@ export interface components {
          * @enum {unknown}
          */
         SignatureMethod: "Drawn" | "Typed";
+        /** @description The full IP address and user agent of a signing. */
+        SignerEvidenceValues: {
+            ipAddress: null | string;
+            userAgent: null | string;
+        };
         /**
          * @description The candidate's declaration and signature on the H&amp;S induction. Exactly one of string? SignInductionRequest.DrawnSignaturePng and
          *     string? SignInductionRequest.TypedSignature is given, as for the agreement.
@@ -8167,6 +8788,15 @@ export interface components {
             originalFileName: string;
             /** Format: date-time */
             uploadedAt: string;
+        };
+        /** @description The full IRD number, tax code, KiwiSaver status and rate, and bank account. */
+        TaxAndBankValues: {
+            irdNumber: null | string;
+            taxCode: null | string;
+            kiwiSaverStatus: null | components["schemas"]["KiwiSaverStatus"];
+            /** Format: double */
+            kiwiSaverRate: null | number | string;
+            bankAccount: null | string;
         };
         /**
          * @description Serialized by name in JSON and stored by name in the database.

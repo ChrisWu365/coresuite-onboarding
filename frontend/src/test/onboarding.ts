@@ -41,3 +41,37 @@ export const completeOnboarding: OnboardingDetails = {
     manualLifting: answer(false, true, 'Bad back'),
   },
 }
+
+type AdminOnboarding = components['schemas']['CandidateOnboardingDetail']
+
+/** What the administrator's candidate detail holds before any Show (slice 41): masked text and flags only. */
+export const emptyAdminOnboarding: AdminOnboarding = {
+  legalFirstName: null,
+  legalMiddleName: null,
+  legalLastName: null,
+  workRightsStatus: null,
+  visaExpiryMasked: null,
+  visaExpired: null,
+  irdNumberMasked: null,
+  taxCodeProvided: null,
+  kiwiSaverProvided: null,
+  bankAccountMasked: null,
+  healthProvided: null,
+  healthFollowUpCount: null,
+}
+
+/** Every step saved, as the server masks it: the same person as `completeOnboarding`, with two health answers to follow up. */
+export const completeAdminOnboarding: AdminOnboarding = {
+  legalFirstName: 'Augusta',
+  legalMiddleName: 'Ada',
+  legalLastName: 'Lovelace',
+  workRightsStatus: 'WorkVisa',
+  visaExpiryMasked: '•• ••• 2027',
+  visaExpired: false,
+  irdNumberMasked: '••• ••• 850',
+  taxCodeProvided: true,
+  kiwiSaverProvided: true,
+  bankAccountMasked: '••-••••-•••••••-•00',
+  healthProvided: true,
+  healthFollowUpCount: 2,
+}

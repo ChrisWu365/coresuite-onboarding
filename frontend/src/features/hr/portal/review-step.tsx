@@ -3,7 +3,7 @@ import { errorMessage } from '@/api/api-field-error'
 import { CandidateApiError } from '@/api/candidate-api-error'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { OnboardingSummary } from '@/features/hr/shared/onboarding-summary'
+import { ReviewSummary } from './review-summary'
 import { PortalCard } from '@/features/hr/shared/portal-states'
 import { PortalApiError, submitPortalForm, type PortalBlock, type PortalForm, type PortalSubmitted } from './portal-api'
 import { PortalDocuments } from './portal-documents'
@@ -45,7 +45,7 @@ export function ReviewStep({ token, form, onBack, onGoTo, onUploaded, onSubmitte
   return (
     <PortalCard title="Review your details" level={2}>
       <p className="text-sm text-body">Check everything below, then submit. You can go back to change a step.</p>
-      <OnboardingSummary source={form} compact />
+      <ReviewSummary source={form} />
       <PortalDocuments token={token} documents={form.documents} onUploaded={onUploaded} onBlocked={onBlocked} />
       {problem && (
         <Alert

@@ -50,7 +50,7 @@ public class CandidateInviteTests(ApiFactory factory)
         Assert.Equal("Janey", form.FullName);
         Assert.Contains("Janey", Assert.Single(factory.EmailSender.Sent, message => message.To == email).Body);
         var detail = (await admin.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{link.Candidate.Id}"))!;
-        Assert.Equal(24.95m, detail.PayRate);
+        Assert.True(detail.PayRateSet);
         Assert.Equal("+64 21 555 0100", detail.Phone);
     }
 
@@ -140,16 +140,16 @@ public class CandidateInviteTests(ApiFactory factory)
         using var approve = await admin.PostAsJsonAsync($"{CandidatesUrl}/{id}/approve", new { payRate = 24m, startDate = FutureStartDate });
 
         Assert.Contains(list, row => row.Id == id && row.Status == CandidateStatus.PendingReview);
-        Assert.Null(detail.PayRate);
+        Assert.False(detail.PayRateSet);
         Assert.Equal("021 555 0100", detail.Phone);
         Assert.Null(detail.Onboarding.LegalFirstName);
-        Assert.Null(detail.Onboarding.IrdNumber);
-        Assert.Null(detail.Onboarding.Health);
+        Assert.Null(detail.Onboarding.IrdNumberMasked);
+        Assert.False(detail.Onboarding.HealthProvided);
         Assert.False(detail.Onboarding.VisaExpired);
         Assert.Equal(HttpStatusCode.OK, approve.StatusCode);
         var approved = (await approve.Content.ReadFromJsonAsync<ApproveResponse>())!;
         Assert.Equal(CandidateStatus.ContractReady, approved.Candidate.Status);
-        Assert.Equal(24m, approved.Candidate.PayRate);
+        Assert.True(approved.Candidate.PayRateSet);
         Assert.NotNull(approved.Candidate.ContractTemplate);
         Assert.NotNull(token);
     }

@@ -2,6 +2,7 @@ import type { Employee } from '@/api/employees-list-api'
 import type { Site } from '@/api/sites-list-api'
 import type { EmployeeDetail } from '@/features/hr/employees/employees-api'
 import { mockApi } from './render-app'
+import { isShowCall, sensitiveReply } from './sensitive'
 
 export const noor: Employee = {
   id: '55555555-5555-4555-8555-555555555555',
@@ -53,9 +54,9 @@ export function employeeDetailOf(over: Partial<EmployeeDetail> = {}): EmployeeDe
   return {
     ...noor,
     candidateId: '33333333-3333-4333-8333-333333333333',
-    dateOfBirth: '1990-04-02',
+    dateOfBirthMasked: '•• ••• 1990',
     phone: '021 555 0100',
-    address: '1 Queen Street, Auckland',
+    addressMasked: '•••, Auckland',
     emergencyContactName: 'Charles Babbage',
     emergencyContactPhone: '021 555 0199',
     emergencyContactRelationship: 'Friend',
@@ -87,6 +88,8 @@ export function serveEmployeeDetail(initial: EmployeeDetail, write: (call: Write
   mockApi((method, url, body) => {
     const call = { method, path: url.pathname, query: url.search, body }
     calls.push(call)
+    const sensitive = sensitiveReply(method, url, body)
+    if (sensitive) return sensitive
     if (method !== 'GET') {
       const reply = write(call)
       return reply.status === 200 && reply.body === undefined ? { status: 200, body: detail } : reply
@@ -99,6 +102,6 @@ export function serveEmployeeDetail(initial: EmployeeDetail, write: (call: Write
     set: (next: EmployeeDetail) => {
       detail = next
     },
-    writes: () => calls.filter((call) => call.method !== 'GET'),
+    writes: () => calls.filter((call) => call.method !== 'GET' && !isShowCall(call)),
   }
 }

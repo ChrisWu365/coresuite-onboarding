@@ -26,7 +26,9 @@ Compromises, deferred edge cases and accepted residual risks, each with the trig
 
 -
 
-## 4. Time & Token Usage
+## 4. Efficiency & Next Improvement
+
+### Usage
 
 Raw output of `node scripts/session-usage.mjs <session-id-prefix>` (one block per Main Session of the slice), then the sub-agent runs as the harness reported them.
 
@@ -41,6 +43,15 @@ Raw output of `node scripts/session-usage.mjs <session-id-prefix>` (one block pe
 | `backend-dev` | | implementation | | | |
 | `frontend-dev` | | implementation | | | |
 | `code-auditor` | | audit | | | |
+
+### Improvement
+
+Goal: less time and fewer tokens in the next slice at the same quality. Slices differ in size, so one result is a hint, not proof.
+
+- **Rework share**: <n>% = sub-agent tokens after the first pass (audit fixes, repeated audits, late mutation checks, redone work) / all sub-agent tokens of the slice. Work on other branches is left out.
+- **Largest avoidable cost**: one, with its cause and its numbers. "None" if none.
+- **Result of the last change**: <the change>: keep / revert / one more slice, because <numbers before and after; must-fix findings and CI failures before and after>.
+- **One change for the next slice**: what, and the file that controls the behaviour (agent file, rule or script). "None" if nothing is worth changing. It never removes or weakens a gate, an audit or a test.
 
 ## 5. Diff Footprint
 

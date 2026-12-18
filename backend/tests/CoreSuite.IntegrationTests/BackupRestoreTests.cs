@@ -104,9 +104,9 @@ public class BackupRestoreTests(ApiFactory factory)
     {
         await using var owner = new NpgsqlConnection(ownerConnection);
         await owner.OpenAsync();
-        // All 18 tenant tables have row-level security and the policy, and the application role is a plain one.
-        Assert.Equal(18, await RowSecurityKit.CountAsync(owner, "SELECT count(*) FROM pg_class WHERE relnamespace = 'hr'::regnamespace AND relrowsecurity"));
-        Assert.Equal(18, await RowSecurityKit.CountAsync(owner, "SELECT count(*) FROM pg_policy WHERE polname = 'tenant_isolation'"));
+        // All 19 tenant tables have row-level security and the policy, and the application role is a plain one.
+        Assert.Equal(19, await RowSecurityKit.CountAsync(owner, "SELECT count(*) FROM pg_class WHERE relnamespace = 'hr'::regnamespace AND relrowsecurity"));
+        Assert.Equal(19, await RowSecurityKit.CountAsync(owner, "SELECT count(*) FROM pg_policy WHERE polname = 'tenant_isolation'"));
         Assert.Equal(1, await RowSecurityKit.CountAsync(owner,
             "SELECT count(*) FROM pg_roles WHERE rolname = @r AND NOT rolsuper AND NOT rolbypassrls", ("r", ApiFactory.AppRole)));
         // The start-up took the default EXECUTE away from PUBLIC again; the application role keeps it.

@@ -24,7 +24,7 @@ export type SystemRole = 'Owner' | 'Admin' | 'Member'
 export const permissionsOf: Record<SystemRole, readonly PermissionKey[]> = {
   Member: reads,
   Admin: admin,
-  Owner: [...admin, 'roles.manage'],
+  Owner: [...admin, 'roles.manage', 'sensitive_views.read'],
 }
 
 /** The role fields of a company of the test user (default Owner, so existing tests keep full access). `permissions` replaces the role's own list (a custom role). */

@@ -65,7 +65,7 @@ public class CandidateFullFlowTests(ApiFactory factory)
 
         var detail = approval.Candidate;
         Assert.Equal(CandidateStatus.ContractReady, detail.Status);
-        Assert.Equal(27.5m, detail.PayRate);
+        Assert.True(detail.PayRateSet);
         Assert.Equal("021 555 0111", detail.Phone);
         Assert.Null(detail.ReviewNote);
         var agreement = Assert.IsType<CandidateAgreement>(detail.Agreement);
@@ -89,7 +89,7 @@ public class CandidateFullFlowTests(ApiFactory factory)
             (CandidateAuditActions.StepSaved, null, null, "Identity", AuditLog.CandidateActor),
             (CandidateAuditActions.Submitted, "Invited", "DetailsSubmitted", null, AuditLog.CandidateActor),
             (CandidateAuditActions.ReviewRequested, "DetailsSubmitted", "PendingReview", null, AuditLog.CandidateActor),
-            (CandidateAuditActions.Approved, "PendingReview", "ContractReady", "Pay rate changed from $25.50 to $27.50.", adminActor),
+            (CandidateAuditActions.Approved, "PendingReview", "ContractReady", "Pay rate changed.", adminActor),
         ];
         Assert.Equal(expected, detail.History.Select(entry => (entry.Action, entry.FromStatus, entry.ToStatus, entry.Reason, entry.Actor)));
         Assert.Equal(expected.Select(entry => entry.Action), await factory.AuditActionsAsync(id));

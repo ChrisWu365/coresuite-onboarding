@@ -1,4 +1,3 @@
-import { formatNzDate } from '@/features/hr/shared/format-date-time'
 import type { DashboardTask, EmailOutboxKind } from './dashboard-api'
 
 // A Record keyed by the generated enum: a kind added to the backend is a type error until it is labelled here.
@@ -32,11 +31,11 @@ export function namesText(names: readonly string[], count: number): string {
   return more > 0 ? `${names.join(', ')} and ${more} more` : names.join(', ')
 }
 
-/** The wording after the names, by kind: ages come from `since`; `detail` is the visa date, the email kind or the H&S document. */
+/** The wording after the names, by kind: ages come from `since`; `detail` is the email kind or the H&S document. */
 export function taskNote(task: DashboardTask, now = Date.now()): string | undefined {
   switch (task.kind) {
     case 'VisaExpired':
-      return task.detail ? `expired ${formatNzDate(task.detail)}` : undefined
+      return undefined // AC-41.7: the expiry date is behind Show on the employee's page
     case 'EmailFailed':
       return task.detail ? emailKindLabels[task.detail as EmailOutboxKind] : undefined
     case 'HsOutstanding':

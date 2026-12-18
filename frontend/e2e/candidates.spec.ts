@@ -50,7 +50,9 @@ test('the admin takes a candidate from the invite through review to a generated 
   await expect(page.getByRole('heading', { name })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Regenerate link' })).toBeVisible()
   await completeAndSubmit(request, token)
-  await expect(page.getByRole('region', { name: 'Candidate', exact: true }).getByText('$28.50 per hour')).toBeVisible()
+  const candidateCard = page.getByRole('region', { name: 'Candidate', exact: true })
+  await candidateCard.getByRole('button', { name: 'Show pay rate' }).click() // AC-41.3
+  await expect(candidateCard.getByText('$28.50 per hour')).toBeVisible()
 
   // Review: the candidate waits for HR; ask for changes (reason required).
   await page.reload()

@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.Features.SensitiveViews;
 using CoreSuite.SharedKernel;
 using FluentValidation;
 
@@ -10,7 +11,7 @@ public sealed record RegenerateLinkRequest(bool SendEmail = false);
 /// <summary>Nothing to check: a missing flag means "do not email". Registered because every request has a validator.</summary>
 public sealed class RegenerateLinkValidator : AbstractValidator<RegenerateLinkRequest>;
 
-public sealed class RegenerateLinkHandler(HrDbContext db, ICurrentUser currentUser, CandidateLinkService links)
+public sealed class RegenerateLinkHandler(HrDbContext db, ICurrentUser currentUser, ICurrentMember member, CandidateLinkService links)
 {
     public async Task<Result<CandidateLinkResponse>> HandleAsync(Guid id, RegenerateLinkRequest request, CancellationToken ct)
     {
@@ -31,6 +32,7 @@ public sealed class RegenerateLinkHandler(HrDbContext db, ICurrentUser currentUs
             token = candidate.RegenerateToken(now);
 
             db.AddCandidateAction(candidate, CandidateAuditActions.LinkRegenerated, currentUser.RequireUserId(), now);
+            db.AddPersonalLinkView(currentUser, member, candidate.Id);
             await db.SaveChangesAsync(ct);
             // Not cancellable: once COMMIT is on its way, abandoning it would leave the outcome unknown.
             await transaction.CommitAsync(CancellationToken.None);

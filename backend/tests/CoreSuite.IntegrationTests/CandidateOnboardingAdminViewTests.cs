@@ -15,7 +15,7 @@ public class CandidateOnboardingAdminViewTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-10.16")]
-    public async Task The_detail_shows_every_submitted_field_in_full_with_the_follow_up_answers_flagged()
+    public async Task The_detail_shows_every_submitted_field_partly_hidden_with_the_follow_up_answers_counted()
     {
         using var admin = await AdminAsync();
         var created = await CreateAsync(admin);
@@ -26,30 +26,25 @@ public class CandidateOnboardingAdminViewTests(ApiFactory factory)
 
         var detail = (await admin.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{created.Candidate.Id}"))!;
 
-        Assert.Equal(25.5m, detail.PayRate);
+        Assert.True(detail.PayRateSet);
         Assert.Equal("Jane", detail.Onboarding.LegalFirstName);
         Assert.Equal("Quinn", detail.Onboarding.LegalMiddleName);
         Assert.Equal("Doe", detail.Onboarding.LegalLastName);
-        Assert.Equal(new DateOnly(1990, 5, 17), detail.DateOfBirth);
-        Assert.Equal("1 Queen Street, Auckland", detail.Address);
+        Assert.Equal(Masked.Date(new DateOnly(1990, 5, 17)), detail.DateOfBirthMasked);
+        Assert.Equal(Masked.Address("1 Queen Street, Auckland"), detail.AddressMasked);
         Assert.Equal("021 555 0100", detail.Phone);
         Assert.Equal("Alex Doe", detail.EmergencyContactName);
         Assert.Equal(WorkRightsStatus.NzCitizen, detail.Onboarding.WorkRightsStatus);
-        Assert.Null(detail.Onboarding.VisaExpiryDate);
+        Assert.Null(detail.Onboarding.VisaExpiryMasked);
         Assert.False(detail.Onboarding.VisaExpired);
-        // The IRD number and the bank account are shown in full: payroll needs them.
-        Assert.Equal("049091850", detail.Onboarding.IrdNumber);
-        Assert.Equal("M", detail.Onboarding.TaxCode);
-        Assert.Equal(KiwiSaverStatus.Enrolled, detail.Onboarding.KiwiSaverStatus);
-        Assert.Equal(3.5m, detail.Onboarding.KiwiSaverRate);
-        Assert.Equal("12-3456-7890123-000", detail.Onboarding.BankAccount);
-        var health = detail.Onboarding.Health!;
-        Assert.True(health.Allergies.NeedsFollowUp);
-        Assert.Equal("Peanuts", health.Allergies.Details);
-        Assert.False(health.CommunicableIllness.NeedsFollowUp);
-        Assert.False(health.SkinCondition.NeedsFollowUp);
-        Assert.False(health.ChillerFitness.NeedsFollowUp);
-        Assert.False(health.ManualLifting.NeedsFollowUp);
+        // Partly hidden until "Show" (slice 41): the last 3 digits of the IRD number and the last 4 of the bank account.
+        Assert.Equal(Masked.Digits("049091850", 3), detail.Onboarding.IrdNumberMasked);
+        Assert.True(detail.Onboarding.TaxCodeProvided);
+        Assert.True(detail.Onboarding.KiwiSaverProvided);
+        Assert.Equal(Masked.Digits("12-3456-7890123-000", 4), detail.Onboarding.BankAccountMasked);
+        // Only the allergies answer needs a follow-up here.
+        Assert.True(detail.Onboarding.HealthProvided);
+        Assert.Equal(1, detail.Onboarding.HealthFollowUpCount);
         Assert.Contains(detail.Documents, document => document.DocumentTypeCode == "RightToWork");
     }
 
@@ -71,13 +66,11 @@ public class CandidateOnboardingAdminViewTests(ApiFactory factory)
         });
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
 
-        var health = (await admin.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{created.Candidate.Id}"))!.Onboarding.Health!;
+        var onboarding = (await admin.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{created.Candidate.Id}"))!.Onboarding;
 
-        Assert.True(health.CommunicableIllness.NeedsFollowUp);
-        Assert.False(health.SkinCondition.NeedsFollowUp);
-        Assert.False(health.Allergies.NeedsFollowUp);
-        Assert.True(health.ChillerFitness.NeedsFollowUp);
-        Assert.True(health.ManualLifting.NeedsFollowUp);
+        // Illness yes, chiller fitness no and manual lifting no need a follow-up; skin condition no and allergies no do not.
+        Assert.True(onboarding.HealthProvided);
+        Assert.Equal(3, onboarding.HealthFollowUpCount);
     }
 
     [Fact]
@@ -97,7 +90,7 @@ public class CandidateOnboardingAdminViewTests(ApiFactory factory)
         var todayDetail = (await admin.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{endingToday.Candidate.Id}"))!;
 
         Assert.True(lapsedDetail.Onboarding.VisaExpired);
-        Assert.Equal(today.AddDays(-10), lapsedDetail.Onboarding.VisaExpiryDate);
+        Assert.Equal(Masked.Date(today.AddDays(-10)), lapsedDetail.Onboarding.VisaExpiryMasked);
         Assert.False(todayDetail.Onboarding.VisaExpired);
     }
 

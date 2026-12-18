@@ -60,7 +60,7 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
         Assert.Equal(reason, detail.ReviewNote);
         // The detail is the full one, with the decrypted personal fields.
         Assert.Equal(Submission.Phone, detail.Phone);
-        Assert.Equal(Submission.DateOfBirth, detail.DateOfBirth);
+        Assert.Equal(Masked.Date(Submission.DateOfBirth!.Value), detail.DateOfBirthMasked);
         Assert.NotNull(detail.SubmittedAt);
 
         var row = await factory.CandidateAsync(id);

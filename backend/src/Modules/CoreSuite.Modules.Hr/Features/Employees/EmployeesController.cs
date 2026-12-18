@@ -4,9 +4,12 @@ using CoreSuite.Modules.Hr.Features.Employees.AssignSite;
 using CoreSuite.Modules.Hr.Features.Employees.EndAssignment;
 using CoreSuite.Modules.Hr.Features.Employees.GetEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.ListEmployees;
+using CoreSuite.Modules.Hr.Features.Employees.ListSensitiveViews;
 using CoreSuite.Modules.Hr.Features.Employees.Offboarding;
+using CoreSuite.Modules.Hr.Features.Employees.ShowPersonalDetails;
 using CoreSuite.Modules.Hr.Features.Employees.UpdateEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.UploadEmployeeDocument;
+using CoreSuite.Modules.Hr.Features.SensitiveViews;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -99,4 +102,33 @@ public sealed class EmployeesController : AdminControllerBase
     public async Task<ActionResult<EmployeeSiteResponse>> EndAssignment(
         Guid id, Guid assignmentId, EndAssignmentRequest request, [FromServices] EndAssignmentHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, assignmentId, request, ct));
+
+    /// <summary>
+    /// Shows one card of the employee's personal details in full. Writes one log entry (the member, the card, the purpose, the time)
+    /// saved before the values are returned; when the entry cannot be saved nothing is returned. <c>403</c> without
+    /// <c>sensitive_data.read</c>, before any lookup; <c>404</c> for an unknown employee (no entry). The response is never cached.
+    /// </summary>
+    [RequirePermission(PermissionKey.EmployeesRead)]
+    [RequirePermission(PermissionKey.SensitiveDataRead)]
+    [HttpPost("{id:guid}/personal-details")]
+    [ProducesResponseType<EmployeePersonalDetailsResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<EmployeePersonalDetailsResponse>> ShowPersonalDetails(
+        Guid id, ShowEmployeePersonalDetailsRequest request, [FromServices] ShowEmployeePersonalDetailsHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(id, request, ct));
+
+    /// <summary>
+    /// Who viewed the employee's sensitive details, and those of the candidate record the employee came from (<c>asCandidate</c>),
+    /// newest first, 20 per page; <c>before</c> is the id of the last entry of the previous page. <c>403</c> unless the caller holds
+    /// <c>sensitive_views.read</c> (the <c>Owner</c> role).
+    /// </summary>
+    [RequirePermission(PermissionKey.EmployeesRead)]
+    [RequirePermission(PermissionKey.SensitiveViewsRead)]
+    [HttpGet("{id:guid}/sensitive-views")]
+    [ProducesResponseType<SensitiveViewPage>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<SensitiveViewPage>> ListSensitiveViews(
+        Guid id, [FromServices] ListEmployeeSensitiveViewsHandler handler, CancellationToken ct, [FromQuery] Guid? before = null) =>
+        ToActionResult(await handler.HandleAsync(id, before, ct));
 }

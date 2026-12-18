@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId, employeeDetailOf } from '@/test/employees'
 import { mockApi, renderApp } from '@/test/render-app'
+import { sensitiveReply } from '@/test/sensitive'
 import { depot } from '@/test/sites'
 import type { Assignment } from '@/features/hr/assignments/assignments-api'
 
@@ -30,6 +31,8 @@ function serve(initial: Assignment[], after?: () => Assignment[]) {
   let assignments = initial
   const posts: { path: string; body: unknown }[] = []
   mockApi((method, url, body) => {
+    const sensitive = sensitiveReply(method, url, body)
+    if (sensitive) return sensitive
     if (method === 'POST') {
       posts.push({ path: url.pathname, body })
       if (after) assignments = after()

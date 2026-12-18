@@ -15,6 +15,8 @@ async function openSheet(over: Parameters<typeof employeeDetailOf>[0] = {}, writ
   renderApp(`/employees/${detailId}`)
   fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }))
   const sheet = within(await screen.findByRole('dialog', { name: 'Edit profile' }))
+  // AC-41.4: Save is off until the date of birth and address are loaded (or were never offered).
+  await waitFor(() => expect(sheet.getByRole<HTMLButtonElement>('button', { name: 'Save changes' }).disabled).toBe(false))
   return { api, sheet }
 }
 
@@ -23,7 +25,6 @@ const fill = (sheet: Sheet, label: string, value: string) =>
   fireEvent.change(sheet.getByLabelText(label), { target: { value } })
 // "Phone (optional)" is in two sections (personal and emergency contact): pick the section.
 const personal = (sheet: Sheet) => within(sheet.getByRole('group', { name: 'Personal details' }))
-const emergency = (sheet: Sheet) => within(sheet.getByRole('group', { name: 'Emergency contact' }))
 const save = (sheet: Sheet) => fireEvent.click(sheet.getByRole('button', { name: 'Save changes' }))
 
 describe('edit profile', () => {
@@ -37,15 +38,6 @@ describe('edit profile', () => {
 
     expect(await sheet.findByText('Enter a valid date.')).toBeTruthy()
     expect(api.writes()).toHaveLength(0)
-  })
-
-  it('prefills every field from the employee', async () => {
-    const { sheet } = await openSheet()
-
-    expect(sheet.getByLabelText<HTMLInputElement>('Full name').value).toBe('Noor Khan')
-    expect(sheet.getByLabelText<HTMLInputElement>('Start date (optional)').value).toBe('2026-12-03')
-    expect(sheet.getByLabelText<HTMLInputElement>('Date of birth (optional)').value).toBe('1990-04-02')
-    expect(emergency(sheet).getByLabelText<HTMLInputElement>('Relationship (optional)').value).toBe('Friend')
   })
 
   it('validates required fields, formats and lengths without calling the API', async () => {
@@ -163,7 +155,7 @@ describe('edit profile while saving', () => {
 
 // AC-31.19: the form decides once, when it opens, whether the two personal fields are offered, and tells the server.
 describe('edit profile, personal details decision', () => {
-  const withheldPersonal = { dateOfBirth: null, address: null, withheld: ['Personal' as const] }
+  const withheldPersonal = { dateOfBirthMasked: null, addressMasked: null, withheld: ['Personal' as const] }
   // Waits until the page shows the refetched record: its note about the withheld details goes away. A request alone would not prove that.
   const refetchDetail = async () => {
     const notes = () => screen.queryAllByText('You do not have access to these details').length
@@ -186,7 +178,7 @@ describe('edit profile, personal details decision', () => {
   it('keeps the decision when a refetch while the form is open turns the withheld list empty', async () => {
     const { api, sheet } = await openSheet({ ...withheldPersonal })
 
-    api.set(employeeDetailOf({ dateOfBirth: null, address: null, withheld: [] }))
+    api.set(employeeDetailOf({ withheld: [] }))
     await refetchDetail()
 
     expect(sheet.queryByLabelText('Date of birth (optional)')).toBeNull()
@@ -216,7 +208,8 @@ describe('edit profile, personal details decision', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }))
     const reopened = within(await screen.findByRole('dialog', { name: 'Edit profile' }))
 
-    expect(reopened.getByLabelText<HTMLInputElement>('Date of birth (optional)').value).toBe('1990-04-02')
+    expect((await reopened.findByLabelText<HTMLInputElement>('Date of birth (optional)')).value).toBe('1990-04-02')
+    await waitFor(() => expect(reopened.getByRole<HTMLButtonElement>('button', { name: 'Save changes' }).disabled).toBe(false))
     save(reopened)
     await waitFor(() => expect(api.writes()).toHaveLength(1))
     expect(api.writes()[0]!.body).toMatchObject({ keepPersonalDetails: false, dateOfBirth: '1990-04-02' })

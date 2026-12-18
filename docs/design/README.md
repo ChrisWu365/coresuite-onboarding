@@ -31,6 +31,7 @@ This folder holds the approved UI redesign (PRD §11). Implementation slices rea
 | `prototype/HsPortal.dc.html` | H&S portal | 25 |
 | `prototype/CompanyAccess.dc.html` | Company switcher, past-due banner, company without access, user without a company (State tweak) | 37 |
 | `prototype/RolesAccess.dc.html` | What each role sees: candidate, candidate to activate, edit employee, dashboard, page without access, role changed while working (role and screen buttons, State tweak) | 31, 40 |
+| `prototype/SensitiveViews.dc.html` | Who viewed sensitive details: Show loads and logs, forms that load values, downloads, the owner's list, dashboard visa task (role and screen buttons, State tweak) | 41 |
 | `prototype/canvas.json` | Board layout of the canvas, in six pages (one per slice area) | n/a |
 | `generator/build.mjs` | Tokens and component helpers every prototype is built from | n/a |
 | `generator/pages.mjs` | Design system, employees and dashboard screens with their mock data | n/a |

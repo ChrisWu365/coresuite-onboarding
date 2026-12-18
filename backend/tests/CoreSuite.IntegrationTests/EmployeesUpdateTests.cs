@@ -36,9 +36,9 @@ public class EmployeesUpdateTests(ApiFactory factory)
             Assert.Equal(request["email"], shown.Email);
             Assert.Equal("Regional Manager", shown.PositionTitle);
             Assert.Equal(new DateOnly(2027, 2, 1), shown.StartDate);
-            Assert.Equal(new DateOnly(1988, 3, 4), shown.DateOfBirth);
+            Assert.Equal(Masked.Date(new DateOnly(1988, 3, 4)), shown.DateOfBirthMasked);
             Assert.Equal("09 123 4567", shown.Phone);
-            Assert.Equal("2 King Street, Wellington", shown.Address);
+            Assert.Equal(Masked.Address("2 King Street, Wellington"), shown.AddressMasked);
             Assert.Equal("Sam Smith", shown.EmergencyContactName);
             Assert.Equal("022 123 4567", shown.EmergencyContactPhone);
             Assert.Equal("Sibling", shown.EmergencyContactRelationship);
@@ -66,9 +66,9 @@ public class EmployeesUpdateTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var detail = await GetDetailAsync(admin, employee.Id);
         Assert.Null(detail.StartDate);
-        Assert.Null(detail.DateOfBirth);
+        Assert.Null(detail.DateOfBirthMasked);
         Assert.Null(detail.Phone);
-        Assert.Null(detail.Address);
+        Assert.Null(detail.AddressMasked);
         Assert.Null(detail.EmergencyContactName);
         Assert.Null(detail.EmergencyContactPhone);
         Assert.Null(detail.EmergencyContactRelationship);

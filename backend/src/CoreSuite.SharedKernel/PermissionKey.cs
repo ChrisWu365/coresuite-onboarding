@@ -73,4 +73,7 @@ public enum PermissionKey
 
     [JsonStringEnumMemberName("roles.manage")]
     RolesManage,
+
+    [JsonStringEnumMemberName("sensitive_views.read")]
+    SensitiveViewsRead,
 }

@@ -19,6 +19,10 @@ public sealed record HealthDetail(
         Of(declarations, HealthQuestion.ChillerFitness),
         Of(declarations, HealthQuestion.ManualLifting));
 
+    /// <summary>How many answers HR should follow up.</summary>
+    internal int FollowUpCount() =>
+        new[] { CommunicableIllness, SkinCondition, Allergies, ChillerFitness, ManualLifting }.Count(answer => answer.NeedsFollowUp);
+
     private static HealthAnswerDetail Of(HealthDeclarations declarations, HealthQuestion question)
     {
         var answer = declarations.Answer(question);

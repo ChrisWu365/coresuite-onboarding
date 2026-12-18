@@ -37,6 +37,8 @@ public class WithholdingSafetyTests(ApiFactory factory)
         ["api/admin/candidates"] = ["/api/admin/candidates"],
         ["api/admin/candidates/{id:guid}"] = [$"/api/admin/candidates/{worker.CandidateId}"],
         ["api/admin/candidates/{id:guid}/hs-acknowledgement"] = [$"/api/admin/candidates/{worker.CandidateId}/hs-acknowledgement"],
+        ["api/admin/candidates/{id:guid}/sensitive-views"] = [$"/api/admin/candidates/{worker.CandidateId}/sensitive-views"],
+        ["api/admin/employees/{id:guid}/sensitive-views"] = [$"/api/admin/employees/{worker.EmployeeId}/sensitive-views"],
         ["api/admin/contract-templates"] = ["/api/admin/contract-templates"],
         ["api/admin/contract-templates/sample"] = ["/api/admin/contract-templates/sample"],
         ["api/admin/contract-templates/{id:guid}"] = [$"/api/admin/contract-templates/{template}"],
@@ -65,6 +67,8 @@ public class WithholdingSafetyTests(ApiFactory factory)
     [Trait("AC", "AC-31.11")]
     [Trait("AC", "AC-31.12")]
     [Trait("AC", "AC-31.18")]
+    [Trait("AC", "AC-41.1")]
+    [Trait("AC", "AC-41.7")]
     public async Task No_admin_GET_returns_a_value_of_a_permission_the_caller_lacks_and_full_access_finds_every_value()
     {
         using var admin = await AdminAsync();
@@ -87,7 +91,6 @@ public class WithholdingSafetyTests(ApiFactory factory)
         await factory.QueryAsync(db => DashboardSeed.AddActiveEmployeeAsync(db, "Lapsed Visa Safety", DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-10)));
         var fileTypes = candidate.Documents.Concat(employee.Documents).DistinctBy(document => document.Id).ToDictionary(document => document.Id, document => document.DocumentTypeId);
 
-        var found = new HashSet<string>();
         var foundNames = new HashSet<string>();
         foreach (var access in Access.Restricted.Prepend(Access.Full))
         {
@@ -122,25 +125,15 @@ public class WithholdingSafetyTests(ApiFactory factory)
                     Assert.Equal(access.Holds(WithheldGroup.Personal), body.Contains("\"VisaExpired\"", StringComparison.Ordinal));
                 }
 
-                foreach (var group in Enum.GetValues<WithheldGroup>())
+                // Slice 41: no GET carries a full value, with any permission; the show endpoints are the only way (SensitiveViewShowTests).
+                foreach (var value in Enum.GetValues<WithheldGroup>().SelectMany(Worker.Withheld))
                 {
-                    foreach (var value in Worker.Withheld(group))
-                    {
-                        if (!access.Holds(group))
-                        {
-                            Assert.False(body.Contains(value, StringComparison.Ordinal), $"{where} holds a {group} value.");
-                        }
-                        else if (access == Access.Full && body.Contains(value, StringComparison.Ordinal))
-                        {
-                            found.Add(value);
-                        }
-                    }
+                    Assert.False(body.Contains(value, StringComparison.Ordinal), $"{where} holds the value '{value}'.");
                 }
             }
         }
 
-        // The control: with every permission each value and each guarded property name is in some response, so a test that looked in the wrong place would fail here.
-        Assert.Equal(Enum.GetValues<WithheldGroup>().SelectMany(Worker.Withheld).Order(), found.Order());
+        // The control: with every permission each masked or flag property is in some response, so a test that looked in the wrong place would fail here.
         Assert.Equal(WithholdingAsserts.AllGuardedNames.Order(StringComparer.OrdinalIgnoreCase), foundNames.Order(StringComparer.OrdinalIgnoreCase));
     }
 

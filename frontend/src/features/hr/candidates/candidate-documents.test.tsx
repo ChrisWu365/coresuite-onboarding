@@ -72,8 +72,10 @@ describe('document list', () => {
     await waitFor(() => expect(saved).toBe('passport.pdf'))
     expect(createObjectURL).toHaveBeenCalledOnce()
     await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith('blob:pdf'), { timeout: 3000 })
-    expect(api.calls.at(-1)!.path).toBe('/api/admin/documents/doc-1/content')
-    const request = vi.mocked(fetch).mock.calls.at(-1)![0] as Request
+    expect(api.calls.some((call) => call.path === '/api/admin/documents/doc-1/content')).toBe(true)
+    // AC-41.9 / AC-41.15: a download writes an entry, so the view log is read again.
+    await waitFor(() => expect(api.calls.filter((call) => call.path.endsWith('/sensitive-views'))).toHaveLength(2))
+    const request = vi.mocked(fetch).mock.calls.map((call) => call[0] as Request).find((r) => r.url.endsWith('/documents/doc-1/content'))!
     expect(request.headers.get('Authorization')).toBe('Bearer token-123')
   })
 

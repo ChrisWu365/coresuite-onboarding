@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId, detailOf, serveDetail } from '@/test/candidates'
 import { mockApi, renderApp } from '@/test/render-app'
+import { fullEvidence, sensitiveReply, shows } from '@/test/sensitive'
 
 vi.mock('@/auth/userManager')
 
@@ -14,8 +15,8 @@ beforeEach(() => {
 const induction = {
   signedAt: '2026-12-08T01:05:00Z',
   signedAtNz: '8 December 2026 14:05 NZDT',
-  ipAddress: '203.0.113.7',
-  userAgent: 'TestBrowser/1.0',
+  ipAddressMasked: '203.0.•••.•••',
+  userAgentMasked: 'TestBrowser/1.0 •••',
   method: 'Typed' as const,
   typedName: 'Augusta Lovelace',
   pdfSha256: 'c'.repeat(64),
@@ -40,23 +41,25 @@ describe('the induction on the candidate detail', () => {
     expect(agreement.getByText('Not completed')).toBeTruthy()
     const card = await screen.findByRole('region', { name: 'H&S induction' })
     fireEvent.click(within(card).getByRole('button', { name: 'Show H&S induction details' }))
-    for (const text of ['8 December 2026 14:05 NZDT', '203.0.113.7', 'TestBrowser/1.0', 'Typed', 'Augusta Lovelace', 'c'.repeat(64)]) {
+    await within(card).findByText(fullEvidence.ipAddress!)
+    for (const text of ['8 December 2026 14:05 NZDT', fullEvidence.ipAddress!, fullEvidence.userAgent!, 'Typed', 'Augusta Lovelace', 'c'.repeat(64)]) {
       expect(card.textContent).toContain(text)
     }
     expect(card.textContent).toContain('(UTC)')
   })
 
-  it('AC-28.2 AC-28.5 masks the signer IP address and user agent until Show and masks them again on Hide', async () => {
+  it('AC-41.1 AC-41.2 masks the signer IP address and user agent until Show, asks the server, and masks them again on Hide', async () => {
     serveDetail(detailOf({ status: 'ReadyForActivation', induction }))
     renderApp(`/candidates/${detailId}`)
 
     const card = within(await screen.findByRole('region', { name: 'H&S induction' }))
     expect(card.getByText('203.0.•••.•••')).toBeTruthy()
     expect(card.getByText('TestBrowser/1.0 •••')).toBeTruthy()
-    expect(card.queryByText('203.0.113.7')).toBeNull()
+    expect(card.queryByText(fullEvidence.ipAddress!)).toBeNull()
     fireEvent.click(card.getByRole('button', { name: 'Show H&S induction details' }))
-    expect(card.getByText('203.0.113.7')).toBeTruthy()
-    expect(card.getByText('TestBrowser/1.0')).toBeTruthy()
+    expect(await card.findByText(fullEvidence.ipAddress!)).toBeTruthy()
+    expect(card.getByText(fullEvidence.userAgent!)).toBeTruthy()
+    expect(shows.calls).toEqual(['HsInduction'])
     fireEvent.click(card.getByRole('button', { name: 'Hide H&S induction details' }))
     expect(card.getByText('203.0.•••.•••')).toBeTruthy()
   })
@@ -80,11 +83,13 @@ describe('the induction on the candidate detail', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Download H&S acknowledgement PDF' }))
 
     await vi.waitFor(() => expect(saved).toEqual(['H&S acknowledgement (signed).pdf']))
-    expect(api.calls.at(-1)!.path).toBe(`/api/admin/candidates/${detailId}/hs-acknowledgement`)
+    expect(api.calls.some((call) => call.path === `/api/admin/candidates/${detailId}/hs-acknowledgement`)).toBe(true)
+    // AC-41.9: the download wrote an entry, so the view log is read again.
+    await vi.waitFor(() => expect(api.calls.filter((call) => call.path.endsWith('/sensitive-views'))).toHaveLength(2))
   })
 
   it('AC-16.14 shows a retryable message when the download fails', async () => {
-    mockApi((_method, url) => (url.pathname.endsWith('/hs-acknowledgement') ? { status: 500 } : { status: 200, body: detailOf({ status: 'ReadyForActivation', induction }) }))
+    mockApi((method, url, body) => sensitiveReply(method, url, body) ?? (url.pathname.endsWith('/hs-acknowledgement') ? { status: 500 } : { status: 200, body: detailOf({ status: 'ReadyForActivation', induction }) }))
     renderApp(`/candidates/${detailId}`)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Download H&S acknowledgement PDF' }))

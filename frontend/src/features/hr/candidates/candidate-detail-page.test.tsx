@@ -47,7 +47,7 @@ describe('candidate detail', () => {
     expect(screen.getByText('021 555 0100')).toBeTruthy()
     expect(screen.getByText('•••, Auckland')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Show identity details' }))
-    expect(screen.getByText('2 Apr 1990')).toBeTruthy()
+    expect(await screen.findByText('2 Apr 1990')).toBeTruthy()
     expect(screen.getByText('1 Queen Street, Auckland')).toBeTruthy()
     expect(screen.getByText('Charles Babbage')).toBeTruthy()
     expect(screen.getByText('021 555 0199')).toBeTruthy()
@@ -79,7 +79,7 @@ describe('candidate detail', () => {
   })
 
   it('marks a missing personal field as not provided and an empty history', async () => {
-    serveDetail(detailOf({ status: 'Invited', dateOfBirth: null, phone: null, address: null }))
+    serveDetail(detailOf({ status: 'Invited', dateOfBirthMasked: null, phone: null, addressMasked: null }))
     renderApp(`/candidates/${detailId}`)
 
     await screen.findByRole('heading', { name: 'Ada Lovelace' })

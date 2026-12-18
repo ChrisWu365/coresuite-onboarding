@@ -15,7 +15,7 @@ internal static class PermissionExpectations
         Areas.SelectMany(area => new[] { $"{area}.read", $"{area}.manage" })
             .Concat(["sensitive_data.read", "health.read", "pay.read", "members.read", "members.invite", "members.manage"]));
 
-    public static readonly IReadOnlySet<string> Owner = new HashSet<string>(Admin) { "roles.manage" };
+    public static readonly IReadOnlySet<string> Owner = new HashSet<string>(Admin) { "roles.manage", "sensitive_views.read" };
 
     public static IReadOnlySet<string> Of(string role) => role switch
     {
@@ -48,6 +48,10 @@ internal static class PermissionExpectations
         ["POST api/admin/candidates/{id:guid}/documents"] = ["candidates.manage"],
         ["GET api/admin/candidates/{id:guid}/hs-acknowledgement"] = ["candidates.read", "sensitive_data.read"],
         ["POST api/admin/candidates/{id:guid}/activate"] = ["candidates.manage", "sensitive_data.read"],
+        ["POST api/admin/candidates/{id:guid}/personal-details"] = ["candidates.read", "sensitive_data.read"],
+        ["POST api/admin/candidates/{id:guid}/health-details"] = ["candidates.read", "health.read"],
+        ["POST api/admin/candidates/{id:guid}/pay-rate"] = ["candidates.read", "pay.read"],
+        ["GET api/admin/candidates/{id:guid}/sensitive-views"] = ["candidates.read", "sensitive_views.read"],
         ["GET api/admin/contract-templates"] = ["contract_templates.read"],
         ["GET api/admin/contract-templates/sample"] = ["contract_templates.read"],
         ["GET api/admin/contract-templates/{id:guid}"] = ["contract_templates.read"],
@@ -78,6 +82,8 @@ internal static class PermissionExpectations
         ["PUT api/admin/employees/{id:guid}"] = ["employees.manage"],
         ["POST api/admin/employees/{id:guid}/offboarding"] = ["employees.manage"],
         ["POST api/admin/employees/{id:guid}/offboarding/complete"] = ["employees.manage"],
+        ["POST api/admin/employees/{id:guid}/personal-details"] = ["employees.read", "sensitive_data.read"],
+        ["GET api/admin/employees/{id:guid}/sensitive-views"] = ["employees.read", "sensitive_views.read"],
         ["POST api/admin/employees/{id:guid}/documents"] = ["employees.manage"],
         ["POST api/admin/employees/{id:guid}/sites"] = ["employees.manage"],
         ["POST api/admin/employees/{id:guid}/sites/{assignmentId:guid}/end"] = ["employees.manage"],

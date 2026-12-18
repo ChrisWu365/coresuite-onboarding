@@ -1524,6 +1524,85 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
+            modelBuilder.Entity("CoreSuite.Modules.Hr.SensitiveViews.SensitiveView", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
+
+                    b.Property<Guid?>("EmployeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("employee_id");
+
+                    b.Property<bool>("Health")
+                        .HasColumnType("boolean")
+                        .HasColumnName("health");
+
+                    b.Property<string>("Item")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("item");
+
+                    b.Property<bool>("Pay")
+                        .HasColumnType("boolean")
+                        .HasColumnName("pay");
+
+                    b.Property<bool>("Personal")
+                        .HasColumnType("boolean")
+                        .HasColumnName("personal");
+
+                    b.Property<string>("Purpose")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("purpose");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("ViewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("viewed_at");
+
+                    b.Property<string>("ViewerEmail")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("viewer_email");
+
+                    b.Property<Guid>("ViewerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("viewer_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CandidateId", "ViewedAt", "Id")
+                        .IsDescending(false, false, true, true)
+                        .HasDatabaseName("ix_sensitive_views_candidate")
+                        .HasFilter("candidate_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "EmployeeId", "ViewedAt", "Id")
+                        .IsDescending(false, false, true, true)
+                        .HasDatabaseName("ix_sensitive_views_employee")
+                        .HasFilter("employee_id IS NOT NULL");
+
+                    b.ToTable("sensitive_views", "hr", t =>
+                        {
+                            t.HasCheckConstraint("ck_sensitive_views_one_group", "personal OR health OR pay");
+
+                            t.HasCheckConstraint("ck_sensitive_views_one_subject", "(employee_id IS NULL) <> (candidate_id IS NULL)");
+                        });
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
+                });
+
             modelBuilder.Entity("CoreSuite.Modules.Hr.Sites.Site", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1811,6 +1890,21 @@ namespace CoreSuite.Modules.Hr.Migrations
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Hr.Outbox.EmailOutboxItem", b =>
+                {
+                    b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CandidateId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EmployeeId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("CoreSuite.Modules.Hr.SensitiveViews.SensitiveView", b =>
                 {
                     b.HasOne("CoreSuite.Modules.Hr.Candidates.Candidate", null)
                         .WithMany()

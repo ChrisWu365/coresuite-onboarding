@@ -109,7 +109,7 @@ describe('employee detail columns', () => {
     expect(personal.getByText('•• ••• 1990')).toBeTruthy() // AC-28.2
     expect(personal.getByText('•••, Auckland')).toBeTruthy()
     fireEvent.click(personal.getByRole('button', { name: 'Show personal details' }))
-    expect(personal.getByText('2 Apr 1990')).toBeTruthy()
+    expect(await personal.findByText('2 Apr 1990')).toBeTruthy()
     expect(personal.getByText('1 Queen Street, Auckland')).toBeTruthy()
     fireEvent.click(personal.getByRole('button', { name: 'Hide personal details' }))
     expect(personal.getByText('•• ••• 1990')).toBeTruthy()
@@ -131,13 +131,12 @@ describe('employee detail columns', () => {
     await open({
       payroll: {
         workRightsStatus: 'NzCitizen',
-        visaExpiryDate: null,
+        visaExpiryMasked: null,
         visaExpired: false,
-        irdNumber: '049091850',
-        taxCode: 'M',
-        kiwiSaverStatus: 'OptOut',
-        kiwiSaverRate: null,
-        bankAccount: '12-3456-7890123-00',
+        irdNumberMasked: '••••••850',
+        taxCodeProvided: true,
+        kiwiSaverProvided: true,
+        bankAccountMasked: '••-••••-•••••23-00',
       },
     })
 
@@ -145,7 +144,7 @@ describe('employee detail columns', () => {
     expect(card.getByText('Read-only')).toBeTruthy()
     expect(card.getByText('••••••850')).toBeTruthy() // AC-28.2
     fireEvent.click(card.getByRole('button', { name: 'Show tax and bank details' }))
-    expect(card.getByText('049091850')).toBeTruthy()
+    expect(await card.findByText('049091850')).toBeTruthy()
     expect(card.getByText('New Zealand citizen')).toBeTruthy()
     expect(card.queryByRole('textbox')).toBeNull()
     expect(card.getAllByRole('button').every((button) => /^(Show|Hide) /.test(button.getAttribute('aria-label') ?? ''))).toBe(true) // read-only: the only buttons are reveal toggles

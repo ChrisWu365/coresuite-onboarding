@@ -34,8 +34,8 @@ public sealed record CandidateAgreement(Guid ContractId, string Title, ContractS
 /// <summary>The evidence of the candidate's electronic signature; download the sealed PDF through the document content endpoint.</summary>
 /// <param name="SignedAt">When the agreement was signed (UTC).</param>
 /// <param name="SignedAtNz">The same moment in New Zealand time with its zone, e.g. <c>8 December 2026 14:05 NZDT</c>.</param>
-/// <param name="IpAddress">The address the signing request came from; <c>null</c> when the caller lacks <c>sensitive_data.read</c> (<c>Personal</c> is then in <c>withheld</c>).</param>
-/// <param name="UserAgent">The browser's user agent (truncated to 512 characters).</param>
+/// <param name="IpAddressMasked">The address the signing request came from, partly hidden (IPv4: first two parts); <c>null</c> when the caller lacks <c>sensitive_data.read</c> (<c>Personal</c> is then in <c>withheld</c>). The full address comes from <c>POST api/admin/candidates/{id}/personal-details</c>.</param>
+/// <param name="UserAgentMasked">The browser's user agent, partly hidden (first word only).</param>
 /// <param name="Method"><c>Drawn</c> or <c>Typed</c>.</param>
 /// <param name="TypedName">The typed signature; <c>null</c> when drawn.</param>
 /// <param name="UnsignedSha256">SHA-256 (lowercase hex) of the unsigned agreement PDF.</param>
@@ -44,8 +44,8 @@ public sealed record CandidateAgreement(Guid ContractId, string Title, ContractS
 public sealed record CandidateSignatureResponse(
     DateTimeOffset SignedAt,
     string SignedAtNz,
-    string? IpAddress,
-    string UserAgent,
+    string? IpAddressMasked,
+    string UserAgentMasked,
     SignatureMethod Method,
     string? TypedName,
     string UnsignedSha256,
@@ -107,7 +107,7 @@ internal static class CandidateAgreementQuery
     {
         var induction = await db.HsInductions.AsNoTracking().SingleOrDefaultAsync(row => row.CandidateId == candidateId, ct);
         return induction is null ? null : new CandidateInduction(
-            induction.SignedAt, induction.SignedAtNz, induction.IpAddress, induction.UserAgent, induction.Method, induction.TypedName,
+            induction.SignedAt, induction.SignedAtNz, SensitiveMask.Ip(induction.IpAddress), SensitiveMask.UserAgent(induction.UserAgent), induction.Method, induction.TypedName,
             induction.PdfSha256, induction.DocumentId);
     }
 
@@ -115,7 +115,7 @@ internal static class CandidateAgreementQuery
     {
         var signature = await db.ContractSignatures.AsNoTracking().SingleOrDefaultAsync(row => row.CandidateId == candidateId, ct);
         return signature is null ? null : new CandidateSignatureResponse(
-            signature.SignedAt, WorkCalendar.FormatNz(signature.SignedAt), signature.IpAddress, signature.UserAgent, signature.Method,
+            signature.SignedAt, WorkCalendar.FormatNz(signature.SignedAt), SensitiveMask.Ip(signature.IpAddress), SensitiveMask.UserAgent(signature.UserAgent), signature.Method,
             signature.TypedName, signature.UnsignedSha256, signature.SignedSha256, signature.SignedDocumentId);
     }
 

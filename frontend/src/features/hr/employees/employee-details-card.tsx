@@ -1,31 +1,24 @@
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { formatDate } from '@/features/hr/shared/format-date-time'
-import { maskAddress, maskDate } from '@/features/hr/shared/mask'
-import { RevealToggle, useReveal } from '@/features/hr/shared/reveal-toggle'
+import { RevealToggle, ShowFailure } from '@/features/hr/shared/reveal-toggle'
+import { useShown } from '@/features/hr/shared/use-shown'
 import { isWithheld, NoAccess } from '@/features/hr/shared/withheld'
+import { showEmployeePersonal } from './employee-show-api'
 import type { EmployeeDetail } from './employees-api'
 
 type Props = Readonly<{ employee: EmployeeDetail }>
 
-const dateOfBirthText = (e: EmployeeDetail, shown: boolean) => {
-  if (!e.dateOfBirth) return null
-  return shown ? formatDate(e.dateOfBirth) : maskDate(e.dateOfBirth)
-}
-
-const addressText = (e: EmployeeDetail, shown: boolean) => {
-  if (!e.address) return null
-  return shown ? e.address : maskAddress(e.address)
-}
-
-/** Side-panel rows: label beside value, an empty value reads "Not provided". AC-28.2: date of birth and address are partly masked until Show.
+/** Side-panel rows: label beside value, an empty value reads "Not provided". AC-41.1 / AC-41.2: date of birth and address come masked from the server and in full after Show.
  * AC-31.13: with `Personal` withheld one row says so for both, with no Show. */
 export function EmployeePersonalCard({ employee: e }: Props) {
-  const reveal = useReveal()
+  const shown = useShown(async () => (await showEmployeePersonal(e.id, 'PersonalDetails', 'Show')).personalDetails)
   const withheld = isWithheld(e.withheld, 'Personal')
+  const v = shown.values
+  const dob = v ? (v.dateOfBirth ? formatDate(v.dateOfBirth) : null) : e.dateOfBirthMasked
   return (
     <Card aria-label="Personal details">
-      <CardHeader title="Personal details" actions={!withheld && (e.dateOfBirth || e.address) && <RevealToggle what="personal details" shown={reveal.shown} onToggle={reveal.toggle} />} />
+      <CardHeader title="Personal details" actions={!withheld && (e.dateOfBirthMasked || e.addressMasked) && <RevealToggle what="personal details" shown={shown} />} />
       <CardContent className="py-2">
         <dl>
           {withheld ? (
@@ -35,14 +28,15 @@ export function EmployeePersonalCard({ employee: e }: Props) {
           ) : (
             <>
               <Field layout="inline" label="Date of birth">
-                {dateOfBirthText(e, reveal.shown)}
+                {dob}
               </Field>
               <Field layout="inline" label="Address">
-                {addressText(e, reveal.shown)}
+                {v ? v.address : e.addressMasked}
               </Field>
             </>
           )}
         </dl>
+        <ShowFailure shown={shown} />
       </CardContent>
     </Card>
   )

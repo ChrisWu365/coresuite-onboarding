@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId, employeeDetailOf } from '@/test/employees'
 import { mockApi } from '@/test/render-app'
+import { sensitiveReply } from '@/test/sensitive'
 import * as saveBlob from '@/features/hr/shared/save-blob'
 import { contractOf, signedDocument } from './contract-fixtures'
 import type { Contract } from './contracts-api'
@@ -110,7 +111,9 @@ describe('AC-04.17 download through the authenticated API', () => {
   })
 
   it('shows an error when the download fails', async () => {
-    mockApi((_method, url) => {
+    mockApi((method, url, body) => {
+      const sensitive = sensitiveReply(method, url, body)
+      if (sensitive) return sensitive
       if (url.pathname === contractsPath) return { status: 200, body: [contractOf()] }
       if (url.pathname.endsWith('/content')) return { status: 500, body: { title: 'x' } }
       if (url.pathname.endsWith('/hs-acknowledgements')) return { status: 200, body: [] }
