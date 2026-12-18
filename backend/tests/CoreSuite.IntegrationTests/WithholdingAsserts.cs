@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using CoreSuite.Modules.Hr.Features;
 using CoreSuite.Modules.Hr.Features.Candidates;
 using CoreSuite.Modules.Hr.Features.Employees;
@@ -17,9 +18,17 @@ internal static class WithholdingAsserts
         AssertNoGuardedProperties(body, access, "The response");
         foreach (var value in Enum.GetValues<WithheldGroup>().SelectMany(Worker.Withheld))
         {
-            Assert.DoesNotContain(value, body);
+            Assert.False(HoldsValue(body, value), $"The response holds the value '{value}'.");
         }
     }
+
+    /// <summary>
+    /// True when <paramref name="value"/> stands in <paramref name="body"/> as a value of its own: not inside a longer number, and not as
+    /// the seconds of a time. A plain substring check failed when a timestamp's seconds matched a pay rate ("06:29:25.508989" holds
+    /// "25.50", run 50240097903). A rate is still found as "$25.50", as a JSON number (":25.50,"), with trailing zeros ("25.500") and in history text.
+    /// </summary>
+    public static bool HoldsValue(string body, string value) =>
+        Regex.IsMatch(body, $"(?<![0-9])(?<![0-9]:){Regex.Escape(value)}(?!0*[1-9])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(5));
 
     /// <summary>The JSON property names each group guards in any admin response, found at any depth (AC-31.11, AC-31.12).</summary>
     private static readonly Dictionary<string, WithheldGroup> GuardedNames = new(StringComparer.OrdinalIgnoreCase)

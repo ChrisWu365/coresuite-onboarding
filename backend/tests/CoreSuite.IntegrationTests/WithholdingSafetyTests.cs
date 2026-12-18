@@ -128,7 +128,7 @@ public class WithholdingSafetyTests(ApiFactory factory)
                 // Slice 41: no GET carries a full value, with any permission; the show endpoints are the only way (SensitiveViewShowTests).
                 foreach (var value in Enum.GetValues<WithheldGroup>().SelectMany(Worker.Withheld))
                 {
-                    Assert.False(body.Contains(value, StringComparison.Ordinal), $"{where} holds the value '{value}'.");
+                    Assert.False(WithholdingAsserts.HoldsValue(body, value), $"{where} holds the value '{value}'.");
                 }
             }
         }
