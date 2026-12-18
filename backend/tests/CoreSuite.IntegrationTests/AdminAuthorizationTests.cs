@@ -132,10 +132,17 @@ public class AdminAuthorizationTests(ApiFactory factory)
     [Fact]
     public async Task Login_never_redirects_to_another_site()
     {
+        // The password step and the code step both honour only a local return address.
+        var (email, _) = await AccountKit.CreateUserAsync(factory);
         using var browser = factory.CreateBrowser();
         var loginUrl = new Uri("/account/login?ReturnUrl=https%3A%2F%2Fevil.example", UriKind.Relative);
 
-        using var response = await OAuthFlow.PostLoginAsync(browser, loginUrl, ApiFactory.AdminEmail, factory.AdminPassword);
+        using var password = await OAuthFlow.PostLoginAsync(browser, loginUrl, email, AccountSecurityTests.Password);
+        Assert.Equal(HttpStatusCode.Redirect, password.StatusCode);
+        Assert.DoesNotContain("evil.example", password.Headers.Location!.OriginalString);
+
+        var twoFactor = new Uri("/account/two-factor?ReturnUrl=https%3A%2F%2Fevil.example", UriKind.Relative);
+        using var response = await TwoFactorKit.PostCodeAsync(browser, twoFactor, await TwoFactorKit.NextCodeAsync(factory, email));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("/", response.Headers.Location!.OriginalString);

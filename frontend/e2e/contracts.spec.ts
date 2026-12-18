@@ -1,12 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { onboardWorker } from './support/onboard-worker'
-
-const email = process.env.ADMIN_EMAIL
-const password = process.env.ADMIN_PASSWORD
-
-test.beforeAll(() => {
-  if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
-})
+import { signIn } from './support/sign-in'
 
 // The smallest body the server accepts as a PDF: it only checks the "%PDF-" signature.
 const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n')
@@ -19,10 +13,7 @@ test('the admin uploads a contract, the send fails without a mail server and the
   const candidateName = `E2E Contract Worker ${suffix}`
   const title = `E2E Agreement ${suffix}`
 
-  await page.goto('/')
-  await page.getByLabel('Email').fill(email!)
-  await page.getByLabel('Password').fill(password!)
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await signIn(page)
   await expect(page).toHaveURL(/\/$/)
 
   // An employee exists only through the activation.

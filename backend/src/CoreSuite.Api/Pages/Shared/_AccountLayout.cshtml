@@ -1,0 +1,21 @@
+@using CoreSuite.Api.Pages.Account
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    @* Served by the SPA's web server: same origin behind Caddy. *@
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>@ViewData["Title"] - CoreSuite</title>
+    <style>@Html.Raw(AccountStyle.Css)</style>
+</head>
+<body>
+    <div class="page">
+        <div class="brand"><span class="mark" aria-hidden="true">C</span><span>CoreSuite</span></div>
+        <main class="@(ViewData["Wide"] is true ? "wide" : null)">
+            @RenderBody()
+        </main>
+    </div>
+</body>
+</html>

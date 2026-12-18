@@ -98,6 +98,14 @@ describe('UserPanel', () => {
     expect(screen.queryByRole('link', { name: 'Sign in again' })).toBeNull()
   })
 
+  it.each([false, true])('AC-32.6 links to the server-rendered account security page as a plain link (collapsed: %s)', async (collapsed) => {
+    mockApiResponse(200, adminUser)
+    renderPanel(collapsed)
+
+    const link = await screen.findByRole('link', { name: 'Account security' })
+    expect(link.getAttribute('href')).toBe('/account/security')
+  })
+
   it('signs out when the sign-out button is clicked', async () => {
     mockApiResponse(200, adminUser)
     renderPanel()

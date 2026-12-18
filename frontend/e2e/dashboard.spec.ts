@@ -1,12 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { completeAndSubmit, fillNewCandidate, approveAndGenerate, publishContractTemplate } from './support/candidate'
-
-const email = process.env.ADMIN_EMAIL
-const password = process.env.ADMIN_PASSWORD
-
-test.beforeAll(() => {
-  if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
-})
+import { signIn } from './support/sign-in'
 
 test('the dashboard shows the workforce, the task lists, the site allocation and the activity, and a task item links through', async ({ page, request }) => {
   // The database is shared and never reset: every run needs its own names, and the lists show only the oldest three names.
@@ -15,10 +9,7 @@ test('the dashboard shows the workforce, the task lists, the site allocation and
   const siteName = `E2E Dashboard Site ${suffix}`
   const nav = page.getByRole('navigation', { name: 'Main' })
 
-  await page.goto('/')
-  await page.getByLabel('Email').fill(email!)
-  await page.getByLabel('Password').fill(password!)
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await signIn(page)
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
 

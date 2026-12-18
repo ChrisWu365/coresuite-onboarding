@@ -11,6 +11,11 @@
     <PackageReference Include="Microsoft.Bcl.Cryptography" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Slice 32: the common-password list and the notice of its licence (MIT, SecLists) ship inside the assembly. -->
+    <EmbeddedResource Include="Security\common-passwords.txt" LogicalName="CoreSuite.Modules.Identity.Security.common-passwords.txt" />
+    <EmbeddedResource Include="Security\common-passwords.NOTICE.txt" LogicalName="CoreSuite.Modules.Identity.Security.common-passwords.NOTICE.txt" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\CoreSuite.SharedKernel\CoreSuite.SharedKernel.csproj" />
   </ItemGroup>
 </Project>

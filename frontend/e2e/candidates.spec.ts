@@ -1,13 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { completeAndSubmit, fillNewCandidate, publishContractTemplate } from './support/candidate'
 import { showAllHistory } from './support/history'
-
-const email = process.env.ADMIN_EMAIL
-const password = process.env.ADMIN_PASSWORD
-
-test.beforeAll(() => {
-  if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
-})
+import { signIn } from './support/sign-in'
 
 // The smallest body the server accepts as a PDF: it only checks the "%PDF-" signature.
 const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n')
@@ -17,10 +11,7 @@ test('the admin takes a candidate from the invite through review to a generated 
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const name = `E2E Candidate ${suffix}`
 
-  await page.goto('/')
-  await page.getByLabel('Email').fill(email!)
-  await page.getByLabel('Password').fill(password!)
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await signIn(page)
   await expect(page).toHaveURL(/\/$/)
 
   // Create: the invite locks the newest active template, so publish one first; the link is shown once, with its expiry.

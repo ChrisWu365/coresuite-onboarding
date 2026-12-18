@@ -78,7 +78,8 @@ public static partial class PublicRateLimiting
     }
 
     // A misconfigured value fails startup instead of being clamped: a silently weakened limit is worse than a stopped deploy.
-    private static int Limit(IConfiguration configuration, string key, int fallback)
+    // Public since slice 32: the account page limits (CoreSuite.Api) read their keys the same way.
+    public static int Limit(IConfiguration configuration, string key, int fallback)
     {
         var raw = configuration[key];
         if (string.IsNullOrWhiteSpace(raw))

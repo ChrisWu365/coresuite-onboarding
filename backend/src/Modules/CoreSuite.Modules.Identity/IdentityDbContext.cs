@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Identity.Security;
 using CoreSuite.Modules.Identity.Tenants;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Identity;
@@ -21,6 +22,10 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
     public DbSet<TenantMember> TenantMembers => Set<TenantMember>();
 
     public DbSet<TenantRole> TenantRoles => Set<TenantRole>();
+
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    public DbSet<AuthenticatorStep> AuthenticatorSteps => Set<AuthenticatorStep>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

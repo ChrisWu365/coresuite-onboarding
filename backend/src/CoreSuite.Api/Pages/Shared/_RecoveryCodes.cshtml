@@ -1,0 +1,34 @@
+@model CoreSuite.Api.Pages.Account.RecoveryCodesView
+<ul class="codes" aria-label="Recovery codes">
+    @foreach (var code in Model.Codes)
+    {
+        <li>@code</li>
+    }
+</ul>
+<div class="actions">
+    <button type="button" class="btn secondary" id="copy-codes">Copy</button>
+    <button type="button" class="btn secondary" id="download-codes">Download</button>
+</div>
+<label class="check"><input type="checkbox" id="stored-codes" />I have stored my recovery codes</label>
+<a class="btn" id="continue-link" href="@Model.ContinueHref" aria-disabled="true" tabindex="-1">@Model.ContinueText</a>
+<script>
+    (function () {
+        var text = Array.from(document.querySelectorAll('[aria-label="Recovery codes"] li')).map(function (item) { return item.textContent.trim(); }).join('\n') + '\n';
+        var stored = document.getElementById('stored-codes');
+        var next = document.getElementById('continue-link');
+        stored.addEventListener('change', function () {
+            next.setAttribute('aria-disabled', stored.checked ? 'false' : 'true');
+            next.tabIndex = stored.checked ? 0 : -1;
+        });
+        document.getElementById('copy-codes').addEventListener('click', function () {
+            if (navigator.clipboard) { navigator.clipboard.writeText(text); }
+        });
+        document.getElementById('download-codes').addEventListener('click', function () {
+            var link = document.createElement('a');
+            link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+            link.download = 'coresuite-recovery-codes.txt';
+            link.click();
+            setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+        });
+    })();
+</script>

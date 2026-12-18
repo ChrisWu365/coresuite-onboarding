@@ -8,6 +8,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="OpenIddict.AspNetCore" />
+    <!-- Slice 32: renders the authenticator set-up QR code. -->
+    <PackageReference Include="QRCoder" />
     <!-- Slice 29: the tenant of a request (SetTenantInfo); slice 39 adds the EF Core companion. Pinned exactly, never v11 (licence). -->
     <PackageReference Include="Finbuckle.MultiTenant" />
     <PackageReference Include="Finbuckle.MultiTenant.AspNetCore" />

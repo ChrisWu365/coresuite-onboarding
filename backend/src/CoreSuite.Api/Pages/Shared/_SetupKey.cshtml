@@ -1,0 +1,7 @@
+@model CoreSuite.Api.Pages.Account.SetupKeyView
+<div class="step"><span>1</span><div>Scan this QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password...)</div></div>
+<div class="qr">@Html.Raw(Model.Svg)</div>
+<div class="small">Can&#39;t scan? Enter this key@(Model.Where):
+    <div class="key" role="group" aria-label="Setup key">@Model.GroupedKey</div>
+</div>
+<div class="step"><span>2</span><div>Enter the 6-digit code</div></div>

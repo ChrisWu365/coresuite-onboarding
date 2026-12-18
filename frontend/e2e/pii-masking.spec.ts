@@ -1,22 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { completeAndSubmit, fillNewCandidate, publishContractTemplate } from './support/candidate'
-
-const email = process.env.ADMIN_EMAIL
-const password = process.env.ADMIN_PASSWORD
-
-test.beforeAll(() => {
-  if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
-})
+import { adminCredentials, signIn } from './support/sign-in'
 
 // AC-41.18 (with AC-41.1, AC-41.2, AC-41.8, AC-41.15; replaces AC-28.9).
 test('AC-41.18 the owner sees the bank account masked, presses Show on Tax and bank, sees it in full and finds their own entry in the log', async ({ page }) => {
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const name = `E2E Masking ${suffix}`
 
-  await page.goto('/')
-  await page.getByLabel('Email').fill(email!)
-  await page.getByLabel('Password').fill(password!)
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await signIn(page)
   await expect(page).toHaveURL(/\/$/)
   await publishContractTemplate(page)
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Candidates' }).click()
@@ -49,7 +40,7 @@ test('AC-41.18 the owner sees the bank account masked, presses Show on Tax and b
   // AC-41.15: the owner's own Show is in the list, newest first (the first row after the header).
   const log = page.getByRole('region', { name: 'Who viewed sensitive details' })
   const newest = log.getByRole('row').nth(1)
-  await expect(newest).toContainText(email!)
+  await expect(newest).toContainText(adminCredentials().email)
   await expect(newest).toContainText('Tax and bank details')
   await expect(newest).toContainText('Personal')
 

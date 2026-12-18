@@ -183,6 +183,18 @@ docker compose exec -T postgres psql -U coresuite -d coresuite -v ON_ERROR_STOP=
 
 The last lines show the account, its company and its role (`Owner`). `(0 rows)` means that no account has this email and nothing changed. The script creates no account and changes no password. It is not needed after too many wrong passwords: that lock ends by itself after 5 minutes. The person then signs in again.
 
+## Reset a member's two-factor sign-in
+
+Every member signs in with a password and a code from an authenticator app (Slice 32). A member who lost both their phone and their recovery codes cannot sign in. Until slice 42 adds a reset by an administrator, the operator resets it on the server. Confirm first, by a channel other than email, that the request really comes from that person: afterwards anyone with the account's password can set up a new phone.
+
+```bash
+cd ~/coresuite
+read -r EMAIL   # type the account's email and press Enter
+docker compose exec -T postgres psql -U coresuite -d coresuite -v ON_ERROR_STOP=1 -v email="$EMAIL" < reset-two-factor.sql
+```
+
+The last lines show the account with `two_factor_on` = `f`. `(0 rows)` means that no account has this email and nothing changed. The script deletes the authenticator key and the recovery codes, signs the account out everywhere (sign-in cookies, trusted browsers, refresh tokens) and writes a `TwoFactorReset` row to `identity.audit_logs`. The password stays. At the next sign-in the member enters the password and must set up two-factor again before reaching the application.
+
 ## One-time migration from a hand-edited `.env` (Slice 09)
 
 Do this before merging Slice 09 to `main`:

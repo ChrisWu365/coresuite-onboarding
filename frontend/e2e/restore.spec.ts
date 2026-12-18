@@ -1,23 +1,12 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { completeSteps, fillNewCandidate, publishContractTemplate } from './support/candidate'
+import { signIn } from './support/sign-in'
 
 // AC-36.9 and AC-36.16, in two runs around CI's backup, deletion and restore of the whole stack (ci.yml, job e2e). Only
 // RESTORE_STATE, a file that carries the candidate from the first run to the second, turns these specs on
 // (playwright.config.ts): the normal suite has no restore between them.
 const state = process.env.RESTORE_STATE!
-const email = process.env.ADMIN_EMAIL
-const password = process.env.ADMIN_PASSWORD
-
-async function signIn(page: Page) {
-  if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
-  await page.goto('/')
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).toHaveURL(/\/$/)
-}
-
 const openCandidates = (page: Page) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Candidates' }).click()
 
 test('before the backup: a candidate with personal details, a file and an open link', async ({ page, request }) => {

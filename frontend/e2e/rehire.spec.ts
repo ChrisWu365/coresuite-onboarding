@@ -1,12 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { onboardWorker } from './support/onboard-worker'
-
-const email = process.env.ADMIN_EMAIL
-const password = process.env.ADMIN_PASSWORD
-
-test.beforeAll(() => {
-  if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
-})
+import { signIn } from './support/sign-in'
 
 // AC-26.19 (with AC-26.1, AC-26.3, AC-26.6). The activation itself goes through the admin API as in every other spec (activation.spec.ts covers the UI click).
 test('AC-26.19 a rehired worker gets a new record and both records link to each other', async ({ page, request }) => {
@@ -16,10 +10,7 @@ test('AC-26.19 a rehired worker gets a new record and both records link to each 
   const secondName = `E2E Rehire Second ${suffix}`
   const workerEmail = `e2e-rehire-${suffix}@example.com`
 
-  await page.goto('/')
-  await page.getByLabel('Email').fill(email!)
-  await page.getByLabel('Password').fill(password!)
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await signIn(page)
   await expect(page).toHaveURL(/\/$/)
 
   // The first employment, ended: start and complete the offboarding.

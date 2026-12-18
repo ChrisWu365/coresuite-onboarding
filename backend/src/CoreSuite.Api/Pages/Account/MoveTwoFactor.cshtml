@@ -1,0 +1,53 @@
+@page "/account/move-two-factor"
+@model CoreSuite.Api.Pages.Account.MoveTwoFactorModel
+@{
+    ViewData["Title"] = "Move to a new phone";
+    ViewData["Wide"] = true;
+}
+<a href="/account/security">&larr; Account security</a>
+<section class="card">
+    @switch (Model.Stage)
+    {
+        case MoveStage.Done:
+            <div role="status" class="alert ok"><strong>Two-factor sign-in moved to your new phone</strong>You were signed out everywhere else, and we emailed you.</div>
+            <div class="actions"><a class="btn secondary" href="/account/security">Back to account security</a></div>
+            break;
+        case MoveStage.NewPhone:
+            <h2>Move to a new phone</h2>
+            <p>Your current phone keeps working until you finish.</p>
+            <form method="post" asp-page-handler="Move" class="form">
+                <input type="hidden" asp-for="SealedKey" />
+                <partial name="_SetupKey" model="@Model.KeyView" />
+                <div class="field">
+                    <label asp-for="Code">Code</label>
+                    <input asp-for="Code" class="code-field" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" />
+                    @Html.FieldErrorList(nameof(Model.Code))
+                </div>
+                <div class="actions">
+                    <button type="submit" class="btn">Move two-factor sign-in</button>
+                    <a class="btn secondary" href="/account/security">Cancel</a>
+                </div>
+            </form>
+            break;
+        default:
+            <h2>Move to a new phone</h2>
+            <p>First confirm it is you, with the current password and a code from the app you use now.</p>
+            <form method="post" class="form">
+                <div asp-validation-summary="All"></div>
+                <div class="field">
+                    <label asp-for="Password">Current password</label>
+                    <input asp-for="Password" type="password" autocomplete="current-password" />
+                </div>
+                <div class="field">
+                    <label asp-for="Code">Code from your app, or a recovery code</label>
+                    <input asp-for="Code" autocomplete="one-time-code" aria-describedby="Code-hint" />
+                    <span id="Code-hint" class="hint">Use a code from the app on your current phone, or one of your recovery codes.</span>
+                </div>
+                <div class="actions">
+                    <button type="submit" class="btn">Continue</button>
+                    <a class="btn secondary" href="/account/security">Cancel</a>
+                </div>
+            </form>
+            break;
+    }
+</section>

@@ -1,0 +1,61 @@
+@page "/account/two-factor"
+@model CoreSuite.Api.Pages.Account.TwoFactorModel
+@{
+    ViewData["Title"] = "Enter your code";
+}
+@if (Model.RecoveryCodesLeft is { } left)
+{
+    <section class="card">
+        <h1>You are signed in</h1>
+        <div role="status" class="alert warn">
+            <strong>You have @left recovery @(left == 1 ? "code" : "codes") left</strong>
+            Make new recovery codes before you run out. The old ones stop working when you do.
+            <div><a href="/account/recovery-codes">Make new recovery codes</a></div>
+        </div>
+        <a class="btn" href="@Model.ContinueUrl">Continue to CoreSuite</a>
+    </section>
+}
+else
+{
+    <section class="card">
+        @if (Model.UseRecovery)
+        {
+            <h1>Use a recovery code</h1>
+            <p>Enter one of the recovery codes you stored when you set up two-factor sign-in. Each works once.</p>
+        }
+        else
+        {
+            <h1>Enter your code</h1>
+            <p>Open your authenticator app and enter the 6-digit code for CoreSuite.</p>
+        }
+        <form method="post" class="form">
+            <div asp-validation-summary="All"></div>
+            <input type="hidden" asp-for="ReturnUrl" />
+            <input type="hidden" asp-for="UseRecovery" />
+            <div class="field">
+                @if (Model.UseRecovery)
+                {
+                    <label asp-for="RecoveryCode">Recovery code</label>
+                    <input asp-for="RecoveryCode" autocomplete="off" placeholder="xxxx-xxxx" />
+                }
+                else
+                {
+                    <label asp-for="Code">Code</label>
+                    <input asp-for="Code" class="code-field" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" />
+                }
+            </div>
+            <label class="check"><input asp-for="TrustBrowser" />Trust this browser for 30 days</label>
+            <button type="submit" class="btn">Verify</button>
+        </form>
+        <p class="center">
+            @if (Model.UseRecovery)
+            {
+                <a href="@Model.SwitchHref">Use my authenticator app instead</a>
+            }
+            else
+            {
+                <a href="@Model.SwitchHref">Use a recovery code instead</a>
+            }
+        </p>
+    </section>
+}

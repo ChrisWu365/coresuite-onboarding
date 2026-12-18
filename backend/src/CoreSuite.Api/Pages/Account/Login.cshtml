@@ -1,35 +1,22 @@
 @page
 @model CoreSuite.Api.Pages.Account.LoginModel
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    @* Served by the SPA's web server: same origin behind Caddy. *@
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Sign in - CoreSuite</title>
-    <style>
-        body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f8fafc; color: #0f172a; font-family: system-ui, sans-serif; }
-        main { width: 100%; max-width: 22rem; padding: 2rem; background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; box-sizing: border-box; }
-        h1 { margin: 0 0 1.5rem; font-size: 1.25rem; }
-        label { display: block; margin-bottom: .25rem; font-size: .875rem; font-weight: 500; }
-        input { width: 100%; margin-bottom: 1rem; padding: .5rem .75rem; border: 1px solid #cbd5e1; border-radius: .375rem; font: inherit; box-sizing: border-box; }
-        button { width: 100%; padding: .5rem; border: 0; border-radius: .375rem; background: #0f172a; color: #fff; font: inherit; cursor: pointer; }
-        .error { margin: 0 0 1rem; padding: 0; list-style: none; color: #b91c1c; font-size: .875rem; }
-    </style>
-</head>
-<body>
-    <main>
-        <h1>Sign in to CoreSuite</h1>
-        <form method="post">
-            <div asp-validation-summary="All" class="error"></div>
-            <input type="hidden" asp-for="ReturnUrl" />
+@{
+    ViewData["Title"] = "Sign in";
+}
+<section class="card">
+    <h1>Sign in to CoreSuite</h1>
+    <form method="post" class="form">
+        <div asp-validation-summary="All"></div>
+        <input type="hidden" asp-for="ReturnUrl" />
+        <div class="field">
             <label asp-for="Email">Email</label>
             <input asp-for="Email" type="email" autocomplete="username" />
+        </div>
+        <div class="field">
             <label asp-for="Password">Password</label>
             <input asp-for="Password" autocomplete="current-password" />
-            <button type="submit">Sign in</button>
-        </form>
-    </main>
-</body>
-</html>
+        </div>
+        <div class="right"><a href="/account/forgot-password">Forgot password?</a></div>
+        <button type="submit" class="btn">Sign in</button>
+    </form>
+</section>

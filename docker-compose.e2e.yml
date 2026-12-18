@@ -9,3 +9,5 @@ services:
       RateLimiting__IpLookupsPerMinute: "1000"
       RateLimiting__IpUploadsPerMinute: "1000"
       RateLimiting__IpWritesPerMinute: "1000"
+      # Slice 32: sign-in posts per IP (production 20 per minute); every spec signs in from the same client IP.
+      RateLimiting__SignInsPerMinute: "1000"

@@ -38,9 +38,9 @@ public sealed class ConnectController(TokenPrincipalFactory principals, TokenRev
         // The principal stored in the authorization code or refresh token being redeemed.
         var grant = await HttpContext.AuthenticateAsync(ServerScheme);
 
-        // Rebuilt from the database so role changes and lockouts apply on the next refresh.
-        var principal = await principals.CreateAsync(
-            grant.Principal?.GetClaim(Claims.Subject), grant.Principal?.GetScopes() ?? []);
+        // Rebuilt from the database so role changes and lockouts apply on the next refresh, and refused when the security stamp
+        // it carries is no longer the user's (a password change or reset since it was issued).
+        var principal = grant.Principal is null ? null : await principals.CreateFromGrantAsync(grant.Principal);
 
         return principal is null ? Forbid(InvalidGrant(), ServerScheme) : SignIn(principal, ServerScheme);
     }

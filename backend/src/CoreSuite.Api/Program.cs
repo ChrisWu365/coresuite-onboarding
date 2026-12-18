@@ -20,6 +20,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddExceptionHandler<StoredFileExceptionHandler>();
 builder.Services.AddPublicRateLimiting(builder.Configuration);
+builder.Services.AddAccountRateLimiting(builder.Configuration);
 builder.Services.AddOpenApi(options => options.NormalizeNewlines().StripNullFromEnums());
 builder.Services.AddHealthChecks();
 
@@ -57,6 +58,7 @@ if (!AuthSetup.IsOpenApiBuild)
 // First in the pipeline: behind Caddy the request must look like https://<DOMAIN> to everything after it
 // (OpenIddict issuer, redirect URIs, secure cookies).
 app.UseForwardedHeaders();
+app.UseAccountPageHeaders();
 
 // Unhandled exceptions and bare error status codes are returned as RFC 7807 ProblemDetails.
 app.UseExceptionHandler();

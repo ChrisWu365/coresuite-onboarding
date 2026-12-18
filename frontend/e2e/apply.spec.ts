@@ -1,13 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { approveAndGenerate, publishContractTemplate } from './support/candidate'
 import { showAllHistory } from './support/history'
-
-const email = process.env.ADMIN_EMAIL
-const password = process.env.ADMIN_PASSWORD
-
-test.beforeAll(() => {
-  if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD to the seeded admin account of the stack under test.')
-})
+import { signIn } from './support/sign-in'
 
 // The smallest bodies the server accepts: it only checks the file signature (PNG here, as a phone photo would be).
 const pngBytes = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.from('not a real image, the signature is enough')])
@@ -63,10 +57,7 @@ test('the candidate completes the wizard on a phone, the admin reviews and gener
   const name = `E2E Portal ${suffix}`
 
   // Admin: sign in and create the candidate with pay rate and mobile; the link is shown once.
-  await page.goto('/')
-  await page.getByLabel('Email').fill(email!)
-  await page.getByLabel('Password').fill(password!)
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await signIn(page)
   await expect(page).toHaveURL(/\/$/)
   await publishContractTemplate(page)
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Candidates' }).click()
