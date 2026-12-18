@@ -7,10 +7,13 @@ using CoreSuite.Modules.Hr.Features.Candidates.ListCandidates;
 using CoreSuite.Modules.Hr.Features.Candidates.Approve;
 using CoreSuite.Modules.Hr.Features.Candidates.RegenerateLink;
 using CoreSuite.Modules.Hr.Features.Candidates.Reject;
+using CoreSuite.Modules.Hr.Features.Candidates.ListSensitiveViews;
 using CoreSuite.Modules.Hr.Features.Candidates.RequestChanges;
+using CoreSuite.Modules.Hr.Features.Candidates.ShowDetails;
 using CoreSuite.Modules.Hr.Features.Candidates.UploadDocument;
 using CoreSuite.Modules.Hr.Features.Documents;
 using CoreSuite.Modules.Hr.Features.Employees;
+using CoreSuite.Modules.Hr.Features.SensitiveViews;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -152,4 +155,59 @@ public sealed class CandidatesController : AdminControllerBase
     public async Task<ActionResult<EmployeeResponse>> Activate(
         Guid id, [FromServices] ActivateCandidateHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, ct));
+
+    /// <summary>
+    /// Shows one card of the candidate's personal details in full. Writes one log entry (the member, the card, the time), saved
+    /// before the values are returned; when the entry cannot be saved nothing is returned. <c>403</c> without <c>sensitive_data.read</c>, before
+    /// any lookup; <c>404</c> for an unknown candidate (no entry). The response is never cached.
+    /// </summary>
+    [RequirePermission(PermissionKey.CandidatesRead)]
+    [RequirePermission(PermissionKey.SensitiveDataRead)]
+    [HttpPost("{id:guid}/personal-details")]
+    [ProducesResponseType<CandidatePersonalDetailsResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CandidatePersonalDetailsResponse>> ShowPersonalDetails(
+        Guid id, ShowCandidatePersonalDetailsRequest request, [FromServices] ShowCandidatePersonalDetailsHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(id, request, ct));
+
+    /// <summary>
+    /// Shows the candidate's health answers in full, with one log entry written first (see <c>personal-details</c>). <c>403</c> without
+    /// <c>health.read</c>.
+    /// </summary>
+    [RequirePermission(PermissionKey.CandidatesRead)]
+    [RequirePermission(PermissionKey.HealthRead)]
+    [HttpPost("{id:guid}/health-details")]
+    [ProducesResponseType<CandidateHealthDetailsResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CandidateHealthDetailsResponse>> ShowHealthDetails(
+        Guid id, [FromServices] ShowCandidateHealthDetailsHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(id, ct));
+
+    /// <summary>
+    /// Shows the candidate's pay rate, with one log entry written first (see <c>personal-details</c>); the purpose is stored with the
+    /// entry. <c>403</c> without <c>pay.read</c>.
+    /// </summary>
+    [RequirePermission(PermissionKey.CandidatesRead)]
+    [RequirePermission(PermissionKey.PayRead)]
+    [HttpPost("{id:guid}/pay-rate")]
+    [ProducesResponseType<CandidatePayRateResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CandidatePayRateResponse>> ShowPayRate(
+        Guid id, ShowPayRateRequest request, [FromServices] ShowCandidatePayRateHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(id, request, ct));
+
+    /// <summary>
+    /// Who viewed the candidate's sensitive details, newest first, 20 per page; <c>before</c> is the id of the last entry of the
+    /// previous page. <c>403</c> unless the caller holds <c>sensitive_views.read</c> (the <c>Owner</c> role).
+    /// </summary>
+    [RequirePermission(PermissionKey.CandidatesRead)]
+    [RequirePermission(PermissionKey.SensitiveViewsRead)]
+    [HttpGet("{id:guid}/sensitive-views")]
+    [ProducesResponseType<SensitiveViewPage>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<SensitiveViewPage>> ListSensitiveViews(
+        Guid id, [FromServices] ListCandidateSensitiveViewsHandler handler, CancellationToken ct, [FromQuery] Guid? before = null) =>
+        ToActionResult(await handler.HandleAsync(id, before, ct));
 }

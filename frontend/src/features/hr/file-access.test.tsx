@@ -86,8 +86,8 @@ describe('AC-31.12 the agreement, the signed agreement and the H&S acknowledgeme
       signature: {
         signedAt: '2026-12-08T01:05:00Z',
         signedAtNz: '8 December 2026 14:05 NZDT',
-        ipAddress: '203.0.113.7',
-        userAgent: 'TestBrowser/1.0',
+        ipAddressMasked: '203.0.•••.•••',
+        userAgentMasked: 'TestBrowser/1.0 •••',
         method: 'Typed',
         typedName: 'Augusta Lovelace',
         unsignedSha256: 'a'.repeat(64),
@@ -97,8 +97,8 @@ describe('AC-31.12 the agreement, the signed agreement and the H&S acknowledgeme
       induction: {
         signedAt: '2026-12-09T01:05:00Z',
         signedAtNz: '9 December 2026 14:05 NZDT',
-        ipAddress: '203.0.113.8',
-        userAgent: 'TestBrowser/1.0',
+        ipAddressMasked: '203.0.•••.•••',
+        userAgentMasked: 'TestBrowser/1.0 •••',
         method: 'Typed',
         typedName: 'Augusta Lovelace',
         pdfSha256: 'c'.repeat(64),

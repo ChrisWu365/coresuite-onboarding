@@ -24,6 +24,8 @@ using CoreSuite.Modules.Hr.Features.Candidates.Activate;
 using CoreSuite.Modules.Hr.Features.Candidates.CreateCandidate;
 using CoreSuite.Modules.Hr.Features.Candidates.GetCandidate;
 using CoreSuite.Modules.Hr.Features.Candidates.ListCandidates;
+using CoreSuite.Modules.Hr.Features.Candidates.ListSensitiveViews;
+using CoreSuite.Modules.Hr.Features.Candidates.ShowDetails;
 using CoreSuite.Modules.Hr.Features.Candidates.Approve;
 using CoreSuite.Modules.Hr.Features.Candidates.RegenerateLink;
 using CoreSuite.Modules.Hr.Features.Candidates.Reject;
@@ -45,6 +47,10 @@ public static partial class DependencyInjection
         services.AddScoped<CandidateLinkService>();
         services.AddScoped<ListCandidatesHandler>();
         services.AddScoped<GetCandidateHandler>();
+        services.AddScoped<ShowCandidatePersonalDetailsHandler>();
+        services.AddScoped<ShowCandidateHealthDetailsHandler>();
+        services.AddScoped<ShowCandidatePayRateHandler>();
+        services.AddScoped<ListCandidateSensitiveViewsHandler>();
         services.AddScoped<CreateCandidateHandler>();
         services.AddScoped<RegenerateLinkHandler>();
 

@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { DetailHeader } from '@/components/layout/detail-header'
 import { useCan } from '@/components/layout/use-can'
 import { Badge } from '@/components/ui/badge'
-import { isWithheld } from '@/features/hr/shared/withheld'
 import { formatDate } from '@/features/hr/shared/format-date-time'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
 import { CandidateActions } from './candidate-actions'
@@ -12,11 +11,10 @@ import type { CandidateDetail } from './candidates-api'
 
 type Props = Readonly<{ candidate: CandidateDetail; breadcrumb: readonly ReactNode[] }>
 
-/** AC-22.16: "job role · $rate per hour · starts date", skipping what the candidate record does not have. */
+/** AC-22.16: "job role · starts date", skipping what the candidate record does not have. The pay rate is not stated here (AC-41.3). */
 function subline(c: CandidateDetail): string {
   return [
     c.positionTitle,
-    c.payRate == null || isWithheld(c.withheld, 'Pay') ? undefined : `$${Number(c.payRate).toFixed(2)} per hour`,
     c.startDate ? `starts ${formatDate(c.startDate)}` : undefined,
   ]
     .filter(Boolean)

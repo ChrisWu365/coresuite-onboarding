@@ -123,8 +123,10 @@ public class CandidateActivationTests(ApiFactory factory)
 
         var detail = await GetDetailAsync(admin, employee.Id);
         var payroll = Assert.IsType<EmployeePayrollResponse>(detail.Payroll);
-        Assert.Equal((stored.IrdNumber, stored.TaxCode, stored.KiwiSaverStatus, stored.KiwiSaverRate, stored.BankAccount, stored.WorkRightsStatus, stored.VisaExpiryDate),
-            (payroll.IrdNumber, payroll.TaxCode, payroll.KiwiSaverStatus, payroll.KiwiSaverRate, payroll.BankAccount, payroll.WorkRightsStatus, payroll.VisaExpiryDate));
+        // The detail holds the partly hidden values (slice 41); the full ones are asserted above, on the stored columns.
+        Assert.Equal(
+            (Masked.Digits(stored.IrdNumber!, 3), stored.TaxCode is not null, stored.KiwiSaverStatus is not null, Masked.Digits(stored.BankAccount!, 4), stored.WorkRightsStatus, stored.VisaExpiryDate is { } visaExpiry ? Masked.Date(visaExpiry) : null),
+            (payroll.IrdNumberMasked, payroll.TaxCodeProvided, payroll.KiwiSaverProvided, payroll.BankAccountMasked, payroll.WorkRightsStatus, payroll.VisaExpiryMasked));
         using var json = await admin.GetAsync($"{EmployeesUrl}/{employee.Id}");
         Assert.Contains("\"workRightsStatus\":\"NzCitizen\"", await json.Content.ReadAsStringAsync());
     }

@@ -9,8 +9,8 @@ namespace CoreSuite.Modules.Hr.Features.Candidates;
 /// </summary>
 /// <param name="SignedAt">When the declaration was signed (UTC).</param>
 /// <param name="SignedAtNz">The same moment in New Zealand time with its zone, e.g. <c>8 December 2026 14:05 NZDT</c>.</param>
-/// <param name="IpAddress">The address the signing request came from; <c>null</c> when the caller lacks <c>sensitive_data.read</c> (<c>Personal</c> is then in <c>withheld</c>).</param>
-/// <param name="UserAgent">The browser's user agent (truncated to 512 characters).</param>
+/// <param name="IpAddressMasked">The address the signing request came from, partly hidden (IPv4: first two parts); <c>null</c> when the caller lacks <c>sensitive_data.read</c> (<c>Personal</c> is then in <c>withheld</c>). The full address comes from <c>POST api/admin/candidates/{id}/personal-details</c>.</param>
+/// <param name="UserAgentMasked">The browser's user agent, partly hidden (first word only).</param>
 /// <param name="Method"><c>Drawn</c> or <c>Typed</c>.</param>
 /// <param name="TypedName">The typed signature; <c>null</c> when drawn.</param>
 /// <param name="PdfSha256">SHA-256 (lowercase hex) of the acknowledgement PDF.</param>
@@ -18,8 +18,8 @@ namespace CoreSuite.Modules.Hr.Features.Candidates;
 public sealed record CandidateInduction(
     DateTimeOffset SignedAt,
     string SignedAtNz,
-    string? IpAddress,
-    string UserAgent,
+    string? IpAddressMasked,
+    string UserAgentMasked,
     SignatureMethod Method,
     string? TypedName,
     string PdfSha256,

@@ -29,20 +29,23 @@ public sealed record CandidateSummary(
 public sealed record CandidateHistoryEntry(
     string Action, string? FromStatus, string? ToStatus, string? Reason, string Actor, DateTimeOffset OccurredAt)
 {
-    // The reason of an approval is the one text that can state a pay rate (ApproveHandler); the other reasons are typed by HR.
-    internal static CandidateHistoryEntry From(AuditLog log, DetailAccess access) => new(
+    // The reason of an approval is the one text that can state a pay rate (ApproveHandler); the amounts stay in the stored history and are
+    // shown to nobody (AC-41.3). The other reasons are typed by HR.
+    internal static CandidateHistoryEntry From(AuditLog log) => new(
         log.Action, log.FromStatus, log.ToStatus,
-        !access.Pay && log.Action == CandidateAuditActions.Approved && log.Reason is not null ? PayRateChangeText.WithoutAmounts : log.Reason,
+        log.Action == CandidateAuditActions.Approved && log.Reason is not null ? PayRateChangeText.WithoutAmounts : log.Reason,
         log.Actor, log.OccurredAt);
 }
 
 /// <summary>
-/// A candidate detail. <c>Withheld</c> lists every group of details the caller's role may not read (empty for full access);
-/// the values of those groups are <c>null</c>: <c>Personal</c> (no <c>sensitive_data.read</c>) the date of birth, address,
-/// visa, IRD, tax, KiwiSaver and bank details and the signer IP addresses, <c>Health</c> (no <c>health.read</c>) the
-/// <c>health</c> object, <c>Pay</c> (no <c>pay.read</c>) the <c>payRate</c>, and the amounts in the history reason of an
-/// approval, which then reads "Pay rate changed.". Names, work rights status, phone, emergency contacts, file names and
-/// notes typed by HR are always shown.
+/// A candidate detail. It holds no full value of the groups <c>Personal</c>, <c>Health</c> or <c>Pay</c> (slice 41): only
+/// partly hidden text (<c>dateOfBirthMasked</c>, <c>addressMasked</c>), flags and counts. The full values come from the show
+/// endpoints (<c>personal-details</c>, <c>health-details</c>, <c>pay-rate</c>), each of which writes a log entry.
+/// <c>Withheld</c> lists every group of details the caller's role may not read (empty for full access); what belongs to those
+/// groups is <c>null</c>: <c>Personal</c> (no <c>sensitive_data.read</c>) the masked date of birth, address, visa, IRD, tax,
+/// KiwiSaver and bank details and the signer IP addresses, <c>Health</c> (no <c>health.read</c>) the health summary,
+/// <c>Pay</c> (no <c>pay.read</c>) <c>payRateSet</c>. The amounts in the history reason of an approval read "Pay rate changed.".
+/// Names, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown.
 /// </summary>
 public sealed record CandidateDetail(
     Guid Id,
@@ -53,9 +56,9 @@ public sealed record CandidateDetail(
     DateTimeOffset TokenExpiresAt,
     DateTimeOffset? SubmittedAt,
     DateTimeOffset CreatedAt,
-    DateOnly? DateOfBirth,
+    string? DateOfBirthMasked,
     string? Phone,
-    string? Address,
+    string? AddressMasked,
     string? EmergencyContactName,
     string? EmergencyContactPhone,
     string? EmergencyContactRelationship,
@@ -64,7 +67,7 @@ public sealed record CandidateDetail(
     DateTimeOffset UpdatedAt,
     IReadOnlyList<CandidateHistoryEntry> History,
     IReadOnlyList<DocumentResponse> Documents,
-    decimal? PayRate,
+    bool? PayRateSet,
     CandidateOnboardingDetail Onboarding,
     DateOnly? StartDate,
     bool RequireReviewBeforeContract,
@@ -87,26 +90,26 @@ public sealed record CandidateDetail(
         candidate.TokenExpiresAt,
         candidate.SubmittedAt,
         candidate.CreatedAt,
-        access.Personal ? candidate.DateOfBirth : null,
+        access.Personal && candidate.DateOfBirth is { } birth ? SensitiveMask.Date(birth) : null,
         candidate.Phone,
-        access.Personal ? candidate.Address : null,
+        access.Personal && candidate.Address is { } address ? SensitiveMask.Address(address) : null,
         candidate.EmergencyContactName,
         candidate.EmergencyContactPhone,
         candidate.EmergencyContactRelationship,
         candidate.ReviewNote,
         candidate.ConvertedEmployeeId,
         candidate.UpdatedAt,
-        [.. history.Select(log => CandidateHistoryEntry.From(log, access))],
+        [.. history.Select(CandidateHistoryEntry.From)],
         documents,
-        access.Pay ? candidate.PayRate : null,
+        access.Pay ? candidate.PayRate is not null : null,
         CandidateOnboardingDetail.From(OnboardingDetails.From(candidate, DateTimeOffset.UtcNow), access),
         candidate.StartDate,
         candidate.RequireReviewBeforeContract,
         agreement.Template,
         agreement.HsDocuments,
         agreement.Agreement,
-        agreement.Signature is { } signature && !access.Personal ? signature with { IpAddress = null } : agreement.Signature,
-        agreement.Induction is { } induction && !access.Personal ? induction with { IpAddress = null } : agreement.Induction,
+        agreement.Signature is { } signature && !access.Personal ? signature with { IpAddressMasked = null } : agreement.Signature,
+        agreement.Induction is { } induction && !access.Personal ? induction with { IpAddressMasked = null } : agreement.Induction,
         previousEmployment,
         access.Withheld());
 }

@@ -28,6 +28,15 @@ public class RowSecurityWriteTests(ApiFactory factory)
         foreach (var table in await RowSecurityKit.TenantTablesAsync(owner))
         {
             await using var transaction = await app.BeginTransactionAsync();
+            if (table == "sensitive_views")
+            {
+                // Append-only (slice 41): the application role may not change or delete an entry at all, so the right is refused before any row is looked at.
+                var refused = await RowSecurityKit.RefusedAsync(app, $"UPDATE hr.{table} SET tenant_id = tenant_id WHERE tenant_id = @b", ("b", b.TenantId));
+                await transaction.RollbackAsync();
+                Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, refused.SqlState);
+                continue;
+            }
+
             var updated = await RowSecurityKit.ExecuteAsync(app, $"UPDATE hr.{table} SET tenant_id = tenant_id WHERE tenant_id = @b", ("b", b.TenantId));
             var deleted = await RowSecurityKit.ExecuteAsync(app, $"DELETE FROM hr.{table} WHERE tenant_id = @b", ("b", b.TenantId));
             await transaction.RollbackAsync();

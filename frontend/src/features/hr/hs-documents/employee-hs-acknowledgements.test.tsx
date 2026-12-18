@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId, employeeDetailOf } from '@/test/employees'
 import { mockApi, renderApp } from '@/test/render-app'
+import { sensitiveReply } from '@/test/sensitive'
 import { acknowledgementOf } from './hs-document-fixtures'
 
 vi.mock('@/auth/userManager')
@@ -16,7 +17,9 @@ beforeEach(() => {
 type Reply = { status: number; body?: unknown }
 
 async function open(list: () => Reply) {
-  mockApi((_method, url) => {
+  mockApi((method, url, body) => {
+    const sensitive = sensitiveReply(method, url, body)
+    if (sensitive) return sensitive
     if (url.pathname === `/api/admin/employees/${detailId}/hs-acknowledgements`) return list()
     // The contracts card and the page's outstanding alert read a list.
     return url.pathname.endsWith('/contracts') ? { status: 200, body: [] } : { status: 200, body: employeeDetailOf() }

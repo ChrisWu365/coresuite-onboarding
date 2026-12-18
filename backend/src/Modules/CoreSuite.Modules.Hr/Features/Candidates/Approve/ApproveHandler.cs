@@ -1,6 +1,7 @@
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.EmailTemplates;
+using CoreSuite.Modules.Hr.Features.SensitiveViews;
 using CoreSuite.SharedKernel;
 using FluentValidation;
 
@@ -62,6 +63,8 @@ public sealed class ApproveHandler(
                 return Result.Failure<ApproveResponse>(prepared.Error);
             }
 
+            // The new link is returned to this member (the endpoint needs all three groups): a view of them, saved with the generation (AC-41.10).
+            db.AddPersonalLinkView(currentUser, member, candidate.Id);
             var generation = await generator.GenerateAsync(transaction, candidate, actor, now, CandidateAuditActions.Approved, prepared.Value, ct);
             if (generation.IsFailure)
             {

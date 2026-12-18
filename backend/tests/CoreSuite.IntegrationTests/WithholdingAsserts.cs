@@ -9,44 +9,40 @@ namespace CoreSuite.IntegrationTests;
 internal static class WithholdingAsserts
 {
     /// <summary>
-    /// The raw text of a response holds none of the values of a group the caller lacks. <paramref name="expected"/> names the values that must
-    /// be there for a group the caller holds (all of the group's values when null), so a test that forgot to look proves nothing.
+    /// The raw text of a response holds none of the recognisable full values, whatever the caller holds (slice 41: they leave the server
+    /// only through the show endpoints), and the guarded properties follow the caller's permissions.
     /// </summary>
-    public static void AssertOnlyHeldValues(string body, Access access, IReadOnlyCollection<string>? expected = null)
+    public static void AssertNoFullValues(string body, Access access)
     {
         AssertNoGuardedProperties(body, access, "The response");
-        foreach (var group in Enum.GetValues<WithheldGroup>())
+        foreach (var value in Enum.GetValues<WithheldGroup>().SelectMany(Worker.Withheld))
         {
-            foreach (var value in Worker.Withheld(group))
-            {
-                if (!access.Holds(group))
-                {
-                    Assert.DoesNotContain(value, body);
-                }
-                else if (expected is null || expected.Contains(value))
-                {
-                    Assert.Contains(value, body);
-                }
-            }
+            Assert.DoesNotContain(value, body);
         }
     }
 
     /// <summary>The JSON property names each group guards in any admin response, found at any depth (AC-31.11, AC-31.12).</summary>
     private static readonly Dictionary<string, WithheldGroup> GuardedNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["dateOfBirth"] = WithheldGroup.Personal,
-        ["address"] = WithheldGroup.Personal,
-        ["visaExpiryDate"] = WithheldGroup.Personal,
+        ["dateOfBirthMasked"] = WithheldGroup.Personal,
+        ["addressMasked"] = WithheldGroup.Personal,
+        ["visaExpiryMasked"] = WithheldGroup.Personal,
         ["visaExpired"] = WithheldGroup.Personal,
-        ["irdNumber"] = WithheldGroup.Personal,
-        ["taxCode"] = WithheldGroup.Personal,
-        ["kiwiSaverStatus"] = WithheldGroup.Personal,
-        ["kiwiSaverRate"] = WithheldGroup.Personal,
-        ["bankAccount"] = WithheldGroup.Personal,
-        ["ipAddress"] = WithheldGroup.Personal,
-        ["health"] = WithheldGroup.Health,
-        ["needsFollowUp"] = WithheldGroup.Health,
-        ["payRate"] = WithheldGroup.Pay,
+        ["irdNumberMasked"] = WithheldGroup.Personal,
+        ["taxCodeProvided"] = WithheldGroup.Personal,
+        ["kiwiSaverProvided"] = WithheldGroup.Personal,
+        ["bankAccountMasked"] = WithheldGroup.Personal,
+        ["ipAddressMasked"] = WithheldGroup.Personal,
+        ["healthProvided"] = WithheldGroup.Health,
+        ["healthFollowUpCount"] = WithheldGroup.Health,
+        ["payRateSet"] = WithheldGroup.Pay,
+    };
+
+    /// <summary>The property names of full values: no GET response carries any of them non-null, with any permission (AC-41.1).</summary>
+    private static readonly HashSet<string> FullValueNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "dateOfBirth", "address", "visaExpiryDate", "irdNumber", "taxCode", "kiwiSaverStatus", "kiwiSaverRate", "bankAccount",
+        "ipAddress", "userAgent", "health", "needsFollowUp", "payRate",
     };
 
     /// <summary>Every guarded property name: the control of the walk finds each one with full access.</summary>
@@ -77,6 +73,8 @@ internal static class WithholdingAsserts
             case JsonValueKind.Object:
                 foreach (var property in element.EnumerateObject())
                 {
+                    // A boolean is never a full value: the log's entries carry the group flags `personal`, `health` and `pay`.
+                    Assert.False(property.Value.ValueKind is not (JsonValueKind.Null or JsonValueKind.True or JsonValueKind.False) && FullValueNames.Contains(property.Name), $"{where} holds the full value property '{property.Name}'.");
                     if (property.Value.ValueKind != JsonValueKind.Null && GuardedNames.TryGetValue(property.Name, out var group))
                     {
                         Assert.True(access.Holds(group), $"{where} holds the {group} property '{property.Name}' for {access.Name}.");
@@ -97,10 +95,10 @@ internal static class WithholdingAsserts
     public static void AssertCandidate(CandidateDetail detail, Access access)
     {
         Assert.Equal(access.Withheld, detail.Withheld);
-        AssertGroup(access.Holds(WithheldGroup.Personal), detail.DateOfBirth, detail.Address, detail.Onboarding.VisaExpiryDate, detail.Onboarding.VisaExpired,
-            detail.Onboarding.IrdNumber, detail.Onboarding.TaxCode, detail.Onboarding.KiwiSaverStatus, detail.Onboarding.KiwiSaverRate, detail.Onboarding.BankAccount);
-        AssertGroup(access.Holds(WithheldGroup.Health), detail.Onboarding.Health);
-        AssertGroup(access.Holds(WithheldGroup.Pay), detail.PayRate);
+        AssertGroup(access.Holds(WithheldGroup.Personal), detail.DateOfBirthMasked, detail.AddressMasked, detail.Onboarding.VisaExpiryMasked, detail.Onboarding.VisaExpired,
+            detail.Onboarding.IrdNumberMasked, detail.Onboarding.TaxCodeProvided, detail.Onboarding.KiwiSaverProvided, detail.Onboarding.BankAccountMasked);
+        AssertGroup(access.Holds(WithheldGroup.Health), detail.Onboarding.HealthProvided, detail.Onboarding.HealthFollowUpCount);
+        AssertGroup(access.Holds(WithheldGroup.Pay), detail.PayRateSet);
         // AC-31.24: names, work rights status, phone, emergency contacts and file names stay for everyone who can read the record.
         Assert.NotNull(detail.Onboarding.LegalFirstName);
         Assert.NotNull(detail.Onboarding.LegalLastName);
@@ -116,8 +114,8 @@ internal static class WithholdingAsserts
     {
         Assert.Equal(access.Withheld, detail.Withheld);
         var payroll = Assert.IsType<EmployeePayrollResponse>(detail.Payroll);
-        AssertGroup(access.Holds(WithheldGroup.Personal), detail.DateOfBirth, detail.Address, payroll.VisaExpiryDate, payroll.VisaExpired,
-            payroll.IrdNumber, payroll.TaxCode, payroll.KiwiSaverStatus, payroll.KiwiSaverRate, payroll.BankAccount);
+        AssertGroup(access.Holds(WithheldGroup.Personal), detail.DateOfBirthMasked, detail.AddressMasked, payroll.VisaExpiryMasked, payroll.VisaExpired,
+            payroll.IrdNumberMasked, payroll.TaxCodeProvided, payroll.KiwiSaverProvided, payroll.BankAccountMasked);
         Assert.NotNull(payroll.WorkRightsStatus);
         Assert.NotNull(detail.Phone);
         Assert.NotNull(detail.EmergencyContactName);

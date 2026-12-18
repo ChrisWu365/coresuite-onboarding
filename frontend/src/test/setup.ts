@@ -1,6 +1,7 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 import { resetRole } from './roles'
+import { resetShows } from './sensitive'
 
 // A browser resolves relative request URLs against the page; Node's Request (used under jsdom) does not.
 // The API client uses baseUrl '/', so give it browser behaviour here.
@@ -37,6 +38,7 @@ vi.mock('@/features/hr/portal/pdf-render', () => ({
 afterEach(() => {
   cleanup()
   resetRole()
+  resetShows()
   localStorage.clear()
   sessionStorage.clear()
 })

@@ -123,8 +123,8 @@ public class CandidateSignAgreementTests(ApiFactory factory)
         Assert.Equal(CandidateStatus.ContractSigned, detail.Status);
         var signature = detail.Signature;
         Assert.EndsWith(" NZDT", signature.SignedAtNz, StringComparison.Ordinal);
-        Assert.Equal(Ip, signature.IpAddress);
-        Assert.Equal("TestAgent/1.0", signature.UserAgent);
+        Assert.Equal(Masked.Ip(Ip), signature.IpAddressMasked);
+        Assert.Equal(Masked.UserAgent("TestAgent/1.0"), signature.UserAgentMasked);
         Assert.Equal(SignatureMethod.Typed, signature.Method);
         Assert.Equal(UnsignedHash(), signature.UnsignedSha256);
         Assert.Equal(ContractStatus.Signed, detail.Agreement!.Status);

@@ -4,7 +4,7 @@ import type { PermissionKey } from '@/api/me-api'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId as candidateId, detailOf, serveDetail } from '@/test/candidates'
 import { detailId as employeeId, employeeDetailOf, serveEmployeeDetail } from '@/test/employees'
-import { completeOnboarding, emptyOnboarding } from '@/test/onboarding'
+import { completeAdminOnboarding, emptyAdminOnboarding } from '@/test/onboarding'
 import { renderApp } from '@/test/render-app'
 import { permissionsOf, signInAs } from '@/test/roles'
 import type { WithheldGroup } from './shared/withheld'
@@ -23,8 +23,8 @@ const showButton = (root: ReturnType<typeof region>, what: string) => root.query
 const signature = {
   signedAt: '2026-12-08T01:05:00Z',
   signedAtNz: '8 December 2026 14:05 NZDT',
-  ipAddress: '203.0.113.7',
-  userAgent: 'TestBrowser/1.0',
+  ipAddressMasked: '203.0.•••.•••',
+  userAgentMasked: 'TestBrowser/1.0 •••',
   method: 'Typed' as const,
   typedName: 'Augusta Lovelace',
   unsignedSha256: 'a'.repeat(64),
@@ -35,25 +35,24 @@ const signature = {
 // What the server sends for each group the caller lacks: the values are null (never absent), and `withheld` names the group.
 const withheldValues: Record<WithheldGroup, Parameters<typeof detailOf>[0]> = {
   Personal: {
-    dateOfBirth: null,
-    address: null,
+    dateOfBirthMasked: null,
+    addressMasked: null,
     onboarding: {
-      ...completeOnboarding,
-      visaExpiryDate: null,
+      ...completeAdminOnboarding,
+      visaExpiryMasked: null,
       visaExpired: null,
-      irdNumber: null,
-      taxCode: null,
-      kiwiSaverStatus: null,
-      kiwiSaverRate: null,
-      bankAccount: null,
+      irdNumberMasked: null,
+      taxCodeProvided: null,
+      kiwiSaverProvided: null,
+      bankAccountMasked: null,
     },
-    signature: { ...signature, ipAddress: null },
+    signature: { ...signature, ipAddressMasked: null },
   },
-  Health: { onboarding: { ...completeOnboarding, health: null } },
-  Pay: { payRate: null },
+  Health: { onboarding: { ...completeAdminOnboarding, healthProvided: null, healthFollowUpCount: null } },
+  Pay: { payRateSet: null },
 }
 const candidateWith = (...groups: WithheldGroup[]) =>
-  detailOf({ status: 'PendingReview', onboarding: completeOnboarding, signature, ...groups.reduce((acc, group) => ({ ...acc, ...withheldValues[group] }), {}), withheld: groups })
+  detailOf({ status: 'PendingReview', onboarding: completeAdminOnboarding, signature, ...groups.reduce((acc, group) => ({ ...acc, ...withheldValues[group] }), {}), withheld: groups })
 
 async function openCandidate(detail: ReturnType<typeof detailOf>) {
   serveDetail(detail)
@@ -72,7 +71,7 @@ describe('AC-31.14 a candidate with full access looks and works as before', () =
     expect(showButton(region('Tax and bank'), 'tax and bank details')).toBeTruthy()
     expect(showButton(region('Health declarations'), 'health declarations')).toBeTruthy()
     expect(screen.getByText('2 health answers need follow-up')).toBeTruthy()
-    expect(region('Candidate').getByText('$22.50 per hour')).toBeTruthy()
+    expect(region('Candidate').getByText('$••.•• per hour')).toBeTruthy()
   })
 })
 
@@ -102,7 +101,7 @@ describe('AC-31.11 AC-31.13 a candidate with a group withheld', () => {
     expect(sign.queryByText('203.0.113.7')).toBeNull()
     expect(showButton(region('Health declarations'), 'health declarations')).toBeTruthy()
     expect(screen.getByText('2 health answers need follow-up')).toBeTruthy()
-    expect(region('Candidate').getByText('$22.50 per hour')).toBeTruthy()
+    expect(region('Candidate').getByText('$••.•• per hour')).toBeTruthy()
   })
 
   it('Health alone: the health group says so, there is no follow-up alert, everything else is as with full access', async () => {
@@ -115,7 +114,7 @@ describe('AC-31.11 AC-31.13 a candidate with a group withheld', () => {
     expect(screen.queryByText(/health answers? needs? follow-up/)).toBeNull()
     expect(showButton(region('Identity'), 'identity details')).toBeTruthy()
     expect(showButton(region('Tax and bank'), 'tax and bank details')).toBeTruthy()
-    expect(region('Candidate').getByText('$22.50 per hour')).toBeTruthy()
+    expect(region('Candidate').getByText('$••.•• per hour')).toBeTruthy()
   })
 
   it('Pay alone: no rate in the header, "No access" in the details card, the other groups stay', async () => {
@@ -142,7 +141,7 @@ describe('AC-31.11 AC-31.13 a candidate with a group withheld', () => {
 
   it('"not provided" and "no access" stay distinct: a null value without withheld reads Not provided', async () => {
     signInAs('Admin')
-    await openCandidate(detailOf({ status: 'PendingReview', dateOfBirth: null, address: null, payRate: null, onboarding: { ...emptyOnboarding, visaExpired: null }, withheld: [] }))
+    await openCandidate(detailOf({ status: 'PendingReview', dateOfBirthMasked: null, addressMasked: null, payRateSet: null, onboarding: { ...emptyAdminOnboarding, visaExpired: null }, withheld: [] }))
 
     expect(screen.queryByText(noAccess)).toBeNull()
     expect(screen.queryByText('No access')).toBeNull()
@@ -152,7 +151,7 @@ describe('AC-31.11 AC-31.13 a candidate with a group withheld', () => {
 
   it('a null visaExpired shows no Expired badge', async () => {
     signInAs('Admin')
-    await openCandidate(detailOf({ onboarding: { ...completeOnboarding, visaExpiryDate: '2026-01-01', visaExpired: null }, withheld: [] }))
+    await openCandidate(detailOf({ onboarding: { ...completeAdminOnboarding, visaExpiryMasked: '•• ••• 2026', visaExpired: null }, withheld: [] }))
 
     expect(region('Right to work').queryByText('Expired')).toBeNull()
   })
@@ -161,11 +160,11 @@ describe('AC-31.11 AC-31.13 a candidate with a group withheld', () => {
 const employeeWith = (...groups: WithheldGroup[]) =>
   employeeDetailOf({
     lifecycleStatus: 'Active',
-    payroll: { irdNumber: '123-456-789', taxCode: 'M', kiwiSaverStatus: 'Enrolled', kiwiSaverRate: 4, bankAccount: '12-3456-7890123-00', workRightsStatus: 'WorkVisa', visaExpiryDate: '2027-03-01', visaExpired: false },
+    payroll: { irdNumberMasked: '•••-•••-789', taxCodeProvided: true, kiwiSaverProvided: true, bankAccountMasked: '••-••••-•••••23-00', workRightsStatus: 'WorkVisa', visaExpiryMasked: '•• ••• 2027', visaExpired: false },
     ...(groups.includes('Personal') && {
-      dateOfBirth: null,
-      address: null,
-      payroll: { irdNumber: null, taxCode: null, kiwiSaverStatus: null, kiwiSaverRate: null, bankAccount: null, workRightsStatus: 'WorkVisa' as const, visaExpiryDate: null, visaExpired: null },
+      dateOfBirthMasked: null,
+      addressMasked: null,
+      payroll: { irdNumberMasked: null, taxCodeProvided: null, kiwiSaverProvided: null, bankAccountMasked: null, workRightsStatus: 'WorkVisa' as const, visaExpiryMasked: null, visaExpired: null },
     }),
     withheld: groups,
   })
@@ -204,7 +203,7 @@ describe('AC-31.11 AC-31.13 an employee with Personal withheld', () => {
 
   it('"not provided" stays distinct: an employee without a date of birth reads Not provided, not the note', async () => {
     signInAs('Admin')
-    await openEmployee(employeeDetailOf({ dateOfBirth: null, address: null, withheld: [] }))
+    await openEmployee(employeeDetailOf({ dateOfBirthMasked: null, addressMasked: null, withheld: [] }))
 
     expect(region('Personal details').getAllByText('Not provided')).toHaveLength(2)
     expect(screen.queryByText(noAccess)).toBeNull()

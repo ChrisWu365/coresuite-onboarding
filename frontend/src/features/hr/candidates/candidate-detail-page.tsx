@@ -5,7 +5,8 @@ import { DetailColumns } from '@/components/layout/detail-columns'
 import { PageHeader } from '@/components/layout/page-header'
 import { LoadError } from '@/components/ui/load-error'
 import { Loading } from '@/components/ui/loading'
-import { useReveal } from '@/features/hr/shared/reveal-toggle'
+import { SensitiveViewsLog } from '@/features/hr/shared/sensitive-views-log'
+import { useShown } from '@/features/hr/shared/use-shown'
 import { ActivateBlockedAlert, ApproveBlockedAlert } from './blocked-action-alerts'
 import { CandidateAgreementCard } from './candidate-agreement-card'
 import { CandidateAlerts } from './candidate-alerts'
@@ -16,6 +17,7 @@ import { CandidateHistory } from './candidate-history'
 import { CandidateInductionCard } from './candidate-induction-card'
 import { CandidateOnboarding } from './candidate-onboarding'
 import { CandidateSignatureCard } from './candidate-signature-card'
+import { showCandidateHealth } from './candidate-show-api'
 import { candidateDetailKey, getCandidate } from './candidates-api'
 
 const listCrumb = (
@@ -30,8 +32,8 @@ export function CandidateDetailPage({ candidateId }: Readonly<{ candidateId: str
     queryFn: () => getCandidate(candidateId),
   })
 
-  // AC-28.6: one reveal state for the health group and the alert that names its topics.
-  const health = useReveal()
+  // AC-41.2: one Show state for the health group and the alert that names its topics.
+  const health = useShown(() => showCandidateHealth(candidateId))
   const notFound = candidate.error instanceof CandidateApiError && candidate.error.status === 404
   const data = candidate.data
 
@@ -50,14 +52,15 @@ export function CandidateDetailPage({ candidateId }: Readonly<{ candidateId: str
           <CandidateHeader candidate={data} breadcrumb={[listCrumb]} />
           <ApproveBlockedAlert candidate={data} />
           <ActivateBlockedAlert candidate={data} />
-          <CandidateAlerts candidate={data} healthShown={health.shown} />
+          <CandidateAlerts candidate={data} health={health} />
           <DetailColumns
             main={
               <>
-                <CandidateOnboarding candidate={data} healthReveal={{ shown: health.shown, onToggle: health.toggle }} />
+                <CandidateOnboarding candidate={data} health={health} />
                 <CandidateSignatureCard candidate={data} />
                 <CandidateInductionCard candidate={data} />
                 <CandidateDocuments candidate={data} />
+                <SensitiveViewsLog subject="candidates" id={data.id} />
               </>
             }
             side={

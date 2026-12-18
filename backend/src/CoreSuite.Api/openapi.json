@@ -3382,6 +3382,256 @@
         }
       }
     },
+    "/api/admin/employees/{id}/personal-details": {
+      "post": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "Shows one card of the employee's personal details in full. Writes one log entry (the member, the card, the purpose, the time)\nsaved before the values are returned; when the entry cannot be saved nothing is returned. `403` without\n`sensitive_data.read`, before any lookup; `404` for an unknown employee (no entry). The response is never cached.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowEmployeePersonalDetailsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowEmployeePersonalDetailsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowEmployeePersonalDetailsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeePersonalDetailsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeePersonalDetailsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeePersonalDetailsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/employees/{id}/sensitive-views": {
+      "get": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "Who viewed the employee's sensitive details, and those of the candidate record the employee came from (`asCandidate`),\nnewest first, 20 per page; `before` is the id of the last entry of the previous page. `403` unless the caller holds\n`sensitive_views.read` (the `Owner` role).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensitiveViewPage"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensitiveViewPage"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensitiveViewPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/email-templates": {
       "get": {
         "tags": [
@@ -7653,6 +7903,498 @@
         }
       }
     },
+    "/api/admin/candidates/{id}/personal-details": {
+      "post": {
+        "tags": [
+          "Candidates"
+        ],
+        "summary": "Shows one card of the candidate's personal details in full. Writes one log entry (the member, the card, the time), saved\nbefore the values are returned; when the entry cannot be saved nothing is returned. `403` without `sensitive_data.read`, before\nany lookup; `404` for an unknown candidate (no entry). The response is never cached.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowCandidatePersonalDetailsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowCandidatePersonalDetailsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowCandidatePersonalDetailsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatePersonalDetailsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatePersonalDetailsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatePersonalDetailsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/candidates/{id}/health-details": {
+      "post": {
+        "tags": [
+          "Candidates"
+        ],
+        "summary": "Shows the candidate's health answers in full, with one log entry written first (see `personal-details`). `403` without\n`health.read`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateHealthDetailsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateHealthDetailsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateHealthDetailsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/candidates/{id}/pay-rate": {
+      "post": {
+        "tags": [
+          "Candidates"
+        ],
+        "summary": "Shows the candidate's pay rate, with one log entry written first (see `personal-details`); the purpose is stored with the\nentry. `403` without `pay.read`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowPayRateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowPayRateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowPayRateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatePayRateResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatePayRateResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatePayRateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/candidates/{id}/sensitive-views": {
+      "get": {
+        "tags": [
+          "Candidates"
+        ],
+        "summary": "Who viewed the candidate's sensitive details, newest first, 20 per page; `before` is the id of the last entry of the\nprevious page. `403` unless the caller holds `sensitive_views.read` (the `Owner` role).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensitiveViewPage"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensitiveViewPage"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensitiveViewPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/public/candidates/{token}": {
       "get": {
         "tags": [
@@ -10378,9 +11120,9 @@
           "tokenExpiresAt",
           "submittedAt",
           "createdAt",
-          "dateOfBirth",
+          "dateOfBirthMasked",
           "phone",
-          "address",
+          "addressMasked",
           "emergencyContactName",
           "emergencyContactPhone",
           "emergencyContactRelationship",
@@ -10389,7 +11131,7 @@
           "updatedAt",
           "history",
           "documents",
-          "payRate",
+          "payRateSet",
           "onboarding",
           "startDate",
           "requireReviewBeforeContract",
@@ -10434,12 +11176,11 @@
             "type": "string",
             "format": "date-time"
           },
-          "dateOfBirth": {
+          "dateOfBirthMasked": {
             "type": [
               "null",
               "string"
-            ],
-            "format": "date"
+            ]
           },
           "phone": {
             "type": [
@@ -10447,7 +11188,7 @@
               "string"
             ]
           },
-          "address": {
+          "addressMasked": {
             "type": [
               "null",
               "string"
@@ -10500,14 +11241,11 @@
               "$ref": "#/components/schemas/DocumentResponse"
             }
           },
-          "payRate": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+          "payRateSet": {
             "type": [
               "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
+              "boolean"
+            ]
           },
           "onboarding": {
             "$ref": "#/components/schemas/CandidateOnboardingDetail"
@@ -10585,7 +11323,7 @@
             }
           }
         },
-        "description": "A candidate detail. `Withheld` lists every group of details the caller's role may not read (empty for full access);\nthe values of those groups are `null`: `Personal` (no `sensitive_data.read`) the date of birth, address,\nvisa, IRD, tax, KiwiSaver and bank details and the signer IP addresses, `Health` (no `health.read`) the\n`health` object, `Pay` (no `pay.read`) the `payRate`, and the amounts in the history reason of an\napproval, which then reads \"Pay rate changed.\". Names, work rights status, phone, emergency contacts, file names and\nnotes typed by HR are always shown."
+        "description": "A candidate detail. It holds no full value of the groups `Personal`, `Health` or `Pay` (slice 41): only\npartly hidden text (`dateOfBirthMasked`, `addressMasked`), flags and counts. The full values come from the show\nendpoints (`personal-details`, `health-details`, `pay-rate`), each of which writes a log entry.\n`Withheld` lists every group of details the caller's role may not read (empty for full access); what belongs to those\ngroups is `null`: `Personal` (no `sensitive_data.read`) the masked date of birth, address, visa, IRD, tax,\nKiwiSaver and bank details and the signer IP addresses, `Health` (no `health.read`) the health summary,\n`Pay` (no `pay.read`) `payRateSet`. The amounts in the history reason of an approval read \"Pay rate changed.\".\nNames, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown."
       },
       "CandidateFormResponse": {
         "required": [
@@ -10680,6 +11418,25 @@
         },
         "description": "What the candidate sees when opening the link: who the form is for, what they entered before, the reviewer's\nnote when changes were requested, the documents they uploaded (metadata only), what the wizard steps saved so\nfar, and which steps are complete (the wizard opens at the first one that is not)."
       },
+      "CandidateHealthDetailsResponse": {
+        "required": [
+          "health"
+        ],
+        "type": "object",
+        "properties": {
+          "health": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HealthDetail"
+              }
+            ]
+          }
+        },
+        "description": "Every health answer in full; `Health` is `null` when the candidate has not answered yet."
+      },
       "CandidateHistoryEntry": {
         "required": [
           "action",
@@ -10725,8 +11482,8 @@
         "required": [
           "signedAt",
           "signedAtNz",
-          "ipAddress",
-          "userAgent",
+          "ipAddressMasked",
+          "userAgentMasked",
           "method",
           "typedName",
           "pdfSha256",
@@ -10743,16 +11500,16 @@
             "type": "string",
             "description": "The same moment in New Zealand time with its zone, e.g. `8 December 2026 14:05 NZDT`."
           },
-          "ipAddress": {
+          "ipAddressMasked": {
             "type": [
               "null",
               "string"
             ],
-            "description": "The address the signing request came from; `null` when the caller lacks `sensitive_data.read` (`Personal` is then in `withheld`)."
+            "description": "The address the signing request came from, partly hidden (IPv4: first two parts); `null` when the caller lacks `sensitive_data.read` (`Personal` is then in `withheld`). The full address comes from `POST api/admin/candidates/{id}/personal-details`."
           },
-          "userAgent": {
+          "userAgentMasked": {
             "type": "string",
-            "description": "The browser's user agent (truncated to 512 characters)."
+            "description": "The browser's user agent, partly hidden (first word only)."
           },
           "method": {
             "description": "`Drawn` or `Typed`.",
@@ -10822,14 +11579,14 @@
           "legalMiddleName",
           "legalLastName",
           "workRightsStatus",
-          "visaExpiryDate",
+          "visaExpiryMasked",
           "visaExpired",
-          "irdNumber",
-          "taxCode",
-          "kiwiSaverStatus",
-          "kiwiSaverRate",
-          "bankAccount",
-          "health"
+          "irdNumberMasked",
+          "taxCodeProvided",
+          "kiwiSaverProvided",
+          "bankAccountMasked",
+          "healthProvided",
+          "healthFollowUpCount"
         ],
         "type": "object",
         "properties": {
@@ -10861,12 +11618,11 @@
               }
             ]
           },
-          "visaExpiryDate": {
+          "visaExpiryMasked": {
             "type": [
               "null",
               "string"
-            ],
-            "format": "date"
+            ]
           },
           "visaExpired": {
             "type": [
@@ -10874,29 +11630,55 @@
               "boolean"
             ]
           },
-          "irdNumber": {
+          "irdNumberMasked": {
             "type": [
               "null",
               "string"
             ]
           },
-          "taxCode": {
+          "taxCodeProvided": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "kiwiSaverProvided": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "bankAccountMasked": {
             "type": [
               "null",
               "string"
             ]
           },
-          "kiwiSaverStatus": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/KiwiSaverStatus"
-              }
+          "healthProvided": {
+            "type": [
+              "null",
+              "boolean"
             ]
           },
-          "kiwiSaverRate": {
+          "healthFollowUpCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "What the wizard collected, as the administrator's candidate detail shows it before \"Show\" (slice 41): no full value of the\ngroups `Personal` or `Health`. Everything is `null` until its step is saved. A value of a withheld group (see\n`withheld` on the detail) is also `null`. `Personal` covers `visaExpiryMasked` (the year only),\n`visaExpired` (true when the expiry is before today in New Zealand), `irdNumberMasked` (last 3 digits),\n`taxCodeProvided`, `kiwiSaverProvided` and `bankAccountMasked` (last 4 digits); `Health` covers\n`healthProvided` and `healthFollowUpCount` (answers HR should follow up). The full values come from\n`POST api/admin/candidates/{id}/personal-details` and `health-details`. The legal names and the work rights status\nare always shown. The candidate's own form uses `OnboardingDetails`, which never withholds."
+      },
+      "CandidatePayRateResponse": {
+        "required": [
+          "payRate"
+        ],
+        "type": "object",
+        "properties": {
+          "payRate": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "null",
@@ -10904,32 +11686,89 @@
               "string"
             ],
             "format": "double"
-          },
-          "bankAccount": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "health": {
+          }
+        },
+        "description": "The candidate's pay rate; `null` while none is set."
+      },
+      "CandidatePersonalDetailsResponse": {
+        "required": [
+          "identity",
+          "rightToWork",
+          "taxAndBank",
+          "signature",
+          "hsInduction"
+        ],
+        "type": "object",
+        "properties": {
+          "identity": {
             "oneOf": [
               {
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/HealthDetail"
+                "$ref": "#/components/schemas/IdentityValues"
+              }
+            ]
+          },
+          "rightToWork": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RightToWorkValues"
+              }
+            ]
+          },
+          "taxAndBank": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TaxAndBankValues"
+              }
+            ]
+          },
+          "signature": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SignerEvidenceValues"
+              }
+            ]
+          },
+          "hsInduction": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SignerEvidenceValues"
               }
             ]
           }
         },
-        "description": "What the wizard collected, as the administrator's candidate detail shows it. Everything is `null` until its step\nis saved. A value of a withheld group (see `withheld` on the detail) is also `null`: `Personal` covers\nthe visa expiry date, `visaExpired` (true when that date is before today in New Zealand), the IRD number, tax code, KiwiSaver status and rate and the bank account;\n`Health` covers `health`. The legal names and the work rights status are always shown. The candidate's own\nform uses `OnboardingDetails`, which never withholds."
+        "description": "The part of a candidate's personal details that was asked for is filled; the other parts are `null`."
+      },
+      "CandidatePersonalPart": {
+        "enum": [
+          "Identity",
+          "RightToWork",
+          "TaxAndBank",
+          "Signature",
+          "HsInduction"
+        ],
+        "description": "Which card of a candidate's personal details to show."
       },
       "CandidateSignatureResponse": {
         "required": [
           "signedAt",
           "signedAtNz",
-          "ipAddress",
-          "userAgent",
+          "ipAddressMasked",
+          "userAgentMasked",
           "method",
           "typedName",
           "unsignedSha256",
@@ -10947,16 +11786,16 @@
             "type": "string",
             "description": "The same moment in New Zealand time with its zone, e.g. `8 December 2026 14:05 NZDT`."
           },
-          "ipAddress": {
+          "ipAddressMasked": {
             "type": [
               "null",
               "string"
             ],
-            "description": "The address the signing request came from; `null` when the caller lacks `sensitive_data.read` (`Personal` is then in `withheld`)."
+            "description": "The address the signing request came from, partly hidden (IPv4: first two parts); `null` when the caller lacks `sensitive_data.read` (`Personal` is then in `withheld`). The full address comes from `POST api/admin/candidates/{id}/personal-details`."
           },
-          "userAgent": {
+          "userAgentMasked": {
             "type": "string",
-            "description": "The browser's user agent (truncated to 512 characters)."
+            "description": "The browser's user agent, partly hidden (first word only)."
           },
           "method": {
             "description": "`Drawn` or `Typed`.",
@@ -11970,9 +12809,9 @@
           "startDate",
           "createdAt",
           "candidateId",
-          "dateOfBirth",
+          "dateOfBirthMasked",
           "phone",
-          "address",
+          "addressMasked",
           "emergencyContactName",
           "emergencyContactPhone",
           "emergencyContactRelationship",
@@ -12021,12 +12860,11 @@
             "type": "string",
             "format": "uuid"
           },
-          "dateOfBirth": {
+          "dateOfBirthMasked": {
             "type": [
               "null",
               "string"
-            ],
-            "format": "date"
+            ]
           },
           "phone": {
             "type": [
@@ -12034,7 +12872,7 @@
               "string"
             ]
           },
-          "address": {
+          "addressMasked": {
             "type": [
               "null",
               "string"
@@ -12137,7 +12975,7 @@
             }
           }
         },
-        "description": "An employee detail. `Withheld` lists every group of details the caller's role may not read (empty for full access);\nthe values of those groups are `null`: `Personal` (no `sensitive_data.read`) the date of birth, address and the\nIRD number, tax code, KiwiSaver, bank account, visa expiry date and `visaExpired` of `payroll`. Names, work rights\nstatus, phone, emergency contacts, file names and notes typed by HR are always shown. `RehireOf` is the earlier, ended employment this one continues (`null` for a first\nemployment); `RehiredAs` is the later employment that continues this ended one (`null` if the person\nwas not rehired)."
+        "description": "An employee detail. It holds no full value of the group `Personal` (slice 41): only partly hidden text\n(`dateOfBirthMasked`, `addressMasked` and the masked fields of `payroll`) and flags. The full values come from\n`POST api/admin/employees/{id}/personal-details`, which writes a log entry.\n`Withheld` lists every group of details the caller's role may not read (empty for full access);\nwhat belongs to those groups is `null`: `Personal` (no `sensitive_data.read`) the masked date of birth and\naddress and the IRD number, tax code, KiwiSaver, bank account, visa expiry and `visaExpired` of `payroll`. Names, work rights\nstatus, phone, emergency contacts, file names and notes typed by HR are always shown. `RehireOf` is the earlier, ended employment this one continues (`null` for a first\nemployment); `RehiredAs` is the later employment that continues this ended one (`null` if the person\nwas not rehired)."
       },
       "EmployeeHistoryEntry": {
         "required": [
@@ -12275,49 +13113,35 @@
       },
       "EmployeePayrollResponse": {
         "required": [
-          "irdNumber",
-          "taxCode",
-          "kiwiSaverStatus",
-          "kiwiSaverRate",
-          "bankAccount",
+          "irdNumberMasked",
+          "taxCodeProvided",
+          "kiwiSaverProvided",
+          "bankAccountMasked",
           "workRightsStatus",
-          "visaExpiryDate",
+          "visaExpiryMasked",
           "visaExpired"
         ],
         "type": "object",
         "properties": {
-          "irdNumber": {
+          "irdNumberMasked": {
             "type": [
               "null",
               "string"
             ]
           },
-          "taxCode": {
+          "taxCodeProvided": {
             "type": [
               "null",
-              "string"
+              "boolean"
             ]
           },
-          "kiwiSaverStatus": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/KiwiSaverStatus"
-              }
-            ]
-          },
-          "kiwiSaverRate": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+          "kiwiSaverProvided": {
             "type": [
               "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
+              "boolean"
+            ]
           },
-          "bankAccount": {
+          "bankAccountMasked": {
             "type": [
               "null",
               "string"
@@ -12333,12 +13157,11 @@
               }
             ]
           },
-          "visaExpiryDate": {
+          "visaExpiryMasked": {
             "type": [
               "null",
               "string"
-            ],
-            "format": "date"
+            ]
           },
           "visaExpired": {
             "type": [
@@ -12347,7 +13170,56 @@
             ]
           }
         },
-        "description": "The payroll and right-to-work details copied from the candidate when the worker was activated; read-only.\nThe whole object is `null` for an employee that has none of them. `VisaExpired` is true when the visa\nexpiry date is before today in New Zealand (the same rule as the candidate's `visaExpired`); it is `null` when\nwithheld (the caller lacks `sensitive_data.read`)."
+        "description": "The payroll and right-to-work details copied from the candidate when the worker was activated; read-only, and partly hidden\nlike the candidate's: `irdNumberMasked` keeps the last 3 digits, `bankAccountMasked` the last 4,\n`visaExpiryMasked` the year; tax code and KiwiSaver are only flagged as provided.\nThe whole object is `null` for an employee that has none of them. `VisaExpired` is true when the visa\nexpiry date is before today in New Zealand (the same rule as the candidate's `visaExpired`); it is `null` when\nwithheld (the caller lacks `sensitive_data.read`)."
+      },
+      "EmployeePersonalDetailsResponse": {
+        "required": [
+          "personalDetails",
+          "rightToWork",
+          "taxAndBank"
+        ],
+        "type": "object",
+        "properties": {
+          "personalDetails": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/IdentityValues"
+              }
+            ]
+          },
+          "rightToWork": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RightToWorkValues"
+              }
+            ]
+          },
+          "taxAndBank": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TaxAndBankValues"
+              }
+            ]
+          }
+        },
+        "description": "The part that was asked for is filled; the other parts are `null`."
+      },
+      "EmployeePersonalPart": {
+        "enum": [
+          "PersonalDetails",
+          "RightToWork",
+          "TaxAndBank"
+        ],
+        "description": "Which card of an employee's personal details to show."
       },
       "EmployeeResponse": {
         "required": [
@@ -12481,6 +13353,13 @@
             }
           }
         }
+      },
+      "EmployeeViewPurpose": {
+        "enum": [
+          "Show",
+          "EditProfile"
+        ],
+        "description": "Why an employee's personal details are loaded: `Show` is the card, `EditProfile` the \"Edit employee\" form."
       },
       "EndAssignmentRequest": {
         "required": [
@@ -12915,6 +13794,29 @@
         ],
         "description": "Whether the uploaded source of a version was a PDF or a Word document (only the PDF is stored)."
       },
+      "IdentityValues": {
+        "required": [
+          "dateOfBirth",
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "dateOfBirth": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "The full date of birth and address."
+      },
       "IFormFile": {
         "type": "string",
         "format": "binary"
@@ -13325,6 +14227,13 @@
         ],
         "description": "The four saved steps of the candidate wizard; the fifth step, review, only submits."
       },
+      "PayRatePurpose": {
+        "enum": [
+          "Show",
+          "Approve"
+        ],
+        "description": "Why a candidate's pay rate is loaded: `Show` is the card, `Approve` the approval dialog."
+      },
       "PermissionKey": {
         "enum": [
           "candidates.read",
@@ -13347,7 +14256,8 @@
           "members.read",
           "members.invite",
           "members.manage",
-          "roles.manage"
+          "roles.manage",
+          "sensitive_views.read"
         ],
         "description": "What a member may do in a tenant (slice 31). Serialized by its wire name (`candidates.read`); the wire name is also\nwhat the client compares against. A `Manage` permission includes the `Read` of its area and nothing else\n(the map of roles to permissions lives in the Identity module). Add a value here and, if a system role should hold it,\nin that map; the `Owner` role holds every value by itself."
       },
@@ -13529,6 +14439,22 @@
         },
         "description": "The outcome of \"retry all failed\"."
       },
+      "RightToWorkValues": {
+        "required": [
+          "visaExpiryDate"
+        ],
+        "type": "object",
+        "properties": {
+          "visaExpiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        },
+        "description": "The full visa expiry date."
+      },
       "SaveHealthRequest": {
         "required": [
           "communicableIllness",
@@ -13709,6 +14635,92 @@
         },
         "description": "Body of the send action."
       },
+      "SensitiveViewEntry": {
+        "required": [
+          "id",
+          "viewerEmail",
+          "personal",
+          "health",
+          "pay",
+          "item",
+          "purpose",
+          "viewedAt",
+          "asCandidate"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The entry; the last one of a page is the next page's `before`.",
+            "format": "uuid"
+          },
+          "viewerEmail": {
+            "type": "string",
+            "description": "The member's email at the time."
+          },
+          "personal": {
+            "type": "boolean",
+            "description": "The group `Personal` is covered."
+          },
+          "health": {
+            "type": "boolean",
+            "description": "The group `Health` is covered."
+          },
+          "pay": {
+            "type": "boolean",
+            "description": "The group `Pay` is covered."
+          },
+          "item": {
+            "type": "string"
+          },
+          "purpose": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "`null` for a plain \"Show\".",
+                "$ref": "#/components/schemas/SensitiveViewPurpose"
+              }
+            ]
+          },
+          "viewedAt": {
+            "type": "string",
+            "description": "UTC.",
+            "format": "date-time"
+          },
+          "asCandidate": {
+            "type": "boolean",
+            "description": "On an employee's list: the entry was written on the candidate record the employee came from."
+          }
+        },
+        "description": "One time details were shown or a personal file or link was returned. Never holds a value."
+      },
+      "SensitiveViewPage": {
+        "required": [
+          "items",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SensitiveViewEntry"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "description": "A page of the log, newest first, 20 entries; pass the last entry's id as `before` for the next page."
+      },
+      "SensitiveViewPurpose": {
+        "enum": [
+          "Approve",
+          "EditProfile"
+        ]
+      },
       "SetContractTemplateActiveRequest": {
         "required": [
           "isActive"
@@ -13749,6 +14761,46 @@
             "default": false
           }
         }
+      },
+      "ShowCandidatePersonalDetailsRequest": {
+        "required": [
+          "part"
+        ],
+        "type": "object",
+        "properties": {
+          "part": {
+            "$ref": "#/components/schemas/CandidatePersonalPart"
+          }
+        },
+        "description": "The card to show. `Part` is required."
+      },
+      "ShowEmployeePersonalDetailsRequest": {
+        "required": [
+          "part",
+          "purpose"
+        ],
+        "type": "object",
+        "properties": {
+          "part": {
+            "$ref": "#/components/schemas/EmployeePersonalPart"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/EmployeeViewPurpose"
+          }
+        },
+        "description": "The card to show and why. Both are required."
+      },
+      "ShowPayRateRequest": {
+        "required": [
+          "purpose"
+        ],
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "$ref": "#/components/schemas/PayRatePurpose"
+          }
+        },
+        "description": "Why the pay rate is loaded. `Purpose` is required."
       },
       "SignAgreementRequest": {
         "required": [
@@ -13804,6 +14856,28 @@
           "Typed"
         ],
         "description": "How the candidate produced the signature."
+      },
+      "SignerEvidenceValues": {
+        "required": [
+          "ipAddress",
+          "userAgent"
+        ],
+        "type": "object",
+        "properties": {
+          "ipAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "userAgent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "The full IP address and user agent of a signing."
       },
       "SignInductionRequest": {
         "required": [
@@ -14034,6 +15108,56 @@
           }
         },
         "description": "A document the candidate uploaded: its name and date only."
+      },
+      "TaxAndBankValues": {
+        "required": [
+          "irdNumber",
+          "taxCode",
+          "kiwiSaverStatus",
+          "kiwiSaverRate",
+          "bankAccount"
+        ],
+        "type": "object",
+        "properties": {
+          "irdNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "taxCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kiwiSaverStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KiwiSaverStatus"
+              }
+            ]
+          },
+          "kiwiSaverRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "bankAccount": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "The full IRD number, tax code, KiwiSaver status and rate, and bank account."
       },
       "TenantStatus": {
         "enum": [

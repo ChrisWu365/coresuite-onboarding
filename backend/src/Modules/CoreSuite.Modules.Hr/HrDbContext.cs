@@ -7,6 +7,7 @@ using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.HsDocuments;
 using CoreSuite.Modules.Hr.Outbox;
+using CoreSuite.Modules.Hr.SensitiveViews;
 using CoreSuite.Modules.Hr.Sites;
 using CoreSuite.Modules.Hr.Tenancy;
 using Finbuckle.MultiTenant.Abstractions;
@@ -68,6 +69,8 @@ public sealed class HrDbContext : MultiTenantDbContext
 
     public DbSet<HsLink> HsLinks => Set<HsLink>();
 
+    public DbSet<SensitiveView> SensitiveViews => Set<SensitiveView>();
+
     public DbSet<Site> Sites => Set<Site>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -93,6 +96,7 @@ public sealed class HrDbContext : MultiTenantDbContext
         modelBuilder.ApplyConfiguration(new HsDocumentVersionConfiguration());
         modelBuilder.ApplyConfiguration(new HsInductionConfiguration());
         modelBuilder.ApplyConfiguration(new HsLinkConfiguration());
+        modelBuilder.ApplyConfiguration(new SensitiveViewConfiguration());
         modelBuilder.ApplyConfiguration(new SiteConfiguration());
         TenantModel.MakeForeignKeysTenantScoped(modelBuilder.Model);
         // Last: Finbuckle adds the query filter to every table marked multi-tenant above.

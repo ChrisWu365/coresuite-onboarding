@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId, detailOf, serveDetail } from '@/test/candidates'
 import { renderApp } from '@/test/render-app'
+import { fullEvidence, shows } from '@/test/sensitive'
 
 vi.mock('@/auth/userManager')
 
@@ -14,8 +15,8 @@ beforeEach(() => {
 const signature = {
   signedAt: '2026-12-08T01:05:00Z',
   signedAtNz: '8 December 2026 14:05 NZDT',
-  ipAddress: '203.0.113.7',
-  userAgent: 'TestBrowser/1.0',
+  ipAddressMasked: '203.0.•••.•••',
+  userAgentMasked: 'TestBrowser/1.0 •••',
   method: 'Typed' as const,
   typedName: 'Augusta Lovelace',
   unsignedSha256: 'a'.repeat(64),
@@ -30,24 +31,26 @@ describe('the signature card', () => {
 
     const card = await screen.findByRole('region', { name: 'Signature' })
     fireEvent.click(within(card).getByRole('button', { name: 'Show signature details' }))
-    for (const text of ['8 December 2026 14:05 NZDT', '203.0.113.7', 'TestBrowser/1.0', 'Typed', 'Augusta Lovelace', 'a'.repeat(64), 'b'.repeat(64)]) {
+    await within(card).findByText(fullEvidence.ipAddress!)
+    for (const text of ['8 December 2026 14:05 NZDT', fullEvidence.ipAddress!, fullEvidence.userAgent!, 'Typed', 'Augusta Lovelace', 'a'.repeat(64), 'b'.repeat(64)]) {
       expect(card.textContent).toContain(text)
     }
     expect(card.textContent).toContain('(UTC)')
     expect(screen.getByRole('button', { name: 'Download signed agreement PDF' })).toBeTruthy()
   })
 
-  it('AC-28.2 AC-28.5 masks the IP address and user agent until Show and masks them again on Hide', async () => {
+  it('AC-41.1 AC-41.2 masks the IP address and user agent until Show, asks the server, and masks them again on Hide', async () => {
     serveDetail(detailOf({ status: 'ContractSigned', signature }))
     renderApp(`/candidates/${detailId}`)
 
     const card = within(await screen.findByRole('region', { name: 'Signature' }))
     expect(card.getByText('203.0.•••.•••')).toBeTruthy()
     expect(card.getByText('TestBrowser/1.0 •••')).toBeTruthy()
-    expect(card.queryByText('203.0.113.7')).toBeNull()
+    expect(card.queryByText(fullEvidence.ipAddress!)).toBeNull()
     fireEvent.click(card.getByRole('button', { name: 'Show signature details' }))
-    expect(card.getByText('203.0.113.7')).toBeTruthy()
-    expect(card.getByText('TestBrowser/1.0')).toBeTruthy()
+    expect(await card.findByText(fullEvidence.ipAddress!)).toBeTruthy()
+    expect(card.getByText(fullEvidence.userAgent!)).toBeTruthy()
+    expect(shows.calls).toEqual(['Signature'])
     fireEvent.click(card.getByRole('button', { name: 'Hide signature details' }))
     expect(card.getByText('203.0.•••.•••')).toBeTruthy()
   })
@@ -64,7 +67,7 @@ describe('the signature card', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Download signed agreement PDF' }))
 
     await vi.waitFor(() => expect(saved).toEqual(['Employment agreement (signed).pdf']))
-    expect(api.calls.at(-1)!.path).toBe('/api/admin/documents/doc-signed-1/content')
+    expect(api.calls.some((call) => call.path === '/api/admin/documents/doc-signed-1/content')).toBe(true)
   })
 
   it('AC-14.10 shows no card before signing', async () => {

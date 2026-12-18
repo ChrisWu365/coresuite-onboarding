@@ -1,7 +1,7 @@
 import { useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '@/api/api-field-error'
-import { candidatesQueryKey, dashboardQueryKey } from '@/api/query-keys'
+import { candidatesQueryKey, dashboardQueryKey, sensitiveViewsQueryKey } from '@/api/query-keys'
 
 /**
  * Runs one mutation with a shared pending flag and error message (also used for employee uploads via
@@ -23,7 +23,7 @@ export function useCandidateAction(queryKey: readonly unknown[] = candidatesQuer
       return undefined
     } finally {
       setPending(false)
-      for (const key of [queryKey, dashboardQueryKey, ...alsoRefresh]) void queryClient.invalidateQueries({ queryKey: key })
+      for (const key of [queryKey, dashboardQueryKey, sensitiveViewsQueryKey, ...alsoRefresh]) void queryClient.invalidateQueries({ queryKey: key })
     }
   }
 

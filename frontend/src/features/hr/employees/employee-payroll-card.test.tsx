@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId, employeeDetailOf, serveEmployeeDetail } from '@/test/employees'
 import { renderApp } from '@/test/render-app'
+import { shows } from '@/test/sensitive'
 
 vi.mock('@/auth/userManager')
 
@@ -17,90 +18,78 @@ async function open(over: Parameters<typeof employeeDetailOf>[0]) {
   return within(screen.getByRole('region', { name: 'Payroll & right to work' }))
 }
 
+const masked = {
+  irdNumberMasked: '•••-•••-789',
+  taxCodeProvided: true,
+  kiwiSaverProvided: true,
+  bankAccountMasked: '••-••••-•••••23-00',
+  workRightsStatus: 'WorkVisa' as const,
+  visaExpiryMasked: '•• ••• 2027',
+  visaExpired: false,
+}
+const nothing = { irdNumberMasked: null, taxCodeProvided: null, kiwiSaverProvided: null, bankAccountMasked: null, workRightsStatus: 'NzCitizen' as const, visaExpiryMasked: null, visaExpired: false }
+
 describe('payroll and right-to-work card', () => {
-  it('AC-17.15a AC-28.1 shows the copied details the way the candidate page does, read-only, with the L1 values as they are', async () => {
-    const card = await open({
-      lifecycleStatus: 'Active',
-      payroll: {
-        irdNumber: '123-456-789',
-        taxCode: 'M',
-        kiwiSaverStatus: 'Enrolled',
-        kiwiSaverRate: 4,
-        bankAccount: '12-3456-7890123-00',
-        workRightsStatus: 'WorkVisa',
-        visaExpiryDate: '2027-03-01',
-        visaExpired: false,
-      },
-    })
+  it('AC-17.15a AC-41.3 shows the copied details the way the candidate page does, read-only, masked until Show', async () => {
+    const card = await open({ lifecycleStatus: 'Active', payroll: masked })
 
     expect(card.getByText('Work visa')).toBeTruthy()
-    expect(card.getByText('M')).toBeTruthy()
-    expect(card.getByText('Enrolled in KiwiSaver')).toBeTruthy()
-    expect(card.getByText('4 %')).toBeTruthy()
+    expect(card.getByText('•••-•••-789')).toBeTruthy()
+    expect(card.getAllByText('•••')).toHaveLength(2) // tax code and KiwiSaver are only "provided" (AC-41.3)
+    expect(card.queryByText('M SL')).toBeNull()
     expect(card.queryByRole('textbox')).toBeNull()
     expect(card.getAllByRole('button').every((button) => /^(Show|Hide) /.test(button.getAttribute('aria-label') ?? ''))).toBe(true) // read-only: the only buttons are reveal toggles
   })
 
-  it('AC-28.7 shows the details masked again after leaving the page and coming back', async () => {
-    const payroll = { irdNumber: '123-456-789', taxCode: 'M', kiwiSaverStatus: null, kiwiSaverRate: null, bankAccount: '12-3456-7890123-00', workRightsStatus: 'NzCitizen' as const, visaExpiryDate: null, visaExpired: false }
-    const first = await open({ payroll })
+  it('AC-41.2 shows the details masked again after leaving the page and coming back, and asks the server on every Show', async () => {
+    const first = await open({ payroll: masked })
     fireEvent.click(first.getByRole('button', { name: 'Show tax and bank details' }))
-    expect(first.getByText('123-456-789')).toBeTruthy()
+    expect(await first.findByText('049091850')).toBeTruthy()
     cleanup()
 
-    const second = await open({ payroll })
+    const second = await open({ payroll: masked })
     expect(second.getByText('•••-•••-789')).toBeTruthy()
-    expect(second.queryByText('123-456-789')).toBeNull()
+    expect(second.queryByText('049091850')).toBeNull()
+    fireEvent.click(second.getByRole('button', { name: 'Show tax and bank details' }))
+    expect(await second.findByText('049091850')).toBeTruthy()
+    expect(shows.calls).toEqual(['TaxAndBank Show', 'TaxAndBank Show'])
   })
 
-  it('AC-28.2 AC-28.5 masks visa expiry, IRD and bank account, each group revealing and re-masking on its own button', async () => {
-    const card = await open({
-      payroll: {
-        irdNumber: '123-456-789',
-        taxCode: 'M',
-        kiwiSaverStatus: 'Enrolled',
-        kiwiSaverRate: 4,
-        bankAccount: '12-3456-7890123-00',
-        workRightsStatus: 'WorkVisa',
-        visaExpiryDate: '2027-03-01',
-        visaExpired: false,
-      },
-    })
+  it('AC-41.2 reveals visa expiry, tax and bank each on its own button and masks them again on Hide', async () => {
+    const card = await open({ payroll: masked })
 
     expect(card.getByText('•• ••• 2027')).toBeTruthy()
-    expect(card.getByText('•••-•••-789')).toBeTruthy()
     expect(card.getByText('••-••••-•••••23-00')).toBeTruthy()
     fireEvent.click(card.getByRole('button', { name: 'Show tax and bank details' }))
-    expect(card.getByText('123-456-789')).toBeTruthy()
-    expect(card.getByText('12-3456-7890123-00')).toBeTruthy()
+    expect(await card.findByText('049091850')).toBeTruthy()
+    expect(card.getByText('12-3456-7890123-000')).toBeTruthy()
+    expect(card.getByText('M SL')).toBeTruthy()
     expect(card.getByText('•• ••• 2027')).toBeTruthy()
     fireEvent.click(card.getByRole('button', { name: 'Show right to work details' }))
-    expect(card.getByText('1 Mar 2027')).toBeTruthy()
+    expect(await card.findByText('30 Jun 2027')).toBeTruthy()
     fireEvent.click(card.getByRole('button', { name: 'Hide tax and bank details' }))
     expect(card.getByText('•••-•••-789')).toBeTruthy()
   })
 
+  it('AC-41.6 leaves the group hidden with Try again when Show fails', async () => {
+    const card = await open({ payroll: masked })
+    shows.fail = true
+
+    fireEvent.click(card.getByRole('button', { name: 'Show tax and bank details' }))
+
+    expect((await card.findByRole('alert')).textContent).toContain('The details could not be loaded.')
+    expect(card.getByText('•••-•••-789')).toBeTruthy()
+    expect(card.getByRole('button', { name: 'Try again' })).toBeTruthy()
+  })
+
   it('AC-28.4 offers no Show button when there is nothing to mask', async () => {
-    const card = await open({
-      payroll: { irdNumber: null, taxCode: 'M', kiwiSaverStatus: null, kiwiSaverRate: null, bankAccount: null, workRightsStatus: 'NzCitizen', visaExpiryDate: null, visaExpired: false },
-    })
+    const card = await open({ payroll: nothing })
 
     expect(card.queryByRole('button')).toBeNull()
   })
 
   it('AC-17.15a hides the visa expiry and rate for a citizen and marks absent values as not provided', async () => {
-    const card = await open({
-      payroll: {
-        irdNumber: null,
-        taxCode: null,
-        kiwiSaverStatus: null,
-        kiwiSaverRate: null,
-        bankAccount: null,
-        workRightsStatus: 'NzCitizen',
-        visaExpiryDate: null,
-        visaExpired: false,
-      },
-    })
+    const card = await open({ payroll: nothing })
 
     expect(card.getByText('New Zealand citizen')).toBeTruthy()
     expect(card.queryByText('Visa expiry date')).toBeNull()
@@ -112,18 +101,7 @@ describe('payroll and right-to-work card', () => {
     [true, true],
     [false, false],
   ])('AC-17.15a highlights the visa as expired only when it is (visaExpired %s)', async (visaExpired, flagged) => {
-    const card = await open({
-      payroll: {
-        irdNumber: null,
-        taxCode: null,
-        kiwiSaverStatus: null,
-        kiwiSaverRate: null,
-        bankAccount: null,
-        workRightsStatus: 'WorkVisa',
-        visaExpiryDate: visaExpired ? '2026-01-01' : '2999-01-01',
-        visaExpired,
-      },
-    })
+    const card = await open({ payroll: { ...nothing, workRightsStatus: 'WorkVisa', visaExpiryMasked: '•• ••• 2026', visaExpired } })
 
     expect(card.queryByText('Expired') !== null).toBe(flagged)
   })

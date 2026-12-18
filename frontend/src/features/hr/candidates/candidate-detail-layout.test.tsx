@@ -1,8 +1,8 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId, detailOf, serveDetail } from '@/test/candidates'
-import { completeOnboarding } from '@/test/onboarding'
+import { completeAdminOnboarding } from '@/test/onboarding'
 import { renderApp } from '@/test/render-app'
 import type { CandidateDetail } from './candidates-api'
 
@@ -24,13 +24,14 @@ const progress = () => screen.queryByRole('list', { name: 'Onboarding progress' 
 const steps = () => within(progress()!).getAllByRole('listitem')
 
 describe('candidate header', () => {
-  it('AC-22.16 shows avatar, name, status, "job role · pay rate · start date" and the actions in the header card', async () => {
-    await open({ status: 'PendingReview', positionTitle: 'Engineer', payRate: 22.5, startDate: '2026-12-14' })
+  it('AC-22.16 shows avatar, name, status, "job role · start date" and the actions in the header card', async () => {
+    await open({ status: 'PendingReview', positionTitle: 'Engineer', startDate: '2026-12-14' })
 
     const header = headerOf()
     expect(header.getByText('AL')).toBeTruthy()
     expect(header.getByText('Pending review')).toBeTruthy()
-    expect(header.getByText('Engineer · $22.50 per hour · starts 14 Dec 2026')).toBeTruthy()
+    expect(header.getByText('Engineer · starts 14 Dec 2026')).toBeTruthy()
+    expect(header.queryByText(/per hour/)).toBeNull()
     const actions = within(header.getByRole('region', { name: 'Actions' }))
     expect(actions.getAllByRole('button').map((button) => [button.textContent, button.getAttribute('data-variant')])).toEqual([
       ['Reject', 'danger'],
@@ -40,7 +41,7 @@ describe('candidate header', () => {
   })
 
   it('AC-22.16 skips the parts of the subline the record does not have', async () => {
-    await open({ status: 'Invited', payRate: null, startDate: null })
+    await open({ status: 'Invited', payRateSet: null, startDate: null })
 
     expect(headerOf().getByText('Engineer')).toBeTruthy()
   })
@@ -145,20 +146,20 @@ describe('onboarding progress', () => {
 })
 
 describe('candidate alerts', () => {
-  it('AC-22.18 AC-28.6 a Pending review candidate with follow-up health answers gets a warning naming how many, and which once the health group is shown', async () => {
-    await open({ status: 'PendingReview', onboarding: completeOnboarding })
+  it('AC-22.18 AC-41.2 a Pending review candidate with follow-up health answers gets a warning naming how many, and which once the health group is shown', async () => {
+    await open({ status: 'PendingReview', onboarding: completeAdminOnboarding })
 
     const alert = within(screen.getByText('2 health answers need follow-up').closest('[data-slot="alert"]') as HTMLElement)
     expect(alert.getByText('Check them before you approve.')).toBeTruthy()
     expect(alert.queryByText(/allergies/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show health declarations' }))
-    expect(alert.getByText('allergies and manual lifting. Check them before you approve.')).toBeTruthy()
+    expect(await alert.findByText('allergies and manual lifting. Check them before you approve.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Hide health declarations' }))
     expect(alert.getByText('Check them before you approve.')).toBeTruthy()
   })
 
   it('AC-22.18 uses the server\'s needsFollowUp: no alert when no answer is flagged, and none outside Pending review', async () => {
-    await open({ status: 'PendingReview', onboarding: { ...completeOnboarding, health: { ...completeOnboarding.health!, allergies: { yes: true, details: 'Peanuts', needsFollowUp: false }, manualLifting: { yes: false, details: null, needsFollowUp: false } } } })
+    await open({ status: 'PendingReview', onboarding: { ...completeAdminOnboarding, healthFollowUpCount: 0 } })
 
     expect(screen.queryByText(/need follow-up|needs follow-up/)).toBeNull()
   })
@@ -180,12 +181,12 @@ describe('candidate alerts', () => {
 
 describe('candidate columns', () => {
   it('AC-22.19 groups the submitted details, highlights follow-ups and shows the evidence only once it exists', async () => {
-    await open({ status: 'PendingReview', onboarding: completeOnboarding })
+    await open({ status: 'PendingReview', onboarding: completeAdminOnboarding })
 
     for (const group of ['Identity', 'Right to work', 'Tax and bank', 'Health declarations']) expect(screen.getByRole('region', { name: group })).toBeTruthy()
     expect(screen.queryByText('Needs follow-up')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show health declarations' }))
-    expect(screen.getAllByText('Needs follow-up')).toHaveLength(2)
+    await waitFor(() => expect(screen.getAllByText('Needs follow-up')).toHaveLength(2))
     expect(screen.queryByRole('region', { name: 'Signature' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'H&S induction' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Upload' })).toBeTruthy()
@@ -197,7 +198,8 @@ describe('candidate columns', () => {
     const candidate = within(screen.getByRole('region', { name: 'Candidate' }))
     expect(candidate.getByText('ada@example.com')).toBeTruthy()
     expect(candidate.getByText('Engineer')).toBeTruthy()
-    expect(candidate.getByText('$22.50 per hour')).toBeTruthy()
+    expect(candidate.getByText('$••.•• per hour')).toBeTruthy()
+    expect(candidate.queryByText('$22.50 per hour')).toBeNull()
     expect(candidate.getByText('14 Dec 2026')).toBeTruthy()
     expect(candidate.getByText('Review before contract').nextSibling?.textContent).toBe('Yes')
     expect(candidate.getByText('Created')).toBeTruthy()

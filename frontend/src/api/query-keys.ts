@@ -23,3 +23,7 @@ export const contractTemplateDetailKey = (id: string) => [...contractTemplatesQu
 
 /** Everything on the dashboard (overview, activity, sidebar counts): an action that changes a count invalidates this prefix. */
 export const dashboardQueryKey = ['dashboard'] as const
+
+/** The "Who viewed sensitive details" list of one person's page (candidate or employee). An action that writes an entry (a Show, a download) invalidates the prefix. */
+export const sensitiveViewsQueryKey = ['sensitive-views'] as const
+export const sensitiveViewsKey = (subject: 'candidates' | 'employees', id: string) => [...sensitiveViewsQueryKey, subject, id] as const

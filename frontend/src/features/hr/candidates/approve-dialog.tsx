@@ -3,13 +3,15 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Field } from '@/features/hr/shared/text-field'
+import { useShown } from '@/features/hr/shared/use-shown'
 import { isIsoDate } from '@/features/hr/shared/iso-date'
 import { payRateProblem } from './candidate-form-schema'
+import { showCandidatePayRate } from './candidate-show-api'
 import type { ApproveBody, ApproveResult, CandidateDetail } from './candidates-api'
 import { SubmissionLinkPanel } from './submission-link-panel'
 
 type Props = Readonly<{
-  candidate: Pick<CandidateDetail, 'payRate' | 'startDate'>
+  candidate: Pick<CandidateDetail, 'id' | 'startDate'>
   result: ApproveResult | undefined
   pending: boolean
   error: string | undefined
@@ -18,12 +20,16 @@ type Props = Readonly<{
 }>
 
 /**
- * Approve & Generate Contract (AC-13.12). The pay rate starts at the current rate; the start date is asked only for a
+ * Approve & Generate Contract (AC-13.12). Opening it loads the current pay rate from the server (purpose Approve, logged, AC-41.4);
+ * Approve stays off until it is loaded, and a failure offers Retry, so a missing rate is never sent. The start date is asked only for a
  * candidate from before the agreement flow that has none. The new link is shown once, inside this dialog.
  */
 export function ApproveDialog({ candidate, result, pending, error, onConfirm, onClose }: Props) {
   const needsStartDate = !candidate.startDate
-  const [payRate, setPayRate] = useState(candidate.payRate == null ? '' : String(Number(candidate.payRate)))
+  const loaded = useShown(() => showCandidatePayRate(candidate.id, 'Approve'), { onOpen: true })
+  const [typed, setTyped] = useState<string>()
+  // The field starts at the loaded rate; once the user types, their text wins.
+  const payRate = typed ?? (loaded.values == null ? '' : String(loaded.values))
   const [startDate, setStartDate] = useState('')
   const [problem, setProblem] = useState<{ payRate?: string; startDate?: string }>({})
 
@@ -59,14 +65,28 @@ export function ApproveDialog({ candidate, result, pending, error, onConfirm, on
           </>
         ) : (
           <>
+            {loaded.status === 'loading' && (
+              <p role="status" className="text-sm text-muted-foreground">
+                Loading the pay rate…
+              </p>
+            )}
+            {loaded.status === 'failed' && (
+              <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-danger">
+                The pay rate could not be loaded.
+                <Button type="button" variant="secondary" size="sm" onClick={loaded.load}>
+                  Retry
+                </Button>
+              </div>
+            )}
             <Field id="approve-pay-rate" label="Pay rate (NZD per hour)" error={problem.payRate}>
               <Input
                 id="approve-pay-rate"
                 inputMode="decimal"
                 maxLength={8}
+                disabled={loaded.status !== 'shown'}
                 value={payRate}
                 aria-invalid={!!problem.payRate}
-                onChange={(event) => setPayRate(event.target.value)}
+                onChange={(event) => setTyped(event.target.value)}
               />
             </Field>
             {needsStartDate && (
@@ -94,7 +114,7 @@ export function ApproveDialog({ candidate, result, pending, error, onConfirm, on
               <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>
                 Cancel
               </Button>
-              <Button type="button" disabled={pending} onClick={submit}>
+              <Button type="button" disabled={pending || loaded.status !== 'shown'} onClick={submit}>
                 {pending ? 'Generating…' : 'Approve & Generate Contract'}
               </Button>
             </DialogFooter>

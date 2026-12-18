@@ -103,9 +103,9 @@ public class EmployeesReadTests(ApiFactory factory)
         Assert.Equal(created.Candidate.Email, detail.Email);
         Assert.Equal(LifecycleStatus.Active, detail.LifecycleStatus);
         // Activation copied the six fields of the candidate's submission and its start date.
-        Assert.Equal(Submission.DateOfBirth, detail.DateOfBirth);
+        Assert.Equal(Masked.Date(Submission.DateOfBirth!.Value), detail.DateOfBirthMasked);
         Assert.Equal(Submission.Phone, detail.Phone);
-        Assert.Equal(Submission.Address, detail.Address);
+        Assert.Equal(Masked.Address(Submission.Address!), detail.AddressMasked);
         Assert.Equal(Submission.EmergencyContactName, detail.EmergencyContactName);
         Assert.Equal(Submission.EmergencyContactPhone, detail.EmergencyContactPhone);
         Assert.Equal(Submission.EmergencyContactRelationship, detail.EmergencyContactRelationship);

@@ -16,8 +16,6 @@ namespace CoreSuite.IntegrationTests;
 [Collection(ApiCollections.Workforce), Trait(ApiCollections.Trait, ApiCollections.Workforce)]
 public class WithholdingEmployeeTests(ApiFactory factory)
 {
-    private static readonly string[] PersonalValues = [Worker.BirthDate, Worker.Address, Worker.VisaExpiry, "49091850", "12-3456-7890123-00"];
-
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
 
     [Theory]
@@ -35,7 +33,7 @@ public class WithholdingEmployeeTests(ApiFactory factory)
         var body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        AssertOnlyHeldValues(body, access, PersonalValues);
+        AssertNoFullValues(body, access);
         AssertEmployee(System.Text.Json.JsonSerializer.Deserialize<Modules.Hr.Features.Employees.EmployeeDetail>(body, System.Text.Json.JsonSerializerOptions.Web)!, access);
     }
 
@@ -64,12 +62,12 @@ public class WithholdingEmployeeTests(ApiFactory factory)
         var detail = System.Text.Json.JsonSerializer.Deserialize<Modules.Hr.Features.Employees.EmployeeDetail>(body, System.Text.Json.JsonSerializerOptions.Web)!;
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        AssertOnlyHeldValues(body, Access.NoPersonal, []);
+        AssertNoFullValues(body, Access.NoPersonal);
         Assert.Equal("Renamed Without Personal", detail.FullName);
         Assert.Equal("Sibling", detail.EmergencyContactRelationship);
         Assert.Equal([WithheldGroup.Personal], detail.Withheld);
-        Assert.Null(detail.DateOfBirth);
-        Assert.Null(detail.Address);
+        Assert.Null(detail.DateOfBirthMasked);
+        Assert.Null(detail.AddressMasked);
         var after = await factory.EmployeeAsync(employee.Id);
         Assert.Equal("Renamed Without Personal", after.FullName);
         Assert.NotNull(before.DateOfBirth);
@@ -167,8 +165,8 @@ public class WithholdingEmployeeTests(ApiFactory factory)
         var detail = (await response.Content.ReadFromJsonAsync<Modules.Hr.Features.Employees.EmployeeDetail>())!;
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("2 King Street, Wellington", detail.Address);
-        Assert.Equal(new DateOnly(1988, 3, 4), detail.DateOfBirth);
+        Assert.Equal(Masked.Address("2 King Street, Wellington"), detail.AddressMasked);
+        Assert.Equal(Masked.Date(new DateOnly(1988, 3, 4)), detail.DateOfBirthMasked);
     }
 
     [Theory]
@@ -188,18 +186,18 @@ public class WithholdingEmployeeTests(ApiFactory factory)
         var completedBody = await completed.Content.ReadAsStringAsync();
         var startedDetail = System.Text.Json.JsonSerializer.Deserialize<Modules.Hr.Features.Employees.EmployeeDetail>(startedBody, System.Text.Json.JsonSerializerOptions.Web)!;
         var completedDetail = System.Text.Json.JsonSerializer.Deserialize<Modules.Hr.Features.Employees.EmployeeDetail>(completedBody, System.Text.Json.JsonSerializerOptions.Web)!;
-        AssertOnlyHeldValues(startedBody, access, []);
-        AssertOnlyHeldValues(completedBody, access, []);
+        AssertNoFullValues(startedBody, access);
+        AssertNoFullValues(completedBody, access);
 
         Assert.Equal(HttpStatusCode.OK, started.StatusCode);
         Assert.Equal(HttpStatusCode.OK, completed.StatusCode);
         foreach (var detail in new[] { startedDetail, completedDetail })
         {
             Assert.Equal(access.Withheld, detail.Withheld);
-            Assert.Null(detail.DateOfBirth);
-            Assert.Null(detail.Address);
-            Assert.Null(detail.Payroll!.IrdNumber);
-            Assert.Null(detail.Payroll.BankAccount);
+            Assert.Null(detail.DateOfBirthMasked);
+            Assert.Null(detail.AddressMasked);
+            Assert.Null(detail.Payroll!.IrdNumberMasked);
+            Assert.Null(detail.Payroll.BankAccountMasked);
             Assert.Null(detail.Payroll.VisaExpired);
             Assert.Equal("Marker offboarding note", detail.OffboardingNotes);
         }

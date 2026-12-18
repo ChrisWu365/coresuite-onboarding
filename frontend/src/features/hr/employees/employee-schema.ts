@@ -28,8 +28,20 @@ export const employeeSchema = z.object({
 export type EmployeeValues = z.infer<typeof employeeSchema>
 export const employeeFields = Object.keys(employeeSchema.shape) as (keyof EmployeeValues)[]
 
-export function toDefaults(employee: EmployeeDetail): EmployeeValues {
-  return Object.fromEntries(employeeFields.map((name) => [name, employee[name] ?? ''])) as EmployeeValues
+/** Date of birth and address are not on the detail (AC-41.1): the form takes them from the personal details it loaded on open (AC-41.4). */
+export function toDefaults(employee: EmployeeDetail, personal?: Readonly<{ dateOfBirth: string | null; address: string | null }> | null): EmployeeValues {
+  return {
+    fullName: employee.fullName,
+    email: employee.email,
+    positionTitle: employee.positionTitle,
+    startDate: employee.startDate ?? '',
+    dateOfBirth: personal?.dateOfBirth ?? '',
+    phone: employee.phone ?? '',
+    address: personal?.address ?? '',
+    emergencyContactName: employee.emergencyContactName ?? '',
+    emergencyContactPhone: employee.emergencyContactPhone ?? '',
+    emergencyContactRelationship: employee.emergencyContactRelationship ?? '',
+  }
 }
 
 /**

@@ -4,15 +4,18 @@ import { isWithheld } from '@/features/hr/shared/withheld'
 import { joinTopics } from '@/features/hr/shared/join-topics'
 import { formatDate } from '@/features/hr/shared/format-date-time'
 import { followUpPhrase, followUpQuestions } from '@/features/hr/shared/onboarding-labels'
+import type { Shown } from '@/features/hr/shared/use-shown'
+import type { HealthDetail } from './candidate-show-api'
 import type { CandidateDetail } from './candidates-api'
 
 /**
  * What the admin should know before acting: health follow-ups, readiness to activate, the review note and the activation.
  * AC-31.11: with the health group withheld there is no alert at all (the server sends no answers to count).
- * AC-28.3 / AC-28.6: while the health declarations are hidden the follow-up warning keeps its count but names no topics.
+ * AC-28.3 / AC-41.1: while the health declarations are hidden the follow-up warning keeps the server's count but names no topics.
  */
-export function CandidateAlerts({ candidate: c, healthShown }: Readonly<{ candidate: CandidateDetail; healthShown: boolean }>) {
-  const followUps = followUpQuestions(c.onboarding.health)
+export function CandidateAlerts({ candidate: c, health }: Readonly<{ candidate: CandidateDetail; health: Shown<HealthDetail | null> }>) {
+  const count = Number(c.onboarding.healthFollowUpCount ?? 0)
+  const topics = followUpQuestions(health.values ?? null).map((question) => question.topic)
   return (
     <>
       {c.convertedEmployeeId && (
@@ -38,9 +41,9 @@ export function CandidateAlerts({ candidate: c, healthShown }: Readonly<{ candid
         />
       )}
       {c.reviewNote && <Alert tone="warning" role="note" title={`Review note: ${c.reviewNote}`} />}
-      {c.status === 'PendingReview' && !isWithheld(c.withheld, 'Health') && followUps.length > 0 && (
-        <Alert tone="warning" title={`${followUps.length} health ${followUpPhrase(followUps.length)} follow-up`}>
-          {healthShown ? `${joinTopics(followUps.map((question) => question.topic))}. Check them before you approve.` : 'Check them before you approve.'}
+      {c.status === 'PendingReview' && !isWithheld(c.withheld, 'Health') && count > 0 && (
+        <Alert tone="warning" title={`${count} health ${followUpPhrase(count)} follow-up`}>
+          {topics.length > 0 ? `${joinTopics(topics)}. Check them before you approve.` : 'Check them before you approve.'}
         </Alert>
       )}
       {c.status === 'ReadyForActivation' && (

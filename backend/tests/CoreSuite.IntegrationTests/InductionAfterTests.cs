@@ -112,7 +112,7 @@ public class InductionAfterTests(ApiFactory factory) : IAsyncLifetime
 
         Assert.Equal(CandidateStatus.ReadyForActivation, detail.Status);
         var induction = detail.Induction!;
-        Assert.Equal((row.SignedAt, row.SignedAtNz, Ip, "TestAgent/1.0"), (induction.SignedAt, induction.SignedAtNz, induction.IpAddress, induction.UserAgent));
+        Assert.Equal((row.SignedAt, row.SignedAtNz, Masked.Ip(Ip), Masked.UserAgent("TestAgent/1.0")), (induction.SignedAt, induction.SignedAtNz, induction.IpAddressMasked, induction.UserAgentMasked));
         Assert.Equal((SignatureMethod.Typed, row.PdfSha256, row.DocumentId), (induction.Method, induction.PdfSha256, induction.DocumentId));
         var mine = detail.HsDocuments.Single(item => item.Title == title);
         Assert.Equal((HsCompletion.QuizPassed, 1), (mine.Completion, mine.QuizAttempts));

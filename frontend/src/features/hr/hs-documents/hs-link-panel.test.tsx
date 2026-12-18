@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId, employeeDetailOf } from '@/test/employees'
 import { mockApi, renderApp } from '@/test/render-app'
+import { sensitiveReply } from '@/test/sensitive'
 import { signInAs } from '@/test/roles'
 
 vi.mock('@/auth/userManager')
@@ -23,7 +24,9 @@ type Reply = { status: number; body?: unknown }
 
 async function open(link: () => Reply, email: () => Reply = () => ({ status: 202, body: { jobId: 'j-1' } })) {
   const calls: string[] = []
-  mockApi((method, requestUrl) => {
+  mockApi((method, requestUrl, body) => {
+    const sensitive = sensitiveReply(method, requestUrl, body)
+    if (sensitive) return sensitive
     if (method === 'POST') calls.push(requestUrl.pathname)
     if (requestUrl.pathname === linkPath) return link()
     if (requestUrl.pathname === `${linkPath}/email`) return email()

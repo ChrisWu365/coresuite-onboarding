@@ -33,7 +33,7 @@ describe('taskNote', () => {
     expect(taskNote(task({ kind: 'ToReview', since: ago(1000) }), now)).toBe('oldest today')
   })
 
-  it('AC-23.4 derives the sent age and the visa date, and prefers the server detail', () => {
+  it('AC-23.4 derives the sent age, and prefers the server detail', () => {
     expect(taskNote(task({ kind: 'ContractsAwaitingSignature', since: ago(6 * day) }), now)).toBe('sent 6 days ago')
     expect(taskNote(task({ kind: 'HsOutstanding', detail: 'Site induction v3', since: ago(day) }), now)).toBe('Site induction v3')
     expect(taskNote(task({ kind: 'ReadyToActivate', since: ago(day) }), now)).toBeUndefined()
@@ -41,8 +41,8 @@ describe('taskNote', () => {
 })
 
 describe('taskNote for visas and emails', () => {
-  it('AC-23.4 writes the visa date from detail, and nothing without it', () => {
-    expect(taskNote(task({ kind: 'VisaExpired', detail: '2026-12-02' }), now)).toBe('expired 2 Dec 2026')
+  it('AC-41.7 writes no expiry date for a visa task, with or without the server detail', () => {
+    expect(taskNote(task({ kind: 'VisaExpired', detail: '2026-12-02' }), now)).toBeUndefined()
     expect(taskNote(task({ kind: 'VisaExpired', count: 2 }), now)).toBeUndefined()
   })
 

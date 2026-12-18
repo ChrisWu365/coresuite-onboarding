@@ -1,20 +1,37 @@
-import { useState } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import type { Shown } from './use-shown'
 
-/** One reveal state per card or group: masked on every render of the page, never stored (AC-28.7). */
-export function useReveal() {
-  const [shown, setShown] = useState(false)
-  return { shown, toggle: () => setShown((value) => !value) }
+/** AC-41.2: the ghost Show / Hide button of a card; `what` names it for screen readers ("tax and bank details"). Disabled while the values load. */
+export function RevealToggle({ what, shown }: Readonly<{ what: string; shown: Shown<unknown> }>) {
+  const open = shown.status === 'shown'
+  const loading = shown.status === 'loading'
+  const Icon = open ? EyeOff : Eye
+  return (
+    <span className="flex items-center gap-2">
+      {loading && (
+        <span role="status" className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+          <LoaderCircle aria-hidden className="size-3.5 animate-spin" />
+          Loading the details…
+        </span>
+      )}
+      <Button type="button" variant="ghost" size="sm" aria-label={`${open ? 'Hide' : 'Show'} ${what}`} disabled={loading} onClick={shown.toggle}>
+        <Icon aria-hidden />
+        {open ? 'Hide' : 'Show'}
+      </Button>
+    </span>
+  )
 }
 
-/** AC-28.5: the ghost Show / Hide button of a card or group; `what` names it for screen readers ("tax and bank details"). */
-export function RevealToggle({ what, shown, onToggle }: Readonly<{ what: string; shown: boolean; onToggle: () => void }>) {
-  const Icon = shown ? EyeOff : Eye
+/** AC-41.6: a failed Show leaves the card hidden and says so, with a way to try again. */
+export function ShowFailure({ shown }: Readonly<{ shown: Shown<unknown> }>) {
+  if (shown.status !== 'failed') return null
   return (
-    <Button type="button" variant="ghost" size="sm" aria-label={`${shown ? 'Hide' : 'Show'} ${what}`} onClick={onToggle}>
-      <Icon aria-hidden />
-      {shown ? 'Hide' : 'Show'}
-    </Button>
+    <div role="alert" className="flex flex-wrap items-center gap-2 text-[13px] text-danger">
+      The details could not be loaded.
+      <Button type="button" variant="ghost" size="sm" onClick={shown.toggle}>
+        Try again
+      </Button>
+    </div>
   )
 }

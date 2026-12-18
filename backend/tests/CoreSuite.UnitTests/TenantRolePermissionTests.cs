@@ -34,11 +34,11 @@ public class TenantRolePermissionTests
     }
 
     [Fact]
-    public void Member_only_reads_and_Admin_lacks_only_role_management()
+    public void Member_only_reads_and_Admin_lacks_only_role_management_and_the_view_log()
     {
         Assert.All(RolePermissions.For(SystemRole.Member), permission => Assert.EndsWith("Read", permission.ToString(), StringComparison.Ordinal));
         Assert.DoesNotContain(PermissionKey.SensitiveDataRead, RolePermissions.For(SystemRole.Member));
-        Assert.Equal([PermissionKey.RolesManage], Enum.GetValues<PermissionKey>().Except(RolePermissions.For(SystemRole.Admin)));
+        Assert.Equal([PermissionKey.RolesManage, PermissionKey.SensitiveViewsRead], Enum.GetValues<PermissionKey>().Except(RolePermissions.For(SystemRole.Admin)));
     }
 
     [Theory]
@@ -46,6 +46,7 @@ public class TenantRolePermissionTests
     [InlineData(PermissionKey.ContractTemplatesManage, "contract_templates.manage")]
     [InlineData(PermissionKey.SensitiveDataRead, "sensitive_data.read")]
     [InlineData(PermissionKey.RolesManage, "roles.manage")]
+    [InlineData(PermissionKey.SensitiveViewsRead, "sensitive_views.read")]
     public void A_permission_is_written_in_json_by_its_wire_name(PermissionKey permission, string wire)
     {
         Assert.Equal($"\"{wire}\"", JsonSerializer.Serialize(permission));

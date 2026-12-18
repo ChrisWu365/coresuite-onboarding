@@ -26,6 +26,8 @@ using CoreSuite.Modules.Hr.Features.EmailTemplates.SendTestEmail;
 using CoreSuite.Modules.Hr.Features.EmailTemplates.UpdateEmailTemplate;
 using CoreSuite.Modules.Hr.Features.Employees.Offboarding;
 using CoreSuite.Modules.Hr.Features.Employees.AssignSite;
+using CoreSuite.Modules.Hr.Features.Employees.ListSensitiveViews;
+using CoreSuite.Modules.Hr.Features.Employees.ShowPersonalDetails;
 using CoreSuite.Modules.Hr.Features.Employees.EndAssignment;
 using CoreSuite.Modules.Hr.Features.Employees.GetEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.ListEmployees;
@@ -101,6 +103,8 @@ public static partial class DependencyInjection
         services.AddScoped<ListEmployeesHandler>();
         services.AddScoped<GetEmployeeHandler>();
         services.AddScoped<UpdateEmployeeHandler>();
+        services.AddScoped<ShowEmployeePersonalDetailsHandler>();
+        services.AddScoped<ListEmployeeSensitiveViewsHandler>();
         services.AddSingleton<IValidator<UploadEmployeeDocumentRequest>, UploadEmployeeDocumentValidator>();
         services.AddScoped<UploadEmployeeDocumentHandler>();
         services.AddSingleton<IValidator<AssignSiteRequest>, AssignSiteValidator>();
@@ -196,7 +200,7 @@ public static partial class DependencyInjection
             var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
             db.UseOwnerConnection(configuration);
             await db.Database.MigrateAsync();
-            await DatabaseRoleSetup.GrantAsync(configuration, HrDbContext.Schema, [PortalLinkTenants.Function]);
+            await DatabaseRoleSetup.GrantAsync(configuration, HrDbContext.Schema, [PortalLinkTenants.Function], ["sensitive_views"]);
         }
 
         await using (var scope = services.CreateAsyncScope())

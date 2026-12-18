@@ -79,7 +79,7 @@ describe('task lists', () => {
     { kind: 'ReadyToActivate', overdue: false, count: 2, names: ['Zoe Clarke', 'Leo Fraser'], subjectId: null, since: null, detail: null },
   ]
   const compliance = [
-    { kind: 'VisaExpired', overdue: true, count: 1, names: ['Sam Patel'], subjectId: employeeId, since: null, detail: '2026-12-02' },
+    { kind: 'VisaExpired', overdue: true, count: 1, names: ['Sam Patel'], subjectId: employeeId, since: null, detail: null },
     { kind: 'EmailFailed', overdue: true, count: 2, names: ['Daniel Kim', 'Ana Lemalu'], subjectId: null, since: null, detail: 'HsLink' },
     { kind: 'ContractsAwaitingSignature', overdue: false, count: 1, names: ['Priya Sharma'], subjectId: employeeId, since: new Date(Date.now() - 6 * 86_400_000).toISOString(), detail: null },
     { kind: 'HsOutstanding', overdue: false, count: 4, names: ['Aroha Ngata'], subjectId: null, since: null, detail: 'Site induction v3' },
@@ -106,7 +106,8 @@ describe('task lists', () => {
     const list = await region('Contracts & compliance')
     const items = list.getAllByRole('link')
     expect(items.map((item) => item.getAttribute('href'))).toEqual([`/employees/${employeeId}`, '/email-outbox?status=Failed', '/contracts', '/hs-documents'])
-    expect(items[0]!.textContent).toContain('Sam Patel · expired 2 Dec 2026')
+    expect(items[0]!.textContent).toContain('Sam Patel')
+    expect(items[0]!.textContent).not.toContain('expired 2 Dec 2026') // AC-41.7
     expect(items[1]!.textContent).toContain('Daniel Kim, Ana Lemalu · H&S link')
     expect(items[2]!.textContent).toContain('Priya Sharma · sent 6 days ago')
     expect(items[3]!.textContent).toContain('Aroha Ngata and 3 more · Site induction v3')

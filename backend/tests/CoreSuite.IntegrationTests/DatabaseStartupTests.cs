@@ -45,8 +45,8 @@ public class DatabaseStartupTests(ApiFactory factory)
     private async Task AssertRestrictedAsync(string database)
     {
         await using var owner = await factory.OpenOwnerAsync(database);
-        Assert.Equal(18, await RowSecurityKit.CountAsync(owner, "SELECT count(*) FROM pg_class WHERE relnamespace = 'hr'::regnamespace AND relrowsecurity"));
-        Assert.Equal(18, await RowSecurityKit.CountAsync(owner, "SELECT count(*) FROM pg_policy WHERE polname = 'tenant_isolation'"));
+        Assert.Equal(19, await RowSecurityKit.CountAsync(owner, "SELECT count(*) FROM pg_class WHERE relnamespace = 'hr'::regnamespace AND relrowsecurity"));
+        Assert.Equal(19, await RowSecurityKit.CountAsync(owner, "SELECT count(*) FROM pg_policy WHERE polname = 'tenant_isolation'"));
         await using var app = await factory.OpenAppAsync(CoreSuite.SharedKernel.DefaultTenant.Id, database);
         Assert.Equal(ApiFactory.AppRole, (await TenantMigrationKit.StringsAsync(app, "SELECT current_user")).Single());
         // It reads and writes what the application needs in both schemas, and the policy applies on this database too.

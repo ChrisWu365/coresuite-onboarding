@@ -1,4 +1,3 @@
-using System.Globalization;
 using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.HsDocuments;
@@ -31,10 +30,10 @@ internal sealed class ComplianceTasks(HrDbContext db, ICurrentMember member)
             .Where(employee => employee.VisaExpiryDate is { } expiry && expiry < today)
             .OrderBy(employee => employee.VisaExpiryDate).ThenBy(employee => employee.Id)
             .ToList();
-        var detail = expired.Count == 1 ? expired[0].VisaExpiryDate!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+        // No expiry date (AC-41.7): the task names the person, and the date is a full value that leaves the server only through the log.
         return TaskRows.Build(
             DashboardTaskKind.VisaExpired, overdue: true, [.. expired.Select(employee => new TaskSubject(employee.Id, employee.FullName, null))],
-            linksToSubject: true, detail);
+            linksToSubject: true);
     }
 
     private async Task<DashboardTask?> EmailFailedAsync(CancellationToken ct)

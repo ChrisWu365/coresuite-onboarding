@@ -8,12 +8,12 @@ public class RowSecurityReadTests(ApiFactory factory)
 {
     [Fact]
     [Trait("AC", "AC-30.1")]
-    public async Task Raw_SQL_without_a_condition_reads_only_the_rows_of_the_tenant_on_the_connection_in_all_18_tables()
+    public async Task Raw_SQL_without_a_condition_reads_only_the_rows_of_the_tenant_on_the_connection_in_all_19_tables()
     {
         var (a, b) = await factory.TwoTenantsAsync();
         await using var owner = await factory.OpenOwnerAsync();
         var tables = await RowSecurityKit.TenantTablesAsync(owner);
-        Assert.Equal(18, tables.Count);
+        Assert.Equal(19, tables.Count);
 
         var tablesWithRowsOfBoth = 0;
         foreach (var (mine, other) in new[] { (a.TenantId, b.TenantId), (b.TenantId, a.TenantId) })

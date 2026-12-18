@@ -5,13 +5,16 @@ import { useForm } from 'react-hook-form'
 import { EmployeeApiError } from '@/api/employee-api-error'
 import { errorMessage } from '@/api/api-field-error'
 import { employeesQueryKey } from '@/api/query-keys'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { FormSection } from '@/components/ui/form-section'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useShown } from '@/features/hr/shared/use-shown'
 import { isWithheld, NoAccess } from '@/features/hr/shared/withheld'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { employeeFields, employeeSchema, toDefaults, toRequest, type EmployeeValues } from './employee-schema'
+import { showEmployeePersonal } from './employee-show-api'
 import { updateEmployee, type EmployeeDetail } from './employees-api'
 
 type FieldSpec = { name: keyof EmployeeValues; label: string; type?: string; maxLength?: number }
@@ -65,14 +68,55 @@ export function EmployeeFormSheet({ employee, open, onClose }: Props) {
 
 type FormProps = Readonly<{ employee: EmployeeDetail; onDone: () => void; onPending: (pending: boolean) => void }>
 
+/**
+ * AC-41.4: opening the form shows date of birth and address, so it asks the server for them (logged as "Edit profile") before it shows any field.
+ * While they load, or when they could not be loaded, Save is off, so a missing value never erases a stored one.
+ */
 function EmployeeForm({ employee, onDone, onPending }: FormProps) {
-  const queryClient = useQueryClient()
   // AC-31.19: without `sensitive_data.read` the server sends no date of birth or address; the form leaves them out and saving keeps the stored values.
   // Decided once, when the form opens, together with the defaults: a refetch while it is open must not turn "not offered" into empty values to save.
   const [personalWithheld] = useState(() => isWithheld(employee.withheld, 'Personal'))
-  const form = useForm<EmployeeValues>({ resolver: zodResolver(employeeSchema), defaultValues: toDefaults(employee) })
-  const { errors, isSubmitting } = form.formState
+  const personal = useShown(async () => (await showEmployeePersonal(employee.id, 'PersonalDetails', 'EditProfile')).personalDetails, { onOpen: !personalWithheld })
+  if (!personalWithheld && personal.status !== 'shown') {
+    return (
+      <div className="flex flex-1 flex-col">
+        <div className="flex flex-col gap-3 px-4">
+          {personal.status === 'failed' ? (
+            <Alert
+              tone="danger"
+              title="Date of birth and address could not be loaded."
+              action={
+                <Button type="button" variant="secondary" size="sm" onClick={personal.load}>
+                  Retry
+                </Button>
+              }
+            >
+              Saving is off until they load, so the stored values are never erased.
+            </Alert>
+          ) : (
+            <p role="status" className="text-[13px] text-muted-foreground">
+              Loading date of birth and address…
+            </p>
+          )}
+        </div>
+        <SheetFooter>
+          <Button type="button" disabled>
+            Save changes
+          </Button>
+          <Button type="button" variant="secondary" onClick={onDone}>
+            Cancel
+          </Button>
+        </SheetFooter>
+      </div>
+    )
+  }
+  return <EmployeeFormBody employee={employee} defaults={toDefaults(employee, personal.values)} personalWithheld={personalWithheld} onDone={onDone} onPending={onPending} />
+}
 
+function EmployeeFormBody({ employee, defaults, personalWithheld, onDone, onPending }: FormProps & Readonly<{ defaults: EmployeeValues; personalWithheld: boolean }>) {
+  const queryClient = useQueryClient()
+  const form = useForm<EmployeeValues>({ resolver: zodResolver(employeeSchema), defaultValues: defaults })
+  const { errors, isSubmitting } = form.formState
   const onSubmit = form.handleSubmit(async (values) => {
     onPending(true)
     try {

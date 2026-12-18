@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.Features.SensitiveViews;
 using CoreSuite.SharedKernel;
 using System.Text.Json.Serialization;
 using FluentValidation;
@@ -113,6 +114,8 @@ public sealed class CreateCandidateHandler(
             db.CandidateHsVersions.AddRange(
                 (await CurrentMandatoryHsVersionIdsAsync(ct)).Select(versionId => new CandidateHsVersion(candidate.Id, versionId)));
             db.AddCandidateTransition(candidate, CandidateAuditActions.Created, fromStatus: null, currentUser.RequireUserId(), now);
+            // The link is returned to this member when they hold all three groups: that is a view of them (AC-41.10), saved with the link.
+            db.AddPersonalLinkView(currentUser, member, candidate.Id);
             await db.SaveChangesAsync(ct);
             // Not cancellable: once COMMIT is on its way, abandoning it would leave the outcome unknown.
             await transaction.CommitAsync(CancellationToken.None);
