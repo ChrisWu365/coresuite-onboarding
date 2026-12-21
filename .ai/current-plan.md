@@ -51,7 +51,7 @@ Slices 26-27 deliver PRD §12 (split at Gate 1b, human 2026-12-14): 26 rehire an
 - [x] 40 Withholding sensitive details — `DONE` ([retro](../docs/retrospectives/40-withholding-sensitive-details.md))
 - [x] 41 Log of who viewed sensitive details — `DONE` ([doc](../docs/slices/41-sensitive-details-view-log.md), [retro](../docs/retrospectives/41-sensitive-details-view-log.md))
 - [x] 32 Account security and two-factor sign-in — `DONE`, holds the former slice 38, human steps open before its deploy ([doc](../docs/slices/32-account-security.md), [retro](../docs/retrospectives/32-account-security.md))
-- [x] 33 Invitations and members — `DONE`, human step open before launch ([doc](../docs/slices/33-invitations-and-members.md), [retro](../docs/retrospectives/33-invitations-and-members.md)) ([doc](../docs/slices/33-invitations-and-members.md))
+- [x] 33 Invitations and members — `DONE`, human step open before launch ([doc](../docs/slices/33-invitations-and-members.md), [retro](../docs/retrospectives/33-invitations-and-members.md))
 - [ ] 34 Platform administration — `TODO` ([doc](../docs/slices/34-platform-administration.md))
 - [ ] 42 Recovery and company name — `TODO`, split from 34 ([doc](../docs/slices/42-recovery-and-company-name.md))
 - [ ] 35 Custom roles — `TODO`, after the first customer, only when one needs it ([doc](../docs/slices/35-custom-roles.md))
