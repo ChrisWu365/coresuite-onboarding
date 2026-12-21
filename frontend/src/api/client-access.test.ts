@@ -12,7 +12,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('a company that lost access, as the API client sees it', () => {
-  it.each(['tenant_suspended', 'tenant_expired'] as const)('AC-37.10 reports a 403 with reason %s and leaves the body to the caller', async (reason) => {
+  it.each(['tenant_suspended', 'tenant_expired', 'tenant_forbidden'] as const)('AC-37.10 AC-33.23 reports a 403 with reason %s and leaves the body to the caller', async (reason) => {
     const heard = vi.fn()
     const stop = onTenantAccessLost(heard)
     mockApiResponse(403, { title: 'Forbidden', reason })
@@ -26,7 +26,7 @@ describe('a company that lost access, as the API client sees it', () => {
   })
 
   it.each([
-    ['another 403 reason', 403, { reason: 'tenant_forbidden' }, '/api/admin/sites'],
+    ['another 403 reason', 403, { reason: 'something_else' }, '/api/admin/sites'],
     ['a 403 without a body', 403, undefined, '/api/admin/sites'],
     ['a 500', 500, { reason: 'tenant_suspended' }, '/api/admin/sites'],
     ['the /me request itself', 403, { reason: 'tenant_suspended' }, '/api/admin/me'],

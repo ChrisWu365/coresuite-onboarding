@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
-import { meQueryOptions, setActiveTenant, type MeResponse, type TenantSummary } from '@/api/me-api'
+import { meQueryOptions, setActiveTenant, type AccessLostReason, type MeResponse, type TenantSummary } from '@/api/me-api'
 import { MeApiError } from '@/api/me-api-error'
 import { LoadError } from '@/components/ui/load-error'
 import { Loading } from '@/components/ui/loading'
-import { BlockedPage, NoCompanyPage } from './company-access-pages'
+import { AccessRemovedPage, BlockedPage, NoCompanyPage } from './company-access-pages'
 import { TenantContext } from './tenant-context'
 import { loadHome } from './page-load'
 import { chooseTenant } from './tenant-choice'
@@ -42,6 +42,8 @@ function GateForUser({ me, children }: Readonly<{ me: MeResponse; children: Reac
   const { tenants } = me
   // Chosen once per page load: a later list (after "Check again", or a refetch) never switches the company under an open page.
   const [chosenId] = useState(() => chooseTenant(tenants)?.id)
+  // The companies as the page started: the name of one that later leaves the list (AC-33.23).
+  const [startedWith] = useState(tenants)
   const lost = useAccessLost(chosenId)
   usePermissionRefresh() // AC-31.21
   useRememberTenant(chosenId)
@@ -56,6 +58,11 @@ function GateForUser({ me, children }: Readonly<{ me: MeResponse; children: Reac
     // never opened in place: its cache and requests could mix with another's. A page load starts clean, and `chooseTenant`
     // ignores a stale id.
     setActiveTenant(null)
+    // AC-33.23: the membership itself was removed while a page was open: say so, with the other companies and sign-out.
+    if (lost && lost.tenantId === chosenId && lost.reason === 'tenant_forbidden') {
+      const name = startedWith.find((t) => t.id === chosenId)?.name ?? 'this company'
+      return <AccessRemovedPage name={name} others={tenants} />
+    }
     return <ReloadHome />
   }
   // Set while rendering, before the children's first render, so none of their requests can run without it.
@@ -81,7 +88,7 @@ function ReloadHome() {
 }
 
 // `me` is the more recent word when it says no access; the 403's reason stands in when `me` still says access or could not be asked.
-function isExpired(tenant: TenantSummary, reason: 'tenant_suspended' | 'tenant_expired' | undefined): boolean {
+function isExpired(tenant: TenantSummary, reason: AccessLostReason | undefined): boolean {
   if (!tenant.hasAccess) return tenant.status !== 'Suspended'
   return reason === 'tenant_expired'
 }

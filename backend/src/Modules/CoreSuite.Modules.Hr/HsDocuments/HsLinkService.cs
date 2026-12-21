@@ -1,6 +1,6 @@
-using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.Candidates;
 using CoreSuite.Modules.Hr.Tenancy;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
@@ -32,10 +32,9 @@ public sealed class HsLinkService(HrDbContext db, IConfiguration configuration)
     /// </summary>
     public PreparedHsLink Prepare(Guid employeeId, DateTimeOffset now)
     {
-        var token = CandidateToken.Generate();
+        var token = LinkToken.Generate();
         var link = HsLink.Issue(employeeId, token, now);
-        var publicUrl = configuration["App:PublicUrl"]?.TrimEnd('/');
-        var baseUrl = string.IsNullOrWhiteSpace(publicUrl) ? CandidateLinkService.DevelopmentPublicUrl : publicUrl;
+        var baseUrl = PublicUrl.Or(configuration, CandidateLinkService.DevelopmentPublicUrl);
         return new PreparedHsLink(link, new IssuedHsLink(token, $"{baseUrl}/hs/{token}", link.ExpiresAt));
     }
 

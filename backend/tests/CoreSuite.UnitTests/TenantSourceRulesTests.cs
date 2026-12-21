@@ -96,6 +96,25 @@ public class TenantSourceRulesTests
     [InlineData("""db.Database.SqlQuery<string>($"SELECT hr.tenant_of_portal_link({hash}) AS \"Value\" FROM hr.candidates")""")]
     // The advisory lock key must carry the tenant.
     [InlineData("""db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))")""")]
+    // identity has no row-level security: its tenant tables need the condition inside the statement as hr does (AC-33.17).
+    [InlineData("""db.Tenants.FromSql($"SELECT * FROM identity.tenants WHERE name = {n} FOR NO KEY UPDATE")""")]
+    [InlineData("""db.Tenants.FromSql($"SELECT * FROM identity.tenants WHERE tenant_id = {t} FOR NO KEY UPDATE")""")]
+    [InlineData("""db.TenantInvitations.FromSql($"SELECT * FROM identity.tenant_invitations WHERE id = {id} FOR UPDATE")""")]
+    [InlineData("""db.TenantMembers.FromSql($"SELECT * FROM identity.tenant_members WHERE user_id = {u} FOR UPDATE")""")]
+    [InlineData("""db.TenantRoles.FromSql($"SELECT * FROM identity.tenant_roles WHERE system_key = {key}")""")]
+    [InlineData("""db.Database.ExecuteSqlAsync($"DELETE FROM identity.tenant_members WHERE user_id = {u}")""")]
+    [InlineData("""db.Database.ExecuteSqlAsync($"INSERT INTO identity.tenant_invitations (id, email) VALUES ({id}, {email})")""")]
+    // The token hash is the condition of the invitation table only: not of a second table, and not as one branch of an OR.
+    [InlineData("""db.TenantInvitations.FromSql($"SELECT i.* FROM identity.tenant_invitations i JOIN identity.tenant_members m ON m.tenant_id = i.tenant_id WHERE i.token_hash = {h}")""")]
+    [InlineData("""db.TenantMembers.FromSql($"SELECT * FROM identity.tenant_members WHERE token_hash = {h}")""")]
+    [InlineData("""db.TenantInvitations.FromSql($"SELECT * FROM identity.tenant_invitations WHERE token_hash = {h} OR id = {id}")""")]
+    [InlineData("""db.TenantInvitations.FromSql($"SELECT * FROM identity.tenant_invitations WHERE (tenant_id = {t} OR id = {id}) FOR UPDATE")""")]
+    // The tenant row is limited by its own id, not by a value that merely ends in a tenant's name.
+    [InlineData("""db.Tenants.FromSql($"SELECT t.* FROM identity.tenants t JOIN identity.tenant_members m ON m.tenant_id = t.id WHERE m.tenant_id = {t}")""")]
+    // Other identity tables are not known to the scan and are refused, however they are written.
+    [InlineData("""db.Users.FromSql($"SELECT * FROM identity.\"AspNetUsers\" WHERE tenant_id = {t}")""")]
+    [InlineData("""db.Users.FromSql($"SELECT * FROM identity.audit_logs WHERE tenant_id = {t}")""")]
+    [InlineData("""db.Tenants.FromSql($"SELECT * FROM \"identity\".tenants WHERE id = {t}")""")]
     public void The_scan_fails_a_statement_that_misses_the_tenant(string source) =>
         Assert.NotEmpty(TenantSourceRules.Violations(source));
 
@@ -117,6 +136,14 @@ public class TenantSourceRulesTests
     [InlineData("""db.Database.ExecuteSqlAsync($"UPDATE hr.employees SET full_name = {name} WHERE tenant_id = {t} AND id = {id}")""")]
     [InlineData("""db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({db.RequiredTenantId()} || ':' || {email}, 0))")""")]
     [InlineData("db.Sites.FromSql(\n    // by id\n    $\"SELECT * FROM hr.sites WHERE tenant_id = {t} AND id = {id}\")")]
+    // identity: the tenant row by its id, its tables by tenant_id, and the one lookup by token hash.
+    [InlineData("""db.Tenants.FromSql($"SELECT * FROM identity.tenants WHERE id = {t} FOR NO KEY UPDATE")""")]
+    [InlineData("""db.TenantInvitations.FromSql($"SELECT * FROM identity.tenant_invitations WHERE tenant_id = {t} AND id = {id} FOR UPDATE")""")]
+    [InlineData("""db.TenantInvitations.FromSql($"SELECT * FROM identity.tenant_invitations WHERE token_hash = {hash} FOR UPDATE")""")]
+    [InlineData("""db.Database.ExecuteSqlAsync($"DELETE FROM identity.tenant_members WHERE tenant_id = {t} AND user_id = {u}")""")]
+    [InlineData("""db.TenantRoles.FromSql($"SELECT * FROM identity.tenant_roles WHERE tenant_id = {t} AND system_key = {key}")""")]
+    [InlineData("""db.Database.ExecuteSqlAsync($"INSERT INTO identity.tenant_invitations (id, tenant_id, email) VALUES ({id}, {t}, {email})")""")]
+    [InlineData("""db.Tenants.FromSql($"SELECT t.* FROM identity.tenants t JOIN identity.tenant_members m ON m.tenant_id = t.id WHERE t.id = {t} AND m.tenant_id = {t}")""")]
     public void The_scan_accepts_a_statement_that_names_the_tenant(string source) =>
         Assert.Empty(TenantSourceRules.Violations(source));
 

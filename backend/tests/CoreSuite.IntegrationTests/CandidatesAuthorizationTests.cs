@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -72,6 +72,6 @@ public class CandidatesAuthorizationTests(ApiFactory factory)
         // The existing link still works: its hash was not replaced.
         await using var check = factory.Services.CreateAsyncScope();
         var row = await check.TenantDb().Candidates.SingleAsync(c => c.Id == existing.Candidate.Id);
-        Assert.Equal(CandidateToken.Hash(TokenOf(existing)), row.TokenHash);
+        Assert.Equal(LinkToken.Hash(TokenOf(existing)), row.TokenHash);
     }
 }

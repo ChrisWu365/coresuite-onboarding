@@ -4,10 +4,10 @@ import type { TenantSummary } from '@/api/me-api'
 import { signOut } from '@/auth/userManager'
 import { Button } from '@/components/ui/button'
 import { CheckAgain } from './check-again'
-import { CompanySwitcher } from './company-switcher'
+import { CompanySwitcher, SwitchFromLost } from './company-switcher'
 
 /** The page of a user who cannot work right now: its own header (no sidebar, nothing of the app loads) and one card. */
-function AccessPage({ title, focusTitle = false, children }: Readonly<{ title: string; focusTitle?: boolean; children: ReactNode }>) {
+function AccessPage({ title, focusTitle = false, switcher = <CompanySwitcher variant="header" />, children }: Readonly<{ title: string; focusTitle?: boolean; switcher?: ReactNode; children: ReactNode }>) {
   // When this page replaces an open page, focus would fall to <body> and nothing would be announced: the title takes it.
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -21,7 +21,7 @@ function AccessPage({ title, focusTitle = false, children }: Readonly<{ title: s
         </span>
         <span className="text-heading text-foreground">CoreSuite</span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <CompanySwitcher variant="header" />
+          {switcher}
           <Button variant="ghost" onClick={() => void signOut()}>
             <LogOut />
             Sign out
@@ -48,6 +48,19 @@ export function BlockedPage({ tenant, expired, lost }: Readonly<{ tenant: Tenant
       <p>Nobody at this company can use CoreSuite at the moment. Your data is kept. To restore access, please contact your CoreSuite provider.</p>
       {lost && <p>Anything you had not saved was lost.</p>}
       <CheckAgain noAccessNote="There is still no access. Checked just now." hasAccess={(me) => me.tenants.some((t) => t.id === tenant.id && t.hasAccess)} />
+    </AccessPage>
+  )
+}
+
+/**
+ * AC-33.23: the member's own access to the open company was removed (or they left) while a page was open. The name is the one
+ * the gate had before the company left the list; the switcher offers the companies they still belong to.
+ */
+export function AccessRemovedPage({ name, others }: Readonly<{ name: string; others: readonly TenantSummary[] }>) {
+  return (
+    <AccessPage focusTitle title={`You no longer have access to ${name}`} switcher={<SwitchFromLost tenants={others} />}>
+      <p>An owner or admin removed your access, or you left. Your other companies are unchanged.</p>
+      <p>Anything you had not saved was lost.</p>
     </AccessPage>
   )
 }

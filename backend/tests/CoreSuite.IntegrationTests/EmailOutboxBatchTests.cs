@@ -1,6 +1,6 @@
-using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.Employees;
 using CoreSuite.Modules.Hr.Outbox;
+using CoreSuite.SharedKernel;
 using static CoreSuite.IntegrationTests.OutboxKit;
 
 namespace CoreSuite.IntegrationTests;
@@ -45,7 +45,7 @@ public class EmailOutboxBatchTests(ApiFactory factory)
             Assert.Contains(employee.FullName, mail.Body, StringComparison.Ordinal);
             var token = TokenIn(mail.Body);
             Assert.True(tokens.Add(token));
-            Assert.Equal(CandidateToken.Hash(token), await HashOfAsync(employee.Id));
+            Assert.Equal(LinkToken.Hash(token), await HashOfAsync(employee.Id));
             Assert.NotEqual(oldHash, await HashOfAsync(employee.Id));
             Assert.Equal(EmailOutboxStatus.Sent, (await factory.JobAsync(jobId)).Status);
         }

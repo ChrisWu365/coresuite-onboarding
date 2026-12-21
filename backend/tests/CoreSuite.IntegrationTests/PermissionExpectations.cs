@@ -103,5 +103,12 @@ internal static class PermissionExpectations
         ["POST api/admin/sites"] = ["sites.manage"],
         ["PUT api/admin/sites/{id:guid}"] = ["sites.manage"],
         ["PUT api/admin/sites/{id:guid}/active"] = ["sites.manage"],
+        ["GET api/admin/members"] = ["members.read"],
+        ["POST api/admin/members/invitations"] = ["members.invite"],
+        ["POST api/admin/members/invitations/{id:guid}/resend"] = ["members.invite"],
+        ["POST api/admin/members/invitations/{id:guid}/revoke"] = ["members.invite"],
+        ["PUT api/admin/members/{userId:guid}/role"] = ["members.manage"],
+        ["DELETE api/admin/members/{userId:guid}"] = ["members.manage"],
+        ["POST api/admin/members/leave"] = [], // any member: leaving needs no permission (AC-33.19)
     };
 }

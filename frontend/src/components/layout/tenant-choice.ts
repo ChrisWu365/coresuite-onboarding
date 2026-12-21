@@ -1,4 +1,5 @@
 import type { TenantSummary } from '@/api/me-api'
+import { takeCompanyParam } from './company-param'
 import { loadHome } from './page-load'
 
 const tabKey = 'coresuite.company'
@@ -22,11 +23,18 @@ function write(storage: () => Storage, key: string, value: string) {
 }
 
 /**
- * The company to work in: the one chosen in this tab, else the one used last in this browser (so a record opened in a new
+ * The company to work in: the one `?company=<id>` asks for (once), else the one chosen in this tab, else the one used last in this browser (so a record opened in a new
  * tab is found), else the first by name that has access, else the first by name. A remembered id the user no longer
  * belongs to is ignored. `tenants` come sorted by name from the server.
  */
 export function chooseTenant(tenants: readonly TenantSummary[]): TenantSummary | undefined {
+  // AC-33.8: `?company=<id>` wins once, like a switch; an id the user does not belong to is ignored.
+  const requested = takeCompanyParam()
+  const asked = requested ? tenants.find((tenant) => tenant.id === requested) : undefined
+  if (asked) {
+    rememberTenant(asked.id)
+    return asked
+  }
   for (const remembered of [read(() => sessionStorage, tabKey), read(() => localStorage, browserKey)]) {
     const found = remembered && tenants.find((tenant) => tenant.id === remembered)
     if (found) return found

@@ -16,6 +16,10 @@ type StatusOf = {
   email: Schemas['EmailOutboxStatus']
   // A document of the candidate's H&S induction (public portal) the candidate has finished.
   inductionDocument: 'Completed'
+  // An invitation is listed while open; one past its expiry still can be resent or revoked (AC-33.15).
+  invitation: 'Expired'
+  // The member who is the only Owner cannot leave, demote or remove themselves (AC-33.17).
+  member: 'LastOwner'
 }
 
 export type StatusKind = keyof StatusOf
@@ -64,6 +68,8 @@ const entries: { [K in StatusKind]: Record<StatusOf[K], Entry> } = {
     Superseded: { label: 'Superseded', tone: 'neutral' },
   },
   inductionDocument: { Completed: { label: 'Completed', tone: 'success' } },
+  invitation: { Expired: { label: 'Expired', tone: 'danger' } },
+  member: { LastOwner: { label: 'Last owner', tone: 'warning' } },
   email: {
     Pending: { label: 'Pending', tone: 'warning' },
     Sent: { label: 'Sent', tone: 'success' },

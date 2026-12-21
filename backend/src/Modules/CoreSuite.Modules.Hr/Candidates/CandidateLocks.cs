@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Tenancy;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Candidates;
@@ -22,7 +23,7 @@ internal static class CandidateLocks
 
         // A request that waited for the lock re-checks the row it gets: if the token was replaced meanwhile,
         // PostgreSQL no longer returns the row.
-        var tokenHash = CandidateToken.Hash(token);
+        var tokenHash = LinkToken.Hash(token);
         return await SingleAsync(db.Candidates.FromSql($"SELECT * FROM hr.candidates WHERE tenant_id = {db.RequiredTenantId()} AND token_hash = {tokenHash} FOR UPDATE"), ct);
     }
 

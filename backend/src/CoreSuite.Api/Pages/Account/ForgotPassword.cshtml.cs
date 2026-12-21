@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using CoreSuite.Api.Auth;
+using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -30,7 +31,7 @@ public sealed class ForgotPasswordModel(AccountPasswords passwords, IConfigurati
             return Page();
         }
 
-        await passwords.RequestResetAsync(Email, AccountLinks.Origin(Request, configuration));
+        await passwords.RequestResetAsync(Email, PublicUrl.Or(configuration, Request));
         Sent = true;
         return Page();
     }

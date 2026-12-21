@@ -18,6 +18,7 @@ describe('AC-31.15 the permission each admin page needs', () => {
     expect(readPermissionOf('/candidates/$candidateId')).toBe('candidates.read')
     expect(readPermissionOf('/candidates/')).toBe('candidates.read')
     expect(readPermissionOf('/candidates')).toBe('candidates.read')
+    expect(readPermissionOf('/members')).toBe('members.read')
     expect(readPermissionOf('/')).toBeUndefined()
     expect(readPermissionOf('__root__')).toBeUndefined()
   })

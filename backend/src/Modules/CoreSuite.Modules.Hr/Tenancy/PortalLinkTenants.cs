@@ -1,4 +1,4 @@
-using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -26,7 +26,7 @@ public sealed class PortalLinkTenants(IServiceScopeFactory scopes)
             return UnknownLinkTenantId;
         }
 
-        var hash = CandidateToken.Hash(token);
+        var hash = LinkToken.Hash(token);
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
         // Row-level security shows this context no row, as it has no tenant, so the lookup is a function owned by the table owner

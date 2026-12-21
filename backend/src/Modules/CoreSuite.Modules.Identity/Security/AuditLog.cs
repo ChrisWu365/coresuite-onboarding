@@ -1,6 +1,11 @@
 namespace CoreSuite.Modules.Identity.Security;
 
-/// <summary>One append-only record of a security event on a user account. Not tenant-owned: a user is not.</summary>
+/// <summary>
+/// One append-only record of a security event on a user account or a change to a tenant's members. Not tenant-owned: a user is not.
+/// For account events <see cref="TenantId"/> and <see cref="SubjectId"/> stay empty and <see cref="UserId"/> is the account.
+/// For member events <see cref="UserId"/> is the actor, <see cref="TenantId"/> the tenant and <see cref="SubjectId"/> the member's
+/// user id or the invitation id.
+/// </summary>
 public sealed class AuditLog
 {
     private AuditLog()
@@ -15,6 +20,18 @@ public sealed class AuditLog
 
     public DateTimeOffset OccurredAt { get; private set; }
 
-    public static AuditLog Create(Guid userId, AuditAction action, DateTimeOffset now) =>
-        new() { Id = Guid.CreateVersion7(), UserId = userId, Action = action, OccurredAt = now.ToUniversalTime() };
+    public string? TenantId { get; private set; }
+
+    public Guid? SubjectId { get; private set; }
+
+    public static AuditLog Create(Guid userId, AuditAction action, DateTimeOffset now, string? tenantId = null, Guid? subjectId = null) =>
+        new()
+        {
+            Id = Guid.CreateVersion7(),
+            UserId = userId,
+            Action = action,
+            OccurredAt = now.ToUniversalTime(),
+            TenantId = tenantId,
+            SubjectId = subjectId,
+        };
 }

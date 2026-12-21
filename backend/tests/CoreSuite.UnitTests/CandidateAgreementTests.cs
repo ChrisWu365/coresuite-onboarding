@@ -100,7 +100,7 @@ public class CandidateAgreementTests
         var token = candidate.AgreementGeneratedAfterReview(Now);
 
         Assert.NotEqual(oldHash, candidate.TokenHash);
-        Assert.Equal(CandidateToken.Hash(token), candidate.TokenHash);
+        Assert.Equal(LinkToken.Hash(token), candidate.TokenHash);
         Assert.Throws<InvalidOperationException>(() => candidate.LockTemplateVersion(Guid.NewGuid()));
     }
 

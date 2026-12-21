@@ -45,7 +45,7 @@ internal static class PortalAccess
             return null;
         }
 
-        var tokenHash = CandidateToken.Hash(token);
+        var tokenHash = LinkToken.Hash(token);
         return await db.Candidates.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.TokenHash == tokenHash, ct);
     }
 

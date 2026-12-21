@@ -210,7 +210,7 @@ public class CandidateTransitionTests
         Assert.Equal(Now.AddHours(1), candidate.SubmittedAt);
         Assert.Null(candidate.ReviewNote);
         // Approval replaces the link the candidate held.
-        Assert.Equal(CandidateToken.Hash(token), candidate.TokenHash);
+        Assert.Equal(LinkToken.Hash(token), candidate.TokenHash);
         Assert.Equal(Now.AddHours(2) + Candidate.TokenLifetime, candidate.TokenExpiresAt);
     }
 }

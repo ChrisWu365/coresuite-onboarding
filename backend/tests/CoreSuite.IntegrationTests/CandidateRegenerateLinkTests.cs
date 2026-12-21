@@ -4,6 +4,7 @@ using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.Candidates;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
@@ -44,8 +45,8 @@ public class CandidateRegenerateLinkTests(ApiFactory factory)
         Assert.True(link.ExpiresAt >= created.ExpiresAt);
 
         // Exactly one row matches the new hash and none matches the old one: the old link is dead.
-        var newHash = CandidateToken.Hash(newToken);
-        var oldHash = CandidateToken.Hash(oldToken);
+        var newHash = LinkToken.Hash(newToken);
+        var oldHash = LinkToken.Hash(oldToken);
         var row = await QueryAsync(db => db.Candidates.AsNoTracking().SingleAsync(candidate => candidate.TokenHash == newHash));
         Assert.Equal(created.Candidate.Id, row.Id);
         Assert.False(await QueryAsync(db => db.Candidates.AnyAsync(candidate => candidate.TokenHash == oldHash)));

@@ -91,6 +91,28 @@ describe('menu and pages follow the role', () => {
   })
 })
 
+describe('the Members page follows members.read', () => {
+  it.each(['Owner', 'Admin'] as const)('AC-33.15 shows %s a Members item under Organisation', async (role) => {
+    scene.tenants = [asRole(role)]
+    serve()
+    renderApp('/sites')
+    await screen.findByRole('heading', { name: 'Sites' })
+
+    expect(linkNames()).toContain('Members')
+    expect(menu().getByText('Organisation').parentElement?.textContent).toBe('OrganisationSitesMembers')
+  })
+
+  it('AC-31.15 shows a Member neither the item nor the page', async () => {
+    scene.tenants = [asRole('Member')]
+    serve()
+    renderApp('/members')
+
+    expect(await screen.findByRole('heading', { name: 'You do not have access to this page.' })).toBeTruthy()
+    expect(linkNames()).not.toContain('Members')
+    expect(paths().filter((path) => path.startsWith('/api/admin/members'))).toEqual([])
+  })
+})
+
 describe('the role in the shell', () => {
   it.each(['Owner', 'Admin', 'Member'] as const)('AC-31.16 the user panel names the role %s in the open company', async (role) => {
     scene.tenants = [asRole(role)]

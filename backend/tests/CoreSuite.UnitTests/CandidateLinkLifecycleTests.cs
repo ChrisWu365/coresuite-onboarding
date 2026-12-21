@@ -26,7 +26,7 @@ public class CandidateLinkLifecycleTests
 
         var token = candidate.ResendExpiredLink(past);
 
-        Assert.Equal(CandidateToken.Hash(token), candidate.TokenHash);
+        Assert.Equal(LinkToken.Hash(token), candidate.TokenHash);
         Assert.NotEqual(oldHash, candidate.TokenHash);
         Assert.Equal(past + Candidate.TokenLifetime, candidate.TokenExpiresAt);
         Assert.Equal(status, candidate.Status);

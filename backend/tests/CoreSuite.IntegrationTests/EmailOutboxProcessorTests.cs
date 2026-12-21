@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
-using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.Employees;
 using CoreSuite.Modules.Hr.Features.HsDocuments.EmailHsLink;
 using CoreSuite.Modules.Hr.Outbox;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using static CoreSuite.IntegrationTests.HsDocumentKit;
 using static CoreSuite.IntegrationTests.OutboxKit;
@@ -43,7 +43,7 @@ public class EmailOutboxProcessorTests(ApiFactory factory)
         Assert.Equal(43, token.Length);
         Assert.StartsWith($"{ApiFactory.SpaOrigin}/hs/", mail.Body[mail.Body.IndexOf(ApiFactory.SpaOrigin, StringComparison.Ordinal)..]);
         var link = (await factory.HsLinkOfAsync(employee.Id))!;
-        Assert.Equal(CandidateToken.Hash(token), link.TokenHash);
+        Assert.Equal(LinkToken.Hash(token), link.TokenHash);
         Assert.InRange(link.ExpiresAt, DateTimeOffset.UtcNow.AddDays(7).AddMinutes(-5), DateTimeOffset.UtcNow.AddDays(7).AddMinutes(5));
         Assert.Contains(link.ExpiresAt.ToString("d MMMM yyyy", CultureInfo.InvariantCulture), mail.Body, StringComparison.Ordinal);
         var job = Assert.Single(await factory.JobsOfAsync(employee.Id));
@@ -67,8 +67,8 @@ public class EmailOutboxProcessorTests(ApiFactory factory)
         Assert.Equal(2, mails.Count);
         var current = (await factory.HsLinkOfAsync(employee.Id))!.TokenHash;
         Assert.NotEqual(oldHash, current);
-        Assert.Equal(CandidateToken.Hash(TokenIn(mails[1].Body)), current);
-        Assert.NotEqual(oldHash, CandidateToken.Hash(TokenIn(mails[1].Body)));
+        Assert.Equal(LinkToken.Hash(TokenIn(mails[1].Body)), current);
+        Assert.NotEqual(oldHash, LinkToken.Hash(TokenIn(mails[1].Body)));
     }
 
     [Fact]

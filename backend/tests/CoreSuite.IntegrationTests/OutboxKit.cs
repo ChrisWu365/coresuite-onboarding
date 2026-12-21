@@ -1,11 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
-using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.Employees;
 using CoreSuite.Modules.Hr.Features.HsDocuments.RegenerateHsLink;
 using CoreSuite.Modules.Hr.HsDocuments;
 using CoreSuite.Modules.Hr.Outbox;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.EmployeeTestKit;
@@ -74,7 +74,7 @@ internal static partial class OutboxKit
         return (await response.Content.ReadFromJsonAsync<HsLinkResponse>())!;
     }
 
-    public static string HashOfUrl(string url) => CandidateToken.Hash(url[(url.LastIndexOf('/') + 1)..]);
+    public static string HashOfUrl(string url) => LinkToken.Hash(url[(url.LastIndexOf('/') + 1)..]);
 
     [GeneratedRegex(@"/hs/([A-Za-z0-9_-]+)")]
     private static partial Regex TokenPattern();

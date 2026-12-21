@@ -2,6 +2,7 @@ import { Outlet, createRootRoute, useLocation, useRouterState } from '@tanstack/
 import { callbackPath, getAccessToken, signIn } from '@/auth/userManager'
 import { useAttentionCounts } from '@/api/attention-counts-api'
 import { canOpen } from '@/components/layout/area-access'
+import { stashCompanyParam } from '@/components/layout/company-param'
 import { NoAccessPage } from '@/components/layout/no-access-page'
 import { TenantGate } from '@/components/layout/tenant-gate'
 import { useTenants } from '@/components/layout/tenant-context'
@@ -20,6 +21,7 @@ export const Route = createRootRoute({
   beforeLoad: async ({ location }) => {
     if (location.pathname === callbackPath || isPublicPath(location.pathname)) return
     if (!(await getAccessToken())) {
+      stashCompanyParam() // AC-33.8: the sign-in round trip returns to `/` without the query
       await signIn()
     }
   },

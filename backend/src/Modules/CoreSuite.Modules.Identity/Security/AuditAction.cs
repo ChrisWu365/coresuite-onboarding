@@ -13,4 +13,16 @@ public enum AuditAction
 
     /// <summary>Written by hand in the documented SQL step for a member who lost phone and recovery codes.</summary>
     TwoFactorReset,
+
+    MemberInvited,
+    InvitationResent,
+    InvitationRevoked,
+
+    /// <summary>The actor is the accepting user, the subject the invitation.</summary>
+    InvitationAccepted,
+    MemberRoleChanged,
+    MemberRemoved,
+
+    /// <summary>A member removed themselves.</summary>
+    MemberLeft,
 }

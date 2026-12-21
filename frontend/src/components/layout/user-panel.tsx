@@ -5,6 +5,7 @@ import { MeApiError } from '@/api/me-api-error'
 import { signOut } from '@/auth/userManager'
 import { Button } from '@/components/ui/button'
 import { Loading } from '@/components/ui/loading'
+import { LeaveCompany } from './leave-company'
 import { RailTip } from './rail-tip'
 import { useTenants } from './tenant-context'
 
@@ -31,54 +32,59 @@ export function UserPanel({ collapsed = false }: Readonly<{ collapsed?: boolean 
   const signInAgain = me.isError && me.error instanceof MeApiError && me.error.status === 401
 
   return (
-    <div className={collapsed ? 'flex flex-col items-center gap-1 border-t border-border py-3' : 'flex items-center gap-2.5 border-t border-border py-3 pr-3 pl-4'}>
-      {!collapsed && (
-        <>
-          {me.data && (
-            <span
-              aria-hidden="true"
-              className="flex size-8 flex-none items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent"
-            >
-              {me.data.email.slice(0, 2).toUpperCase()}
+    <div className="border-t border-border">
+      <div className={collapsed ? 'flex justify-center pt-2' : 'px-3 pt-2'}>
+        <LeaveCompany collapsed={collapsed} />
+      </div>
+      <div className={collapsed ? 'flex flex-col items-center gap-1 py-3' : 'flex items-center gap-2.5 py-3 pr-3 pl-4'}>
+        {!collapsed && (
+          <>
+            {me.data && (
+              <span
+                aria-hidden="true"
+                className="flex size-8 flex-none items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent"
+              >
+                {me.data.email.slice(0, 2).toUpperCase()}
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              {me.isPending && <Loading compact />}
+              {me.isError && <p className="text-sm text-danger">{me.error.message}</p>}
+              {signInAgain && (
+                // A plain link on purpose: a full page load re-runs the auth guard from a clean state.
+                <a href="/" className="text-sm font-medium text-accent hover:underline">
+                  Sign in again
+                </a>
+              )}
+              {me.data && (
+                <>
+                  <p className="truncate text-[13px] font-semibold text-foreground" title={me.data.email}>
+                    {me.data.email}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">{role}</p>
+                </>
+              )}
+            </div>
+          </>
+        )}
+        {collapsed && me.isError && (
+          // The icon rail keeps the load error and the way back to sign-in, as icons with the text as name and tooltip.
+          <>
+            <span role="img" tabIndex={0} aria-label={me.error.message} className="group relative flex size-8 items-center justify-center text-danger">
+              <CircleAlert aria-hidden="true" className="size-4" />
+              <RailTip label={me.error.message} />
             </span>
-          )}
-          <div className="min-w-0 flex-1">
-            {me.isPending && <Loading compact />}
-            {me.isError && <p className="text-sm text-danger">{me.error.message}</p>}
             {signInAgain && (
-              // A plain link on purpose: a full page load re-runs the auth guard from a clean state.
-              <a href="/" className="text-sm font-medium text-accent hover:underline">
-                Sign in again
+              <a href="/" aria-label="Sign in again" className="group relative flex size-8 items-center justify-center rounded-control text-accent hover:bg-accent-soft">
+                <LogIn aria-hidden="true" className="size-4" />
+                <RailTip label="Sign in again" />
               </a>
             )}
-            {me.data && (
-              <>
-                <p className="truncate text-[13px] font-semibold text-foreground" title={me.data.email}>
-                  {me.data.email}
-                </p>
-                <p className="truncate text-xs text-muted-foreground">{role}</p>
-              </>
-            )}
-          </div>
-        </>
-      )}
-      {collapsed && me.isError && (
-        // The icon rail keeps the load error and the way back to sign-in, as icons with the text as name and tooltip.
-        <>
-          <span role="img" tabIndex={0} aria-label={me.error.message} className="group relative flex size-8 items-center justify-center text-danger">
-            <CircleAlert aria-hidden="true" className="size-4" />
-            <RailTip label={me.error.message} />
-          </span>
-          {signInAgain && (
-            <a href="/" aria-label="Sign in again" className="group relative flex size-8 items-center justify-center rounded-control text-accent hover:bg-accent-soft">
-              <LogIn aria-hidden="true" className="size-4" />
-              <RailTip label="Sign in again" />
-            </a>
-          )}
-        </>
-      )}
-      {accountLink}
-      {signOutButton}
+          </>
+        )}
+        {accountLink}
+        {signOutButton}
+      </div>
     </div>
   )
 }

@@ -1,8 +1,18 @@
 using CoreSuite.Modules.Identity.Features.Me;
+using CoreSuite.Modules.Identity.Features.Members;
+using CoreSuite.Modules.Identity.Features.Members.ChangeMemberRole;
+using CoreSuite.Modules.Identity.Features.Members.InviteMember;
+using CoreSuite.Modules.Identity.Features.Members.LeaveTenant;
+using CoreSuite.Modules.Identity.Features.Members.ListMembers;
+using CoreSuite.Modules.Identity.Features.Members.RemoveMember;
+using CoreSuite.Modules.Identity.Features.Members.ResendInvitation;
+using CoreSuite.Modules.Identity.Features.Members.RevokeInvitation;
+using CoreSuite.Modules.Identity.Members;
 using CoreSuite.Modules.Identity.Security;
 using CoreSuite.Modules.Identity.Tenants;
 using CoreSuite.SharedKernel;
 using CoreSuite.SharedKernel.Database;
+using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -60,7 +70,21 @@ public static class DependencyInjection
         services.AddScoped<CurrentMember>();
         services.AddScoped<ICurrentMember>(provider => provider.GetRequiredService<CurrentMember>());
         services.AddScoped<ITenantDirectory, TenantDirectory>();
+        services.AddScoped<InvitationAcceptance>();
         services.AddScoped<GetMeHandler>();
+
+        // Members slices.
+        services.AddScoped<InvitationMail>();
+        services.AddScoped<ListMembersHandler>();
+        services.AddScoped<InviteMemberHandler>();
+        services.AddScoped<ResendInvitationHandler>();
+        services.AddScoped<RevokeInvitationHandler>();
+        services.AddScoped<ChangeMemberRoleHandler>();
+        services.AddScoped<RemoveMemberHandler>();
+        services.AddScoped<LeaveTenantHandler>();
+        // Validators are found by ValidateRequestAttribute through IValidator<TRequest>.
+        services.AddSingleton<IValidator<InviteMemberRequest>, InviteMemberValidator>();
+        services.AddSingleton<IValidator<ChangeMemberRoleRequest>, ChangeMemberRoleValidator>();
         return services;
     }
 

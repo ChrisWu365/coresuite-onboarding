@@ -4,7 +4,7 @@ import type { TenantSummary } from '@/api/me-api'
 import { CompanyTrigger, type SwitcherVariant } from './company-trigger'
 import { switchTenant } from './tenant-choice'
 
-type Props = Readonly<{ tenants: readonly TenantSummary[]; active: TenantSummary; variant: SwitcherVariant }>
+type Props = Readonly<{ tenants: readonly TenantSummary[]; active: TenantSummary | undefined; variant: SwitcherVariant }>
 
 /**
  * AC-29.31 / AC-37.12: every company of the user, the current one ticked, those without access marked in words.
@@ -14,7 +14,7 @@ export default function CompanyMenu({ tenants, active, variant }: Props) {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <CompanyTrigger name={active.name} variant={variant} />
+        <CompanyTrigger name={active?.name} variant={variant} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
@@ -24,7 +24,7 @@ export default function CompanyMenu({ tenants, active, variant }: Props) {
           className="z-[70] max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] w-66 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-card border border-border bg-popover p-1 text-sm text-popover-foreground shadow-lg"
         >
           {/* Radix reports the ticked item too; choosing the open company must not reload the page and lose unsaved input. */}
-          <DropdownMenu.RadioGroup value={active.id} onValueChange={(id) => id !== active.id && switchTenant(id)}>
+          <DropdownMenu.RadioGroup value={active?.id ?? ''} onValueChange={(id) => id !== active?.id && switchTenant(id)}>
             {tenants.map((tenant) => (
               <DropdownMenu.RadioItem
                 key={tenant.id}

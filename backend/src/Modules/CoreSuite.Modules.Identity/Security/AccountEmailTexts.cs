@@ -48,4 +48,21 @@ public static class AccountEmailTexts
 
         Then tell your administrator, who can reset your two-factor sign-in. This email does not sign you in and holds no code.
         """);
+
+    /// <summary>The invitation email (AC-33.1): the company, the role and the link, which works for 7 days. The link is the only way in, so it goes to this address alone.</summary>
+    public static AccountEmail MemberInvitation(string to, string companyName, string roleName, string link) => new(
+        AccountEmailKinds.MemberInvitation,
+        to,
+        $"You are invited to join {companyName} on CoreSuite",
+        $"""
+        You have been invited to join {companyName} on CoreSuite as {roleName}.
+
+        To accept, open this link. It works for 7 days:
+
+        {link}
+
+        You will be asked to choose a password and to set up two-factor sign-in with an authenticator app on your phone.
+
+        If you were not expecting this invitation, ignore this email. Nothing happens unless the link is opened.
+        """);
 }

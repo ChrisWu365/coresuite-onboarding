@@ -178,8 +178,8 @@ public class DatabaseStartupTests(ApiFactory factory)
         var (a, b) = await factory.TwoTenantsAsync();
         var links = factory.Services.GetRequiredService<PortalLinkTenants>();
 
-        Assert.Equal(a.TenantId, await links.FindAsync(a.CandidateToken, CancellationToken.None));
-        Assert.Equal(b.TenantId, await links.FindAsync(b.CandidateToken, CancellationToken.None));
+        Assert.Equal(a.TenantId, await links.FindAsync(a.LinkToken, CancellationToken.None));
+        Assert.Equal(b.TenantId, await links.FindAsync(b.LinkToken, CancellationToken.None));
         // Fresh H&S links: other tests of the shared scenario may have replaced the ones it was built with.
         Assert.Equal(a.TenantId, await links.FindAsync(await HsPortalKit.LinkTokenAsync(a.Admin, a.EmployeeId), CancellationToken.None));
         Assert.Equal(b.TenantId, await links.FindAsync(await HsPortalKit.LinkTokenAsync(b.Admin, b.EmployeeId), CancellationToken.None));

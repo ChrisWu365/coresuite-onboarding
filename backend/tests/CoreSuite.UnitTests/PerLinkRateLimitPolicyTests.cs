@@ -20,7 +20,7 @@ public class PerLinkRateLimitPolicyTests
         var fallbackKey = policy.GetPartition(withoutToken).PartitionKey;
 
         Assert.DoesNotContain(token, linkKey, StringComparison.Ordinal);
-        Assert.Matches(new Regex("^link:[0-9A-F]{64}$"), linkKey);
+        Assert.Matches(new Regex("^link:[0-9a-f]{64}$"), linkKey);
         Assert.StartsWith("ip:", fallbackKey, StringComparison.Ordinal);
     }
 }

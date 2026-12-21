@@ -9,6 +9,7 @@ const readByArea: Readonly<Record<string, PermissionKey>> = {
   sites: 'sites.read',
   'email-outbox': 'emails.read',
   'email-templates': 'emails.read',
+  members: 'members.read',
 }
 
 /**

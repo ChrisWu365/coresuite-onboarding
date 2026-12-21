@@ -39,6 +39,8 @@ const I = {
   phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path>',
   pin: '<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle>',
+  members: '<circle cx="9" cy="8" r="4"></circle><path d="M2 21v-1a6 6 0 0 1 12 0v1"></path><path d="M19 8v6M16 11h6"></path>',
+  leave: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m17 8 4 4-4 4"></path><path d="M21 12H10"></path>',
   inbox: '<path d="M3 13h5l2 3h4l2-3h5"></path><path d="M5 5h14l2 8v6H3v-6z"></path>',
 }
 
@@ -101,23 +103,26 @@ const groups = [
 ]
 // `company` (slice 37): the company switcher under the brand row; empty for a user with one company.
 // `navIf` (slice 31): item key -> hole; the item shows only while the hole is true. `role`: the line under the user's email.
-const sidebar = (active, company = '', navIf = {}, role = 'HR admin') => `<aside style="flex: 1 1 236px; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; background: ${T.bg}; border-right: 1px solid ${T.border}">
+// `extra` (slice 33): { nav: [group title, item] } adds a navigation item; { user: html } adds a row above the user panel.
+const sidebar = (active, company = '', navIf = {}, role = 'HR admin', extra = {}) => `<aside style="flex: 1 1 236px; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; background: ${T.bg}; border-right: 1px solid ${T.border}">
 <div class="brand" style="height: 60px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 20px">
 <span class="lbl" style="width: 28px; height: 28px; border-radius: 7px; background: ${T.accent}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">C</span>
 <span class="lbl" style="font-weight: 600; font-size: 15px; color: ${T.text}">CoreSuite</span>
 <button type="button" onClick="{{toggleNav}}" aria-label="{{navLabel}}" title="{{navLabel}}" style="margin-left: auto; width: 36px; height: 36px; border: none; background: transparent; border-radius: ${T.r.control}; color: ${T.muted}; display: flex; align-items: center; justify-content: center; cursor: pointer">${icon(I.panel)}</button>
 </div>${company}
 <nav class="nav" aria-label="Main" style="flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 8px 12px">
-${groups.map(([title, items]) => `<div style="display: flex; flex-direction: column; gap: 2px">
+${groups.map(([title, items0]) => {
+  const items = extra.nav && extra.nav[0] === title ? [...items0, extra.nav[1]] : items0
+  return `<div style="display: flex; flex-direction: column; gap: 2px">
 ${title ? `<div class="lbl" style="padding: 0 10px 4px; font-size: 12px; font-weight: 600; color: ${T.muted}">${title}</div>` : ''}
 ${items.map(([key, label, href, count]) => {
     const on = key === active
     const item = `<a href="${href}" title="${label}"${on ? ' aria-current="page"' : ''} style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: ${T.r.control}; font-size: 14px; font-weight: ${on ? 600 : 500}; color: ${on ? T.text : T.text2}${on ? `; background: ${T.surface}; box-shadow: 0 0 0 1px ${T.border}` : ''}">${icon(I[key], 16, on ? T.accent : 'currentColor')}<span class="lbl">${esc(label)}</span>${count ? `<span class="lbl" style="margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: ${T[count[1]][1]}; border: 1px solid ${T[count[1]][2]}; color: ${T[count[1]][0]}; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">${count[0]}</span>` : ''}</a>`
     return navIf[key] ? `<sc-if value="{{${navIf[key]}}}" hint-placeholder-val="{{ true }}">${item}</sc-if>` : item
   }).join('\n')}
-</div>`).join('\n')}
+</div>`}).join('\n')}
 </nav>
-<div class="user" style="display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; border-top: 1px solid ${T.border}">
+${extra.user || ''}<div class="user" style="display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; ${extra.user ? '' : `border-top: 1px solid ${T.border}`}">
 <span class="lbl">${avatar('HA', 32)}</span>
 <div class="lbl" style="flex: 1; min-width: 0"><div style="font-size: 13px; font-weight: 600; color: ${T.text}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">hr.admin@example.co.nz</div><div style="font-size: 12px; color: ${T.muted}">${role}</div></div>
 <button type="button" aria-label="Sign out" title="Sign out" style="width: 36px; height: 36px; flex: none; border: none; background: transparent; border-radius: ${T.r.control}; color: ${T.muted}; display: flex; align-items: center; justify-content: center; cursor: pointer">${icon(I.logout)}</button>
@@ -140,7 +145,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .nav-c aside{flex:0 0 64px!important}.nav-c .lbl{display:none!important}.nav-c .nav{padding:8px!important}.nav-c .nav a{justify-content:center;padding:0!important}.nav-c .brand,.nav-c .user{justify-content:center;padding:0 8px!important}.nav-c .brand button{margin:0!important}`
 
 // `outside` (slice 37): what replaces the whole shell while the hole `open` is false (the blocked page).
-const page = ({ file, title, active, main, h, state = '{}', vals = '', methods = '', props = {}, company = '', outside = '', navIf, role }) => {
+const page = ({ file, title, active, main, h, state = '{}', vals = '', methods = '', props = {}, company = '', outside = '', navIf, role, extra }) => {
   const doc = `<!doctype html>
 <html lang="en">
 <head>
@@ -158,7 +163,7 @@ ${css}
 </style>
 </helmet>
 ${outside ? '<sc-if value="{{open}}" hint-placeholder-val="{{ true }}">' : ''}<div class="{{shellClass}}" style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: ${font}; font-size: 14px; line-height: 20px; color: ${T.text}; background: ${T.bg}">
-${sidebar(active, company, navIf, role)}
+${sidebar(active, company, navIf, role, extra)}
 <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 32px 40px">
 <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
 ${main}

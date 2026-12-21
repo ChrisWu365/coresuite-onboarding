@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.SharedKernel;
 
 namespace CoreSuite.Modules.Hr.HsDocuments;
 
@@ -25,7 +26,7 @@ public sealed class HsLink
     public static HsLink Issue(Guid employeeId, string token, DateTimeOffset now) => new()
     {
         EmployeeId = employeeId,
-        TokenHash = CandidateToken.Hash(token),
+        TokenHash = LinkToken.Hash(token),
         ExpiresAt = now.ToUniversalTime() + Candidate.TokenLifetime,
         CreatedAt = now.ToUniversalTime(),
     };

@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
@@ -25,8 +23,8 @@ internal sealed class PerLinkRateLimitPolicy(string name, int permitLimit) : IRa
     private static string PartitionKey(HttpContext context)
     {
         var token = context.Request.RouteValues["token"]?.ToString();
-        return string.IsNullOrEmpty(token)
+        return string.IsNullOrWhiteSpace(token)
             ? $"ip:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}"
-            : $"link:{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)))}";
+            : $"link:{LinkToken.Hash(token)}";
     }
 }

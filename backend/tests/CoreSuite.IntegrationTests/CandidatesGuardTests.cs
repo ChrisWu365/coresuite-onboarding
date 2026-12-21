@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.Candidates;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
@@ -122,7 +123,7 @@ public class CandidatesGuardTests(ApiFactory factory)
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.TenantDb();
         var row = await db.Candidates.AsNoTracking().SingleAsync(candidate => candidate.Id == created.Candidate.Id);
-        Assert.Equal(CandidateToken.Hash(TokenOf(created)), row.TokenHash);
+        Assert.Equal(LinkToken.Hash(TokenOf(created)), row.TokenHash);
         Assert.Equal(status, row.Status);
         // Refused means no audit row and no email.
         Assert.Equal(1, await db.AuditLogs.CountAsync(log => log.EntityId == created.Candidate.Id));

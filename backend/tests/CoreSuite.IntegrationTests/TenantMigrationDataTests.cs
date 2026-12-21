@@ -1,6 +1,5 @@
 using System.Text;
 using CoreSuite.Modules.Hr;
-using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Tenancy;
 using CoreSuite.SharedKernel;
 using Finbuckle.MultiTenant.Abstractions;
@@ -139,8 +138,8 @@ public class TenantMigrationDataTests(ApiFactory factory)
 
         var candidateToken = $"old-candidate-{Guid.NewGuid():N}";
         var hsToken = $"old-hs-{Guid.NewGuid():N}";
-        await ExecuteAsync(connection, "UPDATE hr.candidates SET token_hash = @hash", ("hash", CandidateToken.Hash(candidateToken)));
-        await ExecuteAsync(connection, "UPDATE hr.hs_links SET token_hash = @hash", ("hash", CandidateToken.Hash(hsToken)));
+        await ExecuteAsync(connection, "UPDATE hr.candidates SET token_hash = @hash", ("hash", LinkToken.Hash(candidateToken)));
+        await ExecuteAsync(connection, "UPDATE hr.hs_links SET token_hash = @hash", ("hash", LinkToken.Hash(hsToken)));
 
         await migrator.MigrateAsync();
 
