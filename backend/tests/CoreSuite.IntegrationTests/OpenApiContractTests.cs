@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -22,6 +22,21 @@ public class OpenApiContractTests(ApiFactory factory)
 
         var name = reference.GetString()!["#/components/schemas/".Length..];
         return root.GetProperty("components").GetProperty("schemas").GetProperty(name);
+    }
+
+    // The generator follows controller discovery order, which differs between Windows and Linux, so the committed
+    // openapi.json would fail CI's drift check after a build on the other system (run 50921354210).
+    // Schemas are left out: the writer sorts them itself.
+    [Fact]
+    public async Task Document_lists_paths_and_tags_in_ordinal_order()
+    {
+        var root = await DocumentAsync();
+
+        var paths = root.GetProperty("paths").EnumerateObject().Select(path => path.Name).ToList();
+        var tags = root.GetProperty("tags").EnumerateArray().Select(tag => tag.GetProperty("name").GetString()!).ToList();
+
+        Assert.Equal(paths.Order(StringComparer.Ordinal), paths);
+        Assert.Equal(tags.Order(StringComparer.Ordinal), tags);
     }
 
     [Fact]
