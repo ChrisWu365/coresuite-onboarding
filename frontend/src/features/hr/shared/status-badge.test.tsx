@@ -48,6 +48,8 @@ const expected: Record<StatusKind, Row[]> = {
     ['Superseded', 'Superseded', 'neutral'],
   ],
   inductionDocument: [['Completed', 'Completed', 'success']],
+  invitation: [['Expired', 'Expired', 'danger']],
+  member: [['LastOwner', 'Last owner', 'warning']],
   email: [
     ['Pending', 'Pending', 'warning'],
     ['Sent', 'Sent', 'success'],

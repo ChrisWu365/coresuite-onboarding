@@ -1,5 +1,6 @@
 using CoreSuite.Api.Auth;
 using CoreSuite.Modules.Identity.Security;
+using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -88,7 +89,7 @@ public sealed class MoveTwoFactorModel(
             return Page();
         }
 
-        await twoFactor.MoveAsync(user, key, step, AccountLinks.Origin(Request, configuration));
+        await twoFactor.MoveAsync(user, key, step, PublicUrl.Or(configuration, Request));
         Stage = MoveStage.Done;
         return Page();
     }

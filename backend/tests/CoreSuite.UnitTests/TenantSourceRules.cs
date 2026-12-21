@@ -5,7 +5,8 @@ namespace CoreSuite.UnitTests;
 /// <summary>
 /// The source rules of tenant isolation (Slice 39). A statement on a tenant table that the EF query filter cannot cover
 /// (<c>FromSql</c>, <c>SqlQuery</c>, <c>ExecuteSql</c>) must name the tenant itself, in every part that reads or changes
-/// rows: writing the column is not enough.
+/// rows: writing the column is not enough. The tables are the 18 <c>hr</c> tenant tables and the <c>identity</c> tables of
+/// <c>TenantSourceRules.Tables.cs</c>.
 /// </summary>
 internal static partial class TenantSourceRules
 {
@@ -89,10 +90,8 @@ internal static partial class TenantSourceRules
         // The SET clause writes values, it does not limit rows: "SET tenant_id = {t}" is no condition.
         var conditionText = SetClausePattern().Replace(sql, "SET ");
         var inserted = InsertPattern().Matches(sql).Select(insert => insert.Groups["table"].Index).ToHashSet();
-        var tables = TablePattern().Matches(sql).Where(table => table.Groups["table"].Value != "document_types" && !inserted.Contains(table.Groups["table"].Index)).Count();
-        // One alias counts once: "e.tenant_id = {t} AND e.tenant_id = {t}" leaves the other table of a join unlimited.
-        var aliases = ConditionPattern().Matches(conditionText).Select(condition => condition.Groups["alias"].Value).ToList();
-        var conditions = aliases.Count(alias => alias.Length == 0) + aliases.Where(alias => alias.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+        var references = TablePattern().Matches(sql).Where(table => !inserted.Contains(table.Groups["table"].Index)).Select(Reference).ToList();
+        var (tables, conditions) = CountTablesAndConditions(references, conditionText);
         if (conditions < tables)
         {
             found.Add($"{tables} table reference(s) but {conditions} tenant condition(s): {Shorten(sql)}");
@@ -110,18 +109,17 @@ internal static partial class TenantSourceRules
         }
 
         // A group that holds the tenant condition and an OR of its own level is the same hole inside parentheses: "(tenant_id = {t} OR id = {id})".
-        if (tables > 0 && Groups(conditionText).Any(group => ConditionPattern().IsMatch(group) && OrPattern().IsMatch(WithoutParentheses(group))))
+        if (tables > 0 && Groups(conditionText).Any(group => KeyCondition(references).IsMatch(group) && OrPattern().IsMatch(WithoutParentheses(group))))
         {
             found.Add($"a parenthesised group with the tenant condition and an OR: {Shorten(sql)}");
         }
 
-        // The tenant condition is counted per "hr." table, so a table written any other way would go uncounted.
+        // The tenant condition is counted per table of the known kinds, so a table written any other way would go uncounted.
         var ctes = CteNamePattern().Matches(sql).Select(cte => cte.Groups["name"].Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var other in SourcePattern().Matches(sql).Select(source => source.Groups["name"].Value)
-                     .Where(name => !name.StartsWith("hr.", StringComparison.OrdinalIgnoreCase)
-                         && !name.Equals("unnest", StringComparison.OrdinalIgnoreCase) && !ctes.Contains(name)))
+                     .Where(name => !IsCountedTable(name) && !name.Equals("unnest", StringComparison.OrdinalIgnoreCase) && !ctes.Contains(name)))
         {
-            found.Add($"table {other} is not written as hr.<name>: {Shorten(sql)}");
+            found.Add($"table {other} is not written as hr.<name> or as a tenant table of identity: {Shorten(sql)}");
         }
 
         var doUpdate = DoUpdatePattern().Match(conditionText);
@@ -137,7 +135,7 @@ internal static partial class TenantSourceRules
 
         foreach (Match insert in InsertPattern().Matches(sql))
         {
-            if (insert.Groups["table"].Value != "document_types" && !ColumnPattern().IsMatch(insert.Groups["columns"].Value))
+            if (NeedsTenantColumn(insert.Groups["schema"].Value, insert.Groups["table"].Value) && !ColumnPattern().IsMatch(insert.Groups["columns"].Value))
             {
                 found.Add($"insert into {insert.Groups["table"].Value} without tenant_id: {Shorten(sql)}");
             }
@@ -193,15 +191,8 @@ internal static partial class TenantSourceRules
     [GeneratedRegex(@"\b(?:FromSql(?:Raw|Interpolated)|SqlQuery(?:Raw|Interpolated)|ExecuteSql(?:Raw|Interpolated))\w*|\bNpgsqlCommand\b|\bGetDbConnection\b")]
     private static partial Regex ForbiddenPattern();
 
-    // Every table named, qualified columns like hr.hs_links.tenant_id excluded.
     [GeneratedRegex(@"\bhr\.tenant_of_portal_link\(")]
     private static partial Regex PortalFunctionPattern();
-
-    [GeneratedRegex(@"\bhr\.(?<table>\w+)\b(?!\.)", RegexOptions.IgnoreCase)]
-    private static partial Regex TablePattern();
-
-    [GeneratedRegex(@"\bhr\.\w+\b(?:\s+(?:AS\s+)?\w+)?\s*,\s*hr\.\w+", RegexOptions.IgnoreCase)]
-    private static partial Regex CommaJoinPattern();
 
     [GeneratedRegex(@"\bSET\b.*?(?=\bWHERE\b|\bFROM\b|\bRETURNING\b|$)", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
     private static partial Regex SetClausePattern();
@@ -212,10 +203,6 @@ internal static partial class TenantSourceRules
     [GeneratedRegex(@"\bOR\b", RegexOptions.IgnoreCase)]
     private static partial Regex OrPattern();
 
-    // What a statement reads from or writes to; "FOR UPDATE", "FOR NO KEY UPDATE" and "DO UPDATE SET" are not a table. A subquery ("FROM (") has no name.
-    [GeneratedRegex(@"\b(?:FROM|JOIN|INTO|(?<!\bFOR\s)(?<!\bKEY\s)(?<!\bDO\s)UPDATE)\s+(?<name>[^\s(),;]+)", RegexOptions.IgnoreCase)]
-    private static partial Regex SourcePattern();
-
     [GeneratedRegex(@"(?:\bWITH(?:\s+RECURSIVE)?|,)\s*(?<name>\w+)\s+AS\s*(?:(?:NOT\s+)?MATERIALIZED\s*)?\(", RegexOptions.IgnoreCase)]
     private static partial Regex CteNamePattern();
 
@@ -224,12 +211,6 @@ internal static partial class TenantSourceRules
 
     [GeneratedRegex(@"\bpg_(?:try_)?advisory\w*", RegexOptions.IgnoreCase)]
     private static partial Regex AdvisoryPattern();
-
-    [GeneratedRegex(@"(?:\b(?<alias>\w+)\.)?\btenant_id\s*=\s*(?:\{|EXCLUDED\.tenant_id)")]
-    private static partial Regex ConditionPattern();
-
-    [GeneratedRegex(@"INSERT\s+INTO\s+hr\.(?<table>\w+)\s*\((?<columns>[^)]*)\)", RegexOptions.IgnoreCase)]
-    private static partial Regex InsertPattern();
 
     [GeneratedRegex(@"\btenant_id\b")]
     private static partial Regex ColumnPattern();

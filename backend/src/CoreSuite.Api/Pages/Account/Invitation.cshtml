@@ -1,0 +1,76 @@
+@page "/account/invitation"
+@model CoreSuite.Api.Pages.Account.InvitationModel
+@{
+    ViewData["Title"] = "Invitation";
+    var action = $"/account/invitation?{Model.TokenQuery}";
+}
+<section class="card" data-reason="@(Model.Screen == InvitationScreen.WrongAccount ? "wrong_account" : null)">
+    @switch (Model.Screen)
+    {
+        case InvitationScreen.NewAccount:
+            <h1>Join @Model.Details.TenantName on CoreSuite</h1>
+            <dl class="row"><dt>Email</dt><dd>@Model.Details.Email</dd></dl>
+            <dl class="row"><dt>Role</dt><dd>@Model.Details.RoleName</dd></dl>
+            <form method="post" action="@action" asp-antiforgery="true" class="form">
+                <div class="field">
+                    <label asp-for="NewPassword">Choose a password</label>
+                    <input asp-for="NewPassword" autocomplete="new-password" aria-describedby="NewPassword-hint" />
+                    <span id="NewPassword-hint" class="hint">@PasswordRule.Text</span>
+                    @Html.FieldErrorList(nameof(Model.NewPassword))
+                </div>
+                <div class="field">
+                    <label asp-for="ConfirmPassword">Confirm password</label>
+                    <input asp-for="ConfirmPassword" autocomplete="new-password" />
+                    @Html.FieldErrorList(nameof(Model.ConfirmPassword))
+                </div>
+                <button type="submit" class="btn">Create account and join</button>
+            </form>
+            break;
+        case InvitationScreen.SignInToAccept:
+            <h1>@Model.Details.TenantName invited @Model.Details.Email</h1>
+            <p>You already have a CoreSuite account for this address. Sign in to accept.</p>
+            <a class="btn" href="@Model.SignInUrl">Sign in to accept</a>
+            break;
+        case InvitationScreen.Accept:
+            <h1>Join @Model.Details.TenantName as @Model.Details.RoleName</h1>
+            <p>You are signed in as @Model.Details.Email.</p>
+            <form method="post" action="@action&handler=accept" asp-antiforgery="true" class="form">
+                <button type="submit" class="btn">Accept invitation</button>
+            </form>
+            <a class="btn secondary" href="/">Not now</a>
+            break;
+        case InvitationScreen.WrongAccount:
+            <h1>This invitation is for another account</h1>
+            <div role="alert"><p>You are signed in with a different account. Sign out, then open the link again.</p></div>
+            <form method="post" action="@action&handler=signout" asp-antiforgery="true" class="form">
+                <button type="submit" class="btn">Sign out</button>
+            </form>
+            break;
+        case InvitationScreen.Joined:
+            <h1>You joined @Model.Details.TenantName</h1>
+            <div role="status"><p>Your access is ready.</p></div>
+            <a class="btn" href="/?company=@Uri.EscapeDataString(Model.Details.TenantId)">Open CoreSuite</a>
+            break;
+        case InvitationScreen.Expired:
+            <h1>This invitation has expired</h1>
+            <div role="alert"><p>Ask the person who invited you to send a new one.</p></div>
+            break;
+        case InvitationScreen.Revoked:
+            <h1>This invitation was withdrawn</h1>
+            <div role="alert"><p>The person who invited you cancelled it.</p></div>
+            break;
+        case InvitationScreen.Used:
+            <h1>This invitation has already been used</h1>
+            <div role="alert"><p>Sign in instead.</p></div>
+            <a class="btn" href="/account/login">Sign in</a>
+            break;
+        case InvitationScreen.ClosedCompany:
+            <h1>This invitation can't be accepted right now</h1>
+            <div role="alert"><p>Please contact the company that invited you.</p></div>
+            break;
+        default:
+            <h1>This invitation link is not valid</h1>
+            <div role="alert"><p>Check that you opened the whole link from the email.</p></div>
+            break;
+    }
+</section>

@@ -80,7 +80,7 @@ To prevent scope creep and endless back-and-forth questions, strictly obey these
 ## 5. Pre-Submission Quality Gates (Mandatory)
 Every command below MUST pass with zero errors before requesting Human Gate 2 review:
 1. Backend zero-warning build: `dotnet build backend/CoreSuite.slnx -warnaserror`
-2. Backend test suite: `dotnet test backend/CoreSuite.slnx`
+2. Backend test suite: `dotnet test backend/CoreSuite.slnx --blame-hang-timeout 5m --blame-hang-dump-type none` (the hang guard ends the run and names a test that waits more than 5 minutes; human, 2026-12-22, slice 33)
 3. Frontend lint, type-check, unit tests & build: `cd frontend && npm run lint && npm run type-check && npm run test && npm run build`
 4. Browser E2E against the real stack (only when the cycle changes a user-facing flow): `node scripts/e2e.mjs` from the repo root. It stops the human's local stack if it runs (the folder's default Compose project; both stacks bind the same ports), builds and starts the isolated project `coresuite-e2e`, waits up to 180 s for `https://localhost/api/health` = 200, runs `npm run e2e` with the stack's `ADMIN_EMAIL` / `ADMIN_PASSWORD` as Compose resolves them from `.env` (never printed), then always runs `docker compose -p coresuite-e2e down -v` and restarts the local stack if it was running. It exits with Playwright's code, or 1 if the stack did not start or become healthy. The human gave standing permission for stopping and restarting the local stack (2026-12-04); never ask each time.
 

@@ -129,6 +129,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimiting:IpLookupsPerMinute", "100000");
         builder.UseSetting("RateLimiting:IpUploadsPerMinute", "100000");
         builder.UseSetting("RateLimiting:IpWritesPerMinute", "100000");
+        builder.UseSetting("RateLimiting:InvitationPostsPerMinute", "100000");
         builder.UseAccountSecurityTesting(AuthenticatorClock);
         builder.ConfigureTestServices(services =>
         {

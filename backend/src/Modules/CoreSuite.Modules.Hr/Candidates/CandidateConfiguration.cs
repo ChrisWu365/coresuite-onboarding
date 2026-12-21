@@ -2,6 +2,7 @@ using CoreSuite.Modules.Hr.ContractTemplates;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Encryption;
 using CoreSuite.Modules.Hr.Tenancy;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -24,7 +25,7 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         builder.Property(candidate => candidate.PayRate).HasColumnName("pay_rate").HasPrecision(8, 2);
         builder.Property(candidate => candidate.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(30);
         builder.Property(candidate => candidate.TokenHash).HasColumnName("token_hash")
-            .HasMaxLength(CandidateToken.HashLength).IsFixedLength();
+            .HasMaxLength(LinkToken.HashLength).IsFixedLength();
         builder.HasIndex(candidate => candidate.TokenHash).IsUnique().HasDatabaseName("ix_candidates_token_hash");
         builder.Property(candidate => candidate.TokenExpiresAt).HasColumnName("token_expires_at");
 

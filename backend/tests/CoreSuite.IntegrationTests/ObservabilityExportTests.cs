@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using CoreSuite.Modules.Hr.Outbox;
+using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -85,12 +86,25 @@ public class ObservabilityExportTests(ApiFactory factory)
         // The activation queues the candidate's completion email; the dead-export host's processor then sends it.
         await factory.ActivateWorkerAsync(admin, email);
 
+        // Only the default tenant's turns are timed, the same call the worker makes for one tenant (a scope bound to it, then
+        // EmailOutboxProcessor.ProcessTurnAsync). EmailOutboxTurns.RunAsync would visit every tenant with access in the shared
+        // test database, and its duration grows with the tenants other tests left behind, which is not what AC-18.10 is about.
+        // The host starts on first use, and its start-up seeds every tenant in the shared test database; it is started here, before
+        // the stopwatch, so the time below is the send alone.
+        _ = host.Services;
         var watch = Stopwatch.StartNew();
-        await using (var scope = host.Services.CreateAsyncScope())
+        var handled = 0;
+        int turn;
+        do
         {
-            var handled = await scope.ServiceProvider.GetRequiredService<EmailOutboxTurns>().RunAsync(DateTimeOffset.UtcNow, CancellationToken.None);
-            Assert.True(handled >= 1);
+            await using var scope = host.Services.CreateAsyncScope();
+            scope.TenantDb(DefaultTenant.Id);
+            turn = await scope.ServiceProvider.GetRequiredService<EmailOutboxProcessor>().ProcessTurnAsync(DateTimeOffset.UtcNow, CancellationToken.None);
+            handled += turn;
         }
+        while (turn > 0);
+
+        Assert.True(handled >= 1);
 
         watch.Stop();
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), $"Took {watch.Elapsed}.");

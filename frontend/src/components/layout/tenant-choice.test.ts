@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { TenantSummary } from '@/api/me-api'
 import { inRole } from '@/test/roles'
 import { loadHome } from './page-load'
+import { stashCompanyParam } from './company-param'
 import { chooseTenant, rememberTenant, switchTenant } from './tenant-choice'
 
 vi.mock('./page-load')
@@ -11,6 +12,7 @@ const list = [tenant('a', { status: 'Suspended', hasAccess: false }), tenant('b'
 
 afterEach(() => {
   localStorage.clear()
+  window.history.replaceState(null, '', '/')
   vi.restoreAllMocks()
 })
 
@@ -64,5 +66,52 @@ describe('the company a page load works in', () => {
 
     expect(chooseTenant(list)?.id).toBe('b')
     expect(() => rememberTenant('b')).not.toThrow()
+  })
+})
+
+describe('the company the address asks for', () => {
+  const at = (search: string) => window.history.replaceState(null, '', `/${search}`)
+
+  it('AC-33.8 opens the company in `?company=<id>`, remembers it like a switch, and removes it from the address', () => {
+    at('?company=c&tab=1')
+
+    expect(chooseTenant(list)?.id).toBe('c')
+
+    expect(sessionStorage.getItem('coresuite.company')).toBe('c')
+    expect(localStorage.getItem('coresuite.company.last')).toBe('c')
+    expect(window.location.search).toBe('?tab=1')
+  })
+
+  it('AC-33.8 wins over the company chosen in this tab and the one used last', () => {
+    sessionStorage.setItem('coresuite.company', 'b')
+    localStorage.setItem('coresuite.company.last', 'a')
+    at('?company=c')
+
+    expect(chooseTenant(list)?.id).toBe('c')
+  })
+
+  it('AC-33.8 is used once: the next load opens the remembered company, not the address', () => {
+    at('?company=c')
+    chooseTenant(list)
+
+    expect(chooseTenant(list)?.id).toBe('c') // remembered by the first call
+    expect(window.location.search).toBe('')
+  })
+
+  it('AC-33.8 ignores an id the user does not belong to, and still removes it from the address', () => {
+    at('?company=gone')
+
+    expect(chooseTenant(list)?.id).toBe('b')
+    expect(window.location.search).toBe('')
+    expect(sessionStorage.getItem('coresuite.company')).toBeNull()
+  })
+
+  it('AC-33.8 survives the sign-in round trip, which returns to the home page without the query', () => {
+    at('?company=c')
+    stashCompanyParam()
+    at('')
+
+    expect(chooseTenant(list)?.id).toBe('c')
+    expect(sessionStorage.getItem('coresuite.company.requested')).toBeNull()
   })
 })

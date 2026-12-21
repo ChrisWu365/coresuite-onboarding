@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using CoreSuite.Api.Auth;
+using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -46,7 +47,7 @@ public sealed class ChangePasswordModel(UserManager<IdentityUser<Guid>> users, A
             return Challenge(IdentityConstants.ApplicationScheme);
         }
 
-        var result = await passwords.ChangeAsync(user, CurrentPassword, NewPassword, AccountLinks.Origin(Request, configuration));
+        var result = await passwords.ChangeAsync(user, CurrentPassword, NewPassword, PublicUrl.Or(configuration, Request));
         switch (result.Outcome)
         {
             case PasswordOutcome.Done:

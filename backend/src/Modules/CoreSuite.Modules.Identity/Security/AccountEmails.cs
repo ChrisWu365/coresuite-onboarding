@@ -11,6 +11,8 @@ public static class AccountEmailKinds
     public const string PasswordChanged = "PasswordChanged";
 
     public const string TwoFactorMoved = "TwoFactorMoved";
+
+    public const string MemberInvitation = "MemberInvitation";
 }
 
 /// <summary>One plain-text account email waiting to be sent.</summary>

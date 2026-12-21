@@ -10,6 +10,7 @@ public class AccountAntiforgeryTests(ApiFactory factory)
 {
     [Theory]
     [Trait("AC", "AC-32.13")]
+    [Trait("AC", "AC-33.14")]
     [InlineData("/account/login")]
     [InlineData(TwoFactorPath)]
     [InlineData(SetupPath)]
@@ -19,6 +20,9 @@ public class AccountAntiforgeryTests(ApiFactory factory)
     [InlineData(MovePath)]
     [InlineData(MovePath + "?handler=Move")]
     [InlineData(CodesPath)]
+    [InlineData("/account/invitation?token=unknown")]
+    [InlineData("/account/invitation?token=unknown&handler=accept")]
+    [InlineData("/account/invitation?token=unknown&handler=signout")]
     public async Task A_post_without_the_antiforgery_token_is_refused_with_400(string path)
     {
         // Signed in, so that the pages which need a sign-in get as far as the token check.

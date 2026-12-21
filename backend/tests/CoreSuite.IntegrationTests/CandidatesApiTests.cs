@@ -5,6 +5,7 @@ using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.Candidates;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -108,7 +109,7 @@ public class CandidatesApiTests(ApiFactory factory)
         var token = TokenOf(link);
         Assert.Matches("^[A-Za-z0-9_-]{43}$", token);
         var row = await QueryAsync(db => db.Candidates.AsNoTracking().SingleAsync(candidate => candidate.Id == link.Candidate.Id));
-        Assert.Equal(CandidateToken.Hash(token), row.TokenHash);
+        Assert.Equal(LinkToken.Hash(token), row.TokenHash);
         Assert.Matches("^[0-9a-f]{64}$", row.TokenHash);
         Assert.Equal(CandidateStatus.Invited, row.Status);
         Assert.InRange(row.TokenExpiresAt, link.ExpiresAt - TimeSpan.FromMilliseconds(1), link.ExpiresAt + TimeSpan.FromMilliseconds(1));

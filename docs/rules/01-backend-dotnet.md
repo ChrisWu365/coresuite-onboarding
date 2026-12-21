@@ -81,7 +81,8 @@ Never add an exemption to these rules without human approval at a gate.
   - A destructive migration (data deleted or rewritten) is shown to the human at Human Gate 2. A hand-written migration needs its snapshot checked in the audit.
   - Startup migrations, seeding and key checks sit behind `AuthSetup.IsOpenApiBuild`: the build-time OpenAPI export boots the app without a database.
 - **Row locks**: a change that reads, decides and writes runs in a transaction that locks its rows first, with lock helpers as `HrDbContext` extensions in `*Locks.cs` (`EmployeeLocks.LockEmployeeByIdAsync`, `SiteLocks`).
-  - Use `FOR UPDATE` when the row changes, and `FOR SHARE` when the row must stay unchanged while the caller relies on it (`LockSiteForUseAsync`).
+  - Use `FOR UPDATE` when the row changes, and `FOR SHARE` when the row must stay unchanged while the caller relies on it (`LockSiteForUseAsync`). A lock that only serialises decisions on a parent row whose key never changes (the tenant row before counting owners, slice 33) uses `FOR NO KEY UPDATE`, so foreign-key checks of inserts that reference it are not blocked.
+  - Raw SQL on `identity` tables follows the same source rules as `hr` (tenant condition inside the statement, `TenantSourceRulesTests`); `identity` has no row-level security, so that condition is the only tenant guard there. Never lock with a no-op `UPDATE`: it writes a row version per lock and hides the intent from the scan (human, 2026-12-19).
   - Keep the lock order employee → site → assignment rows.
   - Commit with `CancellationToken.None`: once COMMIT is sent, abandoning it leaves the outcome unknown.
   - A transition handler runs in this order: transaction → lock (404) → lazy expiry (409) → entity `EnsureCan…` check (409) → side effect (email, file) → transition + audit in one save → commit (`SendContract.cs`, `SignContract.cs`). The check runs before any file is stored, so a refused request leaves no orphan file.

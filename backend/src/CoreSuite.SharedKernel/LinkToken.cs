@@ -2,13 +2,13 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace CoreSuite.Modules.Hr.Candidates;
+namespace CoreSuite.SharedKernel;
 
 /// <summary>
-/// The secret in a submission link. Only its SHA-256 hash is stored, so a leaked database does not reveal
-/// working links; the token itself exists only in the response that hands out the link.
+/// The secret in a link sent to a person (candidate submission, H&amp;S, invitation). Only its SHA-256 hash is stored, so a leaked
+/// database does not reveal working links; the token itself exists only in the response or email that hands out the link.
 /// </summary>
-public static class CandidateToken
+public static class LinkToken
 {
     public const int SizeBytes = 32;
 

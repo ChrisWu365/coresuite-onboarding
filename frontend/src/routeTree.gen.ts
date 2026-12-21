@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EmailOutboxRouteImport } from './routes/email-outbox'
+import { Route as MembersRouteImport } from './routes/members'
 import { Route as ApplyTokenRouteImport } from './routes/apply/$token'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as CandidatesIndexRouteImport } from './routes/candidates/index'
@@ -35,6 +36,11 @@ const IndexRoute = IndexRouteImport.update({
 const EmailOutboxRoute = EmailOutboxRouteImport.update({
   id: '/email-outbox',
   path: '/email-outbox',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MembersRoute = MembersRouteImport.update({
+  id: '/members',
+  path: '/members',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApplyTokenRoute = ApplyTokenRouteImport.update({
@@ -116,6 +122,7 @@ const SitesSiteIdRoute = SitesSiteIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/email-outbox': typeof EmailOutboxRoute
+  '/members': typeof MembersRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
@@ -135,6 +142,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/email-outbox': typeof EmailOutboxRoute
+  '/members': typeof MembersRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
@@ -155,6 +163,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/email-outbox': typeof EmailOutboxRoute
+  '/members': typeof MembersRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/email-outbox'
+    | '/members'
     | '/apply/$token'
     | '/auth/callback'
     | '/candidates/$candidateId'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/email-outbox'
+    | '/members'
     | '/apply/$token'
     | '/auth/callback'
     | '/candidates/$candidateId'
@@ -214,6 +225,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/email-outbox'
+    | '/members'
     | '/apply/$token'
     | '/auth/callback'
     | '/candidates/$candidateId'
@@ -234,6 +246,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EmailOutboxRoute: typeof EmailOutboxRoute
+  MembersRoute: typeof MembersRoute
   ApplyTokenRoute: typeof ApplyTokenRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   CandidatesCandidateIdRoute: typeof CandidatesCandidateIdRoute
@@ -265,6 +278,13 @@ declare module '@tanstack/react-router' {
       path: '/email-outbox'
       fullPath: '/email-outbox'
       preLoaderRoute: typeof EmailOutboxRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/members': {
+      id: '/members'
+      path: '/members'
+      fullPath: '/members'
+      preLoaderRoute: typeof MembersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/apply/$token': {
@@ -378,6 +398,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EmailOutboxRoute: EmailOutboxRoute,
+  MembersRoute: MembersRoute,
   ApplyTokenRoute: ApplyTokenRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   CandidatesCandidateIdRoute: CandidatesCandidateIdRoute,

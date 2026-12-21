@@ -1,5 +1,5 @@
-using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.HsDocuments;
+using CoreSuite.SharedKernel;
 
 namespace CoreSuite.UnitTests;
 
@@ -12,13 +12,13 @@ public class HsLinkTests
     public void Issue_stores_only_the_hash_and_expires_after_the_candidate_link_lifetime()
     {
         var employeeId = Guid.NewGuid();
-        var token = CandidateToken.Generate();
+        var token = LinkToken.Generate();
 
         var link = HsLink.Issue(employeeId, token, Now);
 
         Assert.Equal(employeeId, link.EmployeeId);
-        Assert.Equal(CandidateToken.Hash(token), link.TokenHash);
-        Assert.Equal(CandidateToken.HashLength, link.TokenHash.Length);
+        Assert.Equal(LinkToken.Hash(token), link.TokenHash);
+        Assert.Equal(LinkToken.HashLength, link.TokenHash.Length);
         Assert.NotEqual(token, link.TokenHash);
         Assert.Equal(Now.ToUniversalTime() + TimeSpan.FromDays(7), link.ExpiresAt);
         Assert.Equal(TimeSpan.Zero, link.ExpiresAt.Offset);

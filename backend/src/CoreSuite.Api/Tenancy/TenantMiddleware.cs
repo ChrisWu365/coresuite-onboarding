@@ -59,6 +59,7 @@ public sealed class TenantMiddleware(RequestDelegate next)
         }
 
         currentMember.Set(member.Permissions);
+        currentMember.SetTenant(member.Tenant.Id);
         context.SetTenantInfo(new TenantInfo { Id = member.Tenant.Id, Identifier = member.Tenant.Id, Name = member.Tenant.Name }, resetServiceProviderScope: false);
         await next(context);
     }

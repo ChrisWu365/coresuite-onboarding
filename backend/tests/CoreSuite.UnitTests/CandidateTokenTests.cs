@@ -19,7 +19,7 @@ public class CandidateTokenTests
         Assert.Matches("^[A-Za-z0-9_-]{43}$", token);
         Assert.Matches("^[0-9a-f]{64}$", candidate.TokenHash);
         Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token))), candidate.TokenHash);
-        Assert.Equal(candidate.TokenHash, CandidateToken.Hash(token));
+        Assert.Equal(candidate.TokenHash, LinkToken.Hash(token));
 
         // No property of the entity carries the token itself.
         var values = typeof(Candidate).GetProperties().Select(property => property.GetValue(candidate)).OfType<string>();
@@ -29,7 +29,7 @@ public class CandidateTokenTests
     [Fact]
     public void Every_token_is_different()
     {
-        var tokens = Enumerable.Range(0, 100).Select(_ => CandidateToken.Generate()).ToHashSet();
+        var tokens = Enumerable.Range(0, 100).Select(_ => LinkToken.Generate()).ToHashSet();
 
         Assert.Equal(100, tokens.Count);
     }
@@ -39,7 +39,7 @@ public class CandidateTokenTests
     [InlineData("   ")]
     public void A_blank_token_cannot_be_hashed(string token)
     {
-        Assert.Throws<ArgumentException>(() => CandidateToken.Hash(token));
+        Assert.Throws<ArgumentException>(() => LinkToken.Hash(token));
     }
 
     [Theory]
@@ -54,7 +54,7 @@ public class CandidateTokenTests
         var token = candidate.RegenerateToken(later);
 
         Assert.NotEqual(oldHash, candidate.TokenHash);
-        Assert.Equal(CandidateToken.Hash(token), candidate.TokenHash);
+        Assert.Equal(LinkToken.Hash(token), candidate.TokenHash);
         Assert.Equal(later.AddDays(7), candidate.TokenExpiresAt);
         Assert.Equal(status, candidate.Status);
     }

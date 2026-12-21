@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Documents;
+using CoreSuite.SharedKernel;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.PortalTestKit;
 
@@ -108,7 +109,7 @@ public class CandidatePortalConcurrencyTests(ApiFactory factory)
                 // Submitted first: the candidate is at the agreement, where a new link is still wanted, so it replaces the old one.
                 Assert.Equal(HttpStatusCode.OK, link.StatusCode);
                 Assert.Equal(CandidateStatus.ContractReady, row.Status);
-                Assert.NotEqual(CandidateToken.Hash(oldToken), row.TokenHash);
+                Assert.NotEqual(LinkToken.Hash(oldToken), row.TokenHash);
                 Assert.Equal(
                     [CandidateAuditActions.Created, CandidateAuditActions.Submitted, CandidateAuditActions.AgreementGenerated, CandidateAuditActions.LinkRegenerated],
                     actions);
@@ -119,7 +120,7 @@ public class CandidatePortalConcurrencyTests(ApiFactory factory)
                 Assert.Equal(HttpStatusCode.NotFound, submit.StatusCode);
                 Assert.Equal(HttpStatusCode.OK, link.StatusCode);
                 Assert.Equal(CandidateStatus.Invited, row.Status);
-                Assert.NotEqual(CandidateToken.Hash(oldToken), row.TokenHash);
+                Assert.NotEqual(LinkToken.Hash(oldToken), row.TokenHash);
                 Assert.Null(row.SubmittedAt);
                 Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.LinkRegenerated], actions);
             }

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using CoreSuite.Api.Auth;
+using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -48,7 +49,7 @@ public sealed class ResetPasswordModel(AccountPasswords passwords, IConfiguratio
             return Page();
         }
 
-        var result = await passwords.ResetAsync(UserId, Token, NewPassword, AccountLinks.Origin(Request, configuration));
+        var result = await passwords.ResetAsync(UserId, Token, NewPassword, PublicUrl.Or(configuration, Request));
         switch (result.Outcome)
         {
             case PasswordOutcome.Done:

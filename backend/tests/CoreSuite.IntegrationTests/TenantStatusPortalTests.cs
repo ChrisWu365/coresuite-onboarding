@@ -3,6 +3,7 @@ using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.HsDocuments;
+using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.HsDocumentKit;
@@ -142,7 +143,7 @@ public class TenantStatusPortalTests(ApiFactory factory)
 
         using var working = TenantScopeKit.Working(company.TenantId);
         Assert.Equal(sentBefore, factory.EmailSender.Sent.Count);
-        Assert.Equal(CandidateToken.Hash(token), (await factory.CandidateAsync(id)).TokenHash);
+        Assert.Equal(LinkToken.Hash(token), (await factory.CandidateAsync(id)).TokenHash);
 
         await factory.ClearExpiryAsync(company.TenantId);
         using var resent = await client.PostAsync($"{CandidatePortal}/{token}/resend-link", content: null);

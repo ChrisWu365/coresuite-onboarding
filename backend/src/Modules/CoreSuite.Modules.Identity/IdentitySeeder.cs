@@ -72,7 +72,7 @@ public sealed partial class IdentitySeeder(
     private async Task SeedSpaClientAsync()
     {
         // Without the public URL the client would have no redirect URI and nobody could sign in.
-        if (environment.IsProduction() && string.IsNullOrWhiteSpace(configuration["App:PublicUrl"]))
+        if (environment.IsProduction() && PublicUrl.Configured(configuration) is null)
         {
             throw new InvalidOperationException("App:PublicUrl (env App__PublicUrl) must be set in Production.");
         }
@@ -120,8 +120,8 @@ public sealed partial class IdentitySeeder(
 
     private IEnumerable<string> SpaOrigins()
     {
-        var publicUrl = configuration["App:PublicUrl"]?.TrimEnd('/');
-        if (!string.IsNullOrWhiteSpace(publicUrl))
+        var publicUrl = PublicUrl.Configured(configuration);
+        if (publicUrl is not null)
         {
             yield return publicUrl;
         }

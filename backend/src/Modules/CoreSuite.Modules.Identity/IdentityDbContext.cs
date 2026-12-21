@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Identity.Members;
 using CoreSuite.Modules.Identity.Security;
 using CoreSuite.Modules.Identity.Tenants;
 using CoreSuite.SharedKernel;
@@ -26,6 +27,8 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     public DbSet<AuthenticatorStep> AuthenticatorSteps => Set<AuthenticatorStep>();
+
+    public DbSet<TenantInvitation> TenantInvitations => Set<TenantInvitation>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

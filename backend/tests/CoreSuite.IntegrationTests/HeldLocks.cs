@@ -26,6 +26,14 @@ internal sealed class HeldLocks : IAsyncDisposable
         return held;
     }
 
+    /// <summary>Runs one statement of the test (a <c>SELECT … FOR …</c> on an <c>identity</c> row) and keeps its transaction open.</summary>
+    public static async Task<HeldLocks> TakeSqlAsync(string connectionString, string sql)
+    {
+        var held = await OpenAsync(connectionString);
+        await held.ExecuteAsync(sql);
+        return held;
+    }
+
     public static async Task<HeldLocks> TakeAdvisoryAsync(string connectionString, string key)
     {
         var held = await OpenAsync(connectionString);

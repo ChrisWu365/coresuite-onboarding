@@ -11,6 +11,8 @@ namespace CoreSuite.Api.Auth;
 /// person behind a shared address is never locked out of reading. Sign-in: <c>RateLimiting:SignInsPerMinute</c> (default 20,
 /// AC-32.10). Password reset requests: <c>RateLimiting:ResetRequestsPerHour</c> (default 20, AC-32.11). A refused request gets a
 /// readable page, not JSON: a person is looking at it. The limit per account (5 wrong passwords) is separate and stays.
+/// The invitation page (slice 33, AC-33.14) is limited per address (<c>RateLimiting:InvitationPostsPerMinute</c>, default 20) and per link
+/// (<c>RateLimiting:InvitationPostsPerLinkPerMinute</c>, default 10, <see cref="InvitationLinkLimiter"/>: an endpoint can carry one limiter policy only).
 /// </summary>
 public static partial class AccountRateLimiting
 {
@@ -18,19 +20,27 @@ public static partial class AccountRateLimiting
 
     public const string ResetPolicy = "account-reset";
 
+    public const string InvitationPolicy = "account-invitation";
+
     public const int DefaultSignInsPerMinute = 20;
 
     public const int DefaultResetRequestsPerHour = 20;
+
+    public const int DefaultInvitationPostsPerMinute = 20;
 
     public static IServiceCollection AddAccountRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         var signIns = PublicRateLimiting.Limit(configuration, "RateLimiting:SignInsPerMinute", DefaultSignInsPerMinute);
         var resets = PublicRateLimiting.Limit(configuration, "RateLimiting:ResetRequestsPerHour", DefaultResetRequestsPerHour);
+        var invitations = PublicRateLimiting.Limit(configuration, "RateLimiting:InvitationPostsPerMinute", DefaultInvitationPostsPerMinute);
         services.AddRateLimiter(options =>
         {
             options.AddPolicy(SignInPolicy, new PostsPerAddressPolicy(SignInPolicy, signIns, TimeSpan.FromMinutes(1)));
             options.AddPolicy(ResetPolicy, new PostsPerAddressPolicy(ResetPolicy, resets, TimeSpan.FromHours(1)));
+            options.AddPolicy(InvitationPolicy, new PostsPerAddressPolicy(InvitationPolicy, invitations, TimeSpan.FromMinutes(1)));
         });
+        // By factory, so the container owns the limiter and disposes it at shutdown (an instance handed in is never disposed).
+        services.AddSingleton(_ => new InvitationLinkLimiter(PublicRateLimiting.Limit(configuration, "RateLimiting:InvitationPostsPerLinkPerMinute", InvitationLinkLimiter.DefaultPerMinute)));
         return services;
     }
 

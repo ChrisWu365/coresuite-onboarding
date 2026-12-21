@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.SharedKernel;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.PortalTestKit;
 
@@ -64,7 +65,7 @@ public class CandidateLinkResendTests(ApiFactory factory)
         Assert.Contains("The link expires on", sent.Body);
         var newToken = LinkIn(sent.Body);
         var row = await factory.CandidateAsync(id);
-        Assert.Equal(CandidateToken.Hash(newToken), row.TokenHash);
+        Assert.Equal(LinkToken.Hash(newToken), row.TokenHash);
         Assert.InRange(row.TokenExpiresAt, before.AddDays(7) - TimeSpan.FromSeconds(5), DateTimeOffset.UtcNow.AddDays(7) + TimeSpan.FromSeconds(5));
         Assert.Equal(CandidateStatus.Invited, row.Status);
         Assert.Equal([CandidateAuditActions.Created, CandidateAuditActions.LinkResent], await factory.AuditActionsAsync(id));

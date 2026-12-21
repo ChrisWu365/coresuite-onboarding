@@ -1,4 +1,3 @@
-using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Features.CandidatePortal;
 using CoreSuite.Modules.Hr.HsDocuments;
@@ -32,7 +31,7 @@ internal static class HsPortalAccess
             return null;
         }
 
-        var tokenHash = CandidateToken.Hash(token);
+        var tokenHash = LinkToken.Hash(token);
         return await db.HsLinks.AsNoTracking()
             .Where(link => link.TokenHash == tokenHash)
             .Join(db.Employees, link => link.EmployeeId, employee => employee.Id, (link, employee) =>

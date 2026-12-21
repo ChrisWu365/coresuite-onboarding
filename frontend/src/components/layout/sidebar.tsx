@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import {
   Building2,
+  UserCog,
   FileSignature,
   FileText,
   LayoutDashboard,
@@ -22,7 +23,7 @@ import { UserPanel } from './user-panel'
 type NavItem = {
   label: string
   icon: LucideIcon
-  to: '/' | '/sites' | '/candidates' | '/employees' | '/hs-documents' | '/contracts' | '/email-outbox' | '/email-templates'
+  to: '/' | '/sites' | '/candidates' | '/employees' | '/hs-documents' | '/contracts' | '/email-outbox' | '/email-templates' | '/members'
 }
 
 const navGroups: { title: string; items: NavItem[] }[] = [
@@ -43,7 +44,13 @@ const navGroups: { title: string; items: NavItem[] }[] = [
       { label: 'Email templates', icon: FileText, to: '/email-templates' },
     ],
   },
-  { title: 'Organisation', items: [{ label: 'Sites', icon: Building2, to: '/sites' }] },
+  {
+    title: 'Organisation',
+    items: [
+      { label: 'Sites', icon: Building2, to: '/sites' },
+      { label: 'Members', icon: UserCog, to: '/members' },
+    ],
+  },
 ]
 
 /** Pending-work counts by route; a missing or zero entry shows no badge. */

@@ -169,8 +169,8 @@ public sealed partial class Candidate : AuditableEntity
 
     private string IssueToken(DateTimeOffset now)
     {
-        var token = CandidateToken.Generate();
-        TokenHash = CandidateToken.Hash(token);
+        var token = LinkToken.Generate();
+        TokenHash = LinkToken.Hash(token);
         TokenExpiresAt = now.ToUniversalTime() + TokenLifetime;
         return token;
     }

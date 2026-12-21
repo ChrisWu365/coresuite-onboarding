@@ -1,9 +1,19 @@
 import { lazy, Suspense } from 'react'
+import type { TenantSummary } from '@/api/me-api'
 import { CompanyTrigger, type SwitcherVariant } from './company-trigger'
 import { useTenants } from './tenant-context'
 
 // The dropdown (Radix) is a chunk of its own, loaded only for a user with several companies.
 const CompanyMenu = lazy(() => import('./company-menu'))
+
+/** AC-33.23: the switcher of the page that replaces one whose company the user lost: every company they still have, none ticked. */
+export function SwitchFromLost({ tenants }: Readonly<{ tenants: readonly TenantSummary[] }>) {
+  return (
+    <Suspense fallback={<CompanyTrigger name={undefined} variant="header" disabled />}>
+      <CompanyMenu tenants={tenants} active={undefined} variant="header" />
+    </Suspense>
+  )
+}
 
 /** AC-29.31 / AC-37.4: lets a user with several companies choose; renders nothing for one company (and loads no menu code). */
 export function CompanySwitcher({ variant }: Readonly<{ variant: SwitcherVariant }>) {

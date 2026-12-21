@@ -16,7 +16,7 @@ afterEach(() => {
 })
 
 describe('AppShell', () => {
-  it('lists every navigation item, with Dashboard, Candidates, Employees, Contracts, H&S documents, Email outbox, Email templates and Sites as the only links', async () => {
+  it('lists every navigation item, with Dashboard, Candidates, Employees, Contracts, H&S documents, Email outbox, Email templates, Sites and Members as the only links', async () => {
     renderApp('/sites')
 
     // The user panel under the navigation has its own link (AC-32.6); the navigation lists only the pages.
@@ -31,6 +31,7 @@ describe('AppShell', () => {
       ['Email outbox', '/email-outbox'],
       ['Email templates', '/email-templates'],
       ['Sites', '/sites'],
+      ['Members', '/members'],
     ])
   })
 
