@@ -61,6 +61,7 @@ public class CandidateLinkResendTests(ApiFactory factory)
         var sent = Assert.Single(factory.EmailSender.Sent.Skip(sentBefore));
         Assert.Equal(email, sent.To);
         Assert.Equal("Your new personal link", sent.Subject);
+        Assert.Equal(EmailTemplateKit.DefaultCompany, sent.Identity);
         Assert.Contains("Jane Doe", sent.Body);
         Assert.Contains("The link expires on", sent.Body);
         var newToken = LinkIn(sent.Body);

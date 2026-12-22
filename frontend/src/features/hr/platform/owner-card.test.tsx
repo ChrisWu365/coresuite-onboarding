@@ -158,13 +158,13 @@ describe('owner card', () => {
     expect(screen.getByRole('dialog', { name: 'Revoke invitation' })).toBeTruthy()
   })
 
-  it('AC-34.26 shows that the company has an owner and offers nothing to invite, resend or revoke', async () => {
+  it('AC-34.26 shows that the company has an owner and offers no first-owner invitation, resend or revoke (AC-34.17 adds the replacement)', async () => {
     servePlatform()
     renderApp('/platform/t-harbour')
     const card = await screen.findByRole('heading', { name: 'Owner' }).then(ownerCard)
 
     expect(card.getByText('This company has an owner. Its owners invite and manage members.')).toBeTruthy()
-    expect(card.queryByRole('button')).toBeNull()
+    expect(card.getAllByRole('button').map((button) => button.textContent)).toEqual(['Invite a replacement owner'])
     expect(card.queryByLabelText('Owner email')).toBeNull()
   })
 

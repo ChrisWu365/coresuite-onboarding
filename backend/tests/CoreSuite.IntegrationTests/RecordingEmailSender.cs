@@ -4,7 +4,7 @@ using CoreSuite.SharedKernel;
 namespace CoreSuite.IntegrationTests;
 
 // Kind is what the sender was told the email is (the delivery counter's label).
-public sealed record SentEmail(string To, string Subject, string Body, IReadOnlyList<EmailAttachment>? Attachments = null, string Kind = "")
+public sealed record SentEmail(string To, string Subject, string Body, IReadOnlyList<EmailAttachment>? Attachments = null, string Kind = "", EmailSenderIdentity? Identity = null)
 {
     /// <summary>The only attachment of a one-attachment email (every email before the completion email has at most one).</summary>
     public EmailAttachment? Attachment => Attachments?.SingleOrDefault();
@@ -28,7 +28,7 @@ public sealed class RecordingEmailSender : IEmailSender
     /// Shared by every test of the collection, so it is safe only because the tests of one collection run serially.</summary>
     public Func<Task>? BeforeSend { get; set; }
 
-    public async Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null)
+    public async Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null, EmailSenderIdentity? identity = null)
     {
         Interlocked.Increment(ref _attempts);
         if (BeforeSend is { } hook)
@@ -41,7 +41,7 @@ public sealed class RecordingEmailSender : IEmailSender
             throw new InvalidOperationException("The mail server refused the message.");
         }
 
-        _sent.Enqueue(new SentEmail(to, subject, body, attachments, kind));
+        _sent.Enqueue(new SentEmail(to, subject, body, attachments, kind, identity));
     }
 
     /// <summary>Number of batch requests, including the ones that fail.</summary>
@@ -75,7 +75,7 @@ public sealed class RecordingEmailSender : IEmailSender
                 continue;
             }
 
-            _sent.Enqueue(new SentEmail(message.To, message.Subject, message.Body, null, message.Kind));
+            _sent.Enqueue(new SentEmail(message.To, message.Subject, message.Body, null, message.Kind, message.Identity));
             results.Add(BatchEmailResult.Ok);
         }
 

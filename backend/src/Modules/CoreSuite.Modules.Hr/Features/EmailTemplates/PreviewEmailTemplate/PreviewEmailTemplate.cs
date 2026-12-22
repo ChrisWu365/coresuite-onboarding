@@ -3,7 +3,7 @@ using CoreSuite.SharedKernel;
 
 namespace CoreSuite.Modules.Hr.Features.EmailTemplates.PreviewEmailTemplate;
 
-public sealed class PreviewEmailTemplateHandler(HrDbContext db)
+public sealed class PreviewEmailTemplateHandler(TenantMail tenantMail)
 {
     /// <summary>Renders the draft with sample data. Nothing is saved or sent.</summary>
     public async Task<Result<EmailTemplatePreviewResponse>> HandleAsync(string key, EmailTemplateDraftRequest request, CancellationToken ct)
@@ -18,7 +18,7 @@ public sealed class PreviewEmailTemplateHandler(HrDbContext db)
             return Result.Failure<EmailTemplatePreviewResponse>(invalid);
         }
 
-        var templates = await db.LoadEmailTemplatesAsync(ct);
+        var templates = await tenantMail.LoadTemplatesAsync(ct);
         return Result.Success(EmailTemplatePreviewResponse.From(templates.RenderDraft(parsed, request.Subject, request.Body)));
     }
 }

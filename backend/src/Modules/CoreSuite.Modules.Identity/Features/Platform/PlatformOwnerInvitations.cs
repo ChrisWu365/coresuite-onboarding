@@ -14,8 +14,8 @@ public static class PlatformOwnerInvitations
 {
     /// <summary>
     /// For resend and revoke: lock the company row (<c>FOR NO KEY UPDATE</c>, the lock order of slice 33: tenant, then invitation) → 404 for an
-    /// unknown company → 409 <c>owner_exists</c> when it has an Owner → find its open Owner invitation (404 without one) → lock it (<c>FOR UPDATE</c>)
-    /// and read it again, so an acceptance that won the race is seen as what it is.
+    /// unknown company → find its open Owner invitation (404 without one) → lock it (<c>FOR UPDATE</c>) and read it again, so an acceptance that won
+    /// the race is seen as what it is. A company with Owners has such an invitation too: a replacement (slice 42, AC-34.18).
     /// </summary>
     public static async Task<Result<LockedOwnerInvitation>> LockOpenAsync(this IdentityDbContext db, string tenantId, CancellationToken ct)
     {
@@ -26,12 +26,7 @@ public static class PlatformOwnerInvitations
             return Result.Failure<LockedOwnerInvitation>(PlatformErrors.TenantNotFound);
         }
 
-        if (await db.CountOwnersAsync(tenantId, ct) > 0)
-        {
-            return Result.Failure<LockedOwnerInvitation>(PlatformErrors.OwnerExists);
-        }
-
-        var open = await db.OpenOwnerInvitationAsync(tenantId, ct);
+        var open = await db.OpenPlatformInvitationAsync(tenantId, ct);
         var locked = open is null ? null : await db.LockInvitationAsync(tenantId, open.Id, ct);
         var role = locked is null ? null : await db.RoleInTenantAsync(tenantId, locked.RoleId, ct);
         return locked is null || role is null

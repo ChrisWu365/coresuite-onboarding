@@ -23,7 +23,7 @@ namespace CoreSuite.Modules.Hr.Features.CandidatePortal.SignAgreement;
 /// concurrent request wait, then meet <c>ContractSigned</c> and be refused (AC-14.6).
 /// </remarks>
 public sealed partial class SignAgreementHandler(
-    HrDbContext db, IFileStorageService storage, IEmailSender emailSender, ILogger<SignAgreementHandler> logger)
+    HrDbContext db, IFileStorageService storage, IEmailSender emailSender, TenantMail tenantMail, ILogger<SignAgreementHandler> logger)
 {
     private readonly DocumentFileCommit _commit = new(storage);
 
@@ -127,10 +127,11 @@ public sealed partial class SignAgreementHandler(
     {
         try
         {
-            var email = await db.RenderEmailAsync(
+            var email = await tenantMail.RenderAsync(
                 EmailTemplateKey.AgreementSigned, new Dictionary<string, string> { ["Name"] = candidate.FullName }, CancellationToken.None);
             await emailSender.SendAsync(
-                nameof(EmailTemplateKey.AgreementSigned), candidate.Email, email.Subject!, email.Body, CancellationToken.None, [new EmailAttachment($"{title} (signed).pdf", sealedPdf)]);
+                nameof(EmailTemplateKey.AgreementSigned), candidate.Email, email.Subject!, email.Body, CancellationToken.None, [new EmailAttachment($"{title} (signed).pdf", sealedPdf)],
+                await tenantMail.IdentityAsync(CancellationToken.None));
             return true;
         }
         catch (Exception exception)

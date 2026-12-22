@@ -163,7 +163,7 @@ public class SampleDownloadTests(ApiFactory factory)
 
         Assert.Equal((0, 0, 0, 0), (seeded.Item1, seeded.Item2, seeded.Item3, seeded.Item4));
         Assert.Equal(
-            "Hello {{Name}},\n\n{{Content}}" + EmailTemplateKit.SignOff,
+            "Hello {{Name}},\n\n{{Content}}" + EmailTemplateKit.StoredSignOff,
             seeded.Item5);
     }
 }

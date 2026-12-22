@@ -29,7 +29,8 @@ internal static partial class EmailTemplateRenderer
     {
         var content = Fill(body, values).TrimEnd();
         var name = values.TryGetValue("Name", out var recipient) ? recipient : string.Empty;
-        var layoutValues = new Dictionary<string, string> { ["Content"] = content, ["Name"] = name };
+        var company = values.TryGetValue(EmailTemplateCatalog.CompanyName, out var companyName) ? companyName : string.Empty;
+        var layoutValues = new Dictionary<string, string> { ["Content"] = content, ["Name"] = name, [EmailTemplateCatalog.CompanyName] = company };
         return new RenderedEmail(subject is null ? null : Fill(subject, values), Fill(layout, layoutValues).TrimEnd());
     }
 }

@@ -16,11 +16,11 @@ public sealed class MeteredEmailSender(IEmailSender inner) : IEmailSender
 
     private static readonly Counter<long> Messages = Meter.CreateCounter<long>(CounterName, unit: "{message}", description: "Email send attempts by kind and outcome.");
 
-    public async Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null)
+    public async Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null, EmailSenderIdentity? identity = null)
     {
         try
         {
-            await inner.SendAsync(kind, to, subject, body, ct, attachments);
+            await inner.SendAsync(kind, to, subject, body, ct, attachments, identity);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

@@ -1,6 +1,6 @@
 using OpenIddict.Abstractions;
 
-namespace CoreSuite.Api.Auth;
+namespace CoreSuite.Modules.Identity.Security;
 
 /// <summary>Revokes everything a user can still redeem, so a refresh token outlives neither sign-out nor the session.</summary>
 public sealed class TokenRevoker(IOpenIddictTokenManager tokens, IOpenIddictAuthorizationManager authorizations)

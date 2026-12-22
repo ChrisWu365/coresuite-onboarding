@@ -11,7 +11,9 @@ import { Loading } from '@/components/ui/loading'
 import { PlatformApiError } from '@/api/platform-api-error'
 import { formatNzDate } from '@/features/hr/shared/format-date-time'
 import type { DialogProps } from './dialog-props'
+import { EmailSettingsCard } from './email-settings-card'
 import { ExpiryDialog } from './expiry-dialog'
+import { MembersCard } from './members-card'
 import { OwnerCard } from './owner-card'
 import { companiesKey, companyKey, getCompany, type TenantDetail, type TenantStatus } from './platform-api'
 import { RenameDialog } from './rename-dialog'
@@ -100,8 +102,10 @@ export function CompanyPage({ tenantId, created }: Readonly<{ tenantId: string; 
           />
           <div className="grid items-start gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))]">
             <Summary company={current} />
-            <OwnerCard company={current} onDone={done} onConflict={conflict} />
+            <OwnerCard company={current} onDone={done} onConflict={conflict} onStale={stale} />
           </div>
+          <MembersCard company={current} />
+          <EmailSettingsCard company={current} onDone={done} onStale={stale} />
           {open && <OpenDialog kind={open} company={current} onClose={() => setOpen(undefined)} onDone={onDialogDone} onStale={stale} />}
         </>
       )}

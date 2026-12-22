@@ -9,8 +9,13 @@ public sealed record EmailAttachment(string FileName, ReadOnlyMemory<byte> Conte
     public const string Pdf = "application/pdf";
 }
 
-/// <summary>One plain-text email of a batch. There is no attachment member: batches never carry attachments. <paramref name="Kind"/> labels the delivery counter.</summary>
-public sealed record BatchEmail(string Kind, string To, string Subject, string Body);
+/// <summary>Who an email says it is from: the display name next to the platform's own sending address, and where replies go.</summary>
+/// <param name="DisplayName">The company's name; the address stays the platform's.</param>
+/// <param name="ReplyTo">The reply-to address; null for none.</param>
+public sealed record EmailSenderIdentity(string DisplayName, string? ReplyTo);
+
+/// <summary>One plain-text email of a batch. There is no attachment member: batches never carry attachments. <paramref name="Kind"/> labels the delivery counter; <paramref name="Identity"/> is the company the email speaks for, none for the platform itself.</summary>
+public sealed record BatchEmail(string Kind, string To, string Subject, string Body, EmailSenderIdentity? Identity = null);
 
 /// <summary>The outcome of one email of a batch; <see cref="Failure"/> is an exception-type-like name, never an address or a key.</summary>
 public sealed record BatchEmailResult(string? Failure)
@@ -27,8 +32,9 @@ public interface IEmailSender
     /// Throws when email is not configured or the message could not be handed to the mail server.
     /// <paramref name="kind"/> names the sort of email (an email template key); it labels the delivery counter and is never an address or an id.
     /// <paramref name="attachments"/> is optional; without it the message is plain text only.
+    /// <paramref name="identity"/> is optional; without it the email comes from the platform's own sender with no reply-to.
     /// </summary>
-    Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null);
+    Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null, EmailSenderIdentity? identity = null);
 
     /// <summary>The most emails one <see cref="SendBatchAsync"/> call takes (the Resend batch limit).</summary>
     const int MaxBatchSize = 100;

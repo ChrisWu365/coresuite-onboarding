@@ -36,9 +36,9 @@ public class EmailTemplateReadTests(ApiFactory factory)
         Assert.Equal(
             ["Please complete your candidate details", "Your employment contract: {{ContractTitle}}", "Your health and safety documents", "Your new personal link", "Your employment agreement is ready", "Your signed employment agreement", "Your onboarding is complete", null],
             templates.Select(template => template.Subject));
-        Assert.Equal("Hello {{Name}},\n\n{{Content}}" + SignOff, templates[7].Body);
+        Assert.Equal("Hello {{Name}},\n\n{{Content}}" + StoredSignOff, templates[7].Body);
         Assert.Equal(["Link"], templates[0].RequiredPlaceholders);
-        Assert.Equal(["Name", "Position", "Link", "ExpiresAt"], templates[0].AllowedPlaceholders);
+        Assert.Equal(["Name", "Position", "Link", "ExpiresAt", "CompanyName"], templates[0].AllowedPlaceholders);
         Assert.Empty(templates[1].RequiredPlaceholders);
         Assert.Equal(["Content"], templates[7].RequiredPlaceholders);
     }
@@ -54,7 +54,7 @@ public class EmailTemplateReadTests(ApiFactory factory)
         Assert.Equal("Link resent", template.Name);
         Assert.Equal("Your new personal link", template.Subject);
         Assert.Contains("{{Link}}", template.Body);
-        Assert.Equal(["Name", "Link", "ExpiresAt"], template.AllowedPlaceholders);
+        Assert.Equal(["Name", "Link", "ExpiresAt", "CompanyName"], template.AllowedPlaceholders);
         Assert.Equal(["Link"], template.RequiredPlaceholders);
         Assert.Null(template.EditedAt);
     }

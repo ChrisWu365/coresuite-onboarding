@@ -28,7 +28,8 @@ public sealed record HsPortalItemResponse(
 /// <param name="FirstName">The employee's first name.</param>
 /// <param name="ExpiresAt">When the link stops working (UTC).</param>
 /// <param name="Items">Pending items not replaced by a newer version, and every acknowledged item; same order as the admin's employee view.</param>
-public sealed record HsPortalResponse(string FirstName, DateTimeOffset ExpiresAt, IReadOnlyList<HsPortalItemResponse> Items);
+/// <param name="CompanyName">The company that sent the link, shown at the top of the page; empty when it is not known.</param>
+public sealed record HsPortalResponse(string FirstName, DateTimeOffset ExpiresAt, IReadOnlyList<HsPortalItemResponse> Items, string? CompanyName = null);
 
 /// <summary>The item after an acknowledgement.</summary>
 /// <param name="Item">The acknowledged item.</param>

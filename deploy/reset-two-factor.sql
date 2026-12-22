@@ -1,5 +1,6 @@
--- Resets two-factor sign-in for one account whose owner lost both their phone and their recovery codes (slice 32).
--- Run it on the server as described in deploy/README.md, "Reset a member's two-factor sign-in". Slice 42 replaces it.
+-- Resets two-factor sign-in for the platform administrator's own account when they lost both their phone and their recovery codes (slice 32).
+-- Every other account is reset on the company's platform page (slice 42), which refuses the administrator's own account.
+-- Run it on the server as described in deploy/README.md, "Reset the platform administrator's own two-factor sign-in".
 -- Check who is asking first: this lets anyone who knows the account's password set up a new phone.
 -- Two-factor stays required: the next sign-in asks for the password and then for a new set-up.
 -- Safe to repeat. An unknown email changes nothing and the last query returns no row.

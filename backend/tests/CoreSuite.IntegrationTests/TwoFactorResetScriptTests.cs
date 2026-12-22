@@ -29,6 +29,8 @@ public class TwoFactorResetScriptTests(ApiFactory factory)
     /// <summary>Runs the script as <c>psql -v email=...</c> would. Returns the rows of its last query.</summary>
     private async Task<List<string>> RunScriptAsync(string email)
     {
+        // The database exists once the host has started; run alone, this class would otherwise reach a database without tables.
+        _ = factory.Services;
         var literal = "'" + email.Replace("'", "''", StringComparison.Ordinal) + "'";
         var script = (await File.ReadAllTextAsync(ScriptPath())).Replace(":'email'", literal, StringComparison.Ordinal);
         Assert.DoesNotContain(":'email'", script, StringComparison.Ordinal);

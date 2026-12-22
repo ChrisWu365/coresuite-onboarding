@@ -6286,6 +6286,181 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/tenants/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The company's members: email, role and whether they have a second sign-in step. Nothing from the company's HR data. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PlatformMember"][];
+                        "application/json": components["schemas"]["PlatformMember"][];
+                        "text/json": components["schemas"]["PlatformMember"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/tenants/{id}/members/{userId}/two-factor-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resets a member's second sign-in step: their sessions end, they are told by email and set it up again at the next sign-in. The account is global, so
+         *     it applies in every company they belong to. 400 without a `reason`, 404 for a user who is not a member of this company, 409 `reset_own_account`
+         *     for the caller's own account, 409 `two_factor_not_set_up` when there is nothing to reset.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ResetMemberTwoFactorRequest"];
+                    "text/json": components["schemas"]["ResetMemberTwoFactorRequest"];
+                    "application/*+json": components["schemas"]["ResetMemberTwoFactorRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/tenants/{id}/name": {
         parameters: {
             query?: never;
@@ -6397,8 +6572,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Invites the company's first Owner by email; the link goes only to that address and is never returned. 409 `owner_exists` when
-         *     the company has an Owner, 409 when it is suspended or expired or an Owner invitation is already open (resend it), 502 (nothing saved) when the email cannot be sent.
+         * Invites an Owner by email; the link goes only to that address and is never returned. While the company has Owners this is a replacement:
+         *     400 without a `reason` (kept in the history), and every current Owner is told by email. 409 when the company is suspended or expired,
+         *     the address is already a member or an Owner invitation is already open (resend it), 502 (nothing saved) when the email cannot be sent.
          */
         post: {
             parameters: {
@@ -6492,7 +6668,7 @@ export interface paths {
                 };
             };
         };
-        /** Ends the open Owner invitation's link. 404 without an open one, 409 `owner_exists` once the company has an Owner. */
+        /** Ends the open Owner invitation's link. 404 without an open one. */
         delete: {
             parameters: {
                 query?: never;
@@ -6575,7 +6751,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Replaces the open Owner invitation's link and starts 7 new days. 404 without an open one, 409 `owner_exists` once the company has an Owner, 502 (earlier link kept) when the email cannot be sent. */
+        /** Replaces the open Owner invitation's link and starts 7 new days. 404 without an open one, 502 (earlier link kept) when the email cannot be sent. */
         post: {
             parameters: {
                 query?: never;
@@ -6651,6 +6827,107 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/tenants/{id}/reply-to": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets or clears the address replies to the company's emails go to. 400 for an invalid address, 409 `tenant_stale` for an old version. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChangeTenantReplyToRequest"];
+                    "text/json": components["schemas"]["ChangeTenantReplyToRequest"];
+                    "application/*+json": components["schemas"]["ChangeTenantReplyToRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TenantDetail"];
+                        "application/json": components["schemas"]["TenantDetail"];
+                        "text/json": components["schemas"]["TenantDetail"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8807,6 +9084,7 @@ export interface components {
          * @description What the candidate sees when opening the link: who the form is for, what they entered before, the reviewer's
          *     note when changes were requested, the documents they uploaded (metadata only), what the wizard steps saved so
          *     far, and which steps are complete (the wizard opens at the first one that is not).
+         *     `CompanyName` is the company that sent the link, shown at the top of the pages; empty when it is not known.
          */
         CandidateFormResponse: {
             fullName: string;
@@ -8825,6 +9103,7 @@ export interface components {
             documents: components["schemas"]["DocumentResponse"][];
             onboarding: components["schemas"]["OnboardingDetails"];
             completedSteps: components["schemas"]["OnboardingStep"][];
+            companyName?: null | string;
         };
         /** @description Every health answer in full; `Health` is `null` when the candidate has not answered yet. */
         CandidateHealthDetailsResponse: {
@@ -9031,6 +9310,16 @@ export interface components {
              * @description The last day with access, a New Zealand calendar day, today or later; omit to clear it.
              */
             expiresOn: null | string;
+            /**
+             * Format: uint32
+             * @description The `version` the page was loaded with.
+             */
+            version: number | string;
+        };
+        /** @description Set, change or clear the address replies to the company's emails go to. */
+        ChangeTenantReplyToRequest: {
+            /** @description One email address of at most 256 characters, any domain; omit or send null to clear it. */
+            replyTo: null | string;
             /**
              * Format: uint32
              * @description The `version` the page was loaded with.
@@ -9712,6 +10001,8 @@ export interface components {
             expiresAt: string;
             /** @description Pending items not replaced by a newer version, and every acknowledged item; same order as the admin's employee view. */
             items: components["schemas"]["HsPortalItemResponse"][];
+            /** @description The company that sent the link, shown at the top of the page; empty when it is not known. */
+            companyName?: null | string;
         };
         /** @description One multiple-choice question of a quiz. Also the shape of each item of the `quiz` form field of an upload. */
         HsQuizQuestionResponse: {
@@ -9819,10 +10110,12 @@ export interface components {
              */
             roleId: string;
         };
-        /** @description Invite the company's first Owner. */
+        /** @description Invite the company's first Owner, or a replacement Owner while it still has Owners. */
         InviteOwnerRequest: {
             /** @description The address the invitation link is sent to (at most 256 characters). */
             email: string;
+            /** @description Why. Required while the company has Owners (a replacement); kept in the history; at most 500 characters. */
+            reason?: null | string;
         };
         /** @enum {unknown} */
         KiwiSaverStatus: "Enrolled" | "OptOut" | "SavingsSuspension" | "NotEligible";
@@ -9984,15 +10277,15 @@ export interface components {
          * @enum {unknown}
          */
         OwnerKind: "None" | "Pending" | "HasOwner";
-        /** @description The first-Owner state of a company. */
+        /** @description The Owner state of a company: whether it has an Owner and which Owner invitation is open. */
         OwnerState: {
             /** @description Which of the three states it is. */
             kind: components["schemas"]["OwnerKind"];
-            /** @description The invited address when `kind` is `Pending`; empty otherwise. */
+            /** @description The address of the open Owner invitation when there is one (`Pending`, or `HasOwner` with a replacement invited); empty otherwise. */
             email: null | string;
             /**
              * Format: date-time
-             * @description When the open invitation's link stops working; empty unless `Pending`.
+             * @description When the open invitation's link stops working; empty without an open invitation.
              */
             expiresAt: null | string;
             /** @description True when the open invitation has expired. It can still be resent or revoked. */
@@ -10011,6 +10304,23 @@ export interface components {
          * @enum {unknown}
          */
         PermissionKey: "candidates.read" | "candidates.manage" | "employees.read" | "employees.manage" | "contracts.read" | "contracts.manage" | "contract_templates.read" | "contract_templates.manage" | "hs.read" | "hs.manage" | "sites.read" | "sites.manage" | "emails.read" | "emails.manage" | "sensitive_data.read" | "health.read" | "pay.read" | "members.read" | "members.invite" | "members.manage" | "roles.manage" | "sensitive_views.read";
+        /** @description One member of a company, as the platform administrator sees them. It holds nothing from the company's HR data. */
+        PlatformMember: {
+            /**
+             * Format: uuid
+             * @description The member's user id, used to reset their second sign-in step.
+             */
+            userId: string;
+            /** @description The member's sign-in email address. */
+            email: string;
+            /** @description The name of the member's role in this company. */
+            roleName: string;
+            systemRole: null | components["schemas"]["SystemRole"];
+            /** @description True when the member has set up the second sign-in step; only then can it be reset. */
+            twoFactorEnabled: boolean;
+            /** @description True for the caller: an administrator cannot reset their own account here. */
+            isYou: boolean;
+        };
         /**
          * @description The candidate's most recent ended employment, found by email address. `EndDate` is the date that employment
          *     ended, `null` while not set.
@@ -10070,6 +10380,11 @@ export interface components {
             version: number | string;
         };
         RequestChangesRequest: {
+            reason: string;
+        };
+        /** @description Reset a member's second sign-in step. */
+        ResetMemberTwoFactorRequest: {
+            /** @description Why the second step is reset (required, at most 500 characters); it is kept in the history. */
             reason: string;
         };
         /** @description The outcome of "retry all failed". */
@@ -10305,6 +10620,7 @@ export interface components {
             /** Format: date-time */
             uploadedAt: string;
         };
+        SystemRole: number;
         /** @description The full IRD number, tax code, KiwiSaver status and rate, and bank account. */
         TaxAndBankValues: {
             irdNumber: null | string;
@@ -10346,8 +10662,10 @@ export interface components {
             version: number | string;
             /** @description The statuses the company may move to from its current one, from the state machine; any other is refused with 409. */
             allowedStatuses: components["schemas"]["TenantStatus"][];
-            /** @description Whether the company has an Owner, and if not whether one is invited. */
+            /** @description Whether the company has an Owner, and whether an Owner invitation is open. */
             owner: components["schemas"]["OwnerState"];
+            /** @description The address replies to the company's emails go to; empty when none is set. */
+            replyTo: null | string;
         };
         /** @description One company in the platform list. It holds nothing about the people employed there (AC-34.9). */
         TenantListItem: {

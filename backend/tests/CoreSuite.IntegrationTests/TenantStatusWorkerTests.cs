@@ -148,6 +148,8 @@ internal sealed class SpyScopeFactory(IServiceScopeFactory inner, Func<int, Task
     {
         public Task<IReadOnlyList<string>> ListIdsAsync(CancellationToken cancellationToken) => inner.ListIdsAsync(cancellationToken);
 
+        public Task<TenantMailProfile?> GetMailProfileAsync(string tenantId, CancellationToken cancellationToken) => inner.GetMailProfileAsync(tenantId, cancellationToken);
+
         public async Task<IReadOnlyList<string>> ListIdsWithAccessAsync(CancellationToken cancellationToken)
         {
             await owner.BeforeListingAsync();

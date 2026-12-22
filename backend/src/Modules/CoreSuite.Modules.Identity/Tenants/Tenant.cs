@@ -23,6 +23,7 @@ public sealed class Tenant : AuditableEntity
 {
     public const int IdMaxLength = 64;
     public const int NameMaxLength = 200;
+    public const int ReplyToMaxLength = 256;
 
     private readonly List<TenantRole> _roles = [];
     private StateMachine<TenantStatus, TenantTrigger>? _machine;
@@ -38,6 +39,9 @@ public sealed class Tenant : AuditableEntity
     public string Name { get; private set; } = string.Empty;
 
     public TenantStatus Status { get; private set; }
+
+    /// <summary>The address replies to the company's emails go to (slice 42); null for none. Set by the platform administrator only.</summary>
+    public string? ReplyTo { get; private set; }
 
     /// <summary>When access ends; empty means it never does.</summary>
     public DateTimeOffset? ExpiresAt { get; private set; }
@@ -88,6 +92,17 @@ public sealed class Tenant : AuditableEntity
         }
 
         Name = name;
+    }
+
+    /// <summary>Sets or clears (<c>null</c>) the reply-to address; the caller has checked that it is one valid email address.</summary>
+    public void SetReplyTo(string? replyTo)
+    {
+        if (replyTo is { Length: > ReplyToMaxLength })
+        {
+            throw new ArgumentException($"A reply-to address of at most {ReplyToMaxLength} characters is required.", nameof(replyTo));
+        }
+
+        ReplyTo = replyTo;
     }
 
     /// <summary>The statuses the tenant may move to from where it is now, read from the state machine.</summary>

@@ -9373,6 +9373,267 @@
         }
       }
     },
+    "/api/platform/tenants/{id}/members": {
+      "get": {
+        "tags": [
+          "Tenants"
+        ],
+        "summary": "The company's members: email, role and whether they have a second sign-in step. Nothing from the company's HR data.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlatformMember"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlatformMember"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlatformMember"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/tenants/{id}/members/{userId}/two-factor-reset": {
+      "post": {
+        "tags": [
+          "Tenants"
+        ],
+        "summary": "Resets a member's second sign-in step: their sessions end, they are told by email and set it up again at the next sign-in. The account is global, so\nit applies in every company they belong to. 400 without a `reason`, 404 for a user who is not a member of this company, 409 `reset_own_account`\nfor the caller's own account, 409 `two_factor_not_set_up` when there is nothing to reset.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetMemberTwoFactorRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetMemberTwoFactorRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetMemberTwoFactorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/tenants/{id}/name": {
       "put": {
         "tags": [
@@ -9538,7 +9799,7 @@
         "tags": [
           "Tenants"
         ],
-        "summary": "Invites the company's first Owner by email; the link goes only to that address and is never returned. 409 `owner_exists` when\nthe company has an Owner, 409 when it is suspended or expired or an Owner invitation is already open (resend it), 502 (nothing saved) when the email cannot be sent.",
+        "summary": "Invites an Owner by email; the link goes only to that address and is never returned. While the company has Owners this is a replacement:\n400 without a `reason` (kept in the history), and every current Owner is told by email. 409 when the company is suspended or expired,\nthe address is already a member or an Owner invitation is already open (resend it), 502 (nothing saved) when the email cannot be sent.",
         "parameters": [
           {
             "name": "id",
@@ -9699,7 +9960,7 @@
         "tags": [
           "Tenants"
         ],
-        "summary": "Ends the open Owner invitation's link. 404 without an open one, 409 `owner_exists` once the company has an Owner.",
+        "summary": "Ends the open Owner invitation's link. 404 without an open one.",
         "parameters": [
           {
             "name": "id",
@@ -9819,7 +10080,7 @@
         "tags": [
           "Tenants"
         ],
-        "summary": "Replaces the open Owner invitation's link and starts 7 new days. 404 without an open one, 409 `owner_exists` once the company has an Owner, 502 (earlier link kept) when the email cannot be sent.",
+        "summary": "Replaces the open Owner invitation's link and starts 7 new days. 404 without an open one, 502 (earlier link kept) when the email cannot be sent.",
         "parameters": [
           {
             "name": "id",
@@ -9933,6 +10194,166 @@
           },
           "502": {
             "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/platform/tenants/{id}/reply-to": {
+      "put": {
+        "tags": [
+          "Tenants"
+        ],
+        "summary": "Sets or clears the address replies to the company's emails go to. 400 for an invalid address, 409 `tenant_stale` for an old version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeTenantReplyToRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeTenantReplyToRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeTenantReplyToRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantDetail"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -13371,9 +13792,15 @@
             "items": {
               "$ref": "#/components/schemas/OnboardingStep"
             }
+          },
+          "companyName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
-        "description": "What the candidate sees when opening the link: who the form is for, what they entered before, the reviewer's\nnote when changes were requested, the documents they uploaded (metadata only), what the wizard steps saved so\nfar, and which steps are complete (the wizard opens at the first one that is not)."
+        "description": "What the candidate sees when opening the link: who the form is for, what they entered before, the reviewer's\nnote when changes were requested, the documents they uploaded (metadata only), what the wizard steps saved so\nfar, and which steps are complete (the wizard opens at the first one that is not).\n`CompanyName` is the company that sent the link, shown at the top of the pages; empty when it is not known."
       },
       "CandidateHealthDetailsResponse": {
         "required": [
@@ -14077,6 +14504,32 @@
           }
         },
         "description": "Set, change or clear the last day with access."
+      },
+      "ChangeTenantReplyToRequest": {
+        "required": [
+          "replyTo",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "replyTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "One email address of at most 256 characters, any domain; omit or send null to clear it."
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The `version` the page was loaded with.",
+            "format": "uint32"
+          }
+        },
+        "description": "Set, change or clear the address replies to the company's emails go to."
       },
       "ChangeTenantStatusRequest": {
         "required": [
@@ -15808,6 +16261,13 @@
               "$ref": "#/components/schemas/HsPortalItemResponse"
             },
             "description": "Pending items not replaced by a newer version, and every acknowledged item; same order as the admin's employee view."
+          },
+          "companyName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The company that sent the link, shown at the top of the page; empty when it is not known."
           }
         },
         "description": "What the employee sees when opening the link."
@@ -16059,9 +16519,16 @@
           "email": {
             "type": "string",
             "description": "The address the invitation link is sent to (at most 256 characters)."
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why. Required while the company has Owners (a replacement); kept in the history; at most 500 characters."
           }
         },
-        "description": "Invite the company's first Owner."
+        "description": "Invite the company's first Owner, or a replacement Owner while it still has Owners."
       },
       "KiwiSaverStatus": {
         "enum": [
@@ -16494,14 +16961,14 @@
               "null",
               "string"
             ],
-            "description": "The invited address when `kind` is `Pending`; empty otherwise."
+            "description": "The address of the open Owner invitation when there is one (`Pending`, or `HasOwner` with a replacement invited); empty otherwise."
           },
           "expiresAt": {
             "type": [
               "null",
               "string"
             ],
-            "description": "When the open invitation's link stops working; empty unless `Pending`.",
+            "description": "When the open invitation's link stops working; empty without an open invitation.",
             "format": "date-time"
           },
           "expired": {
@@ -16509,7 +16976,7 @@
             "description": "True when the open invitation has expired. It can still be resent or revoked."
           }
         },
-        "description": "The first-Owner state of a company."
+        "description": "The Owner state of a company: whether it has an Owner and which Owner invitation is open."
       },
       "PayRatePurpose": {
         "enum": [
@@ -16544,6 +17011,52 @@
           "sensitive_views.read"
         ],
         "description": "What a member may do in a tenant (slice 31). Serialized by its wire name (`candidates.read`); the wire name is also\nwhat the client compares against. A `Manage` permission includes the `Read` of its area and nothing else\n(the map of roles to permissions lives in the Identity module). Add a value here and, if a system role should hold it,\nin that map; the `Owner` role holds every value by itself."
+      },
+      "PlatformMember": {
+        "required": [
+          "userId",
+          "email",
+          "roleName",
+          "systemRole",
+          "twoFactorEnabled",
+          "isYou"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "The member's user id, used to reset their second sign-in step.",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "description": "The member's sign-in email address."
+          },
+          "roleName": {
+            "type": "string",
+            "description": "The name of the member's role in this company."
+          },
+          "systemRole": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The system role when the member's role is one (`Owner`, ...); empty for a custom role.",
+                "$ref": "#/components/schemas/SystemRole"
+              }
+            ]
+          },
+          "twoFactorEnabled": {
+            "type": "boolean",
+            "description": "True when the member has set up the second sign-in step; only then can it be reset."
+          },
+          "isYou": {
+            "type": "boolean",
+            "description": "True for the caller: an administrator cannot reset their own account here."
+          }
+        },
+        "description": "One member of a company, as the platform administrator sees them. It holds nothing from the company's HR data."
       },
       "PreviousEmploymentInfo": {
         "required": [
@@ -16717,6 +17230,19 @@
             "type": "string"
           }
         }
+      },
+      "ResetMemberTwoFactorRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why the second step is reset (required, at most 500 characters); it is kept in the history."
+          }
+        },
+        "description": "Reset a member's second sign-in step."
       },
       "RetryFailedEmailsResponse": {
         "required": [
@@ -17416,6 +17942,9 @@
         },
         "description": "A document the candidate uploaded: its name and date only."
       },
+      "SystemRole": {
+        "type": "integer"
+      },
       "TaxAndBankValues": {
         "required": [
           "irdNumber",
@@ -17477,7 +18006,8 @@
           "activeMembers",
           "version",
           "allowedStatuses",
-          "owner"
+          "owner",
+          "replyTo"
         ],
         "type": "object",
         "properties": {
@@ -17536,8 +18066,15 @@
             "description": "The statuses the company may move to from its current one, from the state machine; any other is refused with 409."
           },
           "owner": {
-            "description": "Whether the company has an Owner, and if not whether one is invited.",
+            "description": "Whether the company has an Owner, and whether an Owner invitation is open.",
             "$ref": "#/components/schemas/OwnerState"
+          },
+          "replyTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The address replies to the company's emails go to; empty when none is set."
           }
         },
         "description": "One company with what the platform administrator may do next."

@@ -13,6 +13,10 @@ public static class AccountEmailKinds
     public const string TwoFactorMoved = "TwoFactorMoved";
 
     public const string MemberInvitation = "MemberInvitation";
+
+    public const string OwnerReplacementInvited = "OwnerReplacementInvited";
+
+    public const string TwoFactorReset = "TwoFactorReset";
 }
 
 /// <summary>One plain-text account email waiting to be sent.</summary>

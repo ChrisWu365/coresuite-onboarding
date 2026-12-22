@@ -20,6 +20,8 @@ type StatusOf = {
   invitation: 'Expired'
   // The member who is the only Owner cannot leave, demote or remove themselves (AC-33.17).
   member: 'LastOwner'
+  // A member's second sign-in step, on the platform Members card (AC-34.24).
+  twoFactor: 'SetUp' | 'NotSetUp'
   // A company on the platform pages. `Expired` is shown next to its status once the last day has passed (AC-34.9).
   tenant: Schemas['TenantStatus'] | 'Expired'
 }
@@ -72,6 +74,7 @@ const entries: { [K in StatusKind]: Record<StatusOf[K], Entry> } = {
   inductionDocument: { Completed: { label: 'Completed', tone: 'success' } },
   invitation: { Expired: { label: 'Expired', tone: 'danger' } },
   member: { LastOwner: { label: 'Last owner', tone: 'warning' } },
+  twoFactor: { SetUp: { label: 'Set up', tone: 'success' }, NotSetUp: { label: 'Not set up', tone: 'neutral' } },
   tenant: {
     Trial: { label: 'Trial', tone: 'info' },
     Active: { label: 'Active', tone: 'success' },

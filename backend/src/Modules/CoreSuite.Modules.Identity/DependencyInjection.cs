@@ -9,13 +9,16 @@ using CoreSuite.Modules.Identity.Features.Members.ResendInvitation;
 using CoreSuite.Modules.Identity.Features.Members.RevokeInvitation;
 using CoreSuite.Modules.Identity.Members;
 using CoreSuite.Modules.Identity.Features.Platform.ChangeTenantExpiry;
+using CoreSuite.Modules.Identity.Features.Platform.ChangeTenantReplyTo;
 using CoreSuite.Modules.Identity.Features.Platform.ChangeTenantStatus;
 using CoreSuite.Modules.Identity.Features.Platform.CreateTenant;
 using CoreSuite.Modules.Identity.Features.Platform.GetTenant;
 using CoreSuite.Modules.Identity.Features.Platform.InviteOwner;
+using CoreSuite.Modules.Identity.Features.Platform.ListTenantMembers;
 using CoreSuite.Modules.Identity.Features.Platform.ListTenants;
 using CoreSuite.Modules.Identity.Features.Platform.RenameTenant;
 using CoreSuite.Modules.Identity.Features.Platform.ResendOwnerInvitation;
+using CoreSuite.Modules.Identity.Features.Platform.ResetMemberTwoFactor;
 using CoreSuite.Modules.Identity.Features.Platform.RevokeOwnerInvitation;
 using CoreSuite.Modules.Identity.Platform;
 using CoreSuite.Modules.Identity.Security;
@@ -97,6 +100,8 @@ public static class DependencyInjection
         services.AddSingleton<IValidator<RenameTenantRequest>, RenameTenantValidator>();
         services.AddSingleton<IValidator<ChangeTenantStatusRequest>, ChangeTenantStatusValidator>();
         services.AddSingleton<IValidator<InviteOwnerRequest>, InviteOwnerValidator>();
+        services.AddSingleton<IValidator<ResetMemberTwoFactorRequest>, ResetMemberTwoFactorValidator>();
+        services.AddSingleton<IValidator<ChangeTenantReplyToRequest>, ChangeTenantReplyToValidator>();
         services.AddScoped<PlatformAccess>();
         services.AddScoped<ListTenantsHandler>();
         services.AddScoped<CreateTenantHandler>();
@@ -107,6 +112,9 @@ public static class DependencyInjection
         services.AddScoped<InviteOwnerHandler>();
         services.AddScoped<ResendOwnerInvitationHandler>();
         services.AddScoped<RevokeOwnerInvitationHandler>();
+        services.AddScoped<ListTenantMembersHandler>();
+        services.AddScoped<ResetMemberTwoFactorHandler>();
+        services.AddScoped<ChangeTenantReplyToHandler>();
         // Validators are found by ValidateRequestAttribute through IValidator<TRequest>.
         services.AddSingleton<IValidator<InviteMemberRequest>, InviteMemberValidator>();
         services.AddSingleton<IValidator<ChangeMemberRoleRequest>, ChangeMemberRoleValidator>();

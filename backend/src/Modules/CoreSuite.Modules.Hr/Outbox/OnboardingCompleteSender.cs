@@ -11,7 +11,7 @@ namespace CoreSuite.Modules.Hr.Outbox;
 /// storage at send time, so a job holds no address and no copy. One email per call, because the attachments make it too
 /// big for a batch.
 /// </summary>
-public sealed class OnboardingCompleteSender(HrDbContext db, IFileStorageService storage, IEmailSender emailSender)
+public sealed class OnboardingCompleteSender(HrDbContext db, IFileStorageService storage, IEmailSender emailSender, TenantMail tenantMail)
 {
     /// <summary>Stored as the job's last error when the candidate is gone or left the statuses that have finished the onboarding.</summary>
     public const string NotEligibleCode = "candidate_not_eligible";
@@ -41,10 +41,10 @@ public sealed class OnboardingCompleteSender(HrDbContext db, IFileStorageService
         }
 
         var (attachments, omitted) = await LoadAttachmentsAsync(candidate.Id, ct);
-        var email = await db.RenderEmailAsync(
+        var email = await tenantMail.RenderAsync(
             EmailTemplateKey.OnboardingComplete, new Dictionary<string, string> { ["Name"] = candidate.FullName }, ct);
         var body = omitted ? $"{email.Body}\n\n{OmittedNotice}" : email.Body;
-        await emailSender.SendAsync(nameof(EmailTemplateKey.OnboardingComplete), candidate.Email, email.Subject!, body, ct, attachments);
+        await emailSender.SendAsync(nameof(EmailTemplateKey.OnboardingComplete), candidate.Email, email.Subject!, body, ct, attachments, await tenantMail.IdentityAsync(ct));
         return true;
     }
 

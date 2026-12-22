@@ -58,11 +58,10 @@ public static class ResendEmailRegistration
 /// <summary>Sends plain-text mail through the Resend HTTPS API. No retries here: the outbox retries with back-off.</summary>
 public sealed class ResendEmailSender(IResend resend, ResendSettings settings) : IEmailSender
 {
-    public async Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null)
+    public async Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null, EmailSenderIdentity? identity = null)
     {
         EnsureConfigured();
-        var message = new EmailMessage { From = settings.From, Subject = subject, TextBody = body };
-        message.To.Add(to);
+        var message = Compose(to, subject, body, identity);
         if (attachments is { Count: > 0 })
         {
             message.Attachments = [.. attachments.Select(attachment => new Resend.EmailAttachment
@@ -85,12 +84,7 @@ public sealed class ResendEmailSender(IResend resend, ResendSettings settings) :
             throw new ArgumentException($"A batch holds 1 to {IEmailSender.MaxBatchSize} emails.", nameof(messages));
         }
 
-        var emails = messages.Select(item =>
-        {
-            var message = new EmailMessage { From = settings.From, Subject = item.Subject, TextBody = item.Body };
-            message.To.Add(item.To);
-            return message;
-        }).ToList();
+        var emails = messages.Select(item => Compose(item.To, item.Subject, item.Body, item.Identity)).ToList();
 
         // Permissive: Resend sends the valid emails and lists the rejected ones in "errors" by index (the "data" ids
         // cover only the accepted ones). Strict would drop the whole batch for one bad address.
@@ -99,6 +93,27 @@ public sealed class ResendEmailSender(IResend resend, ResendSettings settings) :
         // Only a fixed code is kept: the provider's message can echo the recipient address.
         var rejected = (response.Content.Errors ?? []).Select(error => error.Index).ToHashSet();
         return emails.Select((_, index) => rejected.Contains(index) ? new BatchEmailResult("EmailRejected") : BatchEmailResult.Ok).ToList();
+    }
+
+    // The company speaks (AC-34.19): its name is the display name next to the platform's own address, so the sending domain stays verified.
+    // MailAddress quotes a name with a comma or a quote and refuses a line break; breaks are removed first, so a name cannot add a header or a
+    // second sender. Replies go to the company's own address when it has one (AC-34.20).
+    private EmailMessage Compose(string to, string subject, string body, EmailSenderIdentity? identity)
+    {
+        var message = new EmailMessage { From = FromOf(identity), Subject = subject, TextBody = body };
+        message.To.Add(to);
+        if (identity?.ReplyTo is { Length: > 0 } replyTo)
+        {
+            message.ReplyTo = replyTo;
+        }
+
+        return message;
+    }
+
+    private string FromOf(EmailSenderIdentity? identity)
+    {
+        var name = identity?.DisplayName.Replace("\r", " ", StringComparison.Ordinal).Replace("\n", " ", StringComparison.Ordinal).Trim();
+        return string.IsNullOrEmpty(name) ? settings.From : new MailAddress(settings.From, name).ToString();
     }
 
     private void EnsureConfigured()

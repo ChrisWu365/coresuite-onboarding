@@ -78,5 +78,19 @@ public class TenantPlatformTests
 
         Assert.Equal("Bay", tenant.Name);
     }
-}
 
+    [Fact]
+    [Trait("AC", "AC-34.20")]
+    public void The_reply_to_address_is_set_cleared_and_never_longer_than_its_column()
+    {
+        var tenant = InStatus(TenantStatus.Active);
+        Assert.Null(tenant.ReplyTo);
+
+        tenant.SetReplyTo("people@acme.example");
+        Assert.Equal("people@acme.example", tenant.ReplyTo);
+        tenant.SetReplyTo(null);
+        Assert.Null(tenant.ReplyTo);
+
+        Assert.Throws<ArgumentException>(() => tenant.SetReplyTo(new string('a', Tenant.ReplyToMaxLength + 1)));
+    }
+}

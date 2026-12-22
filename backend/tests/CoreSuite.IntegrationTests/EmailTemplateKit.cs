@@ -13,8 +13,19 @@ internal static class EmailTemplateKit
 {
     public const string TemplatesUrl = "/api/admin/email-templates";
 
-    /// <summary>What the seeded Default layout adds after every email (AC-20.1).</summary>
-    public const string SignOff = "\n\nKind regards,\nThe HR team\n\nYou received this email because your onboarding has been started. If you did not expect it, please ignore it and do not use the link.";
+    /// <summary>Who an email of the default tenant says it is from: the company's name, no reply-to unless a test sets one (AC-34.19, AC-34.20).</summary>
+    public static readonly CoreSuite.SharedKernel.EmailSenderIdentity DefaultCompany = new(CoreSuite.SharedKernel.DefaultTenant.Name, null);
+
+    private const string Footer = "\n\nYou received this email because your onboarding has been started. If you did not expect it, please ignore it and do not use the link.";
+
+    /// <summary>What the seeded Default layout stores after every email: the company's name is a placeholder (AC-20.1, AC-34.22).</summary>
+    public const string StoredSignOff = "\n\nKind regards,\n{{CompanyName}}" + Footer;
+
+    /// <summary>What an email of the default tenant ends with once the placeholder is filled from the tenant's name (AC-34.19).</summary>
+    public const string SignOff = "\n\nKind regards,\nA Company" + Footer;
+
+    /// <summary>What a preview or test email ends with: the placeholder takes its sample value (AC-34.22).</summary>
+    public const string SampleSignOff = "\n\nKind regards,\nHarbour Crew" + Footer;
 
     public static string Url(EmailTemplateKey key, string? action = null) => $"{TemplatesUrl}/{key}{(action is null ? string.Empty : "/" + action)}";
 

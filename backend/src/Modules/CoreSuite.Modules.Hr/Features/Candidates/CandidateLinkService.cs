@@ -9,7 +9,7 @@ namespace CoreSuite.Modules.Hr.Features.Candidates;
 
 /// <summary>Turns a freshly issued token into the candidate's link and, when asked, emails it to the candidate.</summary>
 public sealed partial class CandidateLinkService(
-    HrDbContext db, IConfiguration configuration, IEmailSender emailSender, ICurrentMember member, ILogger<CandidateLinkService> logger)
+    HrDbContext db, IConfiguration configuration, IEmailSender emailSender, TenantMail tenantMail, ICurrentMember member, ILogger<CandidateLinkService> logger)
 {
     // Production always sets App:PublicUrl (checked at startup); the fallback is the Vite dev server.
     internal const string DevelopmentPublicUrl = "http://localhost:5173";
@@ -46,7 +46,7 @@ public sealed partial class CandidateLinkService(
 
         try
         {
-            var email = await db.RenderEmailAsync(
+            var email = await tenantMail.RenderAsync(
                 key,
                 new Dictionary<string, string>
                 {
@@ -56,7 +56,7 @@ public sealed partial class CandidateLinkService(
                     ["ExpiresAt"] = expires,
                 },
                 ct);
-            await emailSender.SendAsync(key.ToString(), candidate.Email, email.Subject!, email.Body, ct);
+            await emailSender.SendAsync(key.ToString(), candidate.Email, email.Subject!, email.Body, ct, identity: await tenantMail.IdentityAsync(ct));
             return true;
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)

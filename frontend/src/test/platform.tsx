@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, vi } from 'vitest'
 import type { TenantSummary } from '@/api/me-api'
 import { getAccessToken } from '@/auth/userManager'
-import type { OwnerState, TenantDetail, TenantListItem } from '@/features/hr/platform/platform-api'
+import type { OwnerState, PlatformMember, TenantDetail, TenantListItem } from '@/features/hr/platform/platform-api'
 import { alpha } from './company-access'
 import { adminUser } from './render-app'
 
@@ -10,6 +10,23 @@ const none: OwnerState = { kind: 'None', email: null, expiresAt: null, expired: 
 const hasOwner: OwnerState = { kind: 'HasOwner', email: null, expiresAt: null, expired: false }
 const pending = (over: Partial<OwnerState> = {}): OwnerState => ({ kind: 'Pending', email: 'aroha.parata@example.com', expiresAt: '2026-12-25T11:00:00Z', expired: false, ...over })
 export const owners = { none, hasOwner, pending }
+/** An open replacement-owner invitation on a company that has owners (AC-34.18). */
+export const replacement = (over: Partial<OwnerState> = {}): OwnerState => ({ ...hasOwner, email: 'dana.lee@example.com', expiresAt: '2026-12-29T11:00:00Z', ...over })
+
+const member = (email: string, over: Partial<PlatformMember> = {}): PlatformMember => ({
+  userId: `u-${email.split('@')[0]}`,
+  email,
+  roleName: 'Member',
+  systemRole: null,
+  twoFactorEnabled: true,
+  isYou: false,
+  ...over,
+})
+export const members: PlatformMember[] = [
+  member('aroha.parata@example.com', { roleName: 'Owner' }),
+  member('liam.chen@example.com', { twoFactorEnabled: false }),
+  member('platform.admin@example.com', { roleName: 'Admin', isYou: true }),
+]
 
 const transitions: Record<string, TenantDetail['allowedStatuses']> = {
   Trial: ['Active', 'Suspended'],
@@ -32,6 +49,7 @@ export function company(id: string, name: string, over: Partial<TenantDetail> = 
     version: 1,
     allowedStatuses: transitions[status] ?? [],
     owner: hasOwner,
+    replyTo: null,
     ...over,
   }
 }
@@ -56,9 +74,12 @@ function applied(current: TenantDetail, suffix: string, method: string, body: Re
     const status = body?.status as TenantDetail['status']
     return { ...next, status, hasAccess: status !== 'Suspended', allowedStatuses: transitions[status] ?? [] }
   }
-  if (suffix === '/owner-invitation' && method === 'DELETE') return { ...next, owner: none }
-  if (suffix === '/owner-invitation') return { ...next, owner: pending({ email: String(body?.email) }) }
-  return { ...next, owner: pending({ email: current.owner.email, expiresAt: '2026-12-29T11:00:00Z' }) }
+  if (suffix === '/reply-to') return { ...next, replyTo: (body?.replyTo as string | null) ?? null }
+  // While the company has owners, an invitation is a replacement and the owners stay (AC-34.17).
+  const replaced = current.owner.kind === 'HasOwner'
+  if (suffix === '/owner-invitation' && method === 'DELETE') return { ...next, owner: replaced ? hasOwner : none }
+  if (suffix === '/owner-invitation') return { ...next, owner: { ...(replaced ? hasOwner : pending()), email: String(body?.email), expiresAt: '2026-12-25T11:00:00Z' } }
+  return { ...next, owner: { ...current.owner, expiresAt: '2026-12-29T11:00:00Z', expired: false } }
 }
 
 type Options = {
@@ -71,10 +92,12 @@ type Options = {
   /** Replies of the two reads, to make them fail. */
   list?: Reply
   one?: Reply
+  /** The company's members; a Reply makes the read fail. */
+  members?: PlatformMember[] | Reply
 }
 
 /** The platform API of the fake server, with `me`. Writes change the stored company, so a second read shows them. */
-export function servePlatform({ companies = [harbour, kauri, summit], writes = {}, platformAdmin = true, tenants = [alpha], list, one }: Options = {}) {
+export function servePlatform({ companies = [harbour, kauri, summit], writes = {}, platformAdmin = true, tenants = [alpha], list, one, members: memberList = members }: Options = {}) {
   const store = new Map(companies.map((c) => [c.id, c]))
   const calls: PlatformCall[] = []
   vi.mocked(getAccessToken).mockResolvedValue('token-123')
@@ -91,6 +114,7 @@ export function servePlatform({ companies = [harbour, kauri, summit], writes = {
     const [id, ...rest] = url.pathname.slice('/api/platform/tenants'.length).split('/').filter(Boolean)
     const current = id ? store.get(id) : undefined
     if (request.method === 'GET') {
+      if (rest[0] === 'members') return reply(Array.isArray(memberList) ? { status: 200, body: memberList } : memberList)
       if (!id) return reply(list ?? { status: 200, body: [...store.values()].map(asListItem) })
       return reply(one ?? (current ? { status: 200, body: current } : { status: 404, body: { title: 'Not Found', status: 404 } }))
     }
@@ -102,6 +126,7 @@ export function servePlatform({ companies = [harbour, kauri, summit], writes = {
       return reply({ status: 201, body: created })
     }
     if (!current) return reply({ status: 404, body: { title: 'Not Found', status: 404 } })
+    if (rest[0] === 'members') return reply({ status: 204 })
     const next = applied(current, `/${rest.join('/')}`.replace(/\/$/, ''), request.method, body)
     store.set(id, next)
     return reply({ status: 200, body: next })

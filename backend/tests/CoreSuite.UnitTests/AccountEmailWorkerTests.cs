@@ -24,7 +24,7 @@ public class AccountEmailWorkerTests
     {
         public List<string> Sent { get; } = [];
 
-        public Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null)
+        public Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null, EmailSenderIdentity? identity = null)
         {
             if (failure(to) is { } error)
             {

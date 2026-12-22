@@ -58,4 +58,7 @@ internal sealed class FixedTenantDirectory(params string[] ids) : ITenantDirecto
     public Task<IReadOnlyList<string>> ListIdsAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<string>>(ids);
 
     public Task<IReadOnlyList<string>> ListIdsWithAccessAsync(CancellationToken cancellationToken) => ListIdsAsync(cancellationToken);
+
+    public Task<TenantMailProfile?> GetMailProfileAsync(string tenantId, CancellationToken cancellationToken) =>
+        Task.FromResult<TenantMailProfile?>(ids.Contains(tenantId) ? new TenantMailProfile(tenantId, null) : null);
 }

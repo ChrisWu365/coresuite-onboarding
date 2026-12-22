@@ -22,27 +22,41 @@ public static class PlatformData
         var members = await db.TenantMembers.CountAsync(member => member.TenantId == tenant.Id, ct);
         return new TenantDetail(
             tenant.Id, tenant.Name, tenant.Status, hasAccess, tenant.ExpiresOn(), tenant.CreatedAt, members, tenant.Version,
-            tenant.AllowedStatuses(), await db.OwnerOfAsync(tenant.Id, now, ct));
+            tenant.AllowedStatuses(), await db.OwnerOfAsync(tenant.Id, now, ct), tenant.ReplyTo);
     }
 
     /// <summary>An Owner exists, or an Owner invitation is open, or neither (AC-34.26). Every query names the tenant.</summary>
     public static async Task<OwnerState> OwnerOfAsync(this IdentityDbContext db, string tenantId, DateTimeOffset now, CancellationToken ct)
     {
-        if (await db.CountOwnersAsync(tenantId, ct) > 0)
+        var kind = await db.CountOwnersAsync(tenantId, ct) > 0 ? OwnerKind.HasOwner : OwnerKind.None;
+        var open = await db.OpenPlatformInvitationAsync(tenantId, ct);
+        if (open is null)
         {
-            return new OwnerState(OwnerKind.HasOwner, null, null, false);
+            return new OwnerState(kind, null, null, false);
         }
 
-        var open = await db.OpenOwnerInvitationAsync(tenantId, ct);
-        return open is null ? new OwnerState(OwnerKind.None, null, null, false) : new OwnerState(OwnerKind.Pending, open.Email, open.ExpiresAt, open.IsExpiredOn(now));
+        // A replacement invitation (slice 42) is open next to the current Owners: the state stays HasOwner and carries the invitation.
+        return new OwnerState(kind == OwnerKind.HasOwner ? kind : OwnerKind.Pending, open.Email, open.ExpiresAt, open.IsExpiredOn(now));
     }
 
-    /// <summary>The pending invitation for the Owner role of the company, expired or not; null when there is none.</summary>
-    public static Task<TenantInvitation?> OpenOwnerInvitationAsync(this IdentityDbContext db, string tenantId, CancellationToken ct) =>
+    /// <summary>The sign-in addresses of the company's Owners, for the notice that a replacement was invited (AC-34.18).</summary>
+    public static async Task<List<string>> OwnerEmailsAsync(this IdentityDbContext db, string tenantId, CancellationToken ct) =>
+        await (from member in db.TenantMembers
+               where member.TenantId == tenantId
+               join role in db.TenantRoles on new { member.TenantId, member.RoleId } equals new { role.TenantId, RoleId = role.Id }
+               where role.SystemKey == SystemRole.Owner
+               join user in db.Users on member.UserId equals user.Id
+               where user.Email != null
+               orderby user.Email
+               select user.Email!).AsNoTracking().ToListAsync(ct);
+
+    /// <summary>
+    /// The pending invitation the platform made for the company, expired or not; null when there is none. Invitations an Owner made for the Owner
+    /// role are the company's business and never count here (AC-34.18); at most one exists (<see cref="TenantInvitation.PlatformInvitationIndex"/>).
+    /// </summary>
+    public static Task<TenantInvitation?> OpenPlatformInvitationAsync(this IdentityDbContext db, string tenantId, CancellationToken ct) =>
         (from invitation in db.TenantInvitations
-         where invitation.TenantId == tenantId && invitation.Status == InvitationStatus.Pending
-         join role in db.TenantRoles on new { invitation.TenantId, invitation.RoleId } equals new { role.TenantId, RoleId = role.Id }
-         where role.SystemKey == SystemRole.Owner
+         where invitation.TenantId == tenantId && invitation.Status == InvitationStatus.Pending && invitation.ByPlatform
          select invitation).AsNoTracking().SingleOrDefaultAsync(ct);
 
     /// <summary>True when another company (not <paramref name="exceptId"/>) has this name, ignoring case; the unique index is the final word.</summary>

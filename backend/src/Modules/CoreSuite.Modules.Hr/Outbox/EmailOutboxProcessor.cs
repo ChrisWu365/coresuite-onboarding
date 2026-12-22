@@ -13,7 +13,7 @@ namespace CoreSuite.Modules.Hr.Outbox;
 /// completion jobs go one by one, because each carries attachments.
 /// </summary>
 public sealed partial class EmailOutboxProcessor(
-    HrDbContext db, HsLinkService links, IEmailSender emailSender, OnboardingCompleteSender onboardingSender, ILogger<EmailOutboxProcessor> logger)
+    HrDbContext db, HsLinkService links, IEmailSender emailSender, TenantMail tenantMail, OnboardingCompleteSender onboardingSender, ILogger<EmailOutboxProcessor> logger)
 {
     /// <summary>Stored as the job's last error when the employee left the eligible statuses before the job was sent.</summary>
     public const string NotEligibleCode = "employee_not_eligible";
@@ -100,12 +100,13 @@ public sealed partial class EmailOutboxProcessor(
 
         // Tokens are made in memory and stored only for accepted emails: a rejected or failed email must not replace
         // the working link the employee already has.
-        var templates = await db.LoadEmailTemplatesAsync(ct);
+        var templates = await tenantMail.LoadTemplatesAsync(ct);
+        var identity = await tenantMail.IdentityAsync(ct);
         var prepared = jobs.Select(job => links.Prepare(job.EmployeeId!.Value, now)).ToList();
         var messages = jobs.Select((job, index) =>
         {
             var employee = employees[job.EmployeeId!.Value];
-            return ComposeEmail(templates, employee.FullName, employee.Email, prepared[index].Issued);
+            return ComposeEmail(templates, identity, employee.FullName, employee.Email, prepared[index].Issued);
         }).ToList();
 
         IReadOnlyList<BatchEmailResult> results;
@@ -143,7 +144,7 @@ public sealed partial class EmailOutboxProcessor(
         }
     }
 
-    private static BatchEmail ComposeEmail(EmailTemplateSet templates, string fullName, string email, IssuedHsLink link)
+    private static BatchEmail ComposeEmail(EmailTemplateSet templates, EmailSenderIdentity identity, string fullName, string email, IssuedHsLink link)
     {
         var rendered = templates.Render(
             EmailTemplateKey.HsNotification,
@@ -153,7 +154,7 @@ public sealed partial class EmailOutboxProcessor(
                 ["Link"] = link.Url,
                 ["ExpiresAt"] = link.ExpiresAt.ToString(EmailTemplateCatalog.ExpiresAtFormat, CultureInfo.InvariantCulture),
             });
-        return new BatchEmail(nameof(EmailTemplateKey.HsNotification), email, rendered.Subject!, rendered.Body);
+        return new BatchEmail(nameof(EmailTemplateKey.HsNotification), email, rendered.Subject!, rendered.Body, identity);
     }
 
     // Only the exception type is kept and logged: Resend error responses can echo the recipient address.

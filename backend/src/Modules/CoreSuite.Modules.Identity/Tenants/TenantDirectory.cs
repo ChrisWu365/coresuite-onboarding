@@ -18,4 +18,8 @@ public sealed class TenantDirectory(IdentityDbContext db) : ITenantDirectory
         var tenants = await db.Tenants.AsNoTracking().OrderBy(tenant => tenant.CreatedAt).ThenBy(tenant => tenant.Id).ToListAsync(cancellationToken);
         return [.. tenants.Where(tenant => tenant.IsOpenOn(now)).Select(tenant => tenant.Id)];
     }
+
+    public async Task<TenantMailProfile?> GetMailProfileAsync(string tenantId, CancellationToken cancellationToken) =>
+        await db.Tenants.AsNoTracking().Where(tenant => tenant.Id == tenantId)
+            .Select(tenant => new TenantMailProfile(tenant.Name, tenant.ReplyTo)).SingleOrDefaultAsync(cancellationToken);
 }

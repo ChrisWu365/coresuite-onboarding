@@ -85,6 +85,7 @@ public class CandidateSignAgreementTests(ApiFactory factory)
 
         var mail = Assert.Single(factory.EmailSender.Sent.Skip(mailsBefore));
         Assert.Equal((await factory.CandidateAsync(id)).Email, mail.To);
+        Assert.Equal(EmailTemplateKit.DefaultCompany, mail.Identity);
         Assert.NotNull(mail.Attachment);
         Assert.Equal(signature.SignedSha256, Sha256(mail.Attachment.Content.ToArray()));
     }

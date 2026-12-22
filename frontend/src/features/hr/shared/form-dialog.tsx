@@ -15,11 +15,13 @@ type Props = Readonly<{
   submitting: boolean
   onClose: () => void
   onSubmit: FormEventHandler<HTMLFormElement>
+  /** An extra button in the footer, before Cancel (the reply-to dialog's Clear address). */
+  extra?: ReactNode
   children: ReactNode
 }>
 
 /** The dialog around a react-hook-form form (members: invite, change role; platform: rename, status, last day). Closing is blocked while saving. */
-export function FormDialog({ title, description, confirmLabel, busyLabel, tone = 'primary', rootError, submitting, onClose, onSubmit, children }: Props) {
+export function FormDialog({ title, description, confirmLabel, busyLabel, tone = 'primary', rootError, submitting, onClose, onSubmit, extra, children }: Props) {
   return (
     <Dialog open onOpenChange={(open) => !open && !submitting && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
@@ -31,6 +33,7 @@ export function FormDialog({ title, description, confirmLabel, busyLabel, tone =
           {rootError && <Alert tone="danger" title={rootError} />}
           {children}
           <DialogFooter>
+            {extra}
             <Button type="button" variant="secondary" disabled={submitting} onClick={onClose}>
               Cancel
             </Button>

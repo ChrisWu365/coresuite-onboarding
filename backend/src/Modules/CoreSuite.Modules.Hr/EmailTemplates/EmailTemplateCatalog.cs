@@ -24,6 +24,9 @@ internal static class EmailTemplateCatalog
     // Same format everywhere a link's expiry is shown in an email.
     public const string ExpiresAtFormat = "d MMMM yyyy HH:mm 'UTC'";
 
+    /// <summary>The company's name, a placeholder every template may use (AC-34.22); the sender fills it from the tenant, never from the caller.</summary>
+    public const string CompanyName = "CompanyName";
+
     private const string LinkLines = "{{Link}}\n\nThe link expires on {{ExpiresAt}}. Do not share it with anyone.";
 
     private static readonly FrozenDictionary<EmailTemplateKey, EmailTemplateDefinition> Definitions = new[]
@@ -120,8 +123,8 @@ internal static class EmailTemplateCatalog
             EmailTemplateKey.Default,
             "Default",
             null,
-            // Sign-off and footer (AC-20.1): the EMAIL_FROM inbox is not monitored, so the footer promises no reply.
-            "Hello {{Name}},\n\n{{Content}}\n\nKind regards,\nThe HR team\n\n"
+            // Sign-off and footer (AC-20.1, AC-34.22): the company signs, and the EMAIL_FROM inbox is not monitored, so the footer promises no reply.
+            "Hello {{Name}},\n\n{{Content}}\n\nKind regards,\n{{CompanyName}}\n\n"
             + "You received this email because your onboarding has been started. If you did not expect it, please ignore it and do not use the link.",
             ["Content", "Name"],
             ["Content"],
@@ -130,7 +133,14 @@ internal static class EmailTemplateCatalog
                 ["Name"] = "Alex Taylor",
                 ["Content"] = "This is where the text of each email appears.",
             }),
-    }.ToFrozenDictionary(definition => definition.Key);
+    }.Select(WithCompanyName).ToFrozenDictionary(definition => definition.Key);
+
+    // One place gives every template the placeholder and its sample, so a new template cannot forget it.
+    private static EmailTemplateDefinition WithCompanyName(EmailTemplateDefinition definition) => definition with
+    {
+        Allowed = [.. definition.Allowed, CompanyName],
+        Sample = new Dictionary<string, string>(definition.Sample) { [CompanyName] = "Harbour Crew" },
+    };
 
     public static IEnumerable<EmailTemplateDefinition> All => Definitions.Values;
 

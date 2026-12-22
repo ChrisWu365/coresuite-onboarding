@@ -1,15 +1,18 @@
-using Microsoft.EntityFrameworkCore;
-
 namespace CoreSuite.Modules.Hr.EmailTemplates;
 
-/// <summary>The stored templates, read once so a batch of emails does not query per email.</summary>
-internal sealed class EmailTemplateSet(IReadOnlyDictionary<EmailTemplateKey, EmailTemplate> templates)
+/// <summary>The stored templates and the company they speak for, read once so a batch of emails does not query per email (<see cref="TenantMail"/> makes it).</summary>
+internal sealed class EmailTemplateSet(IReadOnlyDictionary<EmailTemplateKey, EmailTemplate> templates, string companyName)
 {
+    /// <summary>The tenant's name, filled into <c>{{CompanyName}}</c> of every email (AC-34.19, AC-34.22).</summary>
+    public string CompanyName { get; } = companyName;
+
     /// <summary>Renders the stored template of <paramref name="key"/> inside the stored default layout.</summary>
     public RenderedEmail Render(EmailTemplateKey key, IReadOnlyDictionary<string, string> values)
     {
         var (subject, body) = WordingOf(key);
-        return EmailTemplateRenderer.Compose(subject, body, WordingOf(EmailTemplateKey.Default).Body, values);
+        // The tenant's name wins over any value the caller passes: a candidate's data can never sign an email.
+        var filled = new Dictionary<string, string>(values) { [EmailTemplateCatalog.CompanyName] = CompanyName };
+        return EmailTemplateRenderer.Compose(subject, body, WordingOf(EmailTemplateKey.Default).Body, filled);
     }
 
     /// <summary>
@@ -33,15 +36,4 @@ internal sealed class EmailTemplateSet(IReadOnlyDictionary<EmailTemplateKey, Ema
         templates.TryGetValue(key, out var stored)
             ? (stored.Subject, stored.Body)
             : throw new InvalidOperationException($"Email template {key} is missing; startup seeding did not run.");
-}
-
-internal static class EmailTemplateRendering
-{
-    public static async Task<EmailTemplateSet> LoadEmailTemplatesAsync(this HrDbContext db, CancellationToken ct) =>
-        new(await db.EmailTemplates.AsNoTracking().ToDictionaryAsync(template => template.Key, ct));
-
-    /// <summary>Reads the templates and renders one email; a sender with many emails loads the set once instead.</summary>
-    public static async Task<RenderedEmail> RenderEmailAsync(
-        this HrDbContext db, EmailTemplateKey key, IReadOnlyDictionary<string, string> values, CancellationToken ct) =>
-        (await db.LoadEmailTemplatesAsync(ct)).Render(key, values);
 }

@@ -27,6 +27,9 @@ public class PlatformAccessTests(ApiFactory factory)
         (HttpMethod.Post, $"/{Tenant}/owner-invitation", new { email = "a@b.test" }),
         (HttpMethod.Post, $"/{Tenant}/owner-invitation/resend", null),
         (HttpMethod.Delete, $"/{Tenant}/owner-invitation", null),
+        (HttpMethod.Get, $"/{Tenant}/members", null),
+        (HttpMethod.Post, $"/{Tenant}/members/{Guid.Empty}/two-factor-reset", new { reason = "Lost phone" }),
+        (HttpMethod.Put, $"/{Tenant}/reply-to", new { replyTo = "a@b.test", version = 1 }),
     ];
 
     [Fact]

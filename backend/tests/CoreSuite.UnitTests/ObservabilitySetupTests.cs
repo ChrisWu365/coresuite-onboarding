@@ -27,7 +27,7 @@ public class ObservabilitySetupTests
 
     private sealed class NoopSender : IEmailSender
     {
-        public Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null) => Task.CompletedTask;
+        public Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null, EmailSenderIdentity? identity = null) => Task.CompletedTask;
 
         public Task<IReadOnlyList<BatchEmailResult>> SendBatchAsync(IReadOnlyList<BatchEmail> messages, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<BatchEmailResult>>([]);

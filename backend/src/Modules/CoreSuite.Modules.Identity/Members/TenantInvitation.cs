@@ -16,6 +16,9 @@ public sealed class TenantInvitation : AuditableEntity
     /// <summary>The partial unique index: one open invitation per tenant and email.</summary>
     public const string OpenInvitationIndex = "ux_tenant_invitations_open";
 
+    /// <summary>The partial unique index: at most one pending invitation made by the platform per tenant (slice 42).</summary>
+    public const string PlatformInvitationIndex = "ux_tenant_invitations_platform";
+
     /// <summary>Every link, first or resent, is valid for this long.</summary>
     public static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
 
@@ -52,12 +55,18 @@ public sealed class TenantInvitation : AuditableEntity
     /// <summary>The user who invited, or last resent.</summary>
     public Guid InvitedBy { get; private set; }
 
+    /// <summary>
+    /// True when a platform administrator made it (first or replacement Owner). Only these show on the platform's company page and can be
+    /// resent or revoked there; an Owner's own Owner invitations are the company's business (AC-34.18: nothing else changes).
+    /// </summary>
+    public bool ByPlatform { get; private set; }
+
     private StateMachine<InvitationStatus, InvitationTrigger> Machine => _machine ??= BuildMachine();
 
     /// <summary>The form Identity compares emails in (trimmed, upper-case), also used for the unique index.</summary>
     public static string Normalize(string email) => email.Trim().ToUpperInvariant();
 
-    public static TenantInvitation Create(string tenantId, string email, Guid roleId, string tokenHash, Guid invitedBy, DateTimeOffset now)
+    public static TenantInvitation Create(string tenantId, string email, Guid roleId, string tokenHash, Guid invitedBy, DateTimeOffset now, bool byPlatform = false)
     {
         var trimmed = email.Trim();
         return new TenantInvitation
@@ -71,6 +80,7 @@ public sealed class TenantInvitation : AuditableEntity
             Status = InvitationStatus.Pending,
             ExpiresAt = now.ToUniversalTime().Add(Lifetime),
             InvitedBy = invitedBy,
+            ByPlatform = byPlatform,
         };
     }
 
