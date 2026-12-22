@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
+using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Encryption;
+using CoreSuite.Modules.Identity;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -85,6 +87,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public ClientAddressFilter ClientAddress { get; } = new();
 
+    /// <summary>Lowers the application's <c>lock_timeout</c> or <c>statement_timeout</c> for the sessions opened while a test has it set (see <see cref="SessionTimeouts"/>). Reset it when done.</summary>
+    public SessionTimeouts Timeouts { get; } = new();
+
+    /// <summary>Makes reads of one table fail like a lock timeout while a test has it set (see <see cref="FaultingReads"/>). Reset it when done.</summary>
+    public FaultingReads Faults { get; } = new();
+
     /// <summary>The clock of authenticator codes (slice 32); tests move it instead of waiting for the next 30-second step.</summary>
     public TestClock AuthenticatorClock { get; } = new();
 
@@ -135,6 +143,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             services.AddSingleton<IStartupFilter>(ClientAddress).AddRestrictedMemberFilter();
             services.AddSingleton<ILoggerProvider>(Logs);
+            services.ConfigureDbContext<HrDbContext>(options => options.AddInterceptors(Timeouts, Faults));
+            services.ConfigureDbContext<IdentityDbContext>(options => options.AddInterceptors(Timeouts, Faults));
             services.RemoveAll<FieldEncryptionInterceptor>();
             services.AddSingleton(_encryption ??= new(new AesGcmFieldProtector(Convert.FromBase64String(DataEncryptionKey))));
             services.RemoveAll<IEmailSender>();

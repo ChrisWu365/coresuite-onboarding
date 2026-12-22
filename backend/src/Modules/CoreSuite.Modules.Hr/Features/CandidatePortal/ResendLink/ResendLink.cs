@@ -42,21 +42,22 @@ public sealed partial class ResendLinkHandler(
             return Result.Failure(exception.Error);
         }
 
+        // Database reads stay outside the try: a lock or statement timeout there is a busy system (503 database_busy), not an unsent email.
+        var email = await tenantMail.RenderAsync(
+            EmailTemplateKey.LinkResent,
+            new Dictionary<string, string>
+            {
+                ["Name"] = candidate.FullName,
+                ["Link"] = links.SubmissionUrl(newToken),
+                ["ExpiresAt"] = candidate.TokenExpiresAt.ToString(EmailTemplateCatalog.ExpiresAtFormat, CultureInfo.InvariantCulture),
+            },
+            ct);
+        var identity = await tenantMail.IdentityAsync(ct);
         try
         {
-            var email = await tenantMail.RenderAsync(
-                EmailTemplateKey.LinkResent,
-                new Dictionary<string, string>
-                {
-                    ["Name"] = candidate.FullName,
-                    ["Link"] = links.SubmissionUrl(newToken),
-                    ["ExpiresAt"] = candidate.TokenExpiresAt.ToString(EmailTemplateCatalog.ExpiresAtFormat, CultureInfo.InvariantCulture),
-                },
-                ct);
             // Sent under the row lock: the new link exists only if the mail went out, and a concurrent request waits
             // for the lock and then finds the old token gone. A failure leaves the old token (the button works again later).
-            await emailSender.SendAsync(
-                nameof(EmailTemplateKey.LinkResent), candidate.Email, email.Subject!, email.Body, ct, identity: await tenantMail.IdentityAsync(ct));
+            await emailSender.SendAsync(nameof(EmailTemplateKey.LinkResent), candidate.Email, email.Subject!, email.Body, ct, identity: identity);
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)
         {

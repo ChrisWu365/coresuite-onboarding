@@ -246,4 +246,29 @@ public class CandidateLinkResendTests(ApiFactory factory)
         Assert.Equal(before.TokenHash, (await factory.CandidateAsync(id)).TokenHash);
         Assert.Equal([CandidateAuditActions.Created], await factory.AuditActionsAsync(id));
     }
+
+    [Fact]
+    [Trait("AC", "AC-11.7")]
+    public async Task A_database_timeout_while_the_email_is_prepared_is_a_busy_system_and_not_an_unsent_email()
+    {
+        var (id, token, _) = await ExpiredCandidateAsync();
+        var before = await factory.CandidateAsync(id);
+        var attempts = factory.EmailSender.Attempts;
+        factory.Faults.Table = "email_templates";
+        try
+        {
+            using var client = factory.CreateClient();
+            using var response = await ResendAsync(client, token);
+
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            Assert.Equal("database_busy", JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("reason").GetString());
+        }
+        finally
+        {
+            factory.Faults.Table = null;
+        }
+
+        Assert.Equal(attempts, factory.EmailSender.Attempts);
+        Assert.Equal(before.TokenHash, (await factory.CandidateAsync(id)).TokenHash);
+    }
 }
