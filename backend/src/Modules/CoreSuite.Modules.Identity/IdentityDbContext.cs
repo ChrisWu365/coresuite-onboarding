@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Identity.Members;
+using CoreSuite.Modules.Identity.Platform;
 using CoreSuite.Modules.Identity.Security;
 using CoreSuite.Modules.Identity.Tenants;
 using CoreSuite.SharedKernel;
@@ -27,6 +28,8 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     public DbSet<AuthenticatorStep> AuthenticatorSteps => Set<AuthenticatorStep>();
+
+    public DbSet<PlatformAdmin> PlatformAdmins => Set<PlatformAdmin>();
 
     public DbSet<TenantInvitation> TenantInvitations => Set<TenantInvitation>();
 

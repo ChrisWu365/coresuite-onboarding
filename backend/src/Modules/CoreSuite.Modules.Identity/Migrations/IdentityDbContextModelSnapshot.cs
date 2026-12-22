@@ -106,6 +106,21 @@ namespace CoreSuite.Modules.Identity.Migrations
                     b.ToTable("tenant_invitations", "identity");
                 });
 
+            modelBuilder.Entity("CoreSuite.Modules.Identity.Platform.PlatformAdmin", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("GrantedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("granted_at");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("platform_admins", "identity");
+                });
+
             modelBuilder.Entity("CoreSuite.Modules.Identity.Security.AuditLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -117,6 +132,11 @@ namespace CoreSuite.Modules.Identity.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("action");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
 
                     b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("timestamp with time zone")
@@ -198,6 +218,12 @@ namespace CoreSuite.Modules.Identity.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("updated_by");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id");
 
@@ -690,6 +716,15 @@ namespace CoreSuite.Modules.Identity.Migrations
                         .HasForeignKey("TenantId", "RoleId")
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CoreSuite.Modules.Identity.Platform.PlatformAdmin", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser<System.Guid>", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

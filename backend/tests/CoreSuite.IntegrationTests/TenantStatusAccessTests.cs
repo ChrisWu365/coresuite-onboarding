@@ -128,10 +128,11 @@ public class TenantStatusAccessTests(ApiFactory factory)
     [Trait("AC", "AC-37.3")]
     public async Task Me_lists_the_status_and_access_of_every_tenant_also_a_blocked_one()
     {
-        var open = await factory.CreateTenantAsync("Open Co");
-        var pastDue = await factory.CreateTenantAsync("Past Due Co");
-        var suspended = await factory.CreateTenantAsync("Suspended Co");
-        var expired = await factory.CreateTenantAsync("Expired Co");
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var open = await factory.CreateTenantAsync($"Open Co {suffix}");
+        var pastDue = await factory.CreateTenantAsync($"Past Due Co {suffix}");
+        var suspended = await factory.CreateTenantAsync($"Suspended Co {suffix}");
+        var expired = await factory.CreateTenantAsync($"Expired Co {suffix}");
         await factory.ChangeTenantAsync(pastDue, row => row.MarkPastDue());
         await factory.SuspendAsync(suspended);
         await factory.ExpireAsync(expired);

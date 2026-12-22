@@ -25,6 +25,8 @@ import { Route as EmployeesEmployeeIdRouteImport } from './routes/employees/$emp
 import { Route as HsDocumentsIndexRouteImport } from './routes/hs-documents/index'
 import { Route as HsDocumentsHsDocumentIdRouteImport } from './routes/hs-documents/$hsDocumentId'
 import { Route as HsTokenRouteImport } from './routes/hs/$token'
+import { Route as PlatformIndexRouteImport } from './routes/platform/index'
+import { Route as PlatformTenantIdRouteImport } from './routes/platform/$tenantId'
 import { Route as SitesIndexRouteImport } from './routes/sites/index'
 import { Route as SitesSiteIdRouteImport } from './routes/sites/$siteId'
 
@@ -108,6 +110,16 @@ const HsTokenRoute = HsTokenRouteImport.update({
   path: '/hs/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlatformIndexRoute = PlatformIndexRouteImport.update({
+  id: '/platform/',
+  path: '/platform/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlatformTenantIdRoute = PlatformTenantIdRouteImport.update({
+  id: '/platform/$tenantId',
+  path: '/platform/$tenantId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitesIndexRoute = SitesIndexRouteImport.update({
   id: '/sites/',
   path: '/sites/',
@@ -131,12 +143,14 @@ export interface FileRoutesByFullPath {
   '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
   '/hs-documents/$hsDocumentId': typeof HsDocumentsHsDocumentIdRoute
   '/hs/$token': typeof HsTokenRoute
+  '/platform/$tenantId': typeof PlatformTenantIdRoute
   '/sites/$siteId': typeof SitesSiteIdRoute
   '/candidates/': typeof CandidatesIndexRoute
   '/contracts/': typeof ContractsIndexRoute
   '/email-templates/': typeof EmailTemplatesIndexRoute
   '/employees/': typeof EmployeesIndexRoute
   '/hs-documents/': typeof HsDocumentsIndexRoute
+  '/platform/': typeof PlatformIndexRoute
   '/sites/': typeof SitesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -151,12 +165,14 @@ export interface FileRoutesByTo {
   '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
   '/hs-documents/$hsDocumentId': typeof HsDocumentsHsDocumentIdRoute
   '/hs/$token': typeof HsTokenRoute
+  '/platform/$tenantId': typeof PlatformTenantIdRoute
   '/sites/$siteId': typeof SitesSiteIdRoute
   '/candidates': typeof CandidatesIndexRoute
   '/contracts': typeof ContractsIndexRoute
   '/email-templates': typeof EmailTemplatesIndexRoute
   '/employees': typeof EmployeesIndexRoute
   '/hs-documents': typeof HsDocumentsIndexRoute
+  '/platform': typeof PlatformIndexRoute
   '/sites': typeof SitesIndexRoute
 }
 export interface FileRoutesById {
@@ -172,12 +188,14 @@ export interface FileRoutesById {
   '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
   '/hs-documents/$hsDocumentId': typeof HsDocumentsHsDocumentIdRoute
   '/hs/$token': typeof HsTokenRoute
+  '/platform/$tenantId': typeof PlatformTenantIdRoute
   '/sites/$siteId': typeof SitesSiteIdRoute
   '/candidates/': typeof CandidatesIndexRoute
   '/contracts/': typeof ContractsIndexRoute
   '/email-templates/': typeof EmailTemplatesIndexRoute
   '/employees/': typeof EmployeesIndexRoute
   '/hs-documents/': typeof HsDocumentsIndexRoute
+  '/platform/': typeof PlatformIndexRoute
   '/sites/': typeof SitesIndexRoute
 }
 export interface FileRouteTypes {
@@ -194,12 +212,14 @@ export interface FileRouteTypes {
     | '/employees/$employeeId'
     | '/hs-documents/$hsDocumentId'
     | '/hs/$token'
+    | '/platform/$tenantId'
     | '/sites/$siteId'
     | '/candidates/'
     | '/contracts/'
     | '/email-templates/'
     | '/employees/'
     | '/hs-documents/'
+    | '/platform/'
     | '/sites/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -214,12 +234,14 @@ export interface FileRouteTypes {
     | '/employees/$employeeId'
     | '/hs-documents/$hsDocumentId'
     | '/hs/$token'
+    | '/platform/$tenantId'
     | '/sites/$siteId'
     | '/candidates'
     | '/contracts'
     | '/email-templates'
     | '/employees'
     | '/hs-documents'
+    | '/platform'
     | '/sites'
   id:
     | '__root__'
@@ -234,12 +256,14 @@ export interface FileRouteTypes {
     | '/employees/$employeeId'
     | '/hs-documents/$hsDocumentId'
     | '/hs/$token'
+    | '/platform/$tenantId'
     | '/sites/$siteId'
     | '/candidates/'
     | '/contracts/'
     | '/email-templates/'
     | '/employees/'
     | '/hs-documents/'
+    | '/platform/'
     | '/sites/'
   fileRoutesById: FileRoutesById
 }
@@ -255,12 +279,14 @@ export interface RootRouteChildren {
   EmployeesEmployeeIdRoute: typeof EmployeesEmployeeIdRoute
   HsDocumentsHsDocumentIdRoute: typeof HsDocumentsHsDocumentIdRoute
   HsTokenRoute: typeof HsTokenRoute
+  PlatformTenantIdRoute: typeof PlatformTenantIdRoute
   SitesSiteIdRoute: typeof SitesSiteIdRoute
   CandidatesIndexRoute: typeof CandidatesIndexRoute
   ContractsIndexRoute: typeof ContractsIndexRoute
   EmailTemplatesIndexRoute: typeof EmailTemplatesIndexRoute
   EmployeesIndexRoute: typeof EmployeesIndexRoute
   HsDocumentsIndexRoute: typeof HsDocumentsIndexRoute
+  PlatformIndexRoute: typeof PlatformIndexRoute
   SitesIndexRoute: typeof SitesIndexRoute
 }
 
@@ -378,6 +404,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HsTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/platform/': {
+      id: '/platform/'
+      path: '/platform'
+      fullPath: '/platform/'
+      preLoaderRoute: typeof PlatformIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/platform/$tenantId': {
+      id: '/platform/$tenantId'
+      path: '/platform/$tenantId'
+      fullPath: '/platform/$tenantId'
+      preLoaderRoute: typeof PlatformTenantIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sites/': {
       id: '/sites/'
       path: '/sites'
@@ -407,12 +447,14 @@ const rootRouteChildren: RootRouteChildren = {
   EmployeesEmployeeIdRoute: EmployeesEmployeeIdRoute,
   HsDocumentsHsDocumentIdRoute: HsDocumentsHsDocumentIdRoute,
   HsTokenRoute: HsTokenRoute,
+  PlatformTenantIdRoute: PlatformTenantIdRoute,
   SitesSiteIdRoute: SitesSiteIdRoute,
   CandidatesIndexRoute: CandidatesIndexRoute,
   ContractsIndexRoute: ContractsIndexRoute,
   EmailTemplatesIndexRoute: EmailTemplatesIndexRoute,
   EmployeesIndexRoute: EmployeesIndexRoute,
   HsDocumentsIndexRoute: HsDocumentsIndexRoute,
+  PlatformIndexRoute: PlatformIndexRoute,
   SitesIndexRoute: SitesIndexRoute,
 }
 export const routeTree = rootRouteImport

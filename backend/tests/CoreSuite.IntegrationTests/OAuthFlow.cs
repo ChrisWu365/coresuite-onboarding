@@ -44,7 +44,11 @@ public static partial class OAuthFlow
         using var browser = factory.CreateBrowser();
         var tokens = await SignInAsync(browser, email, password);
 
-        var client = factory.CreateClient();
+        var client = factory.CreateDefaultClient(new RenewingBearerHandler(async () =>
+        {
+            using var again = factory.CreateBrowser();
+            return await SignInAsync(again, email, password);
+        }, tokens));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
         if (tenantId is not null)
         {

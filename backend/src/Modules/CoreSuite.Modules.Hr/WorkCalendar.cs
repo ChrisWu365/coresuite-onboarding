@@ -1,8 +1,9 @@
 using System.Globalization;
+using CoreSuite.SharedKernel;
 
 namespace CoreSuite.Modules.Hr;
 
-/// <summary>"Today" as the business sees it: the calendar day in New Zealand, not in UTC.</summary>
+/// <summary>"Today" as the business sees it: the calendar day in New Zealand, not in UTC (<see cref="NzCalendar"/> holds the definition).</summary>
 internal static class WorkCalendar
 {
     private static readonly TimeZoneInfo Auckland = TimeZoneInfo.FindSystemTimeZoneById("Pacific/Auckland");
@@ -19,5 +20,5 @@ internal static class WorkCalendar
     public static string FormatNzDate(DateTimeOffset moment) =>
         Today(moment).ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
 
-    public static DateOnly Today(DateTimeOffset now) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, Auckland).DateTime);
+    public static DateOnly Today(DateTimeOffset now) => NzCalendar.Today(now);
 }

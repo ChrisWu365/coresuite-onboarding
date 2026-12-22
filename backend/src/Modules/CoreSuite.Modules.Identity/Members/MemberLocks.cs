@@ -16,7 +16,7 @@ public static class MemberLocks
     /// </summary>
     public static async Task LockTenantAsync(this IdentityDbContext db, string tenantId, CancellationToken ct) =>
         // Materialized and not tracked: the statement runs as written, and the row is only locked, never changed.
-        _ = await db.Tenants.FromSql($"SELECT * FROM identity.tenants WHERE id = {tenantId} FOR NO KEY UPDATE").AsNoTracking().ToListAsync(ct);
+        _ = await db.Tenants.FromSql($"SELECT *, xmin FROM identity.tenants WHERE id = {tenantId} FOR NO KEY UPDATE").AsNoTracking().ToListAsync(ct);
 
     /// <summary>The invitation of this tenant, locked (<c>FOR UPDATE</c>) and loaded; null when there is none (also for another tenant's id).</summary>
     public static async Task<TenantInvitation?> LockInvitationAsync(this IdentityDbContext db, string tenantId, Guid id, CancellationToken ct) =>
