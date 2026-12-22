@@ -21,7 +21,7 @@ builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddExceptionHandler<StoredFileExceptionHandler>();
 builder.Services.AddPublicRateLimiting(builder.Configuration);
 builder.Services.AddAccountRateLimiting(builder.Configuration);
-builder.Services.AddOpenApi(options => options.NormalizeNewlines().StripNullFromEnums());
+builder.Services.AddOpenApi(options => options.NormalizeNewlines().StripNullFromEnums().SortByName());
 builder.Services.AddHealthChecks();
 
 builder.Services.AddCoreSuiteTenancy();

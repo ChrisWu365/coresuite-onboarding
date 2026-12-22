@@ -24,6 +24,21 @@ public class OpenApiContractTests(ApiFactory factory)
         return root.GetProperty("components").GetProperty("schemas").GetProperty(name);
     }
 
+    // The generator follows controller discovery order, which differs between Windows and Linux, so the committed
+    // openapi.json would fail CI's drift check after a build on the other system (run 50921354210).
+    // Schemas are left out: the writer sorts them itself.
+    [Fact]
+    public async Task Document_lists_paths_and_tags_in_ordinal_order()
+    {
+        var root = await DocumentAsync();
+
+        var paths = root.GetProperty("paths").EnumerateObject().Select(path => path.Name).ToList();
+        var tags = root.GetProperty("tags").EnumerateArray().Select(tag => tag.GetProperty("name").GetString()!).ToList();
+
+        Assert.Equal(paths.Order(StringComparer.Ordinal), paths);
+        Assert.Equal(tags.Order(StringComparer.Ordinal), tags);
+    }
+
     [Fact]
     public async Task Document_download_is_declared_as_a_binary_pdf_jpeg_png_or_docx_with_a_problem_details_404()
     {

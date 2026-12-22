@@ -79,6 +79,8 @@ Slice 34 onwards (human, 2026-12-22, Gate 2 of slice 33): gate 2 runs with `--bl
 
 ### CI and human steps
 
+- Main after slice 33 (2026-12-22): run 50921354210 failed (`openapi.json` drift: the generator ordered paths and tags by controller discovery, `Me` / `Members` differ between Windows and Linux; Sonar CE task "finished abnormally", reason not visible without a SonarCloud login). Fixed by `fix/33-openapi-order` (`OpenApiStableOrder`, test `Document_lists_paths_and_tags_in_ordinal_order`); its merge run must be green, and if Sonar fails again the human checks the task in SonarCloud. Then compare the integration collection times with the slice 32 merge (4-7 min each), see the slice 33 retrospective §3 on start-up seeding.
+
 - Slice 33, human step before the first outside customer: accept one invitation by hand with a real email address, once for a new account and once for an existing one (no browser test can, the E2E stack sends no email).
 
 - Main after slice 32 (2026-12-18): run 50236724266 failed (E2E: AC-32.14's password restore after `clearCookies()`; Sonar: the `Totp.Code` HMAC-SHA1 hotspot). Fixed by `fix/32-e2e-password-restore` and `fix/40-withheld-value-match` (a timestamp's seconds matched the withheld rate `25.50`); the human marked the hotspot "won't fix" in SonarCloud. Run 50241901463 green after the `sonar` re-run (2026-12-18).
