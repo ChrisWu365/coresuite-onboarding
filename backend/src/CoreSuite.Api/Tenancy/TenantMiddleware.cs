@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Tenancy;
+using CoreSuite.Modules.Identity.Platform;
 using CoreSuite.Modules.Identity.Tenants;
 using CoreSuite.SharedKernel;
 using Finbuckle.MultiTenant.Abstractions;
@@ -34,6 +35,19 @@ public sealed class TenantMiddleware(RequestDelegate next)
             }
 
             context.SetTenantInfo(new TenantInfo { Id = tenantId, Identifier = tenantId }, resetServiceProviderScope: false);
+            await next(context);
+            return;
+        }
+
+        if (mode == TenantAccessMode.Platform)
+        {
+            // The platform right is read from the database on every request, so taking it away applies at once (AC-34.4).
+            if (!await context.RequestServices.GetRequiredService<PlatformAccess>().IsAdminAsync(currentUser.UserId, context.RequestAborted))
+            {
+                await WriteForbiddenAsync(context, PlatformErrors.Forbidden);
+                return;
+            }
+
             await next(context);
             return;
         }

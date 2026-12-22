@@ -15,8 +15,8 @@ public class TenantLogTests(ApiFactory factory)
     [Trait("AC", "AC-29.37")]
     public async Task Entries_of_a_tenants_request_carry_its_id_and_never_its_name_and_other_requests_carry_none()
     {
-        const string Name = "Quokka Holdings";
-        var tenant = await factory.CreateTenantAsync(Name);
+        var name = $"Quokka Holdings {Guid.NewGuid():N}"[..24];
+        var tenant = await factory.CreateTenantAsync(name);
         var user = await factory.CreateAdminAsync(tenant);
         var host = LogHost();
         using var client = host.CreateClient();
@@ -35,7 +35,7 @@ public class TenantLogTests(ApiFactory factory)
 
         var tenantEntries = Sink.Take();
         Assert.Contains(tenantEntries, entry => entry.TenantId == tenant && entry.Text.Contains("Probe entry", StringComparison.Ordinal));
-        Assert.DoesNotContain(tenantEntries, entry => entry.Text.Contains(Name, StringComparison.Ordinal));
+        Assert.DoesNotContain(tenantEntries, entry => entry.Text.Contains(name, StringComparison.Ordinal));
 
         using (var request = new HttpRequestMessage(HttpMethod.Get, "/api/admin/me"))
         {

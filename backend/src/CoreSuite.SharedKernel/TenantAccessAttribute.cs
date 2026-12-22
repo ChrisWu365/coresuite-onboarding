@@ -9,6 +9,9 @@ public enum TenantAccessMode
     /// <summary>A person without an account: the tenant comes from the portal link; a tenant without access answers 403 <c>unavailable</c> before any handler runs.</summary>
     PortalLink,
 
+    /// <summary>The operator's area (<c>api/platform</c>): no tenant, but the account must hold the platform right, checked on every request.</summary>
+    Platform,
+
     /// <summary>The endpoint needs no tenant (for example <c>GET /api/admin/me</c>, which lists the user's tenants).</summary>
     None,
 }

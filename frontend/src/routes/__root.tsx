@@ -7,12 +7,17 @@ import { NoAccessPage } from '@/components/layout/no-access-page'
 import { TenantGate } from '@/components/layout/tenant-gate'
 import { useTenants } from '@/components/layout/tenant-context'
 import { AppShell } from '@/components/layout/app-shell'
+import { PlatformShell } from '@/components/layout/platform-shell'
 import { PortalFrame } from '@/components/layout/portal-frame'
 
 // The public portals (candidate, H&S) live under these prefixes: anonymous, outside the admin shell.
 const publicPrefixes = ['/apply/', '/hs/']
 
 export const isPublicPath = (pathname: string) => publicPrefixes.some((prefix) => pathname.startsWith(prefix))
+
+// The platform pages (slice 34) sit outside the tenant gate: they work with no company or a suspended one (AC-34.25).
+// The router matches paths case-insensitively, so this does too.
+export const isPlatformPath = (pathname: string) => /^\/platform(\/|$)/i.test(pathname)
 
 export const Route = createRootRoute({
   // Auth guard for the whole app. Two exceptions: the callback route, where the sign-in completes
@@ -37,6 +42,13 @@ function RootLayout() {
       <PortalFrame>
         <Outlet />
       </PortalFrame>
+    )
+  }
+  if (isPlatformPath(pathname)) {
+    return (
+      <PlatformShell>
+        <Outlet />
+      </PlatformShell>
     )
   }
   return (

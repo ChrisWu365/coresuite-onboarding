@@ -8,6 +8,8 @@ namespace CoreSuite.Modules.Identity.Security;
 /// </summary>
 public sealed class AuditLog
 {
+    public const int NoteMaxLength = 500;
+
     private AuditLog()
     {
     }
@@ -24,7 +26,10 @@ public sealed class AuditLog
 
     public Guid? SubjectId { get; private set; }
 
-    public static AuditLog Create(Guid userId, AuditAction action, DateTimeOffset now, string? tenantId = null, Guid? subjectId = null) =>
+    /// <summary>Why or what, for platform changes (the reason for a suspension, the old and new value); at most <see cref="NoteMaxLength"/> characters.</summary>
+    public string? Note { get; private set; }
+
+    public static AuditLog Create(Guid userId, AuditAction action, DateTimeOffset now, string? tenantId = null, Guid? subjectId = null, string? note = null) =>
         new()
         {
             Id = Guid.CreateVersion7(),
@@ -33,5 +38,6 @@ public sealed class AuditLog
             OccurredAt = now.ToUniversalTime(),
             TenantId = tenantId,
             SubjectId = subjectId,
+            Note = note,
         };
 }

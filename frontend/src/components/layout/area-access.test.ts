@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { routeTree } from '@/routeTree.gen'
 import { canOpen, readPermissionOf } from './area-access'
 
-// Open to everyone by design: the dashboard, the token portals and the sign-in callback.
-const openRoutes = ['/', '/apply/$token', '/hs/$token', '/auth/callback']
+// Open to everyone by design: the dashboard, the token portals and the sign-in callback. The platform pages (slice 34) sit outside
+// the tenant gate and its permissions: their shell checks the platform right instead (`platform-shell.tsx`, AC-34.3).
+const openRoutes = ['/', '/apply/$token', '/hs/$token', '/auth/callback', '/platform', '/platform/$tenantId']
 
 describe('AC-31.15 the permission each admin page needs', () => {
   it('has an entry for every admin route of the route tree, so a new route without one fails', () => {

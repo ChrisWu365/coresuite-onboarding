@@ -17,7 +17,7 @@ public enum TenantStatus
 /// <summary>
 /// A customer company. Users are global; <see cref="TenantMember"/> says which tenants a user may work in. Never deleted.
 /// <see cref="Status"/> changes only through the methods below, which fire the state machine; an unlisted move throws
-/// <see cref="DomainException"/> (409) and changes nothing. Nothing outside tests changes status yet (slice 34).
+/// <see cref="DomainException"/> (409) and changes nothing. The platform administrator changes it (slice 34).
 /// </summary>
 public sealed class Tenant : AuditableEntity
 {
@@ -41,6 +41,9 @@ public sealed class Tenant : AuditableEntity
 
     /// <summary>When access ends; empty means it never does.</summary>
     public DateTimeOffset? ExpiresAt { get; private set; }
+
+    /// <summary>PostgreSQL's <c>xmin</c> row version: the optimistic-concurrency token of the platform edit forms (AC-34.13).</summary>
+    public uint Version { get; private set; }
 
     /// <summary>The three system roles, created with the tenant. Loaded only when asked for (<c>Include</c>); a new tenant always has them.</summary>
     public IReadOnlyList<TenantRole> Roles => _roles;
@@ -72,9 +75,28 @@ public sealed class Tenant : AuditableEntity
 
     /// <summary>
     /// The one access rule: a tenant is open unless it is suspended or its expiry has passed (the moment of expiry itself
-    /// already counts as passed). Used by the guard, <c>me</c> and the tenant directory, nowhere else.
+    /// already counts as passed). Used by the access guard, <c>me</c>, the tenant directory and the invitation acceptance, nowhere else; the platform list reads the directory.
     /// </summary>
     public bool IsOpenOn(DateTimeOffset now) => Status != TenantStatus.Suspended && (ExpiresAt is null || ExpiresAt > now);
+
+    /// <summary>Changes the company name; the caller has checked that it is not empty and not in use.</summary>
+    public void Rename(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Length > NameMaxLength)
+        {
+            throw new ArgumentException("A tenant name of 1 to 200 characters is required.", nameof(name));
+        }
+
+        Name = name;
+    }
+
+    /// <summary>The statuses the tenant may move to from where it is now, read from the state machine.</summary>
+    public IReadOnlyList<TenantStatus> AllowedStatuses() =>
+        [.. Machine.GetPermittedTriggers().Select(TargetOf).Order()];
+
+    /// <summary>Moves to <paramref name="target"/> through the machine; any other move throws <see cref="DomainException"/> (409).</summary>
+    public void MoveTo(TenantStatus target) =>
+        Machine.Fire(TriggerFor(target) ?? throw new DomainException(Refused(Status, target)));
 
     public void Activate() => Machine.Fire(TenantTrigger.Activate);
 
@@ -84,6 +106,26 @@ public sealed class Tenant : AuditableEntity
 
     /// <summary>Sets the end of access, or clears it with <c>null</c>. Status is not touched.</summary>
     public void SetExpiry(DateTimeOffset? expiresAt) => ExpiresAt = expiresAt?.ToUniversalTime();
+
+    // The machine's own table decides what is allowed; these two only translate between a target status and its trigger.
+    // Trial is a starting status, never a target: no trigger leads back to it.
+    private static TenantTrigger? TriggerFor(TenantStatus target) => target switch
+    {
+        TenantStatus.Active => TenantTrigger.Activate,
+        TenantStatus.PastDue => TenantTrigger.MarkPastDue,
+        TenantStatus.Suspended => TenantTrigger.Suspend,
+        _ => null,
+    };
+
+    private static TenantStatus TargetOf(TenantTrigger trigger) => trigger switch
+    {
+        TenantTrigger.Activate => TenantStatus.Active,
+        TenantTrigger.MarkPastDue => TenantStatus.PastDue,
+        _ => TenantStatus.Suspended,
+    };
+
+    private static Error Refused(TenantStatus status, TenantStatus target) =>
+        new(ErrorKind.Conflict, "tenant_transition_refused", $"The company cannot move from {status} to {target}.");
 
     private StateMachine<TenantStatus, TenantTrigger> BuildMachine()
     {

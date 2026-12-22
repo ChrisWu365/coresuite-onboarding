@@ -25,4 +25,16 @@ public enum AuditAction
 
     /// <summary>A member removed themselves.</summary>
     MemberLeft,
+
+    /// <summary>The platform right was given to an account (first set-up, or the one-time grant when slice 34 arrived).</summary>
+    PlatformAdminGranted,
+    TenantCreated,
+    TenantRenamed,
+    TenantActivated,
+    TenantMarkedPastDue,
+    TenantSuspended,
+    TenantExpiryChanged,
+
+    /// <summary>A platform administrator invited a tenant's first Owner; the subject is the invitation.</summary>
+    TenantOwnerInvited,
 }

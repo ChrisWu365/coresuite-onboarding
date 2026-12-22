@@ -12,9 +12,11 @@ public class MeRolesTests(ApiFactory factory)
     [Trait("AC", "AC-31.3")]
     public async Task Each_company_carries_the_role_the_owner_flag_and_the_permissions_of_that_company_and_there_is_no_top_level_roles()
     {
-        var alpha = await factory.CreateTenantAsync("Alpha Ltd");
-        var beta = await factory.CreateTenantAsync("Beta Ltd");
-        var gamma = await factory.CreateTenantAsync("Gamma Ltd");
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var (alphaName, betaName, gammaName) = ($"Alpha Ltd {suffix}", $"Beta Ltd {suffix}", $"Gamma Ltd {suffix}");
+        var alpha = await factory.CreateTenantAsync(alphaName);
+        var beta = await factory.CreateTenantAsync(betaName);
+        var gamma = await factory.CreateTenantAsync(gammaName);
         var user = await factory.CreateMemberAsync(alpha, SystemRole.Owner);
         await factory.AddMemberAsync(beta, user.Id, SystemRole.Member);
         await factory.AddMemberAsync(gamma, user.Id, SystemRole.Admin);
@@ -26,7 +28,7 @@ public class MeRolesTests(ApiFactory factory)
 
         Assert.False(body.RootElement.TryGetProperty("roles", out _));
         var tenants = body.RootElement.GetProperty("tenants").EnumerateArray().ToList();
-        Assert.Equal(["Alpha Ltd", "Beta Ltd", "Gamma Ltd"], tenants.Select(tenant => tenant.GetProperty("name").GetString()));
+        Assert.Equal([alphaName, betaName, gammaName], tenants.Select(tenant => tenant.GetProperty("name").GetString()));
         var expected = new[] { ("Owner", true), ("Member", false), ("Admin", false) };
         for (var i = 0; i < expected.Length; i++)
         {

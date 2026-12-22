@@ -8,6 +8,8 @@ type Props = Readonly<{
   description: string
   confirmLabel: string
   busyLabel: string
+  /** `danger` for a destructive confirm button (suspending a company). */
+  tone?: 'primary' | 'danger'
   /** The message about the request as a whole (a 409 `status`, a 502 `detail`), shown as the alert at the top. */
   rootError: string | undefined
   submitting: boolean
@@ -16,8 +18,8 @@ type Props = Readonly<{
   children: ReactNode
 }>
 
-/** The dialog around a react-hook-form form of the members page (invite, change role). Closing is blocked while saving. */
-export function MemberFormDialog({ title, description, confirmLabel, busyLabel, rootError, submitting, onClose, onSubmit, children }: Props) {
+/** The dialog around a react-hook-form form (members: invite, change role; platform: rename, status, last day). Closing is blocked while saving. */
+export function FormDialog({ title, description, confirmLabel, busyLabel, tone = 'primary', rootError, submitting, onClose, onSubmit, children }: Props) {
   return (
     <Dialog open onOpenChange={(open) => !open && !submitting && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
@@ -32,7 +34,7 @@ export function MemberFormDialog({ title, description, confirmLabel, busyLabel, 
             <Button type="button" variant="secondary" disabled={submitting} onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" disabled={submitting}>
+            <Button type="submit" variant={tone === 'danger' ? 'danger' : 'primary'} disabled={submitting}>
               {submitting ? busyLabel : confirmLabel}
             </Button>
           </DialogFooter>

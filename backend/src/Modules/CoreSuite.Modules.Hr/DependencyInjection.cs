@@ -173,6 +173,7 @@ public static partial class DependencyInjection
         services.AddScoped<PreviewEmailTemplateHandler>();
         services.AddScoped<SendTestEmailHandler>();
         services.AddScoped<ResetEmailTemplateHandler>();
+        services.AddScoped<ITenantSetup, TenantSetup>();
 
         // Email outbox: the background sender and the processor it calls every few seconds.
         services.AddScoped<OnboardingCompleteSender>();

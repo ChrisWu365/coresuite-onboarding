@@ -1,6 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
   Building2,
+  Layers,
   UserCog,
   FileSignature,
   FileText,
@@ -13,6 +15,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from 'cn'
+import { meQueryOptions } from '@/api/me-api'
 import { Button } from '@/components/ui/button'
 import { canOpen } from './area-access'
 import { CompanySwitcher } from './company-switcher'
@@ -23,7 +26,9 @@ import { UserPanel } from './user-panel'
 type NavItem = {
   label: string
   icon: LucideIcon
-  to: '/' | '/sites' | '/candidates' | '/employees' | '/hs-documents' | '/contracts' | '/email-outbox' | '/email-templates' | '/members'
+  to: '/' | '/sites' | '/candidates' | '/employees' | '/hs-documents' | '/contracts' | '/email-outbox' | '/email-templates' | '/members' | '/platform'
+  /** Shown only to an account with the platform right (AC-34.25). */
+  platformOnly?: boolean
 }
 
 const navGroups: { title: string; items: NavItem[] }[] = [
@@ -49,6 +54,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
     items: [
       { label: 'Sites', icon: Building2, to: '/sites' },
       { label: 'Members', icon: UserCog, to: '/members' },
+      { label: 'Platform', icon: Layers, to: '/platform', platformOnly: true },
     ],
   },
 ]
@@ -70,8 +76,9 @@ type Props = Readonly<{
 export function Sidebar({ counts, collapsed = false, onToggle, onNavigate }: Props) {
   // AC-31.15: an item follows its area's read permission, and a group left with no item loses its heading too.
   const held = useTenants()?.active.permissions
+  const platformAdmin = useQuery(meQueryOptions).data?.isPlatformAdmin === true
   const groups = navGroups
-    .map((group) => ({ ...group, items: group.items.filter((item) => canOpen(held, item.to)) }))
+    .map((group) => ({ ...group, items: group.items.filter((item) => (!item.platformOnly || platformAdmin) && canOpen(held, item.to)) }))
     .filter((group) => group.items.length > 0)
   return (
     <>

@@ -10,7 +10,8 @@ namespace CoreSuite.Modules.Identity.Features.Me;
 /// <param name="UserId">The user id (the token's <c>sub</c>).</param>
 /// <param name="Email">The sign-in email address.</param>
 /// <param name="Tenants">The tenants the user is a member of, sorted by name; empty when there are none. Send the chosen id in the <c>X-Tenant-Id</c> header on every other admin request.</param>
-public sealed record MeResponse(string UserId, string Email, IReadOnlyList<MeTenant> Tenants);
+/// <param name="IsPlatformAdmin">True when the account holds the platform right: it may open the platform pages (<c>api/platform</c>), which show no company data.</param>
+public sealed record MeResponse(string UserId, string Email, IReadOnlyList<MeTenant> Tenants, bool IsPlatformAdmin);
 
 /// <summary>A tenant the user belongs to, with their role there.</summary>
 /// <param name="Id">The tenant id, sent back in the <c>X-Tenant-Id</c> header.</param>

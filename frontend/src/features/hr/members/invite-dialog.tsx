@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { Input } from '@/components/ui/input'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
 import { Field } from '@/features/hr/shared/text-field'
-import { MemberFormDialog } from './form-dialog'
+import { FormDialog } from '@/features/hr/shared/form-dialog'
 import { inviteMember, type MemberRole } from './members-api'
 import { RoleSelect } from './role-select'
 
@@ -36,7 +36,7 @@ export function InviteDialog({ roles, callerIsOwner, onClose, onDone }: Props) {
   })
 
   return (
-    <MemberFormDialog
+    <FormDialog
       title="Invite member"
       description="They get an email with a link that works for 7 days. The link is never shown here."
       confirmLabel="Send invitation"
@@ -57,6 +57,6 @@ export function InviteDialog({ roles, callerIsOwner, onClose, onDone }: Props) {
         />
       </Field>
       <RoleSelect id="invite-role" roles={roles} registration={form.register('roleId')} error={errors.roleId?.message} ownerOnlyHint={!callerIsOwner} />
-    </MemberFormDialog>
+    </FormDialog>
   )
 }

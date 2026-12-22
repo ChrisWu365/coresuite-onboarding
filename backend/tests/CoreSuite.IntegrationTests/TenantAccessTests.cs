@@ -214,9 +214,11 @@ public class TenantAccessTests(ApiFactory factory)
     [Trait("AC", "AC-29.9")]
     public async Task Me_works_without_a_tenant_and_lists_only_the_users_tenants_sorted_by_name()
     {
-        var zeta = await factory.CreateTenantAsync("Zeta Ltd");
-        var alpha = await factory.CreateTenantAsync("Alpha Ltd");
-        var notMine = await factory.CreateTenantAsync("Hidden Ltd");
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var (zetaName, alphaName) = ($"Zeta Ltd {suffix}", $"Alpha Ltd {suffix}");
+        var zeta = await factory.CreateTenantAsync(zetaName);
+        var alpha = await factory.CreateTenantAsync(alphaName);
+        var notMine = await factory.CreateTenantAsync($"Hidden Ltd {suffix}");
         var user = await factory.CreateAdminAsync(zeta, alpha);
         using var client = await factory.SignInAsync(user, tenantId: null);
 
@@ -224,7 +226,7 @@ public class TenantAccessTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var me = await response.Content.ReadFromJsonAsync<Me>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
-        Assert.Equal(["Alpha Ltd", "Zeta Ltd"], me!.Tenants.Select(tenant => tenant.Name));
+        Assert.Equal([alphaName, zetaName], me!.Tenants.Select(tenant => tenant.Name));
         Assert.Equal([alpha, zeta], me.Tenants.Select(tenant => tenant.Id));
         Assert.DoesNotContain(me.Tenants, tenant => tenant.Id == notMine);
     }

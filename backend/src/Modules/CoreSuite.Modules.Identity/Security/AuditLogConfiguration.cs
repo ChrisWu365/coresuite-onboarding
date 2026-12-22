@@ -15,6 +15,7 @@ internal sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
         builder.Property(log => log.OccurredAt).HasColumnName("occurred_at");
         builder.Property(log => log.TenantId).HasColumnName("tenant_id").HasMaxLength(Tenants.Tenant.IdMaxLength);
         builder.Property(log => log.SubjectId).HasColumnName("subject_id");
+        builder.Property(log => log.Note).HasColumnName("note").HasMaxLength(AuditLog.NoteMaxLength);
         builder.HasIndex(log => new { log.UserId, log.OccurredAt }).HasDatabaseName("ix_audit_logs_user_id_occurred_at");
     }
 }

@@ -27,7 +27,7 @@ Before modifying or creating code in a specific area, **you MUST read the corres
 ## 3. Anti-Over-Engineering & Decision Rules
 To prevent scope creep and endless back-and-forth questions, strictly obey these defaults:
 1. **Default to Simplest Assumption**: Unless explicitly specified in the prompt, assume:
-   - Multi-tenant, shared database (PRD §14, built in slices 29-39): every business table, query, raw SQL statement and background job is scoped to one tenant. Tenant status and expiry are decided by one rule, `Tenant.IsOpenOn`, which only the central guard, `me` and the tenant directory call. No billing, plans or per-tenant infrastructure unless a slice asks for it.
+   - Multi-tenant, shared database (PRD §14, built in slices 29-39): every business table, query, raw SQL statement and background job is scoped to one tenant. Tenant status and expiry are decided by one rule, `Tenant.IsOpenOn`, which only the central guard, `me`, the tenant directory and invitation acceptance call. No billing, plans or per-tenant infrastructure unless a slice asks for it.
    - Synchronous execution (no background message queues).
    - Hard-coded sensible defaults (no dynamic admin configuration tables).
    - Minimum viable database columns.
@@ -89,6 +89,7 @@ Gate-run rules (human, 2026-12-08; replaces the 2026-12-06 rules). The dev sub-a
   - `backend-dev`: normal incremental `dotnet build backend/CoreSuite.slnx -warnaserror` and `dotnet test backend/CoreSuite.slnx --filter "FullyQualifiedName~<SliceTestClass>|FullyQualifiedName~ArchitectureTests"`.
   - `frontend-dev`: `npm run type-check`, `npx vitest run <its spec files> --maxWorkers=1` and `npx eslint <changed files> --max-warnings 0`.
 - The Main Session runs the full suite above, gates 1-4, **once**, after the `code-auditor` pass and any fixes, and before Human Gate 2. Between gate 2 and gate 3 it runs `dotnet build-server shutdown`: the MSBuild nodes and the compiler server stay resident after gates 1-2 and hold memory the frontend build and the E2E stack need. Locally, gate 3's unit tests run as `npm run test -- --maxWorkers=4`. CI runs the scripts uncapped, so the cap lives here and not in `package.json`. It may skip gate 3 when the slice changes no file under `frontend/` and not `backend/src/CoreSuite.Api/openapi.json`, gates 1-2 when it changes no file under `backend/`, and gate 4 when no user-facing flow changed; it says so at Human Gate 2. CI always runs everything before deploy.
+- The full output of gates 2 and 4 goes to a file in the scratchpad, and the summary and every failure with its message are read from that file, never only from a filtered pipe (human, 2026-12-22, slice 34).
 - Run the gates one after another, not in parallel (memory). If the harness stops a gate run (for example for low memory), re-run it without asking.
 
 SonarCloud in CI is the authoritative static-analysis gate. Local Sonar feedback is advisory and comes from the IDE only (see `docs/rules/03-verification.md` section 5); never add a local scanner or a blocking pre-commit hook.

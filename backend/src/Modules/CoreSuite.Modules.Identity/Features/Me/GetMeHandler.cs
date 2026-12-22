@@ -9,6 +9,7 @@ public sealed class GetMeHandler(IdentityDbContext db)
     public async Task<MeResponse> HandleAsync(string? userId, string email, CancellationToken cancellationToken)
     {
         IReadOnlyList<MeTenant> tenants = [];
+        var isPlatformAdmin = false;
         if (Guid.TryParse(userId, out var user))
         {
             var rows = await (
@@ -27,8 +28,9 @@ public sealed class GetMeHandler(IdentityDbContext db)
                 row.role.Name,
                 row.role.SystemKey == SystemRole.Owner,
                 [.. row.role.Permissions.Order()]))];
+            isPlatformAdmin = await db.PlatformAdmins.AnyAsync(admin => admin.UserId == user, cancellationToken);
         }
 
-        return new MeResponse(userId ?? string.Empty, email, tenants);
+        return new MeResponse(userId ?? string.Empty, email, tenants, isPlatformAdmin);
     }
 }

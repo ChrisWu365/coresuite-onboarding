@@ -5991,6 +5991,776 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists every company, newest first. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TenantListItem"][];
+                        "application/json": components["schemas"]["TenantListItem"][];
+                        "text/json": components["schemas"]["TenantListItem"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Creates a company with its system roles and predefined email templates. 400 for an empty or used name (ignoring case), a start status other than Trial or Active, or a last day in the past. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateTenantRequest"];
+                    "text/json": components["schemas"]["CreateTenantRequest"];
+                    "application/*+json": components["schemas"]["CreateTenantRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TenantDetail"];
+                        "application/json": components["schemas"]["TenantDetail"];
+                        "text/json": components["schemas"]["TenantDetail"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/tenants/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One company with the status changes allowed now and its first-Owner state. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TenantDetail"];
+                        "application/json": components["schemas"]["TenantDetail"];
+                        "text/json": components["schemas"]["TenantDetail"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/tenants/{id}/expiry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets, changes or clears the last day with access; it applies at once. 400 for a day before today in New Zealand, 409 `tenant_stale` for an old version. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChangeTenantExpiryRequest"];
+                    "text/json": components["schemas"]["ChangeTenantExpiryRequest"];
+                    "application/*+json": components["schemas"]["ChangeTenantExpiryRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TenantDetail"];
+                        "application/json": components["schemas"]["TenantDetail"];
+                        "text/json": components["schemas"]["TenantDetail"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/tenants/{id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Renames the company. 400 for an empty or used name (ignoring case), 409 `tenant_stale` for an old version. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RenameTenantRequest"];
+                    "text/json": components["schemas"]["RenameTenantRequest"];
+                    "application/*+json": components["schemas"]["RenameTenantRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TenantDetail"];
+                        "application/json": components["schemas"]["TenantDetail"];
+                        "text/json": components["schemas"]["TenantDetail"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/tenants/{id}/owner-invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invites the company's first Owner by email; the link goes only to that address and is never returned. 409 `owner_exists` when
+         *     the company has an Owner, 409 when it is suspended or expired or an Owner invitation is already open (resend it), 502 (nothing saved) when the email cannot be sent.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["InviteOwnerRequest"];
+                    "text/json": components["schemas"]["InviteOwnerRequest"];
+                    "application/*+json": components["schemas"]["InviteOwnerRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TenantDetail"];
+                        "application/json": components["schemas"]["TenantDetail"];
+                        "text/json": components["schemas"]["TenantDetail"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Ends the open Owner invitation's link. 404 without an open one, 409 `owner_exists` once the company has an Owner. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TenantDetail"];
+                        "application/json": components["schemas"]["TenantDetail"];
+                        "text/json": components["schemas"]["TenantDetail"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/tenants/{id}/owner-invitation/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replaces the open Owner invitation's link and starts 7 new days. 404 without an open one, 409 `owner_exists` once the company has an Owner, 502 (earlier link kept) when the email cannot be sent. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TenantDetail"];
+                        "application/json": components["schemas"]["TenantDetail"];
+                        "text/json": components["schemas"]["TenantDetail"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/tenants/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Moves the company to another status through its state machine; the change applies to the next request, portal links and emails included.
+         *     400 for a missing reason when suspending, 409 for a status not in `allowedStatuses` or `tenant_stale`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChangeTenantStatusRequest"];
+                    "text/json": components["schemas"]["ChangeTenantStatusRequest"];
+                    "application/*+json": components["schemas"]["ChangeTenantStatusRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TenantDetail"];
+                        "application/json": components["schemas"]["TenantDetail"];
+                        "text/json": components["schemas"]["TenantDetail"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/candidates/{token}": {
         parameters: {
             query?: never;
@@ -8254,6 +9024,31 @@ export interface components {
              */
             roleId: string;
         };
+        /** @description Set, change or clear the last day with access. */
+        ChangeTenantExpiryRequest: {
+            /**
+             * Format: date
+             * @description The last day with access, a New Zealand calendar day, today or later; omit to clear it.
+             */
+            expiresOn: null | string;
+            /**
+             * Format: uint32
+             * @description The `version` the page was loaded with.
+             */
+            version: number | string;
+        };
+        /** @description Move a company to another status. */
+        ChangeTenantStatusRequest: {
+            /** @description The target status; it must be one of the company's `allowedStatuses`. */
+            status: components["schemas"]["TenantStatus"];
+            /** @description Why. Required for `Suspended`; an optional note for the others. At most 500 characters. */
+            reason: null | string;
+            /**
+             * Format: uint32
+             * @description The `version` the page was loaded with.
+             */
+            version: number | string;
+        };
         /** @description An employment contract with its two PDFs (download through the document content endpoint). */
         ContractResponse: {
             /**
@@ -8385,6 +9180,18 @@ export interface components {
         CreateSiteRequest: {
             name: string;
             address: string;
+        };
+        /** @description Create a company. */
+        CreateTenantRequest: {
+            /** @description The company name, 1 to 200 characters, not used by another company (ignoring case). */
+            name: string;
+            /** @description The starting status: `Trial` or `Active`. */
+            status: components["schemas"]["TenantStatus"];
+            /**
+             * Format: date
+             * @description The last day with access, a New Zealand calendar day, today or later; omit for no end.
+             */
+            expiresOn: null | string;
         };
         /** @description The dashboard in one read: the workforce row, the two task lists, the site allocation and the people without a site. */
         DashboardOverviewResponse: {
@@ -9012,6 +9819,11 @@ export interface components {
              */
             roleId: string;
         };
+        /** @description Invite the company's first Owner. */
+        InviteOwnerRequest: {
+            /** @description The address the invitation link is sent to (at most 256 characters). */
+            email: string;
+        };
         /** @enum {unknown} */
         KiwiSaverStatus: "Enrolled" | "OptOut" | "SavingsSuspension" | "NotEligible";
         /**
@@ -9121,6 +9933,8 @@ export interface components {
             email: string;
             /** @description The tenants the user is a member of, sorted by name; empty when there are none. Send the chosen id in the `X-Tenant-Id` header on every other admin request. */
             tenants: components["schemas"]["MeTenant"][];
+            /** @description True when the account holds the platform right: it may open the platform pages (`api/platform`), which show no company data. */
+            isPlatformAdmin: boolean;
         };
         /** @description A tenant the user belongs to, with their role there. */
         MeTenant: {
@@ -9165,6 +9979,25 @@ export interface components {
          * @enum {unknown}
          */
         OnboardingStep: "Identity" | "RightToWork" | "TaxAndBank" | "Health";
+        /**
+         * @description Where a company stands on its first Owner.
+         * @enum {unknown}
+         */
+        OwnerKind: "None" | "Pending" | "HasOwner";
+        /** @description The first-Owner state of a company. */
+        OwnerState: {
+            /** @description Which of the three states it is. */
+            kind: components["schemas"]["OwnerKind"];
+            /** @description The invited address when `kind` is `Pending`; empty otherwise. */
+            email: null | string;
+            /**
+             * Format: date-time
+             * @description When the open invitation's link stops working; empty unless `Pending`.
+             */
+            expiresAt: null | string;
+            /** @description True when the open invitation has expired. It can still be resent or revoked. */
+            expired: boolean;
+        };
         /**
          * @description Why a candidate's pay rate is loaded: `Show` is the card, `Approve` the approval dialog.
          * @enum {unknown}
@@ -9225,6 +10058,16 @@ export interface components {
         };
         RejectRequest: {
             reason: string;
+        };
+        /** @description Rename a company. */
+        RenameTenantRequest: {
+            /** @description The new name, 1 to 200 characters, not used by another company (ignoring case). */
+            name: string;
+            /**
+             * Format: uint32
+             * @description The `version` the page was loaded with.
+             */
+            version: number | string;
         };
         RequestChangesRequest: {
             reason: string;
@@ -9470,6 +10313,72 @@ export interface components {
             /** Format: double */
             kiwiSaverRate: null | number | string;
             bankAccount: null | string;
+        };
+        /** @description One company with what the platform administrator may do next. */
+        TenantDetail: {
+            /** @description The company id. */
+            id: string;
+            /** @description The company name. */
+            name: string;
+            /** @description The company's status. */
+            status: components["schemas"]["TenantStatus"];
+            /** @description False when the company is suspended or its last day has passed. */
+            hasAccess: boolean;
+            /**
+             * Format: date
+             * @description The last day with access, a New Zealand calendar day; empty when access never ends.
+             */
+            expiresOn: null | string;
+            /**
+             * Format: date-time
+             * @description When the company was created.
+             */
+            createdAt: string;
+            /**
+             * Format: int32
+             * @description How many people are members of the company now.
+             */
+            activeMembers: number | string;
+            /**
+             * Format: uint32
+             * @description The row version; send it back unchanged with the next change.
+             */
+            version: number | string;
+            /** @description The statuses the company may move to from its current one, from the state machine; any other is refused with 409. */
+            allowedStatuses: components["schemas"]["TenantStatus"][];
+            /** @description Whether the company has an Owner, and if not whether one is invited. */
+            owner: components["schemas"]["OwnerState"];
+        };
+        /** @description One company in the platform list. It holds nothing about the people employed there (AC-34.9). */
+        TenantListItem: {
+            /** @description The company id. */
+            id: string;
+            /** @description The company name. */
+            name: string;
+            /** @description The company's status. */
+            status: components["schemas"]["TenantStatus"];
+            /** @description False when the company is suspended or its last day has passed: its members are refused. */
+            hasAccess: boolean;
+            /**
+             * Format: date
+             * @description The last day with access, a New Zealand calendar day; empty when access never ends.
+             */
+            expiresOn: null | string;
+            /**
+             * Format: date-time
+             * @description When the company was created.
+             */
+            createdAt: string;
+            /**
+             * Format: int32
+             * @description How many people are members of the company now.
+             */
+            activeMembers: number | string;
+            /**
+             * Format: uint32
+             * @description The row version. Send it back unchanged with every change so a second administrator's change is noticed.
+             */
+            version: number | string;
         };
         /**
          * @description Serialized by name in JSON and stored by name in the database.

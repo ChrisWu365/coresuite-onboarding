@@ -31,7 +31,7 @@ internal static class TenantScenario
     private static async Task<TwoTenants> BuildAsync(ApiFactory factory)
     {
         var adminA = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
-        var tenantB = await factory.CreateTenantAsync("Tenant B");
+        var tenantB = await factory.CreateTenantAsync($"Tenant B {Guid.NewGuid():N}"[..20]);
         // Start-up work for every tenant, as a restart would: B gets its email templates.
         await factory.Services.InitializeHrModuleAsync();
         var userB = await factory.CreateAdminAsync(tenantB);

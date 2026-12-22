@@ -20,6 +20,8 @@ type StatusOf = {
   invitation: 'Expired'
   // The member who is the only Owner cannot leave, demote or remove themselves (AC-33.17).
   member: 'LastOwner'
+  // A company on the platform pages. `Expired` is shown next to its status once the last day has passed (AC-34.9).
+  tenant: Schemas['TenantStatus'] | 'Expired'
 }
 
 export type StatusKind = keyof StatusOf
@@ -70,6 +72,13 @@ const entries: { [K in StatusKind]: Record<StatusOf[K], Entry> } = {
   inductionDocument: { Completed: { label: 'Completed', tone: 'success' } },
   invitation: { Expired: { label: 'Expired', tone: 'danger' } },
   member: { LastOwner: { label: 'Last owner', tone: 'warning' } },
+  tenant: {
+    Trial: { label: 'Trial', tone: 'info' },
+    Active: { label: 'Active', tone: 'success' },
+    PastDue: { label: 'Past due', tone: 'warning' },
+    Suspended: { label: 'Suspended', tone: 'danger' },
+    Expired: { label: 'Expired', tone: 'danger' },
+  },
   email: {
     Pending: { label: 'Pending', tone: 'warning' },
     Sent: { label: 'Sent', tone: 'success' },

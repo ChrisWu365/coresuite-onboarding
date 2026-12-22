@@ -1,3 +1,5 @@
+using CoreSuite.Modules.Identity.Platform;
+using CoreSuite.Modules.Identity.Security;
 using CoreSuite.Modules.Identity.Tenants;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Identity;
@@ -56,6 +58,7 @@ public sealed partial class IdentitySeeder(
         // restored on the server with deploy/restore-admin.sql.
         if (await userManager.Users.AnyAsync())
         {
+            await GrantPlatformRightOnceAsync(email);
             return;
         }
 
@@ -65,8 +68,42 @@ public sealed partial class IdentitySeeder(
         Ensure(await userManager.CreateAsync(user, password), "create the admin user");
         var ownerRole = await dbContext.TenantRoles.SingleAsync(role => role.TenantId == DefaultTenant.Id && role.SystemKey == SystemRole.Owner);
         dbContext.TenantMembers.Add(new TenantMember { TenantId = DefaultTenant.Id, UserId = user.Id, RoleId = ownerRole.Id, CreatedAt = DateTimeOffset.UtcNow });
+        // The platform right is a second, separate right of the same account (AC-34.1), given in the same transaction.
+        AddPlatformRight(user.Id);
         await dbContext.SaveChangesAsync();
         await transaction.CommitAsync();
+    }
+
+    /// <summary>
+    /// The installation predates slice 34: the <c>ADMIN_EMAIL</c> account gets the platform right once. The history row is the memory
+    /// of that: when it exists the right was given before, and an administrator who lost it on purpose never gets it back from a restart.
+    /// </summary>
+    private async Task GrantPlatformRightOnceAsync(string email)
+    {
+        if (await dbContext.AuditLogs.AnyAsync(log => log.Action == AuditAction.PlatformAdminGranted))
+        {
+            return;
+        }
+
+        // The audit row is the only memory of an earlier grant. Without an account for ADMIN_EMAIL nothing is granted yet;
+        // if that account appears later, it gets the right once.
+        var user = await userManager.FindByEmailAsync(email);
+        if (user is null)
+        {
+            return;
+        }
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync();
+        AddPlatformRight(user.Id);
+        await dbContext.SaveChangesAsync();
+        await transaction.CommitAsync();
+    }
+
+    private void AddPlatformRight(Guid userId)
+    {
+        var now = DateTimeOffset.UtcNow;
+        dbContext.PlatformAdmins.Add(new PlatformAdmin { UserId = userId, GrantedAt = now });
+        dbContext.AuditLogs.Add(AuditLog.Create(userId, AuditAction.PlatformAdminGranted, now, subjectId: userId));
     }
 
     private async Task SeedSpaClientAsync()

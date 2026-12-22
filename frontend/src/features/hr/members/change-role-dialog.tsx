@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
-import { MemberFormDialog } from './form-dialog'
+import { FormDialog } from '@/features/hr/shared/form-dialog'
 import { changeMemberRole, type Member, type MemberRole } from './members-api'
 import { RoleSelect, startRole } from './role-select'
 
@@ -26,7 +26,7 @@ export function ChangeRoleDialog({ member, roles, callerIsOwner, onClose, onDone
   })
 
   return (
-    <MemberFormDialog
+    <FormDialog
       title="Change role"
       description={`${member.email} gets the new role from their next request.`}
       confirmLabel="Save"
@@ -37,6 +37,6 @@ export function ChangeRoleDialog({ member, roles, callerIsOwner, onClose, onDone
       onSubmit={(event) => void onSubmit(event)}
     >
       <RoleSelect id="change-role" roles={roles} registration={form.register('roleId')} error={errors.roleId?.message} ownerOnlyHint={!callerIsOwner} />
-    </MemberFormDialog>
+    </FormDialog>
   )
 }
