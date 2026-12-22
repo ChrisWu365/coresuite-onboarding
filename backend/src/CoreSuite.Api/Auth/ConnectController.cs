@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CoreSuite.Modules.Identity;
+using CoreSuite.Modules.Identity.Security;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;

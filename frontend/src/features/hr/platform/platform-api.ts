@@ -6,9 +6,11 @@ export type TenantListItem = components['schemas']['TenantListItem']
 export type TenantDetail = components['schemas']['TenantDetail']
 export type TenantStatus = components['schemas']['TenantStatus']
 export type OwnerState = components['schemas']['OwnerState']
+export type PlatformMember = components['schemas']['PlatformMember']
 
 export const companiesKey = ['platform', 'companies'] as const
 export const companyKey = (id: string) => [...companiesKey, id] as const
+export const membersKey = (id: string) => [...companyKey(id), 'members'] as const
 
 /** The path of every call carries the company's id; `version` is the one the page loaded, so a second administrator's change is a 409 `tenant_stale`. */
 const at = (id: string) => ({ params: { path: { id } } })
@@ -53,9 +55,12 @@ export async function changeCompanyExpiry(id: string, expiresOn: string | null, 
   throw new PlatformApiError(error, response.status)
 }
 
-/** 409 `owner_exists` once the company has an Owner, or when it is suspended or expired; 502 when the email could not be sent (nothing is saved). */
-export async function inviteOwner(id: string, email: string): Promise<TenantDetail> {
-  const { data, error, response } = await api.POST('/api/platform/tenants/{id}/owner-invitation', { ...at(id), body: { email } })
+/**
+ * The first owner (no reason) or, while the company has owners, a replacement (`reason` required: 400 under `errors.reason`).
+ * 409 when the company is suspended or expired, the address is already a member or an owner invitation is open; 502 when the email could not be sent (nothing is saved).
+ */
+export async function inviteOwner(id: string, email: string, reason?: string): Promise<TenantDetail> {
+  const { data, error, response } = await api.POST('/api/platform/tenants/{id}/owner-invitation', { ...at(id), body: { email, reason } })
   if (data) return data
   throw new PlatformApiError(error, response.status)
 }
@@ -69,6 +74,25 @@ export async function resendOwnerInvitation(id: string): Promise<TenantDetail> {
 
 export async function revokeOwnerInvitation(id: string): Promise<TenantDetail> {
   const { data, error, response } = await api.DELETE('/api/platform/tenants/{id}/owner-invitation', at(id))
+  if (data) return data
+  throw new PlatformApiError(error, response.status)
+}
+
+export async function listMembers(id: string): Promise<PlatformMember[]> {
+  const { data, error, response } = await api.GET('/api/platform/tenants/{id}/members', at(id))
+  if (data) return data
+  throw new PlatformApiError(error, response.status)
+}
+
+/** 204. 400 under `errors.reason`; 404 for someone who is not a member; 409 `reset_own_account` or `two_factor_not_set_up`. */
+export async function resetMemberTwoFactor(id: string, userId: string, reason: string): Promise<void> {
+  const { error, response } = await api.POST('/api/platform/tenants/{id}/members/{userId}/two-factor-reset', { params: { path: { id, userId } }, body: { reason } })
+  if (!response.ok) throw new PlatformApiError(error, response.status)
+}
+
+/** `null` clears the address. 400 under `errors.replyTo`; 409 `tenant_stale` for an old version. */
+export async function changeReplyTo(id: string, replyTo: string | null, version: number | string): Promise<TenantDetail> {
+  const { data, error, response } = await api.PUT('/api/platform/tenants/{id}/reply-to', { ...at(id), body: { replyTo, version } })
   if (data) return data
   throw new PlatformApiError(error, response.status)
 }

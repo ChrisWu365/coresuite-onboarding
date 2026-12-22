@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { usePortalCompany } from '@/components/layout/portal-company'
 import { Alert } from '@/components/ui/alert'
 import { PortalFailed, PortalLoading, PortalState } from '@/features/hr/shared/portal-states'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
@@ -21,6 +22,8 @@ export function HsPortalPage({ token }: Readonly<{ token: string }>) {
   const query = useQuery({ queryKey: hsPortalKey(token), queryFn: () => getHsPortal(token), refetchOnWindowFocus: false })
 
   const block = blocked ?? (query.error instanceof HsPortalApiError ? query.error.block : undefined)
+  // AC-34.21: a refused link names no company anywhere.
+  usePortalCompany(block ? undefined : query.data?.companyName)
   let content
   if (block) {
     const { tone, title, text } = blockMessages[block]

@@ -12,7 +12,7 @@ namespace CoreSuite.Modules.Hr.Features.Contracts.SendContract;
 public sealed record SendContractRequest(DateOnly? ExpiresOn);
 
 public sealed partial class SendContractHandler(
-    HrDbContext db, ICurrentUser currentUser, IFileStorageService storage, IEmailSender emailSender, ILogger<SendContractHandler> logger)
+    HrDbContext db, ICurrentUser currentUser, IFileStorageService storage, IEmailSender emailSender, TenantMail tenantMail, ILogger<SendContractHandler> logger)
 {
     /// <summary>Emails the unsigned PDF to the employee and marks a <c>ReadyToSend</c> contract <c>Sent</c>.</summary>
     public async Task<Result<ContractResponse>> HandleAsync(Guid id, SendContractRequest request, CancellationToken ct)
@@ -45,7 +45,7 @@ public sealed partial class SendContractHandler(
 
         var recipient = await db.Employees.AsNoTracking()
             .Where(employee => employee.Id == contract.EmployeeId).Select(employee => new { employee.Email, employee.FullName }).SingleAsync(ct);
-        var email = await db.RenderEmailAsync(EmailTemplateKey.ContractNotification, Values(contract, recipient.FullName, request.ExpiresOn), ct);
+        var email = await tenantMail.RenderAsync(EmailTemplateKey.ContractNotification, Values(contract, recipient.FullName, request.ExpiresOn), ct);
         var document = await db.Documents.AsNoTracking().SingleAsync(row => row.Id == contract.UnsignedDocumentId, ct);
         await using var content = await storage.GetStreamAsync(document.StorageKey, ct);
         using var buffer = new MemoryStream();
@@ -55,7 +55,7 @@ public sealed partial class SendContractHandler(
         {
             await emailSender.SendAsync(
                 nameof(EmailTemplateKey.ContractNotification), recipient.Email, email.Subject!, email.Body, ct,
-                [new EmailAttachment(document.OriginalFileName, buffer.ToArray())]);
+                [new EmailAttachment(document.OriginalFileName, buffer.ToArray())], await tenantMail.IdentityAsync(ct));
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)
         {

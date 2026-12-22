@@ -5,11 +5,15 @@ namespace CoreSuite.UnitTests;
 /// <summary>Placeholder filling and the predefined wording each sender renders (slice 08).</summary>
 public class EmailTemplateRenderingTests
 {
-    /// <summary>What the seeded Default layout adds after every email (AC-20.1).</summary>
-    internal const string SignOff = "\n\nKind regards,\nThe HR team\n\nYou received this email because your onboarding has been started. If you did not expect it, please ignore it and do not use the link.";
+    private const string Footer = "\n\nYou received this email because your onboarding has been started. If you did not expect it, please ignore it and do not use the link.";
+
+    /// <summary>What the seeded Default layout adds after every email once the company's name is filled in (AC-20.1, AC-34.19).</summary>
+    internal const string SignOff = "\n\nKind regards,\nAcme Ltd" + Footer;
+
+    private const string StoredSignOff = "\n\nKind regards,\n{{CompanyName}}" + Footer;
 
     private static readonly EmailTemplateSet Seeded = new(
-        Enum.GetValues<EmailTemplateKey>().ToDictionary(key => key, key => new EmailTemplate(key)));
+        Enum.GetValues<EmailTemplateKey>().ToDictionary(key => key, key => new EmailTemplate(key)), "Acme Ltd");
 
     private static Dictionary<string, string> Values(params (string Name, string Value)[] pairs) =>
         pairs.ToDictionary(pair => pair.Name, pair => pair.Value);
@@ -103,7 +107,7 @@ public class EmailTemplateRenderingTests
 
         Assert.Null(definition.Subject);
         Assert.Null(new EmailTemplate(EmailTemplateKey.Default).Subject);
-        Assert.Equal("Hello {{Name}},\n\n{{Content}}" + SignOff, definition.Body);
+        Assert.Equal("Hello {{Name}},\n\n{{Content}}" + StoredSignOff, definition.Body);
         Assert.Equal(8, EmailTemplateCatalog.All.Count());
     }
 
@@ -117,6 +121,32 @@ public class EmailTemplateRenderingTests
         Assert.Null(layoutDraft.Subject);
         Assert.Equal("Dear Alex Taylor\nThis is where the text of each email appears.\nRegards", layoutDraft.Body);
         Assert.Equal("Hi Alex Taylor", invitationDraft.Subject);
-        Assert.Equal("Hello Alex Taylor,\n\nUse https://example.com/apply/sample-link" + SignOff, invitationDraft.Body);
+        Assert.Equal("Hello Alex Taylor,\n\nUse https://example.com/apply/sample-link" + SignOff.Replace("Acme Ltd", "Harbour Crew", StringComparison.Ordinal), invitationDraft.Body);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-34.22")]
+    public void CompanyName_is_a_known_optional_placeholder_of_every_template_with_a_sample_value()
+    {
+        // The wording of a template an admin edits may use it anywhere; no template requires it.
+        Assert.All(EmailTemplateCatalog.All, definition =>
+        {
+            Assert.Contains("CompanyName", definition.Allowed);
+            Assert.DoesNotContain("CompanyName", definition.Required);
+            Assert.Equal("Harbour Crew", definition.Sample["CompanyName"]);
+        });
+    }
+
+    [Fact]
+    [Trait("AC", "AC-34.22")]
+    public void The_company_name_is_filled_in_the_body_the_subject_and_the_layout_from_the_tenant_not_from_the_caller()
+    {
+        var templates = new Dictionary<EmailTemplateKey, EmailTemplate>(Enum.GetValues<EmailTemplateKey>().ToDictionary(key => key, key => new EmailTemplate(key)));
+
+        // A caller's own "CompanyName" value cannot replace the tenant's name: the set decides it.
+        var email = new EmailTemplateSet(templates, "Acme Ltd").Render(EmailTemplateKey.Invitation, Values(("Name", "Jo"), ("Position", "P"), ("Link", "L"), ("ExpiresAt", "E"), ("CompanyName", "Evil Ltd")));
+
+        Assert.EndsWith("Kind regards,\nAcme Ltd" + Footer, email.Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Evil Ltd", email.Body, StringComparison.Ordinal);
     }
 }

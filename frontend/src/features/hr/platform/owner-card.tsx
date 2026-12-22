@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { formatNzDate } from '@/features/hr/shared/format-date-time'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
 import { MailFailedAlert, OwnerInviteForm } from './owner-invite-form'
+import { ReplacementDialog } from './replacement-dialog'
 import { resendOwnerInvitation, revokeOwnerInvitation, type TenantDetail } from './platform-api'
 
 type Props = Readonly<{
@@ -16,20 +17,24 @@ type Props = Readonly<{
   onDone: (company: TenantDetail, title: string, text: string) => void
   /** A 409: the company is not what the page showed, so it is read again. */
   onConflict: () => void
+  /** A 409 `tenant_stale` from the replacement dialog: the page offers Reload. */
+  onStale: () => void
 }>
 
+const replaced = { title: 'Replacement invitation sent', text: 'Its owners were told by email.' }
 const sent = { title: 'Invitation sent', text: 'The email with the link went to the owner. It works for 7 days.' }
 
 /**
- * AC-34.8, AC-34.26: no owner yet (invite one), an open invitation (resend or revoke), or an owner (nothing to do from here).
+ * AC-34.8, AC-34.26: no owner yet (invite one), an open invitation (resend or revoke; also while owners exist, AC-34.18), or owners (invite a replacement, AC-34.17).
  * A suspended or expired company takes no invitation: the server answers 409, and the card says what to change first.
  */
-export function OwnerCard({ company, onDone, onConflict }: Props) {
+export function OwnerCard({ company, onDone, onConflict, onStale }: Props) {
   const { owner } = company
   const blocked = !company.hasAccess
   const [failure, setFailure] = useState<unknown>()
   const [busy, setBusy] = useState(false)
   const [revoking, setRevoking] = useState(false)
+  const [replacing, setReplacing] = useState(false)
   const revoked = useRef<TenantDetail>(undefined)
 
   async function resend() {
@@ -52,11 +57,12 @@ export function OwnerCard({ company, onDone, onConflict }: Props) {
       <CardContent className="flex flex-col items-start gap-3">
         {mailFailed && <MailFailedAlert />}
         {failure !== undefined && !mailFailed && <Alert tone="danger" title={errorMessage(failure)} className="w-full" />}
-        {owner.kind === 'Pending' && (
+        {owner.email && (
           <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-control border border-border px-3 py-2.5">
             <div className="min-w-55 flex-1">
               <div className="font-medium text-foreground [overflow-wrap:anywhere]">{owner.email}</div>
               <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                {owner.kind === 'HasOwner' && 'Replacement owner · '}
                 {owner.expired ? <StatusBadge kind="invitation" status="Expired" /> : owner.expiresAt && `Invitation expires ${formatNzDate(owner.expiresAt)}`}
               </div>
             </div>
@@ -73,6 +79,11 @@ export function OwnerCard({ company, onDone, onConflict }: Props) {
           </div>
         )}
         {owner.kind === 'HasOwner' && <p>This company has an owner. Its owners invite and manage members.</p>}
+        {owner.kind === 'HasOwner' && !blocked && (
+          <Button variant="secondary" onClick={() => setReplacing(true)}>
+            Invite a replacement owner
+          </Button>
+        )}
         {owner.kind === 'None' && blocked && (
           <p>{company.status === 'Suspended' ? 'Reactivate the company before inviting its owner.' : 'Its last day has passed. Change the last day before inviting its owner.'}</p>
         )}
@@ -83,10 +94,29 @@ export function OwnerCard({ company, onDone, onConflict }: Props) {
           </>
         )}
       </CardContent>
-      {revoking && owner.kind === 'Pending' && (
+      {replacing && (
+        <ReplacementDialog
+          company={company}
+          onClose={() => setReplacing(false)}
+          onDone={(next) => {
+            setReplacing(false)
+            setFailure(undefined)
+            onDone(next, replaced.title, replaced.text)
+          }}
+          onMailFailed={() => {
+            setReplacing(false)
+            setFailure(new PlatformApiError(undefined, 502))
+          }}
+          onStale={() => {
+            setReplacing(false)
+            onStale()
+          }}
+        />
+      )}
+      {revoking && owner.email && (
         <ActionDialog
           title="Revoke invitation"
-          description={`Revoke the invitation for ${owner.email}? The link in their email stops working. You can invite the owner again.`}
+          description={`Revoke the invitation for ${owner.email}? The link in their email stops working.${owner.kind === 'None' || owner.kind === 'Pending' ? ' You can invite the owner again.' : ''}`}
           confirmLabel="Revoke invitation"
           busyLabel="Revoking…"
           tone="danger"

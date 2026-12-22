@@ -48,7 +48,7 @@ public class PlatformOwnerTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-34.26")]
-    public async Task Once_the_invitation_is_accepted_inviting_resending_and_revoking_are_409_owner_exists()
+    public async Task Once_the_invitation_is_accepted_a_new_one_needs_a_reason_and_nothing_is_open_to_resend_or_revoke()
     {
         var (admin, tenant) = await NewCompanyAsync();
         var (email, userId) = await AccountKit.CreateUserAsync(factory);
@@ -58,15 +58,14 @@ public class PlatformOwnerTests(ApiFactory factory)
         using var accepted = await InvitationPages.AcceptAsync(browser, TokenOf(MailTo(factory, email)));
         Assert.Equal(HttpStatusCode.Redirect, accepted.StatusCode);
 
+        // Slice 42 (AC-34.17) lifts the owner_exists refusal: a company with an Owner can be given a replacement, but only with a reason.
         using var again = await InviteOwnerAsync(admin, tenant.Id, NewEmail());
         using var resend = await ResendOwnerAsync(admin, tenant.Id);
         using var revoke = await RevokeOwnerAsync(admin, tenant.Id);
 
-        foreach (var response in new[] { again, resend, revoke })
-        {
-            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-            Assert.Equal("owner_exists", await ReasonOfAsync(response));
-        }
+        Assert.Equal(HttpStatusCode.BadRequest, again.StatusCode);
+        Assert.Equal("reason", await ErrorFieldAsync(again));
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (resend.StatusCode, revoke.StatusCode));
 
         var detail = await GetAsync(admin, tenant.Id);
         Assert.Equal((OwnerKind.HasOwner, 1), (detail.Owner.Kind, detail.ActiveMembers));

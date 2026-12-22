@@ -65,4 +65,33 @@ public static class AccountEmailTexts
 
         If you were not expecting this invitation, ignore this email. Nothing happens unless the link is opened.
         """);
+
+    /// <summary>
+    /// Tells a current Owner that the platform administrator invited another Owner (AC-34.18). It names the company and the invited address, never the
+    /// reason or the link, and points to the Members page, where an Owner can revoke the invitation.
+    /// </summary>
+    public static AccountEmail OwnerReplacementInvited(string to, string companyName, string invitedEmail) => new(
+        AccountEmailKinds.OwnerReplacementInvited,
+        to,
+        $"A new Owner was invited to {companyName} on CoreSuite",
+        $"""
+        The CoreSuite platform administrator has invited {invitedEmail} to join {companyName} as an Owner.
+
+        You are receiving this because you are an Owner of {companyName}. Your own access and that of the other Owners has not changed.
+
+        If you do not expect this person, open the Members page of {companyName} in CoreSuite and revoke the invitation there. The invitation does nothing until its link is opened.
+        """);
+
+    /// <summary>Tells a user that a platform administrator reset their second sign-in step (AC-34.24). No link and no code: they sign in with their password and set it up again.</summary>
+    public static AccountEmail TwoFactorReset(string to) => new(
+        AccountEmailKinds.TwoFactorReset,
+        to,
+        "Your CoreSuite two-factor sign-in was reset",
+        """
+        A CoreSuite platform administrator reset the two-factor sign-in of your account, and you were signed out on all your devices.
+
+        The next time you sign in with your password, you will be asked to set up two-factor sign-in again with an authenticator app on your phone.
+
+        If you did not ask for this, tell your company's Owner. If you think someone else knows your password, choose a new one with "Forgot your password?" on the sign-in page. This email holds no link and no code.
+        """);
 }

@@ -19,7 +19,7 @@ public static class ResendLinkErrors
 /// name or status. The request has no body, so there is nothing to validate.
 /// </summary>
 public sealed partial class ResendLinkHandler(
-    HrDbContext db, CandidateLinkService links, IEmailSender emailSender, ILogger<ResendLinkHandler> logger)
+    HrDbContext db, CandidateLinkService links, IEmailSender emailSender, TenantMail tenantMail, ILogger<ResendLinkHandler> logger)
 {
     public async Task<Result> HandleAsync(string token, CancellationToken ct)
     {
@@ -44,7 +44,7 @@ public sealed partial class ResendLinkHandler(
 
         try
         {
-            var email = await db.RenderEmailAsync(
+            var email = await tenantMail.RenderAsync(
                 EmailTemplateKey.LinkResent,
                 new Dictionary<string, string>
                 {
@@ -55,7 +55,8 @@ public sealed partial class ResendLinkHandler(
                 ct);
             // Sent under the row lock: the new link exists only if the mail went out, and a concurrent request waits
             // for the lock and then finds the old token gone. A failure leaves the old token (the button works again later).
-            await emailSender.SendAsync(nameof(EmailTemplateKey.LinkResent), candidate.Email, email.Subject!, email.Body, ct);
+            await emailSender.SendAsync(
+                nameof(EmailTemplateKey.LinkResent), candidate.Email, email.Subject!, email.Body, ct, identity: await tenantMail.IdentityAsync(ct));
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)
         {

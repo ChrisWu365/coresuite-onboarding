@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace CoreSuite.Modules.Hr.Features.EmailTemplates.SendTestEmail;
 
 public sealed partial class SendTestEmailHandler(
-    HrDbContext db, ICurrentUser currentUser, IEmailSender emailSender, ILogger<SendTestEmailHandler> logger)
+    ICurrentUser currentUser, IEmailSender emailSender, TenantMail tenantMail, ILogger<SendTestEmailHandler> logger)
 {
     public const string SubjectPrefix = "[Test] ";
 
@@ -32,13 +32,13 @@ public sealed partial class SendTestEmailHandler(
             return Result.Failure<TestEmailResponse>(EmailTemplateErrors.TestEmailFailed);
         }
 
-        var templates = await db.LoadEmailTemplatesAsync(ct);
+        var templates = await tenantMail.LoadTemplatesAsync(ct);
         var rendered = templates.RenderDraft(parsed, request.Subject, request.Body);
         try
         {
             // The default layout has no subject of its own: the test email carries the template's name.
             var subject = SubjectPrefix + (rendered.Subject ?? EmailTemplateCatalog.Of(parsed).Name);
-            await emailSender.SendAsync(TestKind, recipient, subject, rendered.Body, ct);
+            await emailSender.SendAsync(TestKind, recipient, subject, rendered.Body, ct, identity: await tenantMail.IdentityAsync(ct));
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)
         {

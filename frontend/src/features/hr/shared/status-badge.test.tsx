@@ -50,6 +50,10 @@ const expected: Record<StatusKind, Row[]> = {
   inductionDocument: [['Completed', 'Completed', 'success']],
   invitation: [['Expired', 'Expired', 'danger']],
   member: [['LastOwner', 'Last owner', 'warning']],
+  twoFactor: [
+    ['SetUp', 'Set up', 'success'],
+    ['NotSetUp', 'Not set up', 'neutral'],
+  ],
   tenant: [
     ['Trial', 'Trial', 'info'],
     ['Active', 'Active', 'success'],

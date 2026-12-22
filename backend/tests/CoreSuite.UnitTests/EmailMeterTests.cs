@@ -8,7 +8,7 @@ public class EmailMeterTests
 {
     private sealed class FakeSender(Func<string, bool> fails) : IEmailSender
     {
-        public Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null) =>
+        public Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null, EmailSenderIdentity? identity = null) =>
             fails(to) ? Task.FromException(new InvalidOperationException("refused")) : Task.CompletedTask;
 
         public Task<IReadOnlyList<BatchEmailResult>> SendBatchAsync(IReadOnlyList<BatchEmail> messages, CancellationToken ct)
@@ -149,7 +149,7 @@ public class EmailMeterTests
 
     private sealed class CancellingSender : IEmailSender
     {
-        public Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null) =>
+        public Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null, EmailSenderIdentity? identity = null) =>
             Task.FromCanceled(new CancellationToken(canceled: true));
 
         public Task<IReadOnlyList<BatchEmailResult>> SendBatchAsync(IReadOnlyList<BatchEmail> messages, CancellationToken ct) =>

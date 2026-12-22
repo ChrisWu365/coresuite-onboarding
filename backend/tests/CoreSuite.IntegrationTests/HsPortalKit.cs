@@ -19,10 +19,12 @@ internal static class HsPortalKit
         return link.Url[(link.Url.LastIndexOf('/') + 1)..];
     }
 
-    public static async Task<HsPortalResponse> GetPortalOkAsync(HttpClient client, string token)
+    public static async Task<HsPortalResponse> GetPortalOkAsync(HttpClient client, string token, string? label = null)
     {
         using var response = await client.GetAsync(PortalUrl(token));
-        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+        // The body names the refusal (link_not_found, locked, expired, unavailable), which the status alone does not.
+        Assert.True(response.StatusCode == System.Net.HttpStatusCode.OK,
+            $"{label} GET {PortalUrl(token)} answered {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
         return (await response.Content.ReadFromJsonAsync<HsPortalResponse>())!;
     }
 

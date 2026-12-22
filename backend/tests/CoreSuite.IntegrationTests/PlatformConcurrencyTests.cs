@@ -13,6 +13,7 @@ public class PlatformConcurrencyTests(ApiFactory factory)
     {
         "name" => RenameAsync(admin, id, NewName(), version),
         "status" => StatusAsync(admin, id, "PastDue", version),
+        "replyTo" => ReplyToAsync(admin, id, "people@acme.example", version),
         _ => ExpiryAsync(admin, id, Iso(DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30))), version),
     };
 
@@ -21,6 +22,7 @@ public class PlatformConcurrencyTests(ApiFactory factory)
     [InlineData("name")]
     [InlineData("status")]
     [InlineData("expiry")]
+    [InlineData("replyTo")]
     public async Task A_change_with_an_old_version_is_409_with_the_advice_to_reload_and_changes_nothing(string kind)
     {
         var admin = await factory.PlatformAdminAsync();
@@ -62,6 +64,7 @@ public class PlatformConcurrencyTests(ApiFactory factory)
     [InlineData("name")]
     [InlineData("status")]
     [InlineData("expiry")]
+    [InlineData("replyTo")]
     public async Task A_change_waits_for_a_lock_held_on_the_company_row(string kind)
     {
         var admin = await factory.PlatformAdminAsync();

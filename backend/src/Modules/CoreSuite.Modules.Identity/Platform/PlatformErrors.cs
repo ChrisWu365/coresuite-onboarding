@@ -22,9 +22,22 @@ public static class PlatformErrors
         ErrorKind.Conflict, "tenant_stale", "Someone else changed this company. Reload it and try again.", "version",
         new Dictionary<string, object?> { [ResultControllerBase.ReasonExtension] = "tenant_stale" });
 
-    public static readonly Error OwnerExists = new(
-        ErrorKind.Conflict, "owner_exists", "This company already has an Owner. Its own members invite people now.", "email",
-        new Dictionary<string, object?> { [ResultControllerBase.ReasonExtension] = "owner_exists" });
+    /// <summary>A replacement Owner is invited only with a reason, which the history keeps (AC-34.17).</summary>
+    public static readonly Error ReasonRequired = new(
+        ErrorKind.Validation, "reason_required", "Give a reason for inviting a replacement Owner.", "reason");
+
+    /// <summary>The user is no member of this company, or does not exist: the platform page lists members only (AC-34.24).</summary>
+    public static readonly Error MemberNotFound = new(
+        ErrorKind.NotFound, "member_not_found", "That person is not a member of this company.");
+
+    public static readonly Error ResetOwnAccount = new(
+        ErrorKind.Conflict, "reset_own_account", "You cannot reset your own account here. Use the documented step on the server.", "status",
+        new Dictionary<string, object?> { [ResultControllerBase.ReasonExtension] = "reset_own_account" });
+
+    /// <summary>Nothing to reset (or someone reset it a moment ago).</summary>
+    public static readonly Error TwoFactorNotSetUp = new(
+        ErrorKind.Conflict, "two_factor_not_set_up", "This person has no second sign-in step to reset.", "status",
+        new Dictionary<string, object?> { [ResultControllerBase.ReasonExtension] = "two_factor_not_set_up" });
 
     public static readonly Error TenantNotOpen = new(
         ErrorKind.Conflict, "tenant_not_open", "The company is suspended or expired. Reactivate it or change its last day first.", "email");

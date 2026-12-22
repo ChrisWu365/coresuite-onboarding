@@ -19,6 +19,7 @@ internal sealed class TenantInvitationConfiguration : IEntityTypeConfiguration<T
         builder.Property(invitation => invitation.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(20);
         builder.Property(invitation => invitation.ExpiresAt).HasColumnName("expires_at");
         builder.Property(invitation => invitation.InvitedBy).HasColumnName("invited_by");
+        builder.Property(invitation => invitation.ByPlatform).HasColumnName("by_platform").HasDefaultValue(false);
 
         builder.Property(invitation => invitation.CreatedAt).HasColumnName("created_at");
         builder.Property(invitation => invitation.CreatedBy).HasColumnName("created_by").HasMaxLength(100);
@@ -37,6 +38,8 @@ internal sealed class TenantInvitationConfiguration : IEntityTypeConfiguration<T
         builder.HasIndex(invitation => invitation.TokenHash).IsUnique().HasDatabaseName("ux_tenant_invitations_token_hash");
         builder.HasIndex(invitation => new { invitation.TenantId, invitation.NormalizedEmail })
             .IsUnique().HasFilter("status = 'Pending'").HasDatabaseName(TenantInvitation.OpenInvitationIndex);
+        builder.HasIndex(invitation => invitation.TenantId)
+            .IsUnique().HasFilter("status = 'Pending' AND by_platform").HasDatabaseName(TenantInvitation.PlatformInvitationIndex);
         builder.HasIndex(invitation => new { invitation.TenantId, invitation.RoleId }).HasDatabaseName("ix_tenant_invitations_tenant_id_role_id");
     }
 }

@@ -37,6 +37,8 @@ This folder holds the approved UI redesign (PRD §11). Implementation slices rea
 | `prototype/Members.dc.html` | Members page with invite, change role, remove, revoke, resend and leave dialogs, and the access-lost and no-company pages (State tweak, click-through, prototype strip for role, owners and a failing attempt) | 33 |
 | `prototype/AccountInvitation.dc.html` | Invitation page under `/account`: new account, existing account signed out or in, wrong account, not valid, expired, withdrawn, used, company unavailable (State tweak, click-through) | 33 |
 | `prototype/Platform.dc.html` | Platform administration: companies list, new company sheet, company page with rename, status, expiry and owner invitation dialogs, access refused (State tweak, click-through) | 34 |
+| `prototype/PlatformRecovery.dc.html` | Platform company page with recovery: invite a replacement owner (with reason, pending, expired, errors), member list with two-factor reset, reply-to address (State tweak, click-through, prototype strip for the next attempt) | 42 |
+| `prototype/CompanyName.dc.html` | Company name in the email as received (sender, Reply-To, sign-off), at the top of the candidate and H&S portals, and in the template editor placeholders (State tweak, strip for reply-to, layout and link) | 42 |
 | `prototype/canvas.json` | Board layout of the canvas, in nine pages (one per slice area) | n/a |
 | `generator/build.mjs` | Tokens and component helpers every prototype is built from | n/a |
 | `generator/pages.mjs` | Design system, employees and dashboard screens with their mock data | n/a |

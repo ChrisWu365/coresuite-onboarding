@@ -49,7 +49,7 @@ public class EmailTemplateResetTests(ApiFactory factory)
 
             Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
             var reset = await GetOkAsync(admin, EmailTemplateKey.Default);
-            Assert.Equal("Hello {{Name}},\n\n{{Content}}" + SignOff, reset.Body);
+            Assert.Equal("Hello {{Name}},\n\n{{Content}}" + StoredSignOff, reset.Body);
             Assert.Null(reset.EditedAt);
             Assert.Equal(EmailTemplateAuditActions.Reset, (await factory.TemplateAuditAsync(EmailTemplateKey.Default)).Last().Action);
         }

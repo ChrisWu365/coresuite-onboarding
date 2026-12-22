@@ -68,8 +68,24 @@ internal static class PlatformKit
     public static Task<HttpResponseMessage> ExpiryAsync(HttpClient client, string id, string? expiresOn, uint version) =>
         client.PutAsJsonAsync($"{Url}/{id}/expiry", new { expiresOn, version });
 
-    public static Task<HttpResponseMessage> InviteOwnerAsync(HttpClient client, string id, string email) =>
-        client.PostAsJsonAsync($"{Url}/{id}/owner-invitation", new { email });
+    public static Task<HttpResponseMessage> InviteOwnerAsync(HttpClient client, string id, string email, string? reason = null) =>
+        client.PostAsJsonAsync($"{Url}/{id}/owner-invitation", new { email, reason });
+
+    public static Task<HttpResponseMessage> MembersOfAsync(HttpClient client, string id) => client.GetAsync($"{Url}/{id}/members");
+
+    public static Task<HttpResponseMessage> ResetTwoFactorAsync(HttpClient client, string id, Guid userId, string? reason) =>
+        client.PostAsJsonAsync($"{Url}/{id}/members/{userId}/two-factor-reset", new { reason });
+
+    public static Task<HttpResponseMessage> ReplyToAsync(HttpClient client, string id, string? replyTo, uint version) =>
+        client.PutAsJsonAsync($"{Url}/{id}/reply-to", new { replyTo, version });
+
+    /// <summary>A platform administrator who is also an Owner of the company, with the user's id (to try an administrator's own account).</summary>
+    public static async Task<(KitUser User, HttpClient Client)> NewMemberAdminAsync(this ApiFactory factory, string tenantId)
+    {
+        var user = await factory.CreateAdminAsync(tenantId);
+        await factory.GrantPlatformAsync(user.Id);
+        return (user, await factory.SignInAsync(user, null));
+    }
 
     public static Task<HttpResponseMessage> ResendOwnerAsync(HttpClient client, string id) =>
         client.PostAsync($"{Url}/{id}/owner-invitation/resend", null);

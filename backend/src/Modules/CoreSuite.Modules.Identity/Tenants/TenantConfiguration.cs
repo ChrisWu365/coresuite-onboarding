@@ -14,6 +14,7 @@ internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         builder.Property(tenant => tenant.Name).HasColumnName("name").HasMaxLength(Tenant.NameMaxLength);
         builder.Property(tenant => tenant.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(20);
         builder.Property(tenant => tenant.ExpiresAt).HasColumnName("expires_at");
+        builder.Property(tenant => tenant.ReplyTo).HasColumnName("reply_to").HasMaxLength(Tenant.ReplyToMaxLength);
         // xmin token (docs/rules/01-backend-dotnet.md section 5). The unique index on lower(name), ux_tenants_name_lower, is hand-written SQL in the migration.
         builder.Property(tenant => tenant.Version).HasColumnName("xmin").HasColumnType("xid")
             .ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();

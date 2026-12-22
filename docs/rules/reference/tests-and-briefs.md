@@ -16,3 +16,4 @@ Moved here from `.ai/current-plan.md` on 2026-12-18, wording unchanged. Dates an
 - Auditor brief: ask `code-auditor` to check `03-verification.md` §3 lock-test coverage and mutation evidence for every new `Lock*Async` call (missed in Slice 04).
 - Planning brief: when a design narrows the guard on the only path that creates an entity (Convert creates every employee), check what still reaches it before Gate 1b (Slice 13, AC-13.23).
 - Planning brief: when a slice changes a landing route, grep for hard-coded redirects to the old route (`routes/auth/callback.tsx`) and E2E URL assertions up front (Slice 06).
+- Briefs: every sub-agent run has a budget of 45 minutes or 60 tool calls (`.claude/agents/backend-dev.md`, `frontend-dev.md` item 8); a brief may name another one. Slice 42: a resumed fix agent ran over two hours without a report on a failure it could not reproduce.

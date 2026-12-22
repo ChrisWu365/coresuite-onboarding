@@ -30,6 +30,7 @@ public class EmailTemplateSenderTests(ApiFactory factory)
 
         var sent = Assert.Single(factory.SentTo(email));
         Assert.Equal("Please complete your candidate details", sent.Subject);
+        Assert.Equal(DefaultCompany, sent.Identity);
         Assert.Equal(
             "Hello Jane Doe,\n\nPlease complete your details for the position \"Site Manager\" using this personal link:\n\n"
             + $"{link.SubmissionUrl}\n\nThe link expires on {link.ExpiresAt.ToString(ExpiresFormat, CultureInfo.InvariantCulture)}. Do not share it with anyone." + SignOff,
@@ -54,6 +55,7 @@ public class EmailTemplateSenderTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, withDeadline.StatusCode);
         var sent = Assert.Single(factory.SentTo(employee.Email));
         Assert.Equal("Your employment contract: Agreement 7", sent.Subject);
+        Assert.Equal(DefaultCompany, sent.Identity);
         Assert.Equal(
             $"Hello {employee.FullName},\n\nPlease find your employment contract \"Agreement 7\" attached.\n\n"
             + $"Please return it signed by {deadline.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}." + SignOff,
@@ -94,6 +96,8 @@ public class EmailTemplateSenderTests(ApiFactory factory)
             $"Hello {employee.FullName},\n\nPlease read and acknowledge your health and safety documents using this personal link:\n\n"
             + $"{url}\n\nThe link expires on {stored.ExpiresAt.ToString(ExpiresFormat, CultureInfo.InvariantCulture)}. Do not share it with anyone." + SignOff,
             body);
+        // The outbox sends in a batch: each email of it keeps the company's identity (AC-34.19).
+        Assert.Equal(DefaultCompany, Assert.Single(factory.SentTo(employee.Email), mail => mail.Body == body).Identity);
     }
 
     [Fact]

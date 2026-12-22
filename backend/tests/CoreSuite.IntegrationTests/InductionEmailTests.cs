@@ -56,6 +56,7 @@ public class InductionEmailTests(ApiFactory factory) : IAsyncLifetime
 
         var mail = Assert.Single(factory.EmailSender.Sent.Skip(mails), sent => sent.To == candidate.Email && sent.Subject == "Your onboarding is complete");
         Assert.Contains(candidate.FullName, mail.Body, StringComparison.Ordinal);
+        Assert.Equal(EmailTemplateKit.DefaultCompany, mail.Identity);
         Assert.DoesNotContain(OnboardingCompleteSender.OmittedNotice, mail.Body, StringComparison.Ordinal);
         var attachments = mail.Attachments!;
         var signature = Assert.Single(await factory.SignaturesOfAsync(id));

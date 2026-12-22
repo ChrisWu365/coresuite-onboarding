@@ -183,9 +183,9 @@ docker compose exec -T postgres psql -U coresuite -d coresuite -v ON_ERROR_STOP=
 
 The last lines show the account, its company and its role (`Owner`). `(0 rows)` means that no account has this email and nothing changed. The script creates no account and changes no password. It is not needed after too many wrong passwords: that lock ends by itself after 5 minutes. The person then signs in again.
 
-## Reset a member's two-factor sign-in
+## Reset the platform administrator's own two-factor sign-in
 
-Every member signs in with a password and a code from an authenticator app (Slice 32). A member who lost both their phone and their recovery codes cannot sign in. Until slice 42 adds a reset by an administrator, the operator resets it on the server. Confirm first, by a channel other than email, that the request really comes from that person: afterwards anyone with the account's password can set up a new phone.
+Every member signs in with a password and a code from an authenticator app (Slice 32). A member who lost both their phone and their recovery codes is reset by the platform administrator on the company's platform page (Members card, "Reset two-factor", slice 42). That page refuses the administrator's own account, so only that account is reset here, on the server. Confirm first, by a channel other than email, that the request really comes from that person: afterwards anyone with the account's password can set up a new phone.
 
 ```bash
 cd ~/coresuite

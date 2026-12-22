@@ -1,11 +1,14 @@
 using CoreSuite.Modules.Identity.Features.Platform.ChangeTenantExpiry;
+using CoreSuite.Modules.Identity.Features.Platform.ChangeTenantReplyTo;
 using CoreSuite.Modules.Identity.Features.Platform.ChangeTenantStatus;
 using CoreSuite.Modules.Identity.Features.Platform.CreateTenant;
 using CoreSuite.Modules.Identity.Features.Platform.GetTenant;
 using CoreSuite.Modules.Identity.Features.Platform.InviteOwner;
+using CoreSuite.Modules.Identity.Features.Platform.ListTenantMembers;
 using CoreSuite.Modules.Identity.Features.Platform.ListTenants;
 using CoreSuite.Modules.Identity.Features.Platform.RenameTenant;
 using CoreSuite.Modules.Identity.Features.Platform.ResendOwnerInvitation;
+using CoreSuite.Modules.Identity.Features.Platform.ResetMemberTwoFactor;
 using CoreSuite.Modules.Identity.Features.Platform.RevokeOwnerInvitation;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Http;
@@ -72,8 +75,9 @@ public sealed class TenantsController : PlatformControllerBase
         ToActionResult(await handler.HandleAsync(id, request, ct));
 
     /// <summary>
-    /// Invites the company's first Owner by email; the link goes only to that address and is never returned. 409 <c>owner_exists</c> when
-    /// the company has an Owner, 409 when it is suspended or expired or an Owner invitation is already open (resend it), 502 (nothing saved) when the email cannot be sent.
+    /// Invites an Owner by email; the link goes only to that address and is never returned. While the company has Owners this is a replacement:
+    /// 400 without a <c>reason</c> (kept in the history), and every current Owner is told by email. 409 when the company is suspended or expired,
+    /// the address is already a member or an Owner invitation is already open (resend it), 502 (nothing saved) when the email cannot be sent.
     /// </summary>
     [HttpPost("{id}/owner-invitation")]
     [ProducesResponseType<TenantDetail>(StatusCodes.Status201Created)]
@@ -84,7 +88,7 @@ public sealed class TenantsController : PlatformControllerBase
     public async Task<ActionResult<TenantDetail>> InviteOwner(string id, InviteOwnerRequest request, [FromServices] InviteOwnerHandler handler, CancellationToken ct) =>
         ToCreatedResult(await handler.HandleAsync(id, request, ct));
 
-    /// <summary>Replaces the open Owner invitation's link and starts 7 new days. 404 without an open one, 409 <c>owner_exists</c> once the company has an Owner, 502 (earlier link kept) when the email cannot be sent.</summary>
+    /// <summary>Replaces the open Owner invitation's link and starts 7 new days. 404 without an open one, 502 (earlier link kept) when the email cannot be sent.</summary>
     [HttpPost("{id}/owner-invitation/resend")]
     [ProducesResponseType<TenantDetail>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -93,11 +97,43 @@ public sealed class TenantsController : PlatformControllerBase
     public async Task<ActionResult<TenantDetail>> ResendOwnerInvitation(string id, [FromServices] ResendOwnerInvitationHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, ct));
 
-    /// <summary>Ends the open Owner invitation's link. 404 without an open one, 409 <c>owner_exists</c> once the company has an Owner.</summary>
+    /// <summary>Ends the open Owner invitation's link. 404 without an open one.</summary>
     [HttpDelete("{id}/owner-invitation")]
     [ProducesResponseType<TenantDetail>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<TenantDetail>> RevokeOwnerInvitation(string id, [FromServices] RevokeOwnerInvitationHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, ct));
+
+    /// <summary>The company's members: email, role and whether they have a second sign-in step. Nothing from the company's HR data.</summary>
+    [HttpGet("{id}/members")]
+    [ProducesResponseType<IReadOnlyList<PlatformMember>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<PlatformMember>>> ListMembers(string id, [FromServices] ListTenantMembersHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(id, ct));
+
+    /// <summary>
+    /// Resets a member's second sign-in step: their sessions end, they are told by email and set it up again at the next sign-in. The account is global, so
+    /// it applies in every company they belong to. 400 without a <c>reason</c>, 404 for a user who is not a member of this company, 409 <c>reset_own_account</c>
+    /// for the caller's own account, 409 <c>two_factor_not_set_up</c> when there is nothing to reset.
+    /// </summary>
+    [HttpPost("{id}/members/{userId:guid}/two-factor-reset")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> ResetTwoFactor(string id, Guid userId, ResetMemberTwoFactorRequest request, [FromServices] ResetMemberTwoFactorHandler handler, CancellationToken ct)
+    {
+        var result = await handler.HandleAsync(id, userId, request, ct);
+        return result.IsSuccess ? NoContent() : ToProblem(result.Error);
+    }
+
+    /// <summary>Sets or clears the address replies to the company's emails go to. 400 for an invalid address, 409 <c>tenant_stale</c> for an old version.</summary>
+    [HttpPut("{id}/reply-to")]
+    [ProducesResponseType<TenantDetail>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<TenantDetail>> ChangeReplyTo(string id, ChangeTenantReplyToRequest request, [FromServices] ChangeTenantReplyToHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(id, request, ct));
 }

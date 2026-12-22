@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { usePortalCompany } from './portal-company'
 import { PortalFrame } from './portal-frame'
 
 describe('PortalFrame', () => {
@@ -30,5 +31,28 @@ describe('PortalFrame', () => {
     expect(screen.queryByRole('navigation')).toBeNull()
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
+  })
+})
+
+describe('PortalFrame company name', () => {
+  function Reporter({ name }: Readonly<{ name: string | null | undefined }>) {
+    usePortalCompany(name)
+    return <p>Page body</p>
+  }
+
+  it('AC-34.21 shows the company a page reports in the header, and drops it when the page goes', () => {
+    const { rerender } = render(
+      <PortalFrame>
+        <Reporter name="Harbour Crew" />
+      </PortalFrame>,
+    )
+    expect(within(screen.getByRole('banner')).getByText('Harbour Crew')).toBeTruthy()
+
+    rerender(
+      <PortalFrame>
+        <Reporter name={null} />
+      </PortalFrame>,
+    )
+    expect(screen.queryByText('Harbour Crew')).toBeNull()
   })
 })

@@ -13,6 +13,7 @@ public static class SecuritySetup
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IPasswordValidator<IdentityUser<Guid>>, AccountPasswordValidator>();
         services.AddScoped<AccountAudit>();
+        services.AddScoped<TokenRevoker>();
 
         // The user store that encrypts the authenticator key and hashes recovery codes replaces the framework's (AC-38.12). The concrete
         // type is registered too, so the account pages can set a key the user has just proved with a code.

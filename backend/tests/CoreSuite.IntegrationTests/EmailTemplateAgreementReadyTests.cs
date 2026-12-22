@@ -23,7 +23,7 @@ public class EmailTemplateAgreementReadyTests(ApiFactory factory)
         Assert.Equal("Agreement ready", template.Name);
         Assert.Equal("Your employment agreement is ready", template.Subject);
         Assert.Contains("{{Link}}", template.Body);
-        Assert.Equal(["Name", "Link", "ExpiresAt"], template.AllowedPlaceholders);
+        Assert.Equal(["Name", "Link", "ExpiresAt", "CompanyName"], template.AllowedPlaceholders);
         Assert.Equal(["Link"], template.RequiredPlaceholders);
     }
 

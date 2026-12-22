@@ -11,7 +11,7 @@ public enum AuditAction
     RecoveryCodeUsed,
     RecoveryCodesRenewed,
 
-    /// <summary>Written by hand in the documented SQL step for a member who lost phone and recovery codes.</summary>
+    /// <summary>A platform administrator reset a member's second sign-in step (slice 42); the note is the reason.</summary>
     TwoFactorReset,
 
     MemberInvited,
@@ -37,4 +37,10 @@ public enum AuditAction
 
     /// <summary>A platform administrator invited a tenant's first Owner; the subject is the invitation.</summary>
     TenantOwnerInvited,
+
+    /// <summary>A platform administrator invited a replacement Owner while the company has Owners; the subject is the invitation, the note the reason.</summary>
+    TenantOwnerReplacementInvited,
+
+    /// <summary>A platform administrator set or cleared the reply-to address; the note is the new address, empty when cleared.</summary>
+    TenantReplyToChanged,
 }

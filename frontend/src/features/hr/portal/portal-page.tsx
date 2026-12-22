@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { usePortalCompany } from '@/components/layout/portal-company'
 import { PortalFailed, PortalLoading } from '@/features/hr/shared/portal-states'
 import { tooManyAttemptsMessage } from '@/features/hr/shared/too-many-attempts'
 import { PortalApiError, getPortalForm, portalQueryKey, type PortalBlock, type PortalSubmitted } from './portal-api'
@@ -21,6 +22,8 @@ export function PortalPage({ token }: Readonly<{ token: string }>) {
 
   // A failed background refetch (after an upload) must not discard the form: only a blocking error wins over data.
   const block = query.error instanceof PortalApiError ? query.error.block : undefined
+  // AC-34.21: a refused link names no company anywhere.
+  usePortalCompany(blocked || block ? undefined : query.data?.companyName)
   let content
   if (submitted) {
     // AC-13.8: with review off the agreement is ready at once, so the candidate goes straight to step 2.

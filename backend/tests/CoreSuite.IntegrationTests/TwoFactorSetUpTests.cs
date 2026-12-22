@@ -191,13 +191,18 @@ public class TwoFactorSetUpTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-38.9")]
-    public async Task No_route_and_no_page_switches_two_factor_off()
+    [Trait("AC", "AC-34.24")]
+    public async Task No_member_facing_route_or_page_switches_two_factor_off_only_the_platform_reset_does()
     {
         var routes = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>().Select(endpoint => "/" + endpoint.RoutePattern.RawText!.ToLowerInvariant().TrimStart('/')).ToList();
         var relevant = routes.Where(route => route.Contains("two-factor", StringComparison.Ordinal) || route.Contains("recovery", StringComparison.Ordinal)
             || route.Contains("authenticator", StringComparison.Ordinal) || route.Contains("2fa", StringComparison.Ordinal)).Order().ToList();
-        Assert.Equal(["/account/move-two-factor", "/account/recovery-codes", "/account/setup-two-factor", "/account/two-factor"], relevant);
+        // The one route that switches two-factor off (AC-34.24): a platform administrator resets a member's second step, with a reason, one history
+        // row, a new security stamp that ends every session, and an email to the member. No company role reaches it and no member can use it on themselves.
+        const string PlatformReset = "/api/platform/tenants/{id}/members/{userid:guid}/two-factor-reset";
+        Assert.Equal(
+            ["/account/move-two-factor", "/account/recovery-codes", "/account/setup-two-factor", "/account/two-factor", PlatformReset], relevant);
 
         var user = await factory.CreateMemberAsync(DefaultTenant.Id, SystemRole.Member);
         using var browser = factory.CreateBrowser();
