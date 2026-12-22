@@ -69,7 +69,7 @@ Facts from finished slices, read only when the work touches the area:
 
 ## Active design notes
 
-None: slice 42 is done. Next: the fix branch `fix/42-lock-timeout` (approved at slice 42 Gate 2), then the PRD §14 launch checklist; slice 35 only when a customer needs it (human decides what comes next).
+None: slice 42 and `fix/42-lock-timeout` are done. Next: the PRD §14 launch checklist; slice 35 only when a customer needs it (human decides what comes next).
 
 ## Improvement on trial
 
@@ -79,7 +79,8 @@ From slice 42 Gate 2 (human, 2026-12-23): every sub-agent run has a budget of 45
 
 ### CI and human steps
 
-- `fix/42-lock-timeout` (approved, human, 2026-12-23, slice 42 Gate 2): set PostgreSQL `lock_timeout` and `statement_timeout` on the application connection so a stuck lock wait fails fast (a named error, 503 for the user) instead of waiting; 17 places take row locks and no connection bounds the wait today. Plan the values and the error mapping first; own `code-auditor` pass.
+- Main after slice 42 (2026-12-23): run 51050681080 green, every job including `sonar`; the intermittent H&S 404 did not occur in CI.
+- `fix/42-lock-timeout` merged (2026-12-23): the app role carries `lock_timeout` 15s, `statement_timeout` 30s, `idle_in_transaction_session_timeout` 60s (set by `DatabaseRoleSetup` at start-up); `DatabaseTimeoutExceptionHandler` answers SqlState 55P03 / 57014 with 503 `database_busy` and `Retry-After: 5`. Check its merge run on `main` (run id added after the push). Nothing to do at deploy: the role settings apply at the next start.
 - Intermittent test (slice 42, 2026-12-23): `PortalCompanyNameTests.Each_link_shows_the_name_of_the_company_that_owns_it_not_the_other_companys` answered 404 for a fresh H&S link once in a full local gate 2 run, then passed everywhere; cause unknown (ruled out in the slice 42 retrospective §3). `HsPortalKit.GetPortalOkAsync` now prints the refusal body and the company; on the next failure read that message and fix the cause.
 - Slice 42, before its **deploy**: three migrations (`Slice42ReplyTo`, `Slice42PlatformInvitations`, Hr `Slice42CompanyNameSignOff`). The sign-off migration changes "The HR team" to `{{CompanyName}}` in every unedited Default layout, so candidate and employee emails then sign with the company name and are sent as `"<company>" <EMAIL_FROM>`; tell the first tenant. No new secret.
 

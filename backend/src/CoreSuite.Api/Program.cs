@@ -18,6 +18,7 @@ builder.Services.AddRazorPages();
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
+builder.Services.AddExceptionHandler<DatabaseTimeoutExceptionHandler>();
 builder.Services.AddExceptionHandler<StoredFileExceptionHandler>();
 builder.Services.AddPublicRateLimiting(builder.Configuration);
 builder.Services.AddAccountRateLimiting(builder.Configuration);

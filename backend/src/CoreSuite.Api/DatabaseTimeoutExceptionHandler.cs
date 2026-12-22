@@ -1,0 +1,60 @@
+using Microsoft.AspNetCore.Diagnostics;
+using CoreSuite.SharedKernel;
+using Npgsql;
+
+namespace CoreSuite.Api;
+
+/// <summary>
+/// A lock wait that hit <c>lock_timeout</c> (55P03) or a query that hit <c>statement_timeout</c> (57014) means the database is busy, not
+/// that the request is wrong: it is answered 503 so the client can retry. A client that closed the request does not reach this: Npgsql
+/// turns that cancellation into an <see cref="OperationCanceledException"/>, so a <see cref="PostgresException"/> 57014 is always the
+/// server's own <c>statement_timeout</c>. The exception is searched through its inner exceptions because EF
+/// wraps it (<c>DbUpdateException</c>, <c>InvalidOperationException</c> from a retrying execution).
+/// </summary>
+public sealed partial class DatabaseTimeoutExceptionHandler(IProblemDetailsService problemDetails, ILogger<DatabaseTimeoutExceptionHandler> logger) : IExceptionHandler
+{
+    public const string Reason = "database_busy";
+
+    public const string Message = "The system is busy. Please try again.";
+
+    private const int RetryAfterSeconds = 5;
+
+    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+    {
+        if (TimeoutIn(exception) is not { } timeout)
+        {
+            return false;
+        }
+
+        // The endpoint and the SQLSTATE only: the exception text carries the statement and its parameters.
+        LogBusy(logger, httpContext.GetEndpoint()?.DisplayName ?? httpContext.Request.Path.Value, timeout.SqlState);
+        httpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        httpContext.Response.Headers.RetryAfter = RetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return await problemDetails.TryWriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = httpContext,
+            ProblemDetails =
+            {
+                Status = StatusCodes.Status503ServiceUnavailable,
+                Detail = Message,
+                Extensions = { [ResultControllerBase.ReasonExtension] = Reason },
+            },
+        });
+    }
+
+    private static PostgresException? TimeoutIn(Exception? exception)
+    {
+        for (; exception is not null; exception = exception.InnerException)
+        {
+            if (exception is PostgresException { SqlState: PostgresErrorCodes.LockNotAvailable or PostgresErrorCodes.QueryCanceled } timeout)
+            {
+                return timeout;
+            }
+        }
+
+        return null;
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The database was busy for {Endpoint} (SQLSTATE {SqlState}): answered 503.")]
+    private static partial void LogBusy(ILogger logger, string? endpoint, string sqlState);
+}

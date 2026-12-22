@@ -5,11 +5,28 @@ namespace CoreSuite.SharedKernel.Database;
 
 /// <summary>
 /// Start-up work on the database roles (Slice 30), done with the owner's connection: refuse an unsafe application role, create the
-/// restricted role and set its password, and grant it the tables of a schema after that schema's migrations. The statements are
+/// restricted role and set its password (and its three session timeouts, see <c>Timeouts</c>), and grant it the tables of a schema after that schema's migrations. The statements are
 /// written by hand (no tenant row is touched), which the source rules allow for this file only.
 /// </summary>
 public static class DatabaseRoleSetup
 {
+    /// <summary>
+    /// Limits of the application role's sessions, so a stuck lock fails fast (a 503 the user can retry) and no request holds a row for ever.
+    /// Fixed values, not configuration. They are role settings, which PostgreSQL applies to sessions opened after the ALTER: this runs
+    /// before the application opens its first connection (<c>Program.cs</c>), so its pool holds none from before. The owner's
+    /// connection (migrations, which may lock for long) is not touched.
+    /// </summary>
+    private static readonly (string Name, string Value)[] Timeouts =
+    [
+        // Longer than the 10 s email send timeout (ResendEmailSender.Timeout), which can run inside a transaction that holds locks:
+        // a waiter must outlast one slow send, but not wait for a transaction that is stuck.
+        ("lock_timeout", "15s"),
+        // No request query runs this long; the Gotenberg conversion (30 s) is an HTTP call, not a statement.
+        ("statement_timeout", "30s"),
+        // A leaked transaction (a request that never finished) holds its locks until it ends: PostgreSQL ends it after this.
+        ("idle_in_transaction_session_timeout", "60s"),
+    ];
+
     /// <summary>Names only the setting: never the role, the password or the connection string.</summary>
     private const string Restricted = DatabaseSettings.DefaultSetting
         + " must name a restricted role (not a superuser, not BYPASSRLS, not the owner of the schemas or tables, and not a member of such a role): "
@@ -142,6 +159,11 @@ public static class DatabaseRoleSetup
         // The verifier, not the password, goes into the statement (base64 and punctuation only, so no quote can be in it).
         var statement = $"{verb} ROLE {Quote(role)} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '{ScramSha256.Verifier(password)}'";
         await ExecuteAsync(connection, transaction, statement, cancellationToken);
+        foreach (var (name, value) in Timeouts)
+        {
+            await ExecuteAsync(connection, transaction, $"ALTER ROLE {Quote(role)} SET {name} = '{value}'", cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
     }
 
