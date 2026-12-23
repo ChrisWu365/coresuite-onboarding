@@ -1,0 +1,10 @@
+# State, plans and the filled-in inputs stay on the human's computer (AC-43.12). The lock file is committed.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.plan
+terraform.tfvars
+*.auto.tfvars
+*.tfvars.json
+crash.log

@@ -1,0 +1,13 @@
+# Copy to terraform.tfvars (gitignored) and fill in. The key files stay outside the repository and hold public keys only.
+# Paths with forward slashes, e.g. "C:/Users/<you>/.ssh/coresuite-backup.pub". Variables with a default are commented out.
+subscription_id        = ""
+admin_username         = ""
+deploy_public_key_file = ""
+backup_recipient_file  = ""
+fetch_public_key_file  = ""
+# resource_group_name = "coresuite-test"
+# location            = "eastus"
+# environment         = "test"
+# domain_name_label   = "coresuit-hr"
+# vm_size             = "Standard_D2als_v6"
+# spot                = true

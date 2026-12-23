@@ -1,0 +1,27 @@
+#cloud-config
+# Runs once, at the first start. Holds public keys only: the SSH host key is made by the VM itself and never leaves it.
+ssh_pwauth: false
+disable_root: true
+apt:
+  # unattended-upgrades holds the apt lock at the first start; bootstrap-vps.sh's apt-get waits for it instead of failing.
+  conf: |
+    DPkg::Lock::Timeout "600";
+write_files:
+  # sshd reads the first value it finds, and this file comes before the image's own drop-ins.
+  - path: /etc/ssh/sshd_config.d/01-coresuite.conf
+    permissions: "0644"
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+  - path: /root/bootstrap-vps.sh
+    permissions: "0700"
+    encoding: b64
+    content: ${bootstrap}
+  - path: /root/coresuite-fetch.pub
+    permissions: "0600"
+    content: ${jsonencode(fetch_key)}
+runcmd:
+  - [systemctl, try-reload-or-restart, ssh]
+  # The list form runs without a shell; every value was checked by a variable validation.
+  - [bash, /root/bootstrap-vps.sh, ${user}, ${recipient}, /root/coresuite-fetch.pub]

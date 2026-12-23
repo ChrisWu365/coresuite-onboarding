@@ -30,6 +30,55 @@ The deploy builds and tests nothing. Every push to `main` runs **CI** (`.github/
 
 A new VM has an empty database, so the encryption key and database password guards accept the current secrets. If the deploy job fails with "SSH to the VPS failed (exit 255)", the connection never reached the server: check these secrets, step 3 above first (every new VM has a new host key). "VPS is not provisioned" means SSH worked but step 1 is missing.
 
+## Test server with Terraform
+
+For manual tests, a test server is made with Terraform from your computer and deleted afterwards, so it costs money only while it exists. It starts with an empty database: never put real data on it. `deploy/terraform/base` (made once, kept) holds the resource group and a monthly budget that emails you at 50%, 80% and 100% (10 by default, in the subscription's billing currency); both are free. `deploy/terraform/test-server` (made for each test) holds the network, firewall, public IP, VM and disk. The state stays on your computer and is gitignored, like `terraform.tfvars`.
+
+The cheap defaults are variables: a Spot VM (`spot = false` for a regular one), `Standard_D2als_v6` (2 vCPU, 4 GB, the cheapest Spot price; `Standard_B2s` has no Spot price), a 30 GB Standard HDD, and a shutdown every evening at 22:00 New Zealand time. Shut down means deallocated: the VM costs nothing, the disk and IP still do.
+
+### Pick a region
+
+```powershell
+node scripts/azure-prices.mjs --sizes Standard_D2als_v6,Standard_D2ls_v5,Standard_B2s --currency USD
+```
+
+It lists regions from cheapest to most expensive with the Spot and regular price per hour of each size and the disk's price per month (`—` means Azure has no such price there). Signed in with `az`, it also marks sizes your subscription may not use in a region and shows your free vCPU quota in the five cheapest. Whether Azure has Spot capacity is only known at `apply`. Put the region you pick in `location`; the host name changes with it.
+
+### Set-up (once)
+
+1. Install the tools and sign in: `winget install Hashicorp.Terraform Microsoft.AzureCLI`, then `az login`.
+2. Make the base:
+
+   ```powershell
+   cd deploy/terraform/base
+   copy terraform.tfvars.example terraform.tfvars   # fill in: subscription (az account show --query id -o tsv), your email, the first of this month
+   terraform init
+   terraform apply
+   ```
+
+3. In `deploy/terraform/test-server`, copy `terraform.tfvars.example` to `terraform.tfvars` and fill in the subscription, `admin_username` (the `VPS_USER` secret) and three files outside the repository, each with a **public** key only: the public half of `VPS_SSH_KEY`, the age public key (`age-keygen -y E:\coresuite-age-key.txt | Out-File -Encoding ascii $HOME\.ssh\coresuite-age.pub`; Windows PowerShell's `>` would write UTF-16, which the check refuses) and `$HOME\.ssh\coresuite-backup.pub` ("Backups" below). Write the paths with forward slashes, for example `"C:/Users/<you>/.ssh/coresuite-backup.pub"`. Then `terraform init`.
+
+### A test
+
+1. Make the server: `terraform apply` in `deploy/terraform/test-server`. It ends once the server has run `bootstrap-vps.sh` (a few minutes) and prints `fqdn` and `known_hosts_line`.
+2. Point the `production` secrets at it. `DOMAIN` and `VPS_HOST` stay the same for the same label and region, so set them once; every new server has a new host key, so set `VPS_KNOWN_HOSTS` after every apply. The key was read through Azure's API with your sign-in, not from a first SSH connection.
+
+   ```powershell
+   gh secret set DOMAIN --env production --body "$(terraform output -raw fqdn)"
+   gh secret set VPS_HOST --env production --body "$(terraform output -raw fqdn)"
+   gh secret set VPS_KNOWN_HOSTS --env production --body "$(terraform output -raw known_hosts_line)"
+   ```
+
+3. Deploy: `gh workflow run deploy.yml --ref main` ("Deploying" above). Nothing needs to be done on the server.
+4. Test at `https://<fqdn>`.
+5. Delete it: `terraform destroy`. Then check that nothing is left: `az resource list -g coresuite-test -o table` shows nothing (the budget is not a resource and stays).
+
+### When something is wrong
+
+- **No Spot capacity**, or Azure took the Spot VM back (it is deallocated, not deleted): `apply` fails with Azure's message, or the server stops answering. Run `terraform apply -var spot=false` (a regular VM; `-var vm_size=Standard_B2s` is the cheapest regular one), or try again later.
+- **`apply` says the server did not finish its set-up**: read the set-up log through Azure's API (the VM has no Serial console: no boot diagnostics and no password): `az vm run-command invoke -g coresuite-test -n coresuite-test --command-id RunShellScript --scripts "tail -n 200 /var/log/cloud-init-output.log"`, or `ssh` in with the deploy key. Fix the cause, then `terraform destroy` and `terraform apply`.
+- **Certificates**: Let's Encrypt gives at most 5 certificates for the same host name in 7 days, and every new server asks for one. Keep a server for the whole test rather than making a new one for each step; if the limit is reached, wait or use another `domain_name_label`.
+
 ## Backups
 
 Every night at 02:30 New Zealand time, and before every deploy, `backup.sh` saves the database, the uploaded files and the sign-in keys into one encrypted file, `~/coresuite-backup/coresuite-<UTC time>.tar.age`. The server keeps those of the last 7 days, and never fewer than 7. Your computer fetches them once a day and keeps the last 14 days plus one per month for 6 months. Up to one day of work can be lost.

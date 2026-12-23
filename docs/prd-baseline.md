@@ -132,3 +132,16 @@ Launch checklist, before the first outside customer:
 - A full rehearsal with a made-up second company.
 
 To be delivered as slices 29-42 (`docs/slices/`), in this order: 36 backup and restore, 29 tenants and access, 39 tenant data isolation, 30 tenant isolation in the database, 37 tenant status and screens, 31 roles and permissions, 40 withholding sensitive details, 41 log of who viewed sensitive details, 32 account security and two-factor sign-in, 33 invitations and members, 34 platform administration, 42 recovery and company name. Then the launch checklist and the first customer; 35 custom roles follows when a customer needs it. (Order: human, 2026-12-16; 39 split from 29, and 40 from 31, human, 2026-12-17; 41 added, human, 2026-12-17; 38 merged into 32 and 42 split from 34, human, 2026-12-18.)
+
+## 15. On-Demand Test Servers with Terraform (added 2026-12-23)
+There are no real users yet, and the production VM was deleted to save money. The human wants to bring the app online only for manual tests and verification, pay as little as possible, and delete everything afterwards, using the industry practice for this: infrastructure as code with Terraform, automated in GitHub Actions.
+
+Decisions (human, 2026-12-23):
+1. **Azure only**, one fixed region chosen by the human. The server keeps the free Azure host name (`<label>.<region>.cloudapp.azure.com`), so the name, and with it `DOMAIN`, stays the same for every new server while the label and region stay the same.
+2. **Cheap by default**: a Spot VM (Azure may take it back at short notice), with a switch to use a regular VM; a Standard HDD disk; a nightly shutdown; a monthly budget that emails the human.
+3. **A fresh, empty database on every test server.** Nothing is restored from backups; real data never goes to a test server.
+4. **Prices are a report, not an automatic choice**: a script ranks regions by price from the public Azure Retail Prices API, and the human fixes the region. Industry practice chooses a region on purpose (data residency, latency) and keeps it; production's region is decided with the lawyer's review of the launch checklist (§14).
+5. **New tools approved**: the Terraform CLI with the `azurerm` provider (pinned versions, lock file committed) and Infracost (cost of a Terraform change shown on pull requests). No new NuGet or npm package.
+6. **Two slices**: first Terraform run by hand from the human's computer (43), then the automation in GitHub Actions (44).
+
+To be delivered as slices 43 and 44 (`docs/slices/`), in this order, before the remaining launch checklist work. (Human, 2026-12-23.)
