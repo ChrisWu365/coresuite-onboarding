@@ -59,7 +59,7 @@ Status: **CONFIRMED** (human, 2026-12-23, Gate 1a: all recommended defaults).
 Verification: ACs 44.9, 44.11, 44.12 (resource settings) and 44.14-44.16 (logic) get automated tests (`terraform test` with mocks, node tests for extracted scripts). ACs 44.1-44.8, 44.10 and 44.15 against real Azure and GitHub are checked by the human's first real runs after the merge, as in slice 43.
 
 ## Gate 1a answers (human, 2026-12-23: defaults)
-1. The CI identity (user-assigned managed identity, federated credential for this repository's `test` environment only, Contributor on `coresuite-test`) and the state storage (own resource group `coresuite-tfstate`) are made by `base`, applied once more by the human.
+1. The CI identity (user-assigned managed identity, federated credential for this repository's `test` environment only, Contributor on `coresuite-test`) and the state storage are made by `base`, applied once more by the human. At Gate 1b both moved into one resource group `coresuite-ci` (not `coresuite-test`, so CI cannot change its own trust), and the role became a custom one (Contributor without deleting the group, budgets or role assignments).
 2. The `test` environment has no Resend key: a test server sends no email; emails stay unsent in the outbox.
 3. Public values (public keys, `admin_username`, subscription / tenant / client ids) are `test` environment variables; private ones (`VPS_SSH_KEY`, database and admin passwords, `DATA_ENCRYPTION_KEY`, Grafana password, `INFRACOST_API_KEY`) are `test` environment secrets, separate from production's.
 4. Nightly destroy at 23:00 New Zealand daylight time as a fixed UTC cron (22:00 during NZ standard time).
