@@ -54,9 +54,13 @@ Slices 26-27 deliver PRD §12 (split at Gate 1b, human 2026-12-14): 26 rehire an
 - [x] 33 Invitations and members — `DONE`, human step open before launch ([doc](../docs/slices/33-invitations-and-members.md), [retro](../docs/retrospectives/33-invitations-and-members.md))
 - [x] 34 Platform administration — `DONE`, human step open before its deploy ([doc](../docs/slices/34-platform-administration.md), [retro](../docs/retrospectives/34-platform-administration.md))
 - [x] 42 Recovery and company name — `DONE`, split from 34, human step open before its deploy ([doc](../docs/slices/42-recovery-and-company-name.md), [retro](../docs/retrospectives/42-recovery-and-company-name.md))
+- [x] 43 Terraform test server — `DONE` ([doc](../docs/slices/43-terraform-test-server.md), [retro](../docs/retrospectives/43-terraform-test-server.md))
+- [ ] 44 Test server automation — `TODO` ([doc](../docs/slices/44-test-server-automation.md))
 - [ ] 35 Custom roles — `TODO`, after the first customer, only when one needs it ([doc](../docs/slices/35-custom-roles.md))
 
 Slices 29-42 deliver PRD §14 (multi-tenancy; approved by the human, 2026-12-16). **The list order above is the delivery order, not the numbers.** On 2026-12-18 the human merged 38 into 32 and split 42 from 34; ACs keep their IDs. No second tenant can be created before 34, so each slice can ship alone. After 42 comes the launch checklist in PRD §14. Each slice's ACs are `DRAFT` until its own Gate 1a.
+
+Slices 43-44 deliver PRD §15 (on-demand test servers with Terraform; human, 2026-12-23): 43 by hand, then 44 in GitHub Actions. Terraform, the `azurerm` provider and Infracost are approved tools (PRD §15.5).
 
 ## Reference facts
 
@@ -69,18 +73,20 @@ Facts from finished slices, read only when the work touches the area:
 
 ## Active design notes
 
-None: slice 42 and `fix/42-lock-timeout` are done. Next: the PRD §14 launch checklist; slice 35 only when a customer needs it (human decides what comes next).
+None: slice 43 is done; slice 44 starts with Gate 1a (its ACs are `DRAFT`).
 
 ## Improvement on trial
 
-From slice 42 Gate 2 (human, 2026-12-23): every sub-agent run has a budget of 45 minutes or 60 tool calls (item 8 of `.claude/agents/backend-dev.md` and `frontend-dev.md`); at the budget it stops and reports. Judge it in the next retrospective §4: no sub-agent run over its budget without a report, and no rise in must-fix findings. Kept from slice 42: gate 2/4 full output to a scratchpad file; a fresh `code-auditor` for second-round audits (50k tokens in slice 42). Kept from slice 33: gate 2's hang guard (`--blame-hang-timeout 5m`). Kept from slice 32: an E2E step that needs a signed-out browser opens a new browser context. Kept from slice 41: `frontend-dev` runs every spec importing a changed `src/test/` file.
+From slice 43 Gate 2 (human, 2026-12-23): `git-committer` copies the brief's trailer lines verbatim and stops to report if it disagrees (`.claude/agents/git-committer.md` step 5). Judge it in the next retrospective §4: every commit of the slice carries exactly the brief's trailers, no amend needed. Kept from slice 42 (judged in slice 43: no run reached it, largest 46 tool calls): every sub-agent run has a budget of 45 minutes or 60 tool calls (item 8 of `.claude/agents/backend-dev.md` and `frontend-dev.md`); at the budget it stops and reports. Kept from slice 42: gate 2/4 full output to a scratchpad file; a fresh `code-auditor` for second-round audits (50k tokens in slice 42). Kept from slice 33: gate 2's hang guard (`--blame-hang-timeout 5m`). Kept from slice 32: an E2E step that needs a signed-out browser opens a new browser context. Kept from slice 41: `frontend-dev` runs every spec importing a changed `src/test/` file.
 
 ## Open items
 
 ### CI and human steps
 
+- Production VM deleted by the human again (2026-12-23) to save money; there is no production server. Test servers come from `deploy/terraform/test-server` (slice 43, `deploy/README.md` "Test server with Terraform"); the `production` GitHub secrets `DOMAIN` / `VPS_HOST` point at the test server's name `coresuit-hr.eastus.cloudapp.azure.com`, `VPS_KNOWN_HOSTS` is reset after each apply. `deploy/terraform/base` (resource group `coresuite-test`, US$10 budget) stays; local Terraform state in both folders is gitignored. A production server for real data is a later decision.
+- Slice 43 human steps: mark SonarCloud hotspot S4036 (`scripts/azure-availability.mjs`, `az.cmd` through the shell on Windows, arguments checked) as reviewed after the push; make a new classic age key pair before production backups start (the old private key was pasted into a chat on 2026-12-23: treat it as exposed, keep it offline for old backups), then point `backup_recipient_file` at the new public key.
 - Main after slice 42 (2026-12-23): run 51050681080 green, every job including `sonar`; the intermittent H&S 404 did not occur in CI.
-- `fix/42-lock-timeout` merged (2026-12-23): the app role carries `lock_timeout` 15s, `statement_timeout` 30s, `idle_in_transaction_session_timeout` 60s (set by `DatabaseRoleSetup` at start-up); `DatabaseTimeoutExceptionHandler` answers SqlState 55P03 / 57014 with 503 `database_busy` and `Retry-After: 5`. Check its merge run on `main` (run id added after the push). Nothing to do at deploy: the role settings apply at the next start.
+- `fix/42-lock-timeout` merged (2026-12-23): the app role carries `lock_timeout` 15s, `statement_timeout` 30s, `idle_in_transaction_session_timeout` 60s (set by `DatabaseRoleSetup` at start-up); `DatabaseTimeoutExceptionHandler` answers SqlState 55P03 / 57014 with 503 `database_busy` and `Retry-After: 5`. Its merge run 51162419480 failed once in `publish-images` (no error line in the log) and passed every job on the re-run (attempt 2). Nothing to do at deploy: the role settings apply at the next start.
 - Intermittent test (slice 42, 2026-12-23): `PortalCompanyNameTests.Each_link_shows_the_name_of_the_company_that_owns_it_not_the_other_companys` answered 404 for a fresh H&S link once in a full local gate 2 run, then passed everywhere; cause unknown (ruled out in the slice 42 retrospective §3). `HsPortalKit.GetPortalOkAsync` now prints the refusal body and the company; on the next failure read that message and fix the cause.
 - Slice 42, before its **deploy**: three migrations (`Slice42ReplyTo`, `Slice42PlatformInvitations`, Hr `Slice42CompanyNameSignOff`). The sign-off migration changes "The HR team" to `{{CompanyName}}` in every unedited Default layout, so candidate and employee emails then sign with the company name and are sent as `"<company>" <EMAIL_FROM>`; tell the first tenant. No new secret.
 

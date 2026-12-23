@@ -8,6 +8,7 @@
 #   frontend-tests ──────┤
 #   scripts-tests ───────┘
 #   frontend
+#   terraform
 #   e2e ─→ publish-images (push to main only)
 name: CI
 
@@ -175,6 +176,31 @@ jobs:
           path: scripts-lcov.info
           if-no-files-found: error
           retention-days: 7
+
+  # The Terraform test server (deploy/terraform, Slice 43): formatting, validation and `terraform test` against a mock
+  # provider. No Azure sign-in: nothing here can create or change a resource.
+  terraform:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: Formatting
+        run: terraform fmt -check -recursive deploy/terraform
+      - name: Validate and test
+        run: |
+          for dir in deploy/terraform/base deploy/terraform/test-server; do
+            echo "::group::$dir"
+            terraform -chdir="$dir" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="$dir" validate
+            terraform -chdir="$dir" test
+            echo "::endgroup::"
+          done
 
   # Browser tests against the real Compose stack (Caddy + API + Postgres + observability), with the images built from
   # this commit. On a push to main these exact images are handed to publish-images.

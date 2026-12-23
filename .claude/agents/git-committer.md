@@ -17,7 +17,7 @@ Your brief from the Main Session gives: the paths to stage (or "all changes"), a
 5. Write the message in the style of `git log -5 --format='%s%n%b'`:
    - Subject: at most 72 characters, no trailing period. Slices: `Slice NN: <Name>`; fixes: `Fix <what>` (or the brief's subject if it gives one).
    - Blank line, then a body of plain prose wrapped at 72 columns: what changed for the user or the system, and why. No bullet dump of file names, no "This commit ...".
-   - Blank line, then the trailer lines from the brief, verbatim.
+   - Blank line, then the trailer lines from the brief, copied exactly as given: never replace, reword or add one (not even your own model's `Co-Authored-By`). If you think a trailer is wrong, stop before committing and report why; the Main Session decides.
    Pass it through a heredoc: `git commit -F - <<'EOF'` ... `EOF`. Never use `--no-verify` or `--amend`.
 6. If the commit fails (hook, nothing staged), do not work around it: report the output.
 7. Report in at most five lines: the commit hash (`git log -1 --format=%h`), the subject, the number of files committed, and anything left unstaged.
