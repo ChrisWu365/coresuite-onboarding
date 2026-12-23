@@ -47,3 +47,9 @@ variable "budget_start_date" {
     error_message = "budget_start_date must be the first day of a month, e.g. 2026-12-01T00:00:00Z."
   }
 }
+
+variable "github_repository" {
+  description = "The repository whose `test` environment may sign in to Azure (owner/name)."
+  type        = string
+  default     = "ChrisWu365/coresuite-onboarding"
+}

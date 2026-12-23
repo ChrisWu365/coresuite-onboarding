@@ -125,6 +125,7 @@ test('the E2E override is used by CI and scripts/e2e.mjs, and the deploy never c
   const workflow = (name) => readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8');
   assert.match(block(block(workflow('ci.yml'), 0, 'jobs'), 2, 'e2e'), /COMPOSE_FILE:\s*docker-compose\.yml:docker-compose\.e2e\.yml/);
   assert.doesNotMatch(workflow('deploy.yml'), /docker-compose\.e2e\.yml/);
+  assert.doesNotMatch(workflow('deploy-app.yml'), /docker-compose\.e2e\.yml/);
   const runner = readFileSync(new URL('./e2e.mjs', import.meta.url), 'utf8');
   assert.match(runner, /'-f', 'docker-compose\.yml', '-f', 'docker-compose\.e2e\.yml'/);
 });

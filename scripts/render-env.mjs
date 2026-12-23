@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Renders the production .env from the GitHub 'production' environment secrets (Slice 09, PRD §6).
+// Renders the .env from the GitHub environment's secrets ('production'; 'test' for a test server, DEPLOY_ENVIRONMENT) (Slice 09, PRD §6).
 //
 //   (umask 077; node scripts/render-env.mjs > "$RUNNER_TEMP/env-payload")
 //
@@ -19,6 +19,8 @@ export const OPTIONAL = ['RESEND_API_KEY', 'EMAIL_FROM'];
 const IMAGE = ['IMAGE_REPO', 'IMAGE_TAG'];
 
 const present = (env, name) => (env[name] ?? '') !== '';
+// The GitHub environment the deploy runs in (deploy-app.yml passes it); only used in messages.
+const environmentName = (env) => (env.DEPLOY_ENVIRONMENT ?? '') || 'production';
 
 // Caddy reads DOMAIN as its site address and the api builds its public URL from it. A bare public host name is the only
 // value that gets a Let's Encrypt certificate: "localhost" (or any name without a dot) makes Caddy serve only its
@@ -32,7 +34,7 @@ const RESERVED_TLD = /\.(?:localhost|local|internal|test|invalid|example)$/i;
 export function validateSecrets(env) {
   const errors = [];
   for (const name of [...REQUIRED, ...IMAGE]) {
-    if (!present(env, name)) errors.push(`${name} is missing or empty in the GitHub 'production' environment.`);
+    if (!present(env, name)) errors.push(`${name} is missing or empty in the GitHub '${environmentName(env)}' environment.`);
   }
   if (present(env, 'RESEND_API_KEY') && !present(env, 'EMAIL_FROM')) {
     errors.push('EMAIL_FROM is required when RESEND_API_KEY is set (an address on a domain verified in Resend).');
@@ -85,7 +87,7 @@ export function main(stdout) {
     return 1;
   }
   stdout.write(renderPayload(process.env));
-  console.error('Rendered the production .env payload.');
+  console.error(`Rendered the ${environmentName(process.env)} .env payload.`);
   return 0;
 }
 

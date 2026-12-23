@@ -79,7 +79,7 @@ describe('backup wiring', () => {
   });
 
   it('AC-36.7 a deploy backs up before it changes the settings or starts the new version, and stops when that fails', () => {
-    const deploy = text('../.github/workflows/deploy.yml');
+    const deploy = text('../.github/workflows/deploy-app.yml');
     const order = ['VPS is not provisioned', 'backup.sh --deploy', 'nothing was deployed', 'exit 1', 'bash ~/coresuite/apply-env.sh', 'docker compose up -d'];
     let at = 0;
     for (const step of order) {
