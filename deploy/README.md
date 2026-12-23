@@ -32,9 +32,11 @@ A new VM has an empty database, so the encryption key and database password guar
 
 ## Test server with Terraform
 
-For manual tests, a test server is made with Terraform from your computer and deleted afterwards, so it costs money only while it exists. It starts with an empty database: never put real data on it. `deploy/terraform/base` (made once, kept) holds the resource group and a monthly budget that emails you at 50%, 80% and 100% (10 by default, in the subscription's billing currency); both are free. `deploy/terraform/test-server` (made for each test) holds the network, firewall, public IP, VM and disk. The state stays on your computer and is gitignored, like `terraform.tfvars`.
+For manual tests, a test server is made with Terraform and deleted afterwards, so it costs money only while it exists. It starts with an empty database: never put real data on it. `deploy/terraform/base` (made once, kept) holds the resource group `coresuite-test` and a monthly budget that emails you at 50%, 80% and 100% (10 by default, in the subscription's billing currency), and, in a second group `coresuite-ci`, the storage account that keeps the Terraform state and the identity GitHub signs in as. `deploy/terraform/test-server` (made for each test) holds the network, firewall, public IP, VM and disk.
 
-The cheap defaults are variables: a Spot VM (`spot = false` for a regular one), `Standard_D2als_v6` (2 vCPU, 4 GB, the cheapest Spot price; `Standard_B2s` has no Spot price), a 30 GB Standard HDD, and a shutdown every evening at 22:00 New Zealand time. Shut down means deallocated: the VM costs nothing, the disk and IP still do.
+The workflow `test-server.yml` makes the server, deploys the newest tested commit of `main` to it, and deletes it. It runs in the GitHub environment `test`, which only `main` may use; Azure trusts only that environment (OIDC: no Azure password or key is stored in GitHub), and the environment holds none of the production secrets. The identity may change the group `coresuite-test` and the state blobs, nothing else: it cannot delete the group, set budgets or give anyone a role. The state is in the storage account, so your computer and GitHub use the same one.
+
+The cheap defaults are variables: a Spot VM (`spot = false` for a regular one), `Standard_D2als_v6` (2 vCPU, 4 GB, the cheapest Spot price; `Standard_B2s` has no Spot price), a 30 GB Standard HDD, and a shutdown every evening at 22:00 New Zealand time. Shut down means deallocated: the VM costs nothing, the disk and IP still do. The server itself is deleted every night at 23:00 New Zealand time.
 
 ### Pick a region
 
@@ -47,37 +49,78 @@ It lists regions from cheapest to most expensive with the Spot and regular price
 ### Set-up (once)
 
 1. Install the tools and sign in: `winget install Hashicorp.Terraform Microsoft.AzureCLI`, then `az login`.
-2. Make the base:
+2. The subscription must have these providers registered, because the CI identity may not register them: `az provider register --namespace Microsoft.Compute` (and likewise `Microsoft.Network`, `Microsoft.Storage`, `Microsoft.ManagedIdentity`, `Microsoft.DevTestLab`; `az provider list --query "[?registrationState=='Registered'].namespace" -o tsv` shows what is done).
+3. Make the base (again, if you made it before: it now adds the state storage and the identity):
 
    ```powershell
    cd deploy/terraform/base
    copy terraform.tfvars.example terraform.tfvars   # fill in: subscription (az account show --query id -o tsv), your email, the first of this month
    terraform init
    terraform apply
+   terraform output
    ```
 
-3. In `deploy/terraform/test-server`, copy `terraform.tfvars.example` to `terraform.tfvars` and fill in the subscription, `admin_username` (the `VPS_USER` secret) and three files outside the repository, each with a **public** key only: the public half of `VPS_SSH_KEY`, the age public key (`age-keygen -y E:\coresuite-age-key.txt | Out-File -Encoding ascii $HOME\.ssh\coresuite-age.pub`; Windows PowerShell's `>` would write UTF-16, which the check refuses) and `$HOME\.ssh\coresuite-backup.pub` ("Backups" below). Write the paths with forward slashes, for example `"C:/Users/<you>/.ssh/coresuite-backup.pub"`. Then `terraform init`.
-
-### A test
-
-1. Make the server: `terraform apply` in `deploy/terraform/test-server`. It ends once the server has run `bootstrap-vps.sh` (a few minutes) and prints `fqdn` and `known_hosts_line`.
-2. Point the `production` secrets at it. `DOMAIN` and `VPS_HOST` stay the same for the same label and region, so set them once; every new server has a new host key, so set `VPS_KNOWN_HOSTS` after every apply. The key was read through Azure's API with your sign-in, not from a first SSH connection.
+   The state of `base` stays on your computer (gitignored, like `terraform.tfvars`): it creates the storage the other state lives in.
+4. Make the GitHub environment `test` and allow only `main` to use it (Settings, Environments, New environment `test`, Deployment branches and tags: Selected branches and tags, add `main`).
+5. Fill the environment. Variables are not secret (ids and **public** keys); `<...>` comes from `terraform output` in `base` or from your files. Write the paths of the key files as your computer has them. Run in PowerShell:
 
    ```powershell
-   gh secret set DOMAIN --env production --body "$(terraform output -raw fqdn)"
-   gh secret set VPS_HOST --env production --body "$(terraform output -raw fqdn)"
-   gh secret set VPS_KNOWN_HOSTS --env production --body "$(terraform output -raw known_hosts_line)"
+   gh variable set AZURE_CLIENT_ID --env test --body "<client_id>"
+   gh variable set AZURE_TENANT_ID --env test --body "<tenant_id>"
+   gh variable set AZURE_SUBSCRIPTION_ID --env test --body "<subscription id>"
+   gh variable set VPS_USER --env test --body "<deploy user name, e.g. deploy>"
+   gh variable set VPS_DEPLOY_PUBLIC_KEY --env test --body "$(Get-Content $HOME\.ssh\<deploy key>.pub -Raw)"
+   gh variable set BACKUP_RECIPIENT --env test --body "$(Get-Content $HOME\.ssh\coresuite-age.pub -Raw)"
+   gh variable set BACKUP_FETCH_PUBLIC_KEY --env test --body "$(Get-Content $HOME\.ssh\coresuite-backup.pub -Raw)"
    ```
 
-3. Deploy: `gh workflow run deploy.yml --ref main` ("Deploying" above). Nothing needs to be done on the server.
-4. Test at `https://<fqdn>`.
-5. Delete it: `terraform destroy`. Then check that nothing is left: `az resource list -g coresuite-test -o table` shows nothing (the budget is not a resource and stays).
+   The secrets are the ones a deploy needs (the list at the top of this file); use **different** passwords and keys from production, because a test server is only for tests:
+
+   ```powershell
+   gh secret set VPS_SSH_KEY --env test < $HOME\.ssh\<deploy key>
+   gh secret set POSTGRES_PASSWORD --env test
+   gh secret set POSTGRES_APP_PASSWORD --env test
+   gh secret set ADMIN_EMAIL --env test
+   gh secret set ADMIN_PASSWORD --env test
+   gh secret set DATA_ENCRYPTION_KEY --env test
+   gh secret set GRAFANA_ADMIN_PASSWORD --env test
+   ```
+
+   (`gh secret set` without `--body` asks for the value.) There is no `RESEND_API_KEY` here: a test server sends no email.
+6. The Infracost key: get a free one with `infracost auth login` (or from the Infracost dashboard), then `gh secret set INFRACOST_API_KEY` (a **repository** secret, not a `test` one: a pull request cannot reach `test`).
+7. Move the state of `test-server` from your computer to the storage account. In `deploy/terraform/test-server`, copy `terraform.tfvars.example` to `terraform.tfvars` (if you have none), fill in the subscription, `admin_username` (the `VPS_USER` variable) and the three public key files (the keys from step 5; outside the repository, written with forward slashes), then:
+
+   ```powershell
+   terraform init -migrate-state
+   ```
+
+   Answer `yes` to copy the existing state. Afterwards `terraform state list` shows the same resources, and the local `terraform.tfstate` can be deleted.
+8. Remove the test-server values from `production`, which now belong to `test`: `gh secret delete DOMAIN --env production`, `gh secret delete VPS_HOST --env production` and `gh secret delete VPS_KNOWN_HOSTS --env production`. Production gets its own values when a production server exists.
+
+### Daily use
+
+```powershell
+gh workflow run test-server.yml -f action=up      # make the server and deploy; the run summary shows https://<fqdn>
+gh workflow run test-server.yml -f action=down    # delete it; the summary lists what was removed
+gh workflow run test-server.yml -f action=up -f spot=false   # a regular VM, when Spot has no capacity
+```
+
+`up` takes a few minutes (Terraform, then the deploy). Run `up` again on a running server to deploy again: Terraform changes nothing. Test at `https://<fqdn>`. Every night at 23:00 New Zealand time the workflow deletes the server if there is one. Only one run goes at a time; a second waits. GitHub keeps one waiting run only, so a run in progress plus a manual start can replace the waiting nightly delete: after a late test, run `down` by hand. Check afterwards that nothing is left: `az resource list -g coresuite-test -o table` shows nothing (the budget is not a resource and stays).
+
+You can still run `terraform apply` or `terraform destroy` in `deploy/terraform/test-server` from your computer: it uses the same state, and the lock stops it when a workflow run is changing it.
+
+### Cost of a change
+
+A change under `deploy/terraform/` shows its effect on the monthly cost in the run summary of the Infracost workflow, and on a pull request as one comment that later commits update. The VM is priced at the regular rate, an upper bound: the Spot VM is cheaper.
 
 ### When something is wrong
 
-- **No Spot capacity**, or Azure took the Spot VM back (it is deallocated, not deleted): `apply` fails with Azure's message, or the server stops answering. Run `terraform apply -var spot=false` (a regular VM; `-var vm_size=Standard_B2s` is the cheapest regular one), or try again later.
-- **`apply` says the server did not finish its set-up**: read the set-up log through Azure's API (the VM has no Serial console: no boot diagnostics and no password): `az vm run-command invoke -g coresuite-test -n coresuite-test --command-id RunShellScript --scripts "tail -n 200 /var/log/cloud-init-output.log"`, or `ssh` in with the deploy key. Fix the cause, then `terraform destroy` and `terraform apply`.
-- **Certificates**: Let's Encrypt gives at most 5 certificates for the same host name in 7 days, and every new server asks for one. Keep a server for the whole test rather than making a new one for each step; if the limit is reached, wait or use another `domain_name_label`.
+- **The run fails at once naming a variable or secret**: it is missing or empty in the `test` environment (step 5). The name is shown, never the value.
+- **A run from another branch stops before any step**: that is on purpose; only `main` may use `test`.
+- **No Spot capacity**, or Azure took the Spot VM back (it is deallocated, not deleted): `up` fails with Azure's message and the summary says so; run it again with `-f spot=false` (`-var vm_size=Standard_B2s` from your computer is the cheapest regular one), or try again later.
+- **`up` says the server did not finish its set-up**: read the set-up log through Azure's API (the VM has no Serial console: no boot diagnostics and no password): `az vm run-command invoke -g coresuite-test -n coresuite-test --command-id RunShellScript --scripts "tail -n 200 /var/log/cloud-init-output.log"`, or `ssh` in with the deploy key. Fix the cause, run `down`, then `up`.
+- **A run was cancelled or the runner died**: the state may be locked. Run `terraform force-unlock <id>` (the id is in the error) from `deploy/terraform/test-server`, then `down` and `up`.
+- **Certificates**: Let's Encrypt gives at most 5 certificates for the same host name in 7 days, and every new server asks for one. The nightly delete makes a new server every day you test: keep one server for the whole test, or use another `domain_name_label`.
 
 ## Backups
 

@@ -1,0 +1,70 @@
+# Shows what a change under deploy/terraform/ does to the monthly cost of the test server (Slice 44): in the run summary,
+# and on a pull request as one comment that later commits update. It reads the Terraform code only: no Azure sign-in.
+# The key is a repository secret (INFRACOST_API_KEY), not a 'test' one: a branch run cannot reach that environment.
+name: Infracost
+
+on:
+  push:
+    branches: [main]
+    paths: ['deploy/terraform/**']
+  pull_request:
+    paths: ['deploy/terraform/**']
+
+concurrency:
+  group: infracost-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The commit before the push is the baseline.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.before }}
+          path: before
+          persist-credentials: false
+      - uses: infracost/actions/setup@57439dfedd082925ec2ea437469312b772518f17 # v5.0.2
+        with:
+          api-key: ${{ secrets.INFRACOST_API_KEY }}
+      # bash: the files in git are not executable.
+      - run: bash scripts/infracost-diff.sh before
+
+  pull-request:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write # the one comment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The base branch is the baseline.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: before
+          persist-credentials: false
+      - uses: infracost/actions/setup@57439dfedd082925ec2ea437469312b772518f17 # v5.0.2
+        with:
+          api-key: ${{ secrets.INFRACOST_API_KEY }}
+      # bash: the files in git are not executable.
+      - run: bash scripts/infracost-diff.sh before
+      - name: Comment on the pull request
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: >-
+          infracost comment github --path "$RUNNER_TEMP/infracost-diff.json" --repo "$REPO" --pull-request "$PR"
+          --github-token "$GITHUB_TOKEN" --behavior=update

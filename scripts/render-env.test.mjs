@@ -181,11 +181,39 @@ describe('documentation of the secrets', () => {
   it('AC-18.16 .env.example, deploy/README.md and the deploy job name every required secret', () => {
     const example = read('.env.example');
     const readme = read('deploy/README.md');
-    const workflow = read('.github/workflows/deploy.yml');
+    const workflow = read('.github/workflows/deploy-app.yml');
     for (const name of REQUIRED) {
       assert.match(example, new RegExp(`^${name}=`, 'm'), `.env.example lacks ${name}`);
       assert.ok(readme.includes(`\`${name}\``), `deploy/README.md lacks ${name}`);
-      assert.ok(workflow.includes(`${name}: \${{ secrets.${name} }}`), `the render step lacks ${name}`);
+      // DOMAIN may come from the caller (a test server's host name) before the secret.
+      assert.match(workflow, new RegExp(`${name}: \\$\\{\\{ ${name === 'DOMAIN' ? '(inputs\\.domain \\|\\| )?' : ''}secrets\\.${name} \\}\\}`), `the render step lacks ${name}`);
     }
+  });
+});
+
+describe('the environment named in messages (Slice 44)', () => {
+  it('AC-44.14 names production by default', () => {
+    const errors = validateSecrets({ ...valid(), DOMAIN: '' });
+    assert.ok(errors.some((e) => e.includes("GitHub 'production' environment")));
+  });
+
+  it('AC-44.14 names the environment the deploy runs in', () => {
+    const errors = validateSecrets({ ...valid(), DOMAIN: '', DEPLOY_ENVIRONMENT: 'test' });
+    assert.ok(errors.some((e) => e.includes("GitHub 'test' environment") && e.startsWith('DOMAIN')));
+    assert.ok(!errors.some((e) => e.includes('production')));
+  });
+
+  it('AC-44.14 the success message names the environment too', () => {
+    const lines = [];
+    const out = { isTTY: false, write() {} };
+    const saved = [process.env, console.error];
+    process.env = { ...valid(), DEPLOY_ENVIRONMENT: 'test' };
+    console.error = (m) => lines.push(m);
+    try {
+      assert.equal(main(out), 0);
+    } finally {
+      [process.env, console.error] = saved;
+    }
+    assert.deepEqual(lines, ['Rendered the test .env payload.']);
   });
 });

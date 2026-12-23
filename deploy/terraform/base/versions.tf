@@ -12,6 +12,8 @@ terraform {
 
 # Signs in as the human through `az login`; no secret is stored here or in the state.
 provider "azurerm" {
+  # The state storage has no shared key: the provider reads and writes its settings with the same sign-in.
+  storage_use_azuread = true
   features {}
   subscription_id = var.subscription_id
 }

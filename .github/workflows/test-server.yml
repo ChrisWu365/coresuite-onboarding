@@ -1,0 +1,165 @@
+# Makes or removes the test server (deploy/terraform/test-server) and deploys the app to it (deploy/README.md,
+# "Test server with Terraform"). Everything it needs lives in the 'test' GitHub environment: its branch policy lets only
+# main run it, Azure trusts only that environment (OIDC, no stored secret), and it holds none of the production secrets.
+name: Test server
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: up = make the server and deploy; down = delete it
+        type: choice
+        required: true
+        options:
+          - up
+          - down
+      spot:
+        description: Spot VM (cheap, Azure may have none free; then run up again with this off)
+        type: boolean
+        default: true
+  schedule:
+    # Every night the server is deleted if it exists: 10:00 UTC is 23:00 NZDT (22:00 NZST). GitHub cron has no time zone.
+    - cron: '0 10 * * *'
+
+# One run at a time, and a running one is never cancelled halfway (it would leave Azure and the state half changed).
+# GitHub keeps at most one waiting run, so a third one replaces the waiting second one.
+concurrency:
+  group: test-server
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: test
+    permissions:
+      contents: read
+      id-token: write # the OIDC token Azure exchanges for the CI identity
+    outputs:
+      fqdn: ${{ steps.up.outputs.fqdn }}
+      known_hosts_line: ${{ steps.up.outputs.known_hosts_line }}
+    env:
+      ACTION: ${{ github.event_name == 'schedule' && 'down' || inputs.action }}
+      ARM_USE_OIDC: 'true'
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_admin_username: ${{ vars.VPS_USER }}
+      TF_INPUT: 'false'
+    defaults:
+      run:
+        working-directory: deploy/terraform/test-server
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+
+      # Before Azure is touched: names every missing value (never a value), so one run shows all of them.
+      - name: Check the test environment settings
+        working-directory: .
+        # The environment's own names, so a message names what the human has to create.
+        env:
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          VPS_USER: ${{ vars.VPS_USER }}
+          VPS_DEPLOY_PUBLIC_KEY: ${{ vars.VPS_DEPLOY_PUBLIC_KEY }}
+          BACKUP_RECIPIENT: ${{ vars.BACKUP_RECIPIENT }}
+          BACKUP_FETCH_PUBLIC_KEY: ${{ vars.BACKUP_FETCH_PUBLIC_KEY }}
+        run: node scripts/check-env.mjs AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID VPS_USER VPS_DEPLOY_PUBLIC_KEY BACKUP_RECIPIENT BACKUP_FETCH_PUBLIC_KEY
+      # The deploy job runs only after up, but it would fail late (after the server exists) on a missing secret.
+      - name: Check the deploy secrets
+        if: env.ACTION == 'up'
+        working-directory: .
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          POSTGRES_APP_PASSWORD: ${{ secrets.POSTGRES_APP_PASSWORD }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          DATA_ENCRYPTION_KEY: ${{ secrets.DATA_ENCRYPTION_KEY }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+        run: node scripts/check-env.mjs VPS_SSH_KEY POSTGRES_PASSWORD POSTGRES_APP_PASSWORD ADMIN_EMAIL ADMIN_PASSWORD DATA_ENCRYPTION_KEY GRAFANA_ADMIN_PASSWORD
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      # The variables ask for files; they hold public keys only. Destroy needs them too: its plan reads the variables.
+      - name: Write the public keys
+        env:
+          VPS_DEPLOY_PUBLIC_KEY: ${{ vars.VPS_DEPLOY_PUBLIC_KEY }}
+          BACKUP_RECIPIENT: ${{ vars.BACKUP_RECIPIENT }}
+          BACKUP_FETCH_PUBLIC_KEY: ${{ vars.BACKUP_FETCH_PUBLIC_KEY }}
+        run: |
+          printf '%s\n' "$VPS_DEPLOY_PUBLIC_KEY" > "$RUNNER_TEMP/deploy.pub"
+          printf '%s\n' "$BACKUP_RECIPIENT" > "$RUNNER_TEMP/recipient.txt"
+          printf '%s\n' "$BACKUP_FETCH_PUBLIC_KEY" > "$RUNNER_TEMP/fetch.pub"
+          {
+            echo "TF_VAR_deploy_public_key_file=$RUNNER_TEMP/deploy.pub"
+            echo "TF_VAR_backup_recipient_file=$RUNNER_TEMP/recipient.txt"
+            echo "TF_VAR_fetch_public_key_file=$RUNNER_TEMP/fetch.pub"
+          } >> "$GITHUB_ENV"
+
+      - name: Terraform init
+        run: terraform init -input=false -lockfile=readonly
+
+      - name: Make the server
+        id: up
+        if: env.ACTION == 'up'
+        env:
+          SPOT: ${{ inputs.spot }}
+        run: |
+          terraform apply -auto-approve -input=false -var "spot=$SPOT"
+          fqdn=$(terraform output -raw fqdn)
+          {
+            echo "fqdn=$fqdn"
+            echo "known_hosts_line=$(terraform output -raw known_hosts_line)"
+          } >> "$GITHUB_OUTPUT"
+          echo "### Test server is up: https://$fqdn" >> "$GITHUB_STEP_SUMMARY"
+      - name: Say what to do when Spot has no capacity
+        if: failure() && steps.up.conclusion == 'failure' && inputs.spot
+        run: |
+          {
+            echo "### The server was not made"
+            echo "Azure may have had no Spot capacity (see Azure's message in the log of the step above). Start it again with the input **spot** turned off: a regular VM of the same size."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete the server
+        if: env.ACTION == 'down'
+        run: |
+          # `state pull` prints nothing when no state was ever written, and fails on a real error (set -e stops the step);
+          # `state list` fails on both. The list is read before destroy so the summary can say what was removed.
+          terraform state pull > "$RUNNER_TEMP/state.json"
+          resources=$(node "$GITHUB_WORKSPACE/scripts/state-summary.mjs" < "$RUNNER_TEMP/state.json")
+          if [ -z "$resources" ]; then
+            echo "### No test server: nothing to remove" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          terraform destroy -auto-approve -input=false
+          {
+            echo "### Removed"
+            printf '%s\n' "$resources" | sed 's/^/- `/; s/$/`/'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: terraform
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'up'
+    # A called workflow gets only what the caller grants: what its job asks for, and no Azure sign-in.
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    uses: ./.github/workflows/deploy-app.yml
+    with:
+      environment: test
+      domain: ${{ needs.terraform.outputs.fqdn }}
+      known_hosts: ${{ needs.terraform.outputs.known_hosts_line }}
