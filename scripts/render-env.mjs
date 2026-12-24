@@ -2,6 +2,7 @@
 // Renders the .env from the GitHub environment's secrets ('production'; 'test' for a test server, DEPLOY_ENVIRONMENT) (Slice 09, PRD §6).
 //
 //   (umask 077; node scripts/render-env.mjs > "$RUNNER_TEMP/env-payload")
+//   node scripts/render-env.mjs --check   (test-server.yml, before Azure is touched: validates only, prints nothing)
 //
 // The payload goes to stdout and the caller redirects it, so the script opens no path taken from its input (SonarCloud
 // S8707); it refuses to print to a terminal, where the secrets would be shown.
@@ -30,10 +31,16 @@ const environmentName = (env) => (env.DEPLOY_ENVIRONMENT ?? '') || 'production';
 const PUBLIC_HOST = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/i;
 const RESERVED_TLD = /\.(?:localhost|local|internal|test|invalid|example)$/i;
 
-/** Returns one message per problem; an empty array means the secrets can be rendered. */
-export function validateSecrets(env) {
+// Known only to the deploy job (DOMAIN comes from Terraform for a test server), so the early check leaves them out.
+const DEPLOY_ONLY = new Set(['DOMAIN', ...IMAGE]);
+
+/**
+ * Returns one message per problem; an empty array means the secrets can be rendered. `early` is the check test-server.yml
+ * runs before Azure is touched: the same rules, without the values only the deploy job has.
+ */
+export function validateSecrets(env, { early = false } = {}) {
   const errors = [];
-  for (const name of [...REQUIRED, ...IMAGE]) {
+  for (const name of [...REQUIRED, ...IMAGE].filter((n) => !early || !DEPLOY_ONLY.has(n))) {
     if (!present(env, name)) errors.push(`${name} is missing or empty in the GitHub '${environmentName(env)}' environment.`);
   }
   if (present(env, 'RESEND_API_KEY') && !present(env, 'EMAIL_FROM')) {
@@ -49,6 +56,12 @@ export function validateSecrets(env) {
   // The passwords are embedded in the API connection strings, where ';' separates the keys.
   for (const name of ['POSTGRES_PASSWORD', 'POSTGRES_APP_PASSWORD']) {
     if ((env[name] ?? '').includes(';')) errors.push(`${name} must not contain ';'.`);
+  }
+  // The api refuses to start unless the key decodes to 32 bytes (AesGcmFieldProtector.FromBase64Key), and by then the
+  // deploy has already replaced the running api. This is stricter on purpose (no whitespace, only the form
+  // `openssl rand -base64 32` prints): the sha256 guard of AC-09.7 compares the exact string, so it must be stored exactly.
+  if (present(env, 'DATA_ENCRYPTION_KEY') && !/^[A-Za-z0-9+/]{43}=$/.test(env.DATA_ENCRYPTION_KEY)) {
+    errors.push('DATA_ENCRYPTION_KEY must be a base64-encoded 32-byte key, as `openssl rand -base64 32` prints it.');
   }
   // With one shared password, whoever holds the restricted role's could sign in as the owner, whom row-level security
   // does not stop (AC-30.17).
@@ -75,8 +88,13 @@ export function renderPayload(env) {
   return `${sha256(env.DATA_ENCRYPTION_KEY)}\n${sha256(env.POSTGRES_PASSWORD)}\n${body}\n`;
 }
 
-/** Writes the payload to `stdout`; returns the exit code. */
-export function main(stdout) {
+/** Writes the payload to `stdout` (with `--check`, only validates and writes nothing); returns the exit code. */
+export function main(stdout, args = []) {
+  if (args.includes('--check')) {
+    const errors = validateSecrets(process.env, { early: true });
+    for (const e of errors) console.error(`::error::${e}`);
+    return errors.length > 0 ? 1 : 0;
+  }
   if (stdout.isTTY) {
     console.error('render-env: redirect stdout to a file (umask 077); it carries the secrets.');
     return 2;
@@ -92,5 +110,5 @@ export function main(stdout) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  process.exitCode = main(process.stdout);
+  process.exitCode = main(process.stdout, process.argv.slice(2));
 }

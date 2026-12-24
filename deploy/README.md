@@ -78,15 +78,15 @@ It lists regions from cheapest to most expensive with the Spot and regular price
 
    ```powershell
    gh secret set VPS_SSH_KEY --env test < $HOME\.ssh\<deploy key>
-   gh secret set POSTGRES_PASSWORD --env test
-   gh secret set POSTGRES_APP_PASSWORD --env test
+   gh secret set POSTGRES_PASSWORD --env test --body (openssl rand -hex 24)
+   gh secret set POSTGRES_APP_PASSWORD --env test --body (openssl rand -hex 24)   # a second, different value
    gh secret set ADMIN_EMAIL --env test
    gh secret set ADMIN_PASSWORD --env test
-   gh secret set DATA_ENCRYPTION_KEY --env test
-   gh secret set GRAFANA_ADMIN_PASSWORD --env test
+   gh secret set DATA_ENCRYPTION_KEY --env test --body (openssl rand -base64 32)   # exactly this form: base64 of 32 bytes
+   gh secret set GRAFANA_ADMIN_PASSWORD --env test --body (openssl rand -base64 24)
    ```
 
-   (`gh secret set` without `--body` asks for the value.) There is no `RESEND_API_KEY` here: a test server sends no email. Keep it that way at repository level too (see the Secrets section): the deploy job also sees repository secrets.
+   (`gh secret set` without `--body` asks for the value; with `--body (openssl rand ...)` it takes the generated value without showing it. `openssl` comes with Git for Windows but is not on PowerShell's PATH by default: if `openssl version` fails, add `C:\Program Files\Git\usr\bin` to PATH for the session. `up` checks these formats before Azure is touched.) There is no `RESEND_API_KEY` here: a test server sends no email. Keep it that way at repository level too (see the Secrets section): the deploy job also sees repository secrets.
 6. The Infracost key: get a free one with `infracost auth login` (or from the Infracost dashboard), then `gh secret set INFRACOST_API_KEY` (a **repository** secret, not a `test` one: a pull request cannot reach `test`).
 7. Move the state of `test-server` from your computer to the storage account. In `deploy/terraform/test-server`, copy `terraform.tfvars.example` to `terraform.tfvars` (if you have none), fill in the subscription, `admin_username` (the `VPS_USER` variable) and the three public key files (the keys from step 5; outside the repository, written with forward slashes), then:
 
@@ -256,7 +256,7 @@ The deploy job lives in the reusable workflow `deploy-app.yml`, and every caller
 | `POSTGRES_PASSWORD` | yes | No `;`; avoid leading or trailing spaces and a leading quote (the api's connection string would read it differently). **Cannot be changed by a redeploy**: Postgres applies it only when the database is first created; the deploy stops if it differs from the running database's. |
 | `POSTGRES_APP_PASSWORD` | yes | Password of `coresuite_app`, the restricted database role the application works with (`openssl rand -hex 24`). Must differ from `POSTGRES_PASSWORD` and contain no `;`; avoid leading or trailing spaces and a leading quote, as above. The application creates the role and sets this password at every start, so it **can** be changed: change the secret and deploy. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | yes | Only used at first set-up, when the database has no account yet: they create the first administrator. Changing them later creates no account and gives nobody a right; admins change their password in the app. `ADMIN_EMAIL` also receives the messages about failed backups. Both stay required. |
-| `DATA_ENCRYPTION_KEY` | yes | `openssl rand -base64 32`. **Never change it once data exists**: the deploy stops if it differs from the running api's key. Keep an offline backup: GitHub secrets cannot be read back. |
+| `DATA_ENCRYPTION_KEY` | yes | `openssl rand -base64 32`, exactly as printed (no surrounding spaces; the deploy refuses any other form). **Never change it once data exists**: the deploy stops if it differs from the running api's key. Keep an offline backup: GitHub secrets cannot be read back. |
 | `GRAFANA_ADMIN_PASSWORD` | yes | Password of Grafana's `admin` user (`openssl rand -base64 24`). Grafana applies it only when its data volume is first created; after that, change it in Grafana itself. |
 | `RESEND_API_KEY` | no | Sending-only key; without it email is off. |
 | `EMAIL_FROM` | with `RESEND_API_KEY` | An address on a domain verified in Resend. |
