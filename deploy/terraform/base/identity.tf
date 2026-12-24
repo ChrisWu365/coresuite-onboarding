@@ -8,12 +8,14 @@ resource "azurerm_user_assigned_identity" "deployer" {
 
 # Azure accepts a sign-in only when GitHub's token names exactly this subject: the `test` environment of this
 # repository, which allows deployments from main only. A branch or a pull request cannot get a token that fits.
+# GitHub names the repository by owner and repository id as well as by name (its immutable subject format), so a
+# repository deleted and re-created under the same name gets a different subject and cannot sign in.
 resource "azurerm_federated_identity_credential" "test" {
   name      = "github-environment-test"
   parent_id = azurerm_user_assigned_identity.deployer.id
   issuer    = "https://token.actions.githubusercontent.com"
   audience  = ["api://AzureADTokenExchange"]
-  subject   = "repo:${var.github_repository}:environment:test"
+  subject   = "${var.github_subject_prefix}:environment:test"
 }
 
 # Contributor's own actions, minus what a test-server run must never do: delete the resource group (the budget and

@@ -68,7 +68,7 @@ run "ac_44_11_the_federated_credential_trusts_only_the_test_environment_of_this_
   command = plan
 
   assert {
-    condition     = azurerm_federated_identity_credential.test.subject == "repo:ChrisWu365/coresuite-onboarding:environment:test"
+    condition     = azurerm_federated_identity_credential.test.subject == "repo:ChrisWu365@207280825/coresuite-onboarding@1480058711:environment:test"
     error_message = "Only the test environment of this repository may sign in."
   }
 
@@ -82,13 +82,23 @@ run "ac_44_11_the_repository_is_a_variable" {
   command = plan
 
   variables {
-    github_repository = "someone/else"
+    github_subject_prefix = "repo:someone@1/else@2"
   }
 
   assert {
-    condition     = azurerm_federated_identity_credential.test.subject == "repo:someone/else:environment:test"
-    error_message = "github_repository must set the subject."
+    condition     = azurerm_federated_identity_credential.test.subject == "repo:someone@1/else@2:environment:test"
+    error_message = "github_subject_prefix must set the subject."
   }
+}
+
+run "ac_44_11_the_name_only_subject_format_is_refused" {
+  command = plan
+
+  variables {
+    github_subject_prefix = "repo:ChrisWu365/coresuite-onboarding"
+  }
+
+  expect_failures = [var.github_subject_prefix]
 }
 
 run "ac_44_12_identity_and_state_storage_live_in_their_own_group" {

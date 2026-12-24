@@ -1,9 +1,9 @@
 # Copy to terraform.tfvars (gitignored) and fill in. Variables with a default are shown commented out.
-subscription_id   = ""
-budget_emails     = [""]
-budget_start_date = ""
-# resource_group_name = "coresuite-test"
-# location            = "eastus"
-# environment         = "test"
-# budget_amount       = 10
-# github_repository   = "ChrisWu365/coresuite-onboarding"
+subscription_id         = ""
+budget_emails           = [""]
+budget_start_date       = ""
+# resource_group_name   = "coresuite-test"
+# location              = "eastus"
+# environment           = "test"
+# budget_amount         = 10
+# github_subject_prefix = "repo:ChrisWu365@207280825/coresuite-onboarding@1480058711"
