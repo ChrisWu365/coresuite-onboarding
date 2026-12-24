@@ -3,8 +3,8 @@
 # on main, and only when that commit's CI run succeeded. Deploying an older commit is a rollback of the code only:
 # the api applies EF migrations at startup and never reverts them, so roll back only to a commit with the same
 # migrations, or restore a database backup as well.
-# The secrets come from the GitHub environment named by `environment` (a called job reads its own environment's
-# secrets), so a test run never sees the production ones.
+# The secrets come from the GitHub environment named by `environment`, so a test run never sees the production
+# ones. A caller must pass `secrets: inherit`: without it the called job sees no secrets, not even its environment's.
 name: Deploy app
 
 on:

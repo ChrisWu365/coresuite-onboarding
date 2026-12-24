@@ -159,6 +159,12 @@ jobs:
       actions: read
       packages: read
     uses: ./.github/workflows/deploy-app.yml
+    # A called workflow sees no secrets unless the caller passes them, not even the secrets of the environment its
+    # own job runs in. inherit hands over the repository's; the called job's environment secrets then take
+    # precedence, and its environment's branch policy still decides whether the job gets them at all.
+    # So no deploy secret may be a repository secret: it would fill a name the environment leaves empty
+    # (deploy/README.md, Secrets).
+    secrets: inherit
     with:
       environment: test
       domain: ${{ needs.terraform.outputs.fqdn }}
