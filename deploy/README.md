@@ -86,7 +86,7 @@ It lists regions from cheapest to most expensive with the Spot and regular price
    gh secret set GRAFANA_ADMIN_PASSWORD --env test
    ```
 
-   (`gh secret set` without `--body` asks for the value.) There is no `RESEND_API_KEY` here: a test server sends no email.
+   (`gh secret set` without `--body` asks for the value.) There is no `RESEND_API_KEY` here: a test server sends no email. Keep it that way at repository level too (see the Secrets section): the deploy job also sees repository secrets.
 6. The Infracost key: get a free one with `infracost auth login` (or from the Infracost dashboard), then `gh secret set INFRACOST_API_KEY` (a **repository** secret, not a `test` one: a pull request cannot reach `test`).
 7. Move the state of `test-server` from your computer to the storage account. In `deploy/terraform/test-server`, copy `terraform.tfvars.example` to `terraform.tfvars` (if you have none), fill in the subscription, `admin_username` (the `VPS_USER` variable) and the three public key files (the keys from step 5; outside the repository, written with forward slashes), then:
 
@@ -247,6 +247,8 @@ Logs never contain tokens, names, email addresses, IRD or bank numbers or health
 ## Secrets (GitHub environment `production`)
 
 All production settings are secrets of the GitHub environment **`production`** (Settings → Environments). Its deployment branches are limited to `main`, so only the `deploy` job of a manual run on `main` can read them. On every deploy, `scripts/render-env.mjs` validates them on the runner, before any image is built, and `deploy/apply-env.sh` writes them to `~/coresuite/.env` (mode `600`, replaced in one step, values sent over SSH stdin). **Never edit `~/coresuite/.env` by hand**: the next deploy overwrites it. To change a value, change the secret and re-run the deploy.
+
+The deploy job lives in the reusable workflow `deploy-app.yml`, and every caller of it passes `secrets: inherit`: without that the called job sees no secrets at all, not even those of its own environment. Inherit also hands it the **repository** secrets, which fill any name the environment leaves empty. So **no deploy secret may ever be a repository secret**: a repository `RESEND_API_KEY` would let test servers send real email, a repository `VPS_USER` would override the `test` variable. The only repository secrets are `SONAR_TOKEN` and `INFRACOST_API_KEY`, which the deploy never reads.
 
 | Secret | Required | Notes |
 |---|---|---|

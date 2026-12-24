@@ -65,6 +65,8 @@ test('AC-44.5 AC-44.1 test-server.yml has an up/down choice, a spot input that d
   assert.match(deploy, /uses:\s*\.\/\.github\/workflows\/deploy-app\.yml/);
   assert.match(deploy, /environment:\s*test/);
   assert.match(deploy, /action == 'up'/);
+  // A called workflow sees no secrets, not even its own job's environment secrets, unless the caller passes them.
+  assert.match(deploy, /secrets:\s*inherit/);
 });
 
 test('AC-44.9 the settings are checked before Terraform is installed or run, so before Azure is touched', () => {
@@ -79,6 +81,7 @@ test('AC-44.14 deploy.yml is a caller of deploy-app.yml, keeps its input, its co
   const caller = read('deploy.yml');
   assert.match(caller, /uses:\s*\.\/\.github\/workflows\/deploy-app\.yml/);
   assert.match(caller, /environment:\s*production/);
+  assert.match(block(block(caller, 0, 'jobs'), 2, 'deploy'), /secrets:\s*inherit/);
   assert.match(block(caller, 4, 'inputs'), /sha:/);
   const concurrency = block(caller, 0, 'concurrency');
   assert.match(concurrency, /group:\s*deploy-production/);
