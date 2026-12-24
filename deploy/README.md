@@ -116,6 +116,7 @@ A change under `deploy/terraform/` shows its effect on the monthly cost in the r
 ### When something is wrong
 
 - **The run fails at once naming a variable or secret**: it is missing or empty in the `test` environment (step 5). The name is shown, never the value.
+- **`Terraform init` fails with `AADSTS700213: No matching federated identity record`**: the subject GitHub sends differs from the one `base` trusts. Compare the subject in the error with `gh api repos/OWNER/REPO/actions/oidc/customization/sub --jq .sub_claim_prefix`; if the repository was renamed, moved or re-created, set `github_subject_prefix` in `base/terraform.tfvars` to that value and apply `base` again.
 - **A run from another branch stops before any step**: that is on purpose; only `main` may use `test`.
 - **No Spot capacity**, or Azure took the Spot VM back (it is deallocated, not deleted): `up` fails with Azure's message and the summary says so; run it again with `-f spot=false` (`-var vm_size=Standard_B2s` from your computer is the cheapest regular one), or try again later.
 - **`up` says the server did not finish its set-up**: read the set-up log through Azure's API (the VM has no Serial console: no boot diagnostics and no password): `az vm run-command invoke -g coresuite-test -n coresuite-test --command-id RunShellScript --scripts "tail -n 200 /var/log/cloud-init-output.log"`, or `ssh` in with the deploy key. Fix the cause, run `down`, then `up`.

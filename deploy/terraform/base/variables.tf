@@ -48,8 +48,14 @@ variable "budget_start_date" {
   }
 }
 
-variable "github_repository" {
-  description = "The repository whose `test` environment may sign in to Azure (owner/name)."
+variable "github_subject_prefix" {
+  description = "The start of the OIDC subject GitHub gives this repository's tokens, as `gh api repos/OWNER/REPO/actions/oidc/customization/sub --jq .sub_claim_prefix` prints it."
   type        = string
-  default     = "ChrisWu365/coresuite-onboarding"
+  default     = "repo:ChrisWu365@207280825/coresuite-onboarding@1480058711"
+
+  validation {
+    # Only the immutable format (owner@id/name@id): the name-only format would trust a re-created repository too.
+    condition     = can(regex("^repo:[A-Za-z0-9-]+@[0-9]+/[A-Za-z0-9._-]+@[0-9]+$", var.github_subject_prefix))
+    error_message = "github_subject_prefix must be GitHub's immutable prefix, e.g. repo:owner@123/name@456 (see the description)."
+  }
 }
