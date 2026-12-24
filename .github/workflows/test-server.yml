@@ -74,7 +74,8 @@ jobs:
           BACKUP_RECIPIENT: ${{ vars.BACKUP_RECIPIENT }}
           BACKUP_FETCH_PUBLIC_KEY: ${{ vars.BACKUP_FETCH_PUBLIC_KEY }}
         run: node scripts/check-env.mjs AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID VPS_USER VPS_DEPLOY_PUBLIC_KEY BACKUP_RECIPIENT BACKUP_FETCH_PUBLIC_KEY
-      # The deploy job runs only after up, but it would fail late (after the server exists) on a missing secret.
+      # The deploy job runs only after up, but it would fail late (after the server exists) on a missing secret, or on
+      # one the deploy refuses (render-env's rules: a malformed key, one password for both database roles).
       - name: Check the deploy secrets
         if: env.ACTION == 'up'
         working-directory: .
@@ -86,7 +87,9 @@ jobs:
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
           DATA_ENCRYPTION_KEY: ${{ secrets.DATA_ENCRYPTION_KEY }}
           GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
-        run: node scripts/check-env.mjs VPS_SSH_KEY POSTGRES_PASSWORD POSTGRES_APP_PASSWORD ADMIN_EMAIL ADMIN_PASSWORD DATA_ENCRYPTION_KEY GRAFANA_ADMIN_PASSWORD
+        run: |
+          node scripts/check-env.mjs VPS_SSH_KEY POSTGRES_PASSWORD POSTGRES_APP_PASSWORD ADMIN_EMAIL ADMIN_PASSWORD DATA_ENCRYPTION_KEY GRAFANA_ADMIN_PASSWORD
+          DEPLOY_ENVIRONMENT=test node scripts/render-env.mjs --check
 
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:

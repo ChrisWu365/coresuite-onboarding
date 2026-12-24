@@ -75,6 +75,10 @@ test('AC-44.9 the settings are checked before Terraform is installed or run, so 
   assert.notEqual(check, -1);
   assert.ok(check < steps.indexOf('hashicorp/setup-terraform'), 'the check comes before setup-terraform');
   assert.ok(check < steps.indexOf('terraform init'), 'the check comes before terraform init');
+  // The same format rules as the deploy (a bad key, equal passwords), so a wrong secret never costs a VM.
+  const formats = steps.indexOf('node scripts/render-env.mjs --check');
+  assert.notEqual(formats, -1);
+  assert.ok(formats < steps.indexOf('hashicorp/setup-terraform'), 'the format check comes before setup-terraform');
 });
 
 test('AC-44.14 deploy.yml is a caller of deploy-app.yml, keeps its input, its concurrency and production', () => {
