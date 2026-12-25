@@ -37,6 +37,7 @@ Status: **CONFIRMED** (human, 2026-12-23, Gate 1a: all recommended defaults).
 
 ### Safety nets
 - **AC-44.7** Every night at 23:00 New Zealand time (cron in UTC: 22:00 during NZ standard time) a scheduled run destroys the test server if one exists and reports what it removed; with none it changes nothing and says so.
+- **AC-44.18** (added on `fix/44-stopped-vm-down`, human, 2026-12-25) Given a test server whose VM is stopped (the 22:00 shutdown, which always comes before the nightly run, or a Spot eviction), when `down` runs, then it removes the server as for a running one: the run command is taken out of the state and Azure deletes it with the VM.
 - **AC-44.8** A run started from another branch than `main` stops before any step runs: the `test` environment allows only `main`, and Azure trusts only that environment, so it gets neither Azure access nor the `test` secrets.
 - **AC-44.9** Given a `test` environment variable or secret the run needs is missing, then the run fails before Azure is touched and names it (never its value).
 

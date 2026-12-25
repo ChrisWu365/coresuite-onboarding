@@ -151,6 +151,19 @@ test('AC-44.3 a missing state is not an error: the removal summary uses state pu
   assert.match(text, /node "\$GITHUB_WORKSPACE\/scripts\/state-summary\.mjs"/);
 });
 
+test('AC-44.18 down leaves the run command to Azure: it is taken out of the state, only when there, before destroy', () => {
+  const text = read('test-server.yml');
+  const step = text.slice(text.indexOf('- name: Delete the server'), text.indexOf('\n  deploy:'));
+  const address = 'azurerm_virtual_machine_run_command.host_key';
+  const guard = step.indexOf(`grep -qxF '${address}'`);
+  const remove = step.indexOf(`terraform state rm ${address}`);
+  const destroy = step.indexOf('terraform destroy');
+  assert.ok(guard !== -1 && guard < remove && remove < destroy, 'guarded state rm before destroy');
+  // The address is the one host-key.tf declares, so a rename there cannot leave this step looking for nothing.
+  const hostKey = readFileSync(new URL('../deploy/terraform/test-server/host-key.tf', import.meta.url), 'utf8');
+  assert.match(hostKey, /^resource "azurerm_virtual_machine_run_command" "host_key" \{$/m);
+});
+
 test('AC-44.15 infracost prices both trees from their own root with the same relative path, as an upper bound', () => {
   const script = readFileSync(new URL('../scripts/infracost-diff.sh', import.meta.url), 'utf8');
   assert.match(script, /cd "\$before"/);
