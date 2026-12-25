@@ -147,6 +147,12 @@ jobs:
             echo "### No test server: nothing to remove" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          # The run command is a child of the VM in Azure and is deleted with it. On its own Azure refuses to delete it
+          # while the VM is stopped (409 OperationNotAllowed), and the evening shutdown at 22:00 has always stopped the
+          # VM before the nightly run (Spot eviction too). So it leaves the state and goes with the VM (AC-44.18).
+          if printf '%s\n' "$resources" | grep -qxF 'azurerm_virtual_machine_run_command.host_key'; then
+            terraform state rm azurerm_virtual_machine_run_command.host_key
+          fi
           terraform destroy -auto-approve -input=false
           {
             echo "### Removed"
