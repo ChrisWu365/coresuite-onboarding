@@ -2,7 +2,7 @@
 
 - **Slice doc**: `docs/slices/49-closing-after-signing.md` (ACs AC-46.7–46.12, AC-49.1–49.12)
 - **Branch(es)**: `feat/49-closing-after-signing`
-- **Delivered**: 2026-12-29 (Gate 2 decided by the agent in autonomous mode, not reviewed by the human)
+- **Delivered**: 2026-12-29 as a draft pull request (Gate 2 checked by the agent in autonomous mode, not reviewed by the human; the merge is the human's)
 
 ## 1. Human Steering & Architectural Decisions
 

@@ -9,7 +9,7 @@ What the agents decided while you were away and you may want to know. Newest fir
 
 ## Slice 49: Closing a candidate after signing (2026-12-29)
 
-- HR can close a candidate who signed, with one of three outcomes. Merged and pushed by the agent, not deployed. To undo: revert the merge commit; undoing the migration deletes the recorded outcomes (*data loss*).
+- HR can close a candidate who signed, with one of three outcomes. **Waits for your merge**: the background session may not merge or push to `main`, so the work is a draft pull request from `feat/49-closing-after-signing`. Not deployed. To undo after the merge: revert the merge commit; undoing the migration deletes the recorded outcomes (*data loss*).
 - *Legal*, not checked by a lawyer: someone who accepted an offer already counts as an employee in New Zealand (Employment Relations Act 2000, sections 5 and 6). The app only records what happened and never says that the agreement ended. The law text was read in search results, not on the official page.
 - *Legal*: "a condition was not met" is only safe when the signed agreement states that condition. The sample agreement now has a heading for it; a company's own template must be checked.
 - *Privacy*: everyone who can open the candidate sees the outcome and the note, for example "right to work". The chosen condition is stored encrypted. Notes are not encrypted, like every note before this slice; for "another condition" the note names it.

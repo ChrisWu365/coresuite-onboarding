@@ -126,6 +126,7 @@ Still for the human:
 ### CI and human steps
 
 - Main after the slice 48 fixes (774ce67, 2026-12-29): run 52351026194 green. Two fixes came after the merge: port 443 in the CI `e2e` job (GitHub's proxy held 127.0.0.2:443; cause and fix in `docs/rules/reference/operations.md`, also closes the slice 46 item below) and wrong fake-server answers in the frontend tests.
+- Slice 49 is finished but reaches `main` only when the human merges its draft pull request (branch `feat/49-closing-after-signing`); the background session may not merge. Then check the `main` run, including `sonar`, which runs only there.
 - Slice 49, at its **deploy**: migration `Slice49ClosingAfterSigning` (four nullable columns and a check constraint on `hr.candidates`); backend and frontend go out together (the close request and `closing`).
 - Work in a git worktree (background sessions): `scripts/e2e.mjs` finds the main checkout's `.env` and stack by itself. The harness may stop background commands when memory is low: run the gates one at a time in the foreground.
 - Notes (`review_note`, `audit_logs.reason`) are plain text: decide in slice 51 whether they stay so.
