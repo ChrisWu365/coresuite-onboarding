@@ -19,7 +19,12 @@ public sealed record MembersResponse(
 /// <param name="IsOwner">True when the role is <c>Owner</c>.</param>
 /// <param name="Since">When the membership started.</param>
 /// <param name="IsYou">True for the caller.</param>
-public sealed record MemberResponse(Guid UserId, string Email, Guid RoleId, string RoleName, bool IsOwner, DateTimeOffset Since, bool IsYou);
+/// <param name="Changeable">
+/// True when the caller may change this member's role or remove them, as far as the member's role goes: the caller holds every
+/// permission of that role, and only an Owner changes an Owner. The endpoints still require <c>members.manage</c>. Leaving does
+/// not depend on it.
+/// </param>
+public sealed record MemberResponse(Guid UserId, string Email, Guid RoleId, string RoleName, bool IsOwner, DateTimeOffset Since, bool IsYou, bool Changeable);
 
 /// <summary>An invitation that has not been accepted or revoked. The link itself is never returned: it goes only to the invited address.</summary>
 /// <param name="Id">The invitation id, used to resend or revoke it.</param>

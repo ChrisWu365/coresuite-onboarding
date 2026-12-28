@@ -28,7 +28,7 @@ public static class PlatformOwnerInvitations
 
         var open = await db.OpenPlatformInvitationAsync(tenantId, ct);
         var locked = open is null ? null : await db.LockInvitationAsync(tenantId, open.Id, ct);
-        var role = locked is null ? null : await db.RoleInTenantAsync(tenantId, locked.RoleId, ct);
+        var role = locked?.RoleId is { } roleId ? await db.RoleInTenantAsync(tenantId, roleId, ct) : null;
         return locked is null || role is null
             ? Result.Failure<LockedOwnerInvitation>(PlatformErrors.NoOwnerInvitation)
             : Result.Success(new LockedOwnerInvitation(tenant, locked, role));

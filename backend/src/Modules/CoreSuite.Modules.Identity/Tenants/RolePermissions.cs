@@ -9,7 +9,7 @@ namespace CoreSuite.Modules.Identity.Tenants;
 /// </summary>
 public static class RolePermissions
 {
-    private static readonly Dictionary<PermissionKey, PermissionKey> ReadOf = new Dictionary<PermissionKey, PermissionKey>
+    internal static readonly Dictionary<PermissionKey, PermissionKey> ReadOf = new Dictionary<PermissionKey, PermissionKey>
     {
         [PermissionKey.CandidatesManage] = PermissionKey.CandidatesRead,
         [PermissionKey.EmployeesManage] = PermissionKey.EmployeesRead,

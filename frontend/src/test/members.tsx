@@ -17,6 +17,7 @@ const member = (userId: string, email: string, role: string, over: Partial<Membe
   isOwner: role === 'Owner',
   since: '2026-03-03T01:00:00Z',
   isYou: false,
+  changeable: true,
   ...over,
 })
 

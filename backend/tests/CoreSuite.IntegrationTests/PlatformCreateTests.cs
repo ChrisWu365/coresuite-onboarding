@@ -65,7 +65,7 @@ public class PlatformCreateTests(ApiFactory factory)
         Assert.Equal([TenantStatus.PastDue, TenantStatus.Suspended], created.AllowedStatuses.Order());
         var stored = await factory.StoredAsync(created.Id);
         Assert.Equal(created.Version, stored.Version);
-        Assert.Equal(Enum.GetValues<SystemRole>().Order(), stored.Roles.Select(role => role.SystemKey).Order());
+        Assert.Equal(Enum.GetValues<SystemRole>().Select(role => (SystemRole?)role).Order(), stored.Roles.Select(role => role.SystemKey).Order());
         Assert.Equal(0, await factory.InDbAsync(db => db.TenantMembers.CountAsync(member => member.TenantId == created.Id)));
         var rows = await HrRowsAsync(created.Id);
         Assert.Equal(EmailTemplateCatalog.All.Count(), rows["email_templates"]);

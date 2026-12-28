@@ -2,6 +2,8 @@
 export const candidatesQueryKey = ['candidates'] as const
 export const sitesQueryKey = ['sites'] as const
 export const employeesQueryKey = ['employees'] as const
+/** The members page's list: a role that is saved or deleted changes what it shows and offers. */
+export const membersQueryKey = ['members'] as const
 
 /** Assignments of one site (the site page lists them; assigning or ending from any page changes them). */
 export const siteAssignmentsKey = (siteId: string) => ['sites', 'assignments', siteId] as const

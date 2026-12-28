@@ -5791,6 +5791,8 @@
         "tags": [
           "Employees"
         ],
+        "summary": "Replace an employee's profile.",
+        "description": "A changed email needs `pay.read` and `sensitive_data.read` (403 `permission_denied`).",
         "parameters": [
           {
             "name": "id",
@@ -8873,6 +8875,467 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/roles": {
+      "get": {
+        "tags": [
+          "Roles"
+        ],
+        "summary": "Lists the system and custom roles with their permissions and use, and every permission with its rules.",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolesResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolesResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolesResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Roles"
+        ],
+        "summary": "Creates a custom role; it can be given at once. 400 under `name` (empty, too long, control character) or\n`permissions` (none, unknown, or a needed one missing), 403 for a permission the caller does not hold, 409 under\n`name` when another role of the tenant has the name.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoleRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoleRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/roles/{id}": {
+      "put": {
+        "tags": [
+          "Roles"
+        ],
+        "summary": "Changes a custom role; its members have the new permissions from their next request. 400 as for creating, 403 when the\nrole or the request holds a permission the caller does not, 404 for an unknown role, 409 for a system role (reason\n`system_role`), under `version` when someone else changed the role (reload it), or under `name` when the\nname is taken.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoleRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoleRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Roles"
+        ],
+        "summary": "Deletes a custom role; the history keeps its name. 403 when the role holds a permission the caller does not, 404 for an\nunknown role, 409 for a system role (reason `system_role`) or a role in use (reason `role_in_use` with\n`memberCount` and `pendingInvitationCount`).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
           },
           "404": {
             "description": "Not Found",
@@ -15898,6 +16361,27 @@
         },
         "description": "The recruiter's invite. `FullName` is the candidate's preferred name (the candidate enters the legal names\nin the wizard) and `PositionTitle` the job role; `PayRate` is NZD per hour and `StartDate` the first\nworking day (today or later, New Zealand date). `RequireReviewBeforeContract` sends the details to HR before the\nagreement is generated. `ContractTemplateId` picks the agreement template; empty means the most recently changed\nactive one. The template's current version is locked to the candidate. `PayRate` must not be sent without\n`pay.read` (403 `permission_denied`); with it, a missing pay rate is a 400 under `payRate`."
       },
+      "CreateRoleRequest": {
+        "required": [
+          "name",
+          "permissions"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "At most 50 characters, without control characters, not used by another role of the tenant (ignoring case)."
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Permission names such as `pay.read`, at least one. Included permissions are added by the server."
+          }
+        },
+        "description": "Create a custom role."
+      },
       "CreateSiteRequest": {
         "required": [
           "name",
@@ -17917,7 +18401,8 @@
           "roleName",
           "isOwner",
           "since",
-          "isYou"
+          "isYou",
+          "changeable"
         ],
         "type": "object",
         "properties": {
@@ -17951,6 +18436,10 @@
           "isYou": {
             "type": "boolean",
             "description": "True for the caller."
+          },
+          "changeable": {
+            "type": "boolean",
+            "description": "True when the caller may change this member's role or remove them, as far as the member's role goes: the caller holds every\npermission of that role, and only an Owner changes an Owner. The endpoints still require `members.manage`. Leaving does\nnot depend on it."
           }
         },
         "description": "An active member of the tenant."
@@ -18304,6 +18793,40 @@
         ],
         "description": "Why a candidate's pay rate is loaded: `Show` is the card, `Approve` the approval dialog."
       },
+      "PermissionInfo": {
+        "required": [
+          "key",
+          "includes",
+          "needs",
+          "grantable"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "description": "The permission.",
+            "$ref": "#/components/schemas/PermissionKey"
+          },
+          "includes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionKey"
+            },
+            "description": "Permissions the server adds by itself when a role with this one is saved, directly or through another one."
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionKey"
+            },
+            "description": "Permissions that must be chosen in the same role; they are never added by themselves."
+          },
+          "grantable": {
+            "type": "boolean",
+            "description": "True when the caller holds the permission and so may put it into a role."
+          }
+        },
+        "description": "A permission and how it behaves in a custom role."
+      },
       "PermissionKey": {
         "enum": [
           "candidates.read",
@@ -18329,7 +18852,7 @@
           "roles.manage",
           "sensitive_views.read"
         ],
-        "description": "What a member may do in a tenant (slice 31). Serialized by its wire name (`candidates.read`); the wire name is also\nwhat the client compares against. A `Manage` permission includes the `Read` of its area and nothing else\n(the map of roles to permissions lives in the Identity module). Add a value here and, if a system role should hold it,\nin that map; the `Owner` role holds every value by itself."
+        "description": "What a member may do in a tenant (slice 31). Serialized by its wire name (`candidates.read`); the wire name is also\nwhat the client compares against. A `Manage` permission includes the `Read` of its area; in a custom role some\npermissions include or need others too (`PermissionRules` in the Identity module). The permissions of the system roles\nare mapped in that module: add a value here and, if a system role should hold it, there; the `Owner` role holds every\nvalue by itself."
       },
       "PlatformMember": {
         "required": [
@@ -18613,6 +19136,97 @@
           }
         },
         "description": "The full visa expiry date."
+      },
+      "RoleResponse": {
+        "required": [
+          "id",
+          "name",
+          "isSystem",
+          "permissions",
+          "memberCount",
+          "pendingInvitationCount",
+          "editable",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The role id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The role's name, unique in the tenant ignoring case."
+          },
+          "isSystem": {
+            "type": "boolean",
+            "description": "True for Owner, Admin and Member, which cannot be changed or deleted."
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionKey"
+            },
+            "description": "Every permission the role holds."
+          },
+          "memberCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many active members hold the role. A role with members cannot be deleted.",
+            "format": "int32"
+          },
+          "pendingInvitationCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many pending invitations offer the role, expired or not. Such a role cannot be deleted.",
+            "format": "int32"
+          },
+          "editable": {
+            "type": "boolean",
+            "description": "True for a custom role whose permissions the caller all holds."
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Sent back when the role is edited; an edit of an older version is refused.",
+            "format": "uint32"
+          }
+        },
+        "description": "A role of the tenant."
+      },
+      "RolesResponse": {
+        "required": [
+          "roles",
+          "permissions"
+        ],
+        "type": "object",
+        "properties": {
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleResponse"
+            },
+            "description": "Every role of the tenant: the system roles first (Owner, Admin, Member), then the custom roles by name."
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionInfo"
+            },
+            "description": "Every permission that exists, with the rules a custom role follows."
+          }
+        },
+        "description": "Everything the Roles page shows."
       },
       "SaveHealthRequest": {
         "required": [
@@ -19661,7 +20275,38 @@
             "type": "boolean"
           }
         },
-        "description": "Whole-object replace: an optional field that is null, missing or blank is cleared. Exception: without\n`sensitive_data.read`, a null `dateOfBirth` or `address` keeps the stored value, and a non-null one is\nrefused with 403 `permission_denied`. `KeepPersonalDetails` is required: a request without it is 400, so a client\nthat does not know the flag cannot erase the two values by leaving it out. True keeps both stored values whatever the caller\nmay read: a form that did not offer the two fields sends true, so a permission granted while the form was open cannot turn\n\"not offered\" into \"clear\". True together with a non-null `dateOfBirth` or `address` is 400."
+        "description": "Whole-object replace: an optional field that is null, missing or blank is cleared. Exception: without\n`sensitive_data.read`, a null `dateOfBirth` or `address` keeps the stored value, and a non-null one is\nrefused with 403 `permission_denied`. `KeepPersonalDetails` is required: a request without it is 400, so a client\nthat does not know the flag cannot erase the two values by leaving it out. True keeps both stored values whatever the caller\nmay read: a form that did not offer the two fields sends true, so a permission granted while the form was open cannot turn\n\"not offered\" into \"clear\". True together with a non-null `dateOfBirth` or `address` is 400. A changed\n`email` (more than case or surrounding spaces) needs `pay.read` and `sensitive_data.read`, otherwise 403\n`permission_denied`, because contracts are sent to that address."
+      },
+      "UpdateRoleRequest": {
+        "required": [
+          "name",
+          "permissions",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "At most 50 characters, without control characters, not used by another role of the tenant (ignoring case)."
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Permission names such as `pay.read`, at least one. They replace the stored ones; included permissions are added by the server."
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The `version` the role had when it was read.",
+            "format": "uint32"
+          }
+        },
+        "description": "Change a custom role's name and permissions."
       },
       "UpdateSiteRequest": {
         "required": [
@@ -19890,6 +20535,9 @@
     },
     {
       "name": "Members"
+    },
+    {
+      "name": "Roles"
     },
     {
       "name": "Sites"

@@ -65,6 +65,8 @@ internal static class TenantRoutes
             ["POST api/admin/members/invitations/{id:guid}/revoke"] = (c, t) => MembersKit.PostAsync(c, t.InvitationId, "revoke"),
             ["PUT api/admin/members/{userId:guid}/role"] = (c, t) => MembersKit.ChangeRoleAsync(c, t.MemberUserId, Guid.NewGuid()),
             ["DELETE api/admin/members/{userId:guid}"] = (c, t) => c.DeleteAsync($"/api/admin/members/{t.MemberUserId}"),
+            ["PUT api/admin/roles/{id:guid}"] = (c, t) => RolesKit.UpdateRoleAsync(c, t.RoleId, "Renamed by another tenant", 1, "sites.read"),
+            ["DELETE api/admin/roles/{id:guid}"] = (c, t) => RolesKit.DeleteRoleAsync(c, t.RoleId),
         };
 
     /// <summary>A problem body without its trace id, which differs per request: what must be equal for "the same as an unknown id".</summary>
