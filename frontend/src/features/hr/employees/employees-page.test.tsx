@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Employee } from '@/api/employees-list-api'
 import { getAccessToken } from '@/auth/userManager'
-import { noor, omar, serveEmployees } from '@/test/employees'
+import { employeeDetailOf, noor, omar, serveEmployees } from '@/test/employees'
 import { mockApi, renderApp } from '@/test/render-app'
 
 vi.mock('@/auth/userManager')
@@ -135,15 +135,17 @@ describe('employee list', () => {
   })
 
   it('opens the employee on a row click and on the name link', async () => {
-    serveEmployees([noor, omar])
+    serveEmployees([noor, omar], (id) => employeeDetailOf(id === omar.id ? omar : noor))
     const router = renderApp('/app/employees')
 
     fireEvent.click(await screen.findByText('Chef'))
     await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/app/employees/${noor.id}`))
+    expect(await screen.findByRole('heading', { name: 'Noor Khan' })).toBeTruthy()
 
     await router.navigate({ to: '/app/employees' })
     fireEvent.click(await screen.findByRole('link', { name: 'Omar Said' }))
     await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/app/employees/${omar.id}`))
+    expect(await screen.findByRole('heading', { name: 'Omar Said' })).toBeTruthy()
   })
 
   it('explains an empty list without a create action', async () => {
