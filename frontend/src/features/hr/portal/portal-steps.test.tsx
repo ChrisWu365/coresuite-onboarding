@@ -18,7 +18,7 @@ const choose = (file: File) => fireEvent.change(screen.getByLabelText('Proof of 
 describe('the right to work step', () => {
   async function open(form = at(['Identity']), extra: Parameters<typeof serveWizard>[1] = {}) {
     const wizard = serveWizard(form, { upload: () => ({ status: 201, body: portalForm.documents }), ...extra })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByLabelText('Right to work status')
     return wizard
   }

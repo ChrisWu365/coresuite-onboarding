@@ -16,13 +16,13 @@ describe('AC-05.18 H&S document list', () => {
       status: 200,
       body: [hsDocumentOf(), hsDocumentOf({ id: 'h-2', title: 'Manual handling', currentVersion: 1, isMandatory: false, isActive: false })],
     }))
-    renderApp('/hs-documents')
+    renderApp('/app/hs-documents')
 
     const fire = within(await screen.findByRole('row', { name: /Fire safety/ }))
     expect(fire.getByText('v2')).toBeTruthy()
     expect(fire.getByText('Yes')).toBeTruthy()
     expect(fire.getByText('Active').className).toContain('bg-success-soft')
-    expect(fire.getByRole('link', { name: 'Fire safety' }).getAttribute('href')).toBe('/hs-documents/h-1')
+    expect(fire.getByRole('link', { name: 'Fire safety' }).getAttribute('href')).toBe('/app/hs-documents/h-1')
     const manual = within(screen.getByRole('row', { name: /Manual handling/ }))
     expect(manual.getByText('No')).toBeTruthy()
     expect(manual.getByText('Inactive').className).toContain('bg-neutral-soft')
@@ -30,7 +30,7 @@ describe('AC-05.18 H&S document list', () => {
 
   it('shows the pending and acknowledged counts of the current version (AC-05.18)', async () => {
     mockApi(() => ({ status: 200, body: [hsDocumentOf({ pendingCount: 7, acknowledgedCount: 12 })] }))
-    renderApp('/hs-documents')
+    renderApp('/app/hs-documents')
 
     const row = within(await screen.findByRole('row', { name: /Fire safety/ }))
     expect(screen.getByRole('columnheader', { name: 'Pending' })).toBeTruthy()
@@ -44,7 +44,7 @@ describe('AC-05.18 H&S document list', () => {
       status: 200,
       body: [hsDocumentOf({ pendingCount: 7, acknowledgedCount: 12 }), hsDocumentOf({ id: 'h-2', title: 'Manual handling', pendingCount: 0, acknowledgedCount: 3 })],
     }))
-    renderApp('/hs-documents')
+    renderApp('/app/hs-documents')
 
     const busy = within(await screen.findByRole('row', { name: /Fire safety/ }))
     expect(busy.getByText('7').className).toContain('text-warning')
@@ -56,14 +56,14 @@ describe('AC-05.18 H&S document list', () => {
 
   it('shows a loading state while the list loads', async () => {
     mockUnansweredApi()
-    renderApp('/hs-documents')
+    renderApp('/app/hs-documents')
 
     expect(await screen.findByText('Loading H&S documents…')).toBeTruthy()
   })
 
   it('shows the empty state', async () => {
     mockApi(() => ({ status: 200, body: [] }))
-    renderApp('/hs-documents')
+    renderApp('/app/hs-documents')
 
     expect(await screen.findByText('No H&S documents yet.')).toBeTruthy()
   })
@@ -71,7 +71,7 @@ describe('AC-05.18 H&S document list', () => {
   it('shows an error with Retry that loads the list again', async () => {
     let fail = true
     mockApi(() => (fail ? { status: 500, body: { title: 'x' } } : { status: 200, body: [hsDocumentOf()] }))
-    renderApp('/hs-documents')
+    renderApp('/app/hs-documents')
 
     expect((await screen.findByRole('alert')).textContent).toBe('Could not load the H&S documents.')
     fail = false
@@ -82,7 +82,7 @@ describe('AC-05.18 H&S document list', () => {
 
   it('AC-24.6 opens the upload sheet from the header action', async () => {
     mockApi(() => ({ status: 200, body: [] }))
-    renderApp('/hs-documents')
+    renderApp('/app/hs-documents')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Upload H&S document' }))
 
@@ -93,14 +93,14 @@ describe('AC-05.18 H&S document list', () => {
 describe('AC-20.8 sample document', () => {
   it('AC-20.8 offers the sample download in the empty state', async () => {
     mockApi(() => ({ status: 200, body: [] }))
-    renderApp('/hs-documents')
+    renderApp('/app/hs-documents')
 
     expect(await screen.findByRole('button', { name: 'Download sample document' })).toBeTruthy()
   })
 
   it('AC-24.4 offers the sample download below the table once documents exist', async () => {
     mockApi(() => ({ status: 200, body: [hsDocumentOf()] }))
-    renderApp('/hs-documents')
+    renderApp('/app/hs-documents')
 
     await screen.findByRole('row', { name: /Fire safety/ })
     expect(screen.getByRole('button', { name: 'Download sample document' })).toBeTruthy()

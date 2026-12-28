@@ -26,7 +26,7 @@ const active: SiteAssignment = {
 describe('site detail states', () => {
   it('shows a loading message first', async () => {
     mockApi(() => ({ status: 200, body: depot }))
-    renderApp(`/sites/${depot.id}`)
+    renderApp(`/app/sites/${depot.id}`)
     expect(await screen.findByText('Loading…')).toBeTruthy()
   })
 
@@ -36,7 +36,7 @@ describe('site detail states', () => {
       if (url.pathname.startsWith('/api/admin/sites/')) requests += 1
       return { status: 404, body: { status: 404, title: 'Not Found' } }
     })
-    renderApp(`/sites/${depot.id}`)
+    renderApp(`/app/sites/${depot.id}`)
 
     expect((await screen.findByRole('alert')).textContent).toBe('Site not found')
     expect(requests).toBe(1)
@@ -44,7 +44,7 @@ describe('site detail states', () => {
 
   it('reports a failed load', async () => {
     mockApi(() => ({ status: 500, body: { title: 'Server error' } }))
-    renderApp(`/sites/${depot.id}`)
+    renderApp(`/app/sites/${depot.id}`)
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe('Could not load the site. Reload the page to try again.')
@@ -56,7 +56,7 @@ describe('site detail states', () => {
         ? { status: 500, body: { title: 'Server error' } }
         : { status: 200, body: depot },
     )
-    renderApp(`/sites/${depot.id}`)
+    renderApp(`/app/sites/${depot.id}`)
 
     await screen.findByRole('heading', { name: 'Auckland Depot' })
     const alert = await screen.findByText('Could not load the assignments. Reload the page to try again.')
@@ -73,7 +73,7 @@ describe('site detail retry', () => {
       }
       return { status: 200, body: depot }
     })
-    renderApp(`/sites/${depot.id}`)
+    renderApp(`/app/sites/${depot.id}`)
 
     await screen.findByText('Could not load the assignments. Reload the page to try again.')
     failing = false
@@ -88,7 +88,7 @@ describe('site detail retry', () => {
       if (url.pathname.endsWith('/assignments')) return { status: 200, body: [] }
       return failing ? { status: 500, body: { title: 'Server error' } } : { status: 200, body: depot }
     })
-    renderApp(`/sites/${depot.id}`)
+    renderApp(`/app/sites/${depot.id}`)
 
     await screen.findByText('Could not load the site. Reload the page to try again.')
     failing = false

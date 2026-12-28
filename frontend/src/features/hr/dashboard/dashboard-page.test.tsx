@@ -47,28 +47,28 @@ describe('workforce row', () => {
 
   it('AC-23.1 shows the four tiles with their sub-lines', async () => {
     serve({ overview: { status: 200, body: { ...emptyOverview, workforce } } })
-    renderApp('/')
+    renderApp('/app')
 
     expect(await tiles()).toEqual(['Active16Across 4 sites', 'Onboarding3Start 15–16 Dec', 'Offboarding1Mere Tipene · last day 19 Dec', 'Not assigned to a site2Needs a site'])
   })
 
   it('AC-23.1 says None and "Everyone has a site" at zero', async () => {
     serve({ overview: { status: 200, body: { ...emptyOverview, workforce: { ...workforce, onboarding: 0, offboarding: 0, notAssigned: 0, activeSites: 1 } } } })
-    renderApp('/')
+    renderApp('/app')
 
     expect(await tiles()).toEqual(['Active16Across 1 site', 'Onboarding0None', 'Offboarding0None', 'Not assigned to a site0Everyone has a site'])
   })
 
   it('AC-23.2 links each tile to the list where those people are', async () => {
     serve({ overview: { status: 200, body: { ...emptyOverview, workforce } } })
-    renderApp('/')
+    renderApp('/app')
 
     const row = await region('Workforce')
     const href = (name: RegExp) => row.getByRole('link', { name }).getAttribute('href')
-    expect(href(/^Active/)).toBe('/employees?status=Active')
-    expect(href(/^Onboarding/)).toBe('/candidates')
-    expect(href(/^Offboarding/)).toBe('/employees?status=OffboardingInProgress')
-    expect(href(/^Not assigned/)).toBe('/employees?site=none')
+    expect(href(/^Active/)).toBe('/app/employees?status=Active')
+    expect(href(/^Onboarding/)).toBe('/app/candidates')
+    expect(href(/^Offboarding/)).toBe('/app/employees?status=OffboardingInProgress')
+    expect(href(/^Not assigned/)).toBe('/app/employees?site=none')
   })
 })
 
@@ -87,11 +87,11 @@ describe('task lists', () => {
 
   it('AC-23.3 AC-23.5 AC-23.6 shows each onboarding item with its count, names, note, tag and link, in the order received', async () => {
     serve({ overview: { status: 200, body: { ...emptyOverview, onboarding } } })
-    renderApp('/')
+    renderApp('/app')
 
     const list = await region('Onboarding')
     const items = list.getAllByRole('link')
-    expect(items.map((item) => item.getAttribute('href'))).toEqual([`/candidates/${candidateId}`, '/candidates?status=PendingReview', '/candidates?status=ReadyForActivation'])
+    expect(items.map((item) => item.getAttribute('href'))).toEqual([`/app/candidates/${candidateId}`, '/app/candidates?status=PendingReview', '/app/candidates?status=ReadyForActivation'])
     expect(items[0]!.textContent).toBe('1Onboarding link expiredTama Rewi · expired 2 days agoOverdue')
     expect(items[1]!.textContent).toBe('5Candidates to reviewJack O’Brien, Ella Hart, Kiri Moana and 2 more · oldest 4 days')
     expect(items[2]!.textContent).toBe('2Ready to activateZoe Clarke, Leo Fraser')
@@ -101,11 +101,11 @@ describe('task lists', () => {
 
   it('AC-23.4 shows each compliance item and links it', async () => {
     serve({ overview: { status: 200, body: { ...emptyOverview, compliance } } })
-    renderApp('/')
+    renderApp('/app')
 
     const list = await region('Contracts & compliance')
     const items = list.getAllByRole('link')
-    expect(items.map((item) => item.getAttribute('href'))).toEqual([`/employees/${employeeId}`, '/email-outbox?status=Failed', '/contracts', '/hs-documents'])
+    expect(items.map((item) => item.getAttribute('href'))).toEqual([`/app/employees/${employeeId}`, '/app/email-outbox?status=Failed', '/app/contracts', '/app/hs-documents'])
     expect(items[0]!.textContent).toContain('Sam Patel')
     expect(items[0]!.textContent).not.toContain('expired 2 Dec 2026') // AC-41.7
     expect(items[1]!.textContent).toContain('Daniel Kim, Ana Lemalu · H&S link')
@@ -118,15 +118,15 @@ describe('task lists', () => {
     const many = [{ ...onboarding[0]!, count: 3, subjectId: null }]
     const visas = [{ ...compliance[0]!, count: 2, subjectId: null, detail: null }]
     serve({ overview: { status: 200, body: { ...emptyOverview, onboarding: many, compliance: visas } } })
-    renderApp('/')
+    renderApp('/app')
 
-    expect((await (await region('Onboarding')).findByRole('link')).getAttribute('href')).toBe('/candidates')
-    expect((await region('Contracts & compliance')).getByRole('link').getAttribute('href')).toBe('/employees')
+    expect((await (await region('Onboarding')).findByRole('link')).getAttribute('href')).toBe('/app/candidates')
+    expect((await region('Contracts & compliance')).getByRole('link').getAttribute('href')).toBe('/app/employees')
   })
 
   it('AC-23.7 shows "Nothing to do here" in an empty list and no "N open"', async () => {
     serve()
-    renderApp('/')
+    renderApp('/app')
 
     for (const name of ['Onboarding', 'Contracts & compliance']) {
       const list = await region(name)
@@ -148,18 +148,18 @@ describe('site allocation', () => {
         },
       },
     })
-    renderApp('/')
+    renderApp('/app')
 
     const card = await region('Site allocation')
-    expect(card.getByRole('link', { name: 'Penrose' }).getAttribute('href')).toBe(`/sites/${siteId}`)
-    expect(card.getByRole('link', { name: 'Sites' }).getAttribute('href')).toBe('/sites')
+    expect(card.getByRole('link', { name: 'Penrose' }).getAttribute('href')).toBe(`/app/sites/${siteId}`)
+    expect(card.getByRole('link', { name: 'Sites' }).getAttribute('href')).toBe('/app/sites')
     const rows = card.getAllByRole('listitem').map((row) => row.textContent)
     expect(rows).toEqual(['Penrose6', 'Head office0', 'Not assignedDaniel Kim, Ana Lemalu, Lucas Nguyen and 1 more4'])
   })
 
   it('AC-23.13 shows the sites empty state', async () => {
     serve()
-    renderApp('/')
+    renderApp('/app')
 
     expect((await region('Site allocation')).getByText('No active sites')).toBeTruthy()
   })
@@ -178,7 +178,7 @@ describe('recent activity', () => {
         ],
       },
     })
-    renderApp('/')
+    renderApp('/app')
 
     const feed = await region('Recent activity')
     const rows = (await feed.findAllByRole('listitem')).map((row) => row.textContent)
@@ -193,14 +193,14 @@ describe('recent activity', () => {
 
   it('AC-23.13 shows "No activity yet"', async () => {
     serve()
-    renderApp('/')
+    renderApp('/app')
 
     expect(await (await region('Recent activity')).findByText('No activity yet')).toBeTruthy()
   })
 
   it('shows its own error with Retry without blanking the overview', async () => {
     const calls = serve({ activity: { status: 500 } })
-    renderApp('/')
+    renderApp('/app')
 
     const feed = await region('Recent activity')
     expect(await feed.findByText('Could not load recent activity.')).toBeTruthy()
@@ -220,7 +220,7 @@ describe('dashboard errors', () => {
       if (url.pathname.endsWith('/overview')) return failing ? { status: 500 } : { status: 200, body: emptyOverview }
       return url.pathname.endsWith('/activity') ? { status: 200, body: [] } : { status: 500 }
     })
-    renderApp('/')
+    renderApp('/app')
 
     expect(await screen.findByText('Could not load the dashboard.')).toBeTruthy()
     failing = false
@@ -231,7 +231,7 @@ describe('dashboard errors', () => {
 
   it('AC-23.13 shows zero tiles and the empty lists when there is nothing', async () => {
     serve()
-    renderApp('/')
+    renderApp('/app')
 
     const row = await region('Workforce')
     expect(row.getAllByRole('link').filter((link) => /^(Active|Onboarding|Offboarding|Not assigned)/.test(link.textContent ?? '')).every((link) => /0/.test(link.textContent ?? ''))).toBe(true)

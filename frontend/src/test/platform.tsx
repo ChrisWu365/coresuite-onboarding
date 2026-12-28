@@ -69,7 +69,11 @@ const asListItem = (c: TenantDetail): TenantListItem => ({ id: c.id, name: c.nam
 function applied(current: TenantDetail, suffix: string, method: string, body: Record<string, unknown> | undefined): TenantDetail {
   const next = { ...current, version: Number(current.version) + 1 }
   if (suffix === '/name') return { ...next, name: String(body?.name) }
-  if (suffix === '/expiry') return { ...next, expiresOn: (body?.expiresOn as string | null) ?? null }
+  if (suffix === '/expiry') {
+    const expiresOn = (body?.expiresOn as string | null) ?? null
+    const open = next.status !== 'Suspended' && (expiresOn === null || expiresOn >= new Date().toISOString().slice(0, 10))
+    return { ...next, expiresOn, hasAccess: open }
+  }
   if (suffix === '/status') {
     const status = body?.status as TenantDetail['status']
     return { ...next, status, hasAccess: status !== 'Suspended', allowedStatuses: transitions[status] ?? [] }
@@ -101,6 +105,11 @@ export function servePlatform({ companies = [harbour, kauri, summit], writes = {
   const store = new Map(companies.map((c) => [c.id, c]))
   const calls: PlatformCall[] = []
   vi.mocked(getAccessToken).mockResolvedValue('token-123')
+  // `me` follows the store: a change to one of the administrator's own companies shows in the next answer.
+  const asNow = (tenant: TenantSummary): TenantSummary => {
+    const stored = store.get(tenant.id)
+    return stored ? { ...tenant, name: stored.name, status: stored.status, hasAccess: stored.hasAccess } : tenant
+  }
   vi.mocked(fetch).mockImplementation(async (input) => {
     const request = input as Request
     const url = new URL(request.url)
@@ -108,7 +117,7 @@ export function servePlatform({ companies = [harbour, kauri, summit], writes = {
     const body = text ? (JSON.parse(text) as Record<string, unknown>) : undefined
     const reply = (answer: Reply) =>
       new Response(answer.body === undefined ? null : JSON.stringify(answer.body), { status: answer.status, headers: { 'Content-Type': 'application/json' } })
-    if (url.pathname === '/api/admin/me') return reply({ status: 200, body: { ...adminUser, tenants, isPlatformAdmin: platformAdmin } })
+    if (url.pathname === '/api/admin/me') return reply({ status: 200, body: { ...adminUser, tenants: tenants.map(asNow), isPlatformAdmin: platformAdmin } })
     if (!url.pathname.startsWith('/api/platform/tenants')) return reply({ status: 200, body: [] })
     calls.push({ method: request.method, path: url.pathname, body })
     const [id, ...rest] = url.pathname.slice('/api/platform/tenants'.length).split('/').filter(Boolean)

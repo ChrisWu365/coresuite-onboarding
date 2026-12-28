@@ -47,7 +47,7 @@ function serve(initial: Assignment[], after?: () => Assignment[]) {
 }
 
 async function open() {
-  renderApp(`/employees/${detailId}`)
+  renderApp(`/app/employees/${detailId}`)
   return within(await screen.findByRole('region', { name: 'Site assignments' }))
 }
 
@@ -68,7 +68,7 @@ describe('employee site assignments', () => {
     expect(second.getAllByText('—')).toHaveLength(1)
     expect(second.queryByRole('button')).toBeNull()
     expect(section.getAllByRole('row').map((row) => row.textContent?.slice(0, 8))).toEqual(['SiteRole', 'Auckland', 'Quay Kit'])
-    expect(section.getByRole('link', { name: 'Auckland Depot' }).getAttribute('href')).toBe(`/sites/${depot.id}`)
+    expect(section.getByRole('link', { name: 'Auckland Depot' }).getAttribute('href')).toBe(`/app/sites/${depot.id}`)
   })
 
   it('AC-27.2 shows "Ends <date>" and keeps End for an active assignment with a scheduled end only', async () => {

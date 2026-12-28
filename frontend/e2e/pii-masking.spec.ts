@@ -8,7 +8,7 @@ test('AC-41.18 the owner sees the bank account masked, presses Show on Tax and b
   const name = `E2E Masking ${suffix}`
 
   await signIn(page)
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/app$/)
   await publishContractTemplate(page)
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Candidates' }).click()
   await page.getByRole('button', { name: 'New candidate' }).click()

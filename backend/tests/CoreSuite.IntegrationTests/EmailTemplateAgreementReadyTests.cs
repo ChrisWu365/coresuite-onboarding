@@ -38,7 +38,7 @@ public class EmailTemplateAgreementReadyTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var preview = (await response.Content.ReadFromJsonAsync<EmailTemplatePreviewResponse>())!;
         Assert.Equal("Hi Alex Taylor", preview.Subject);
-        Assert.Contains("Read it at https://example.com/apply/sample-link", preview.Body);
+        Assert.Contains("Read it at https://example.com/onboard/sample-link", preview.Body);
         Assert.Equal(Snapshot(before), Snapshot(await GetOkAsync(admin, EmailTemplateKey.AgreementReady)));
     }
 

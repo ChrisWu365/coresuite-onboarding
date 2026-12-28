@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken, signIn } from '@/auth/userManager'
-import { isPublicPath } from '@/routes/__root'
 import { completeForm, portalForm, servePortal, token } from '@/test/portal'
 import { renderApp } from '@/test/render-app'
 
@@ -14,19 +13,10 @@ beforeEach(() => {
   vi.mocked(signIn).mockReset()
 })
 
-const open = () => renderApp(`/apply/${token}`)
+const open = () => renderApp(`/onboard/${token}`)
 
 describe('public route', () => {
-  it('matches only paths under /apply/', () => {
-    expect(isPublicPath('/apply/abc')).toBe(true)
-    expect(isPublicPath('/apply')).toBe(false)
-    expect(isPublicPath('/applyX')).toBe(false)
-    expect(isPublicPath('/apply-admin')).toBe(false)
-    expect(isPublicPath('/sites')).toBe(false)
-    expect(isPublicPath('/candidates/apply/x')).toBe(false)
-  })
-
-  it('renders without sign-in, without the admin shell and without any admin or authenticated request', async () => {
+  it('AC-45.6 renders without sign-in, without the admin shell and without any admin or authenticated request', async () => {
     const calls = servePortal({ get: () => ({ status: 200, body: portalForm }) })
 
     open()

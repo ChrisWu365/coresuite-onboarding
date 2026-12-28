@@ -145,7 +145,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .nav-c aside{flex:0 0 64px!important}.nav-c .lbl{display:none!important}.nav-c .nav{padding:8px!important}.nav-c .nav a{justify-content:center;padding:0!important}.nav-c .brand,.nav-c .user{justify-content:center;padding:0 8px!important}.nav-c .brand button{margin:0!important}`
 
 // `outside` (slice 37): what replaces the whole shell while the hole `open` is false (the blocked page).
-const page = ({ file, title, active, main, h, state = '{}', vals = '', methods = '', props = {}, company = '', outside = '', navIf, role, extra }) => {
+// `bare` (slice 45): the whole body, for a board that draws its own shells instead of the sidebar above.
+const page = ({ file, title, active, main, h, state = '{}', vals = '', methods = '', props = {}, company = '', outside = '', navIf, role, extra, bare = '' }) => {
   const doc = `<!doctype html>
 <html lang="en">
 <head>
@@ -162,14 +163,14 @@ const page = ({ file, title, active, main, h, state = '{}', vals = '', methods =
 ${css}
 </style>
 </helmet>
-${outside ? '<sc-if value="{{open}}" hint-placeholder-val="{{ true }}">' : ''}<div class="{{shellClass}}" style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: ${font}; font-size: 14px; line-height: 20px; color: ${T.text}; background: ${T.bg}">
+${bare || `${outside ? '<sc-if value="{{open}}" hint-placeholder-val="{{ true }}">' : ''}<div class="{{shellClass}}" style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: ${font}; font-size: 14px; line-height: 20px; color: ${T.text}; background: ${T.bg}">
 ${sidebar(active, company, navIf, role, extra)}
 <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 32px 40px">
 <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
 ${main}
 </div>
 </main>
-</div>${outside ? `</sc-if>\n${outside}` : ''}
+</div>${outside ? `</sc-if>\n${outside}` : ''}`}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='${JSON.stringify({ ...props, $preview: { width: 1440, height: h } })}'>
 class Component extends DCLogic {

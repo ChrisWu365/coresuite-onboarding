@@ -38,10 +38,10 @@ async function expectNoHorizontalScroll(page: Page) {
 test('an unknown link shows that it is not valid, without any sign-in', async ({ browser, baseURL }) => {
   const page = await newCandidatePage(browser, baseURL)
   try {
-    await page.goto('/apply/this-token-does-not-exist')
+    await page.goto('/onboard/this-token-does-not-exist')
 
     await expect(page.getByRole('heading', { name: 'This link is not valid' })).toBeVisible()
-    await expect(page).toHaveURL(/\/apply\/this-token-does-not-exist$/)
+    await expect(page).toHaveURL(/\/onboard\/this-token-does-not-exist$/)
     await expect(page.getByRole('navigation')).toBeHidden()
     // AC-25.1 / AC-25.11: the portal frame (product header, secure link) around one state card.
     await expect(page.getByRole('banner').getByText('CoreSuite')).toBeVisible()
@@ -58,7 +58,7 @@ test('the candidate completes the wizard on a phone, the admin reviews and gener
 
   // Admin: sign in and create the candidate with pay rate and mobile; the link is shown once.
   await signIn(page)
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/app$/)
   await publishContractTemplate(page)
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Candidates' }).click()
   await page.getByRole('button', { name: 'New candidate' }).click()
@@ -75,7 +75,7 @@ test('the candidate completes the wizard on a phone, the admin reviews and gener
   // The sheet title changes on success, so the dialog's accessible name changes with it.
   const createdSheet = page.getByRole('dialog', { name: 'Candidate created' })
   const link = await createdSheet.getByLabel('Submission link').inputValue()
-  expect(new URL(link).pathname).toMatch(/^\/apply\/.{20,}$/)
+  expect(new URL(link).pathname).toMatch(/^\/onboard\/.{20,}$/)
   await createdSheet.getByRole('button', { name: 'Done' }).click()
 
   // Candidate (fresh, signed-out context, 360 px wide): walks through the five steps.

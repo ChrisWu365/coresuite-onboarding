@@ -53,6 +53,6 @@ export function PortalPage({ token }: Readonly<{ token: string }>) {
     content = <PortalLoading />
   }
 
-  // The frame (header and column) comes from the root route.
+  // The frame (header and column) comes from `routes/_portal/route.tsx`.
   return content
 }

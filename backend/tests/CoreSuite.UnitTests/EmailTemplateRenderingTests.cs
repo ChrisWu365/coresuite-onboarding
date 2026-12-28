@@ -59,12 +59,12 @@ public class EmailTemplateRenderingTests
     public void The_predefined_invitation_renders_exactly_the_text_sent_before_templates_existed()
     {
         var email = Seeded.Render(EmailTemplateKey.Invitation, Values(
-            ("Name", "Jane Doe"), ("Position", "Site Manager"), ("Link", "https://x.test/apply/T"), ("ExpiresAt", "9 December 2026 10:00 UTC")));
+            ("Name", "Jane Doe"), ("Position", "Site Manager"), ("Link", "https://x.test/onboard/T"), ("ExpiresAt", "9 December 2026 10:00 UTC")));
 
         Assert.Equal("Please complete your candidate details", email.Subject);
         Assert.Equal(
             "Hello Jane Doe,\n\nPlease complete your details for the position \"Site Manager\" using this personal link:\n\n"
-            + "https://x.test/apply/T\n\nThe link expires on 9 December 2026 10:00 UTC. Do not share it with anyone." + SignOff,
+            + "https://x.test/onboard/T\n\nThe link expires on 9 December 2026 10:00 UTC. Do not share it with anyone." + SignOff,
             email.Body);
     }
 
@@ -121,7 +121,7 @@ public class EmailTemplateRenderingTests
         Assert.Null(layoutDraft.Subject);
         Assert.Equal("Dear Alex Taylor\nThis is where the text of each email appears.\nRegards", layoutDraft.Body);
         Assert.Equal("Hi Alex Taylor", invitationDraft.Subject);
-        Assert.Equal("Hello Alex Taylor,\n\nUse https://example.com/apply/sample-link" + SignOff.Replace("Acme Ltd", "Harbour Crew", StringComparison.Ordinal), invitationDraft.Body);
+        Assert.Equal("Hello Alex Taylor,\n\nUse https://example.com/onboard/sample-link" + SignOff.Replace("Acme Ltd", "Harbour Crew", StringComparison.Ordinal), invitationDraft.Body);
     }
 
     [Fact]

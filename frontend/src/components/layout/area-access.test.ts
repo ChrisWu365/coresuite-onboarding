@@ -1,33 +1,59 @@
 import { createRouter } from '@tanstack/react-router'
 import { describe, expect, it } from 'vitest'
 import { routeTree } from '@/routeTree.gen'
-import { canOpen, readPermissionOf } from './area-access'
+import { canOpen, type PageAccess } from './area-access'
 
-// Open to everyone by design: the dashboard, the token portals and the sign-in callback. The platform pages (slice 34) sit outside
-// the tenant gate and its permissions: their shell checks the platform right instead (`platform-shell.tsx`, AC-34.3).
-const openRoutes = ['/', '/apply/$token', '/hs/$token', '/auth/callback', '/platform', '/platform/$tenantId']
+type Page = { id: string; options: { staticData?: { access?: PageAccess } } }
 
-describe('AC-31.15 the permission each admin page needs', () => {
-  it('has an entry for every admin route of the route tree, so a new route without one fails', () => {
-    const router = createRouter({ routeTree })
-    const unguarded = Object.keys(router.routesByPath).filter((path) => !openRoutes.includes(path) && readPermissionOf(path) === undefined)
+const appPages = () =>
+  Object.values(createRouter({ routeTree }).routesById as unknown as Record<string, Page>).filter((route) => /^\/app\//.test(route.id))
 
-    expect(unguarded).toEqual([])
+describe('AC-45.5 the access each company page declares', () => {
+  it('AC-31.15 is declared by every page of the whole route tree under /app, so a new one without it fails here', () => {
+    const pages = appPages()
+
+    expect(pages.length).toBeGreaterThan(10)
+    expect(pages.filter((route) => route.options.staticData?.access === undefined).map((route) => route.id)).toEqual([])
   })
 
-  it('reads the area from the route id and the menu path alike', () => {
-    expect(readPermissionOf('/candidates/$candidateId')).toBe('candidates.read')
-    expect(readPermissionOf('/candidates/')).toBe('candidates.read')
-    expect(readPermissionOf('/candidates')).toBe('candidates.read')
-    expect(readPermissionOf('/members')).toBe('members.read')
-    expect(readPermissionOf('/')).toBeUndefined()
-    expect(readPermissionOf('__root__')).toBeUndefined()
+  it('AC-45.4 gives each area its read permission', () => {
+    const declared = Object.fromEntries(appPages().map((route) => [route.id, route.options.staticData?.access]))
+
+    expect(declared).toMatchObject({
+      '/app/': 'every-member',
+      '/app/$': 'every-member',
+      '/app/candidates/': 'candidates.read',
+      '/app/candidates/$candidateId': 'candidates.read',
+      '/app/employees/': 'employees.read',
+      '/app/employees/$employeeId': 'employees.read',
+      '/app/contracts/': 'contract_templates.read',
+      '/app/contracts/$templateId': 'contract_templates.read',
+      '/app/hs-documents/': 'hs.read',
+      '/app/hs-documents/$hsDocumentId': 'hs.read',
+      '/app/sites/': 'sites.read',
+      '/app/sites/$siteId': 'sites.read',
+      '/app/email-outbox': 'emails.read',
+      '/app/email-templates/': 'emails.read',
+      '/app/email-templates/$key': 'emails.read',
+      '/app/members': 'members.read',
+    })
   })
 
-  it('opens only with the permission, and never outside the tenant gate', () => {
-    expect(canOpen(['sites.read'], '/sites/')).toBe(true)
-    expect(canOpen(['sites.read'], '/employees/')).toBe(false)
-    expect(canOpen(undefined, '/sites/')).toBe(false)
-    expect(canOpen([], '/')).toBe(true)
+  it('AC-45.5 opens only what is declared and held, and refuses a page that declares nothing', () => {
+    expect(canOpen(['sites.read'], 'sites.read')).toBe(true)
+    expect(canOpen(['sites.read'], 'employees.read')).toBe(false)
+    expect(canOpen(undefined, 'sites.read')).toBe(false)
+    expect(canOpen([], 'every-member')).toBe(true)
+    expect(canOpen(['sites.read'], undefined)).toBe(false)
+  })
+})
+
+describe('AC-45.5 the routes outside the guarded areas', () => {
+  it('AC-45.5 AC-45.6 are exactly these, so a page added beside /app and /platform, without a guard, fails here', () => {
+    const ids = Object.keys(createRouter({ routeTree }).routesById)
+
+    expect(ids.filter((id) => !/^\/(app|platform)(\/|$)/.test(id)).sort()).toEqual(
+      ['__root__', '/', '/$', '/apply/$token', '/auth/callback', '/_portal', '/_portal/onboard/$token', '/_portal/hs/$token'].sort(),
+    )
   })
 })

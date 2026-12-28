@@ -7,7 +7,7 @@ export type Write = Parameters<typeof serveEmployeeDetail>[1]
 
 export async function open(over: Parameters<typeof employeeDetailOf>[0] = {}, write?: Write) {
   const api = serveEmployeeDetail(employeeDetailOf(over), write)
-  renderApp(`/employees/${detailId}`)
+  renderApp(`/app/employees/${detailId}`)
   await screen.findByRole('heading', { name: 'Noor Khan' })
   return api
 }

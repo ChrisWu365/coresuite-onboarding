@@ -18,7 +18,7 @@ afterEach(() => {
 describe('access lost while a page is open', () => {
   async function openAndLose(reason: string, afterwards: TenantSummary) {
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
     scene.tenants = [afterwards]
     scene.other = (path) => (path === '/api/admin/employees' ? refused(reason) : { status: 200, body: [] })
@@ -41,7 +41,7 @@ describe('access lost while a page is open', () => {
 
   it('AC-37.10 asks me once however many requests fail together', async () => {
     serve()
-    renderApp('/employees')
+    renderApp('/app/employees')
     await screen.findByRole('heading', { name: 'Employees' })
     const before = meCalls()
     scene.tenants = [{ ...alpha, status: 'Suspended', hasAccess: false }]
@@ -55,7 +55,7 @@ describe('access lost while a page is open', () => {
 
   it('AC-37.10 shows the blocked page although me cannot be asked again', async () => {
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
     scene.meReply = () => ({ status: 500, body: { title: 'Boom' } })
     scene.other = (path) => (path === '/api/admin/employees' ? refused('tenant_suspended') : { status: 200, body: [] })
@@ -67,7 +67,7 @@ describe('access lost while a page is open', () => {
 
   it('AC-37.10 keeps the page, and does not ask again for the next failure, when me says there is access', async () => {
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
     scene.other = (path) => (path === '/api/admin/employees' || path === '/api/admin/candidates' ? refused('tenant_suspended') : { status: 200, body: [] })
     fireEvent.click(screen.getByRole('link', { name: /^Employees/ }))
@@ -96,7 +96,7 @@ describe('a company that disappears from the list while its page is open', () =>
     scene.tenants = [alpha, beta]
     sessionStorage.setItem('coresuite.company', 't-alpha')
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
     scene.tenants = [{ ...alpha, status: 'Suspended', hasAccess: false }, beta]
     scene.other = () => refused('tenant_suspended')
@@ -114,7 +114,7 @@ describe('a company that disappears from the list while its page is open', () =>
     scene.tenants = [alpha, beta]
     sessionStorage.setItem('coresuite.company', 't-alpha')
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
     scene.tenants = [beta]
     scene.other = (path) => (path === '/api/admin/employees' ? refused('tenant_suspended') : { status: 200, body: [] })

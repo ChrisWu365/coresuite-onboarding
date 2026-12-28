@@ -18,7 +18,7 @@ const submitButton = () => screen.getByRole('button', { name: 'Submit my details
 
 async function open(extra: Parameters<typeof serveWizard>[1] = {}) {
   const wizard = serveWizard(completeForm, extra)
-  renderApp(`/apply/${token}`)
+  renderApp(`/onboard/${token}`)
   await screen.findByText('Review your details')
   return wizard
 }

@@ -1,18 +1,18 @@
 import { expect, test, type Page } from '@playwright/test'
 import { fillNewCandidate, publishContractTemplate } from './support/candidate'
+import { openPlatformAdmin } from './support/menus'
 import { signIn } from './support/sign-in'
 
 const unique = () => `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
 
 async function openPlatform(page: Page) {
   await signIn(page)
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Platform' }).click()
-  await expect(page.getByRole('heading', { name: 'Companies', level: 1 })).toBeVisible()
+  await openPlatformAdmin(page)
 }
 
 /** The company the administrator belongs to: the platform shell's way back is named after it. */
 async function ownCompanyName(page: Page) {
-  const text = await page.getByRole('button', { name: /^Back to / }).innerText()
+  const text = await page.getByRole('link', { name: /^Back to / }).innerText()
   return text.replace(/^Back to /, '').trim()
 }
 
@@ -77,7 +77,7 @@ test('the candidate portal shows the company name in its header', async ({ page,
   const suffix = unique()
   await openPlatform(page)
   const company = await ownCompanyName(page)
-  await page.getByRole('button', { name: `Back to ${company}` }).click()
+  await page.getByRole('link', { name: `Back to ${company}` }).click()
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
 
   await publishContractTemplate(page)
@@ -97,7 +97,7 @@ test('the candidate portal shows the company name in its header', async ({ page,
     await expect(candidate.getByRole('heading', { name: 'Complete your details' })).toBeVisible()
     await expect(candidate.getByRole('banner').getByText(company, { exact: true })).toBeVisible()
 
-    await candidate.goto('/apply/this-token-does-not-exist')
+    await candidate.goto('/onboard/this-token-does-not-exist')
     await expect(candidate.getByRole('heading', { name: 'This link is not valid' })).toBeVisible()
     await expect(candidate.getByRole('banner').getByText(company, { exact: true })).toHaveCount(0)
   } finally {

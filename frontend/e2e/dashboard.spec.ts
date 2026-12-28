@@ -10,7 +10,7 @@ test('the dashboard shows the workforce, the task lists, the site allocation and
   const nav = page.getByRole('navigation', { name: 'Main' })
 
   await signIn(page)
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/app$/)
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
 
   // AC-23.1 / AC-23.2: four tiles, each linking to its list.
@@ -18,7 +18,7 @@ test('the dashboard shows the workforce, the task lists, the site allocation and
   for (const tile of ['Active', 'Onboarding', 'Offboarding', 'Not assigned to a site']) {
     await expect(workforce.getByRole('link', { name: new RegExp(`^${tile}\\s*\\d`) })).toBeVisible()
   }
-  await expect(workforce.getByRole('link', { name: /^Not assigned to a site/ })).toHaveAttribute('href', '/employees?site=none')
+  await expect(workforce.getByRole('link', { name: /^Not assigned to a site/ })).toHaveAttribute('href', '/app/employees?site=none')
   await expect(page.getByRole('region', { name: 'Onboarding' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Contracts & compliance' })).toBeVisible()
 
@@ -53,7 +53,7 @@ test('the dashboard shows the workforce, the task lists, the site allocation and
 
   // The item opens the candidates waiting for review; the candidate is approved from there.
   await toReview.click()
-  await expect(page).toHaveURL(/\/candidates\?status=PendingReview/)
+  await expect(page).toHaveURL(/\/app\/candidates\?status=PendingReview/)
   await page.getByRole('link', { name: candidateName }).click()
   await expect(page.getByRole('heading', { name: candidateName })).toBeVisible()
   await approveAndGenerate(page)

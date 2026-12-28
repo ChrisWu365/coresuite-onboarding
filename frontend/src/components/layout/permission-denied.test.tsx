@@ -25,7 +25,7 @@ async function openSitesAs(afterwards: typeof scene.tenants[number], refuse: (pa
   scene.tenants = [asRole('Admin')]
   scene.other = (path) => (refuse(path) ? denied() : { status: 200, body: path === '/api/admin/sites' ? [depot] : [] })
   serve()
-  renderApp('/sites')
+  renderApp('/app/sites')
   await screen.findByRole('link', { name: depot.name })
   scene.tenants = [afterwards]
 }
@@ -81,7 +81,7 @@ describe('AC-31.21 an action refused because the role changed', () => {
     scene.tenants = [asRole('Admin')]
     scene.other = (path) => (path.endsWith('/content') ? denied() : { status: 200, body: detailOf({ status: 'PendingReview', documents: [passport] }) })
     serve()
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
     scene.tenants = [asRole('Member')]
 
@@ -94,11 +94,11 @@ describe('AC-31.21 an action refused because the role changed', () => {
 
   // A refused upload turns the role into Member: the form goes, its message and the page stay (AC-31.21).
   it.each([
-    ['candidate', `/candidates/${detailId}`, 'Ada Lovelace', detailOf({ status: 'PendingReview' })],
-    ['employee', `/employees/${employeeId}`, 'Noor Khan', employeeDetailOf()],
+    ['candidate', `/app/candidates/${detailId}`, 'Ada Lovelace', detailOf({ status: 'PendingReview' })],
+    ['employee', `/app/employees/${employeeId}`, 'Noor Khan', employeeDetailOf()],
   ])('keeps the message of a refused %s document upload after the form is withdrawn', async (_kind, url, heading, detail) => {
     scene.tenants = [asRole('Admin')]
-    scene.other = (path) => (path.endsWith('/documents') ? denied() : { status: 200, body: path === url.replace('/candidates/', '/api/admin/candidates/').replace('/employees/', '/api/admin/employees/') ? detail : [] })
+    scene.other = (path) => (path.endsWith('/documents') ? denied() : { status: 200, body: path === url.replace('/app/candidates/', '/api/admin/candidates/').replace('/app/employees/', '/api/admin/employees/') ? detail : [] })
     serve()
     renderApp(url)
     await screen.findByRole('heading', { name: heading })
@@ -118,7 +118,7 @@ describe('AC-31.21 an action refused because the role changed', () => {
     scene.tenants = [asRole('Member')]
     scene.other = (path) => ({ status: 200, body: path.startsWith('/api/admin/candidates/') ? detailOf({ status: 'PendingReview' }) : [] })
     serve()
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
 
     expect(screen.queryByRole('button', { name: 'Upload' })).toBeNull()
@@ -129,7 +129,7 @@ describe('AC-31.21 an action refused because the role changed', () => {
     scene.tenants = [asRole('Admin')]
     scene.other = denied
     serve()
-    renderApp('/')
+    renderApp('/app')
     await waitFor(() => expect(screen.getAllByRole('alert').length).toBeGreaterThan(0))
     await new Promise((resolve) => setTimeout(resolve, 50))
 

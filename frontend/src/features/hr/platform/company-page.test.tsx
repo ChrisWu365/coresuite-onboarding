@@ -23,7 +23,7 @@ describe('company page', () => {
     expect(summary.getByText('15 Mar 2027')).toBeTruthy()
     expect(summary.getByText('18 Dec 2026')).toBeTruthy()
     expect(summary.getByText('0')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Companies' }).getAttribute('href')).toBe('/platform')
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Companies' }).getAttribute('href')).toBe('/platform')
     expect(screen.queryByText('Company created')).toBeNull()
   })
 

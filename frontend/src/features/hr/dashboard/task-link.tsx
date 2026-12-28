@@ -10,25 +10,25 @@ export function TaskLink({ task, className, children }: Props) {
   switch (task.kind) {
     case 'LinkExpired':
       return single ? (
-        <Link to="/candidates/$candidateId" params={{ candidateId: single }} className={className}>{children}</Link>
+        <Link to="/app/candidates/$candidateId" params={{ candidateId: single }} className={className}>{children}</Link>
       ) : (
-        <Link to="/candidates" className={className}>{children}</Link>
+        <Link to="/app/candidates" className={className}>{children}</Link>
       )
     case 'ToReview':
-      return <Link to="/candidates" search={{ status: 'PendingReview' }} className={className}>{children}</Link>
+      return <Link to="/app/candidates" search={{ status: 'PendingReview' }} className={className}>{children}</Link>
     case 'ReadyToActivate':
-      return <Link to="/candidates" search={{ status: 'ReadyForActivation' }} className={className}>{children}</Link>
+      return <Link to="/app/candidates" search={{ status: 'ReadyForActivation' }} className={className}>{children}</Link>
     case 'VisaExpired':
       return single ? (
-        <Link to="/employees/$employeeId" params={{ employeeId: single }} className={className}>{children}</Link>
+        <Link to="/app/employees/$employeeId" params={{ employeeId: single }} className={className}>{children}</Link>
       ) : (
-        <Link to="/employees" className={className}>{children}</Link>
+        <Link to="/app/employees" className={className}>{children}</Link>
       )
     case 'EmailFailed':
-      return <Link to="/email-outbox" search={{ status: 'Failed' }} className={className}>{children}</Link>
+      return <Link to="/app/email-outbox" search={{ status: 'Failed' }} className={className}>{children}</Link>
     case 'ContractsAwaitingSignature':
-      return <Link to="/contracts" className={className}>{children}</Link>
+      return <Link to="/app/contracts" className={className}>{children}</Link>
     case 'HsOutstanding':
-      return <Link to="/hs-documents" className={className}>{children}</Link>
+      return <Link to="/app/hs-documents" className={className}>{children}</Link>
   }
 }

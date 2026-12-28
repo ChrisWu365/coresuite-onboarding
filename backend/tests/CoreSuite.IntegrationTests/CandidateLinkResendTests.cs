@@ -27,7 +27,7 @@ public class CandidateLinkResendTests(ApiFactory factory)
 
     private static string LinkIn(string body)
     {
-        const string Marker = ApiFactory.SpaOrigin + "/apply/";
+        const string Marker = ApiFactory.SpaOrigin + "/onboard/";
         var start = body.IndexOf(Marker, StringComparison.Ordinal);
         Assert.True(start >= 0, "The email carries no link.");
         var end = start;
@@ -44,6 +44,7 @@ public class CandidateLinkResendTests(ApiFactory factory)
     [Trait("AC", "AC-11.2")]
     [Trait("AC", "AC-11.3")]
     [Trait("AC", "AC-11.9")]
+    [Trait("AC", "AC-45.21")]
     public async Task An_expired_link_is_replaced_and_emailed_and_only_the_new_link_works()
     {
         var (id, oldToken, email) = await ExpiredCandidateAsync();

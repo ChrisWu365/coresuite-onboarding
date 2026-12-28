@@ -20,7 +20,7 @@ function RecipientLink({ item }: Readonly<{ item: EmailOutboxItem }>) {
     return (
       <span className="flex flex-wrap items-center gap-1.5">
         {canOpenEmployee ? (
-          <Link to="/employees/$employeeId" params={{ employeeId: item.employeeId }} className={linkClass}>
+          <Link to="/app/employees/$employeeId" params={{ employeeId: item.employeeId }} className={linkClass}>
             {item.recipientName}
           </Link>
         ) : (
@@ -34,7 +34,7 @@ function RecipientLink({ item }: Readonly<{ item: EmailOutboxItem }>) {
     return (
       <span className="flex flex-wrap items-center gap-1.5">
         {canOpenCandidate ? (
-          <Link to="/candidates/$candidateId" params={{ candidateId: item.candidateId }} className={linkClass}>
+          <Link to="/app/candidates/$candidateId" params={{ candidateId: item.candidateId }} className={linkClass}>
             {item.recipientName}
           </Link>
         ) : (

@@ -16,7 +16,7 @@ const countOf = (calls: { method: string; path: string }[], method: string, path
 describe('change role and remove', () => {
   it('AC-33.16 changes the role of a member and says it applies to their next request', async () => {
     const api = serveMembers()
-    renderApp('/members')
+    renderApp('/app/members')
     await screen.findByText(jo.email)
     fireEvent.click(rowOf(jo.email).getByRole('button', { name: `Change role of ${jo.email}` }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Change role' }))
@@ -34,7 +34,7 @@ describe('change role and remove', () => {
   it('AC-33.17 shows a 409 last_owner of a role change as an alert in the dialog', async () => {
     const message = 'A company must keep at least one Owner.'
     serveMembers({}, { [`PUT /api/admin/members/${sam.userId}/role`]: problem(409, { status: [message] }) })
-    renderApp('/members')
+    renderApp('/app/members')
     await screen.findByText(jo.email)
     fireEvent.click(rowOf(sam.email).getByRole('button', { name: `Change role of ${sam.email}` }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Change role' }))
@@ -47,7 +47,7 @@ describe('change role and remove', () => {
 
   it('AC-33.16 asks `me` again after the caller changed their own role', async () => {
     const api = serveMembers()
-    renderApp('/members')
+    renderApp('/app/members')
     await screen.findByText(jo.email)
     const meCalls = () => vi.mocked(fetch).mock.calls.filter((call) => new URL((call[0] as Request).url).pathname === '/api/admin/me').length
     const before = meCalls()
@@ -62,7 +62,7 @@ describe('change role and remove', () => {
 
   it('AC-33.16 removes a member after a danger confirmation naming them and the company', async () => {
     const api = serveMembers()
-    renderApp('/members')
+    renderApp('/app/members')
     await screen.findByText(jo.email)
     fireEvent.click(rowOf(jo.email).getByRole('button', { name: `Remove ${jo.email}` }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Remove member' }))
@@ -79,7 +79,7 @@ describe('change role and remove', () => {
   it('AC-33.17 shows a 409 last_owner of a removal as an alert in the dialog', async () => {
     const message = 'A company must keep at least one Owner.'
     serveMembers({}, { [`DELETE /api/admin/members/${sam.userId}`]: problem(409, { status: [message] }) })
-    renderApp('/members')
+    renderApp('/app/members')
     await screen.findByText(jo.email)
     fireEvent.click(rowOf(sam.email).getByRole('button', { name: `Remove ${sam.email}` }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Remove member' }))
@@ -91,7 +91,7 @@ describe('change role and remove', () => {
   it('AC-33.4 shows a refusal of the server as the permission message and keeps the dialog', async () => {
     signInAs('Admin')
     serveMembers({ members: [{ ...me, roleId: 'r-admin', roleName: 'Admin', isOwner: false }, priya, jo] }, { [`DELETE /api/admin/members/${jo.userId}`]: forbidden('permission_denied') })
-    renderApp('/members')
+    renderApp('/app/members')
     await screen.findByText(jo.email)
     fireEvent.click(rowOf(jo.email).getByRole('button', { name: `Remove ${jo.email}` }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Remove member' }))
@@ -104,7 +104,7 @@ describe('change role and remove', () => {
 describe('resend and revoke', () => {
   it('AC-33.5 resends after a confirmation that says the earlier link stops working', async () => {
     const api = serveMembers()
-    renderApp('/members')
+    renderApp('/app/members')
     await screen.findByText(jo.email)
     fireEvent.click(rowOf(mia.email).getByRole('button', { name: `Resend invitation to ${mia.email}` }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Resend invitation' }))
@@ -120,7 +120,7 @@ describe('resend and revoke', () => {
   it('AC-33.5 shows the 502 of a resend in the dialog: the earlier link keeps working', async () => {
     const detail = 'The invitation email could not be sent. Try again later.'
     serveMembers({}, { [`POST /api/admin/members/invitations/${alex.id}/resend`]: { status: 502, body: { status: 502, detail } } })
-    renderApp('/members')
+    renderApp('/app/members')
     await screen.findByText(jo.email)
     fireEvent.click(rowOf(alex.email).getByRole('button', { name: `Resend invitation to ${alex.email}` }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Resend invitation' }))
@@ -131,7 +131,7 @@ describe('resend and revoke', () => {
 
   it('AC-33.6 revokes after a danger confirmation', async () => {
     const api = serveMembers()
-    renderApp('/members')
+    renderApp('/app/members')
     await screen.findByText(jo.email)
     fireEvent.click(rowOf(alex.email).getByRole('button', { name: `Revoke invitation for ${alex.email}` }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Revoke invitation' }))
@@ -150,7 +150,7 @@ describe('resend and revoke', () => {
     ['revoke', 'Revoke invitation', `Revoke invitation for ${alex.email}`, `/api/admin/members/invitations/${alex.id}/revoke`],
   ])('AC-33.6 closes the %s dialog on a 409, refreshes, and keeps the message on the page', async (_name, dialogName, button, path) => {
     const api = serveMembers({}, { [`POST ${path}`]: problem(409, { status: ['That invitation can no longer be changed.'] }) })
-    renderApp('/members')
+    renderApp('/app/members')
     await screen.findByText(jo.email)
     fireEvent.click(rowOf(alex.email).getByRole('button', { name: button }))
     const dialog = within(await screen.findByRole('dialog', { name: dialogName }))
@@ -169,7 +169,7 @@ describe('resend and revoke', () => {
       members: [{ ...me, roleId: 'r-admin', roleName: 'Admin', isOwner: false }, sam, jo],
       roles: [{ id: 'r-owner', name: 'Owner', assignable: false }, { id: 'r-admin', name: 'Admin', assignable: true }, { id: 'r-member', name: 'Member', assignable: true }],
     })
-    renderApp('/members')
+    renderApp('/app/members')
     await screen.findByText(jo.email)
 
     expect(within(screen.getAllByRole('table')[1]!).getAllByRole('button', { name: /^(Resend|Revoke)/ })).toHaveLength(4)

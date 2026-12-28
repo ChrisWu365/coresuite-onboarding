@@ -20,7 +20,7 @@ export function RouteError({ reset }: ErrorComponentProps) {
         >
           Retry
         </Button>
-        <Link to="/" className="text-sm font-medium text-accent hover:underline">
+        <Link to="/app" className="text-sm font-medium text-accent hover:underline">
           Go home
         </Link>
       </div>

@@ -14,7 +14,7 @@ test('AC-17.16 the candidate completes the portal, the admin finds them in the a
   const name = `E2E Activation Worker ${suffix}`
 
   await signIn(page)
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/app$/)
 
   // A mandatory H&S document with a quiz is locked to the candidate at the invite (AC-15.7: a mandatory document needs a quiz).
   const title = `E2E Activation Safety ${suffix}`
@@ -33,7 +33,7 @@ test('AC-17.16 the candidate completes the portal, the admin finds them in the a
   // AC-17.1 / AC-23.3: the dashboard's "Ready to activate" item opens the candidates ready for activation (it names only the oldest three).
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard' }).click()
   await page.getByRole('region', { name: 'Onboarding' }).getByRole('link', { name: /Ready to activate/ }).click()
-  await expect(page).toHaveURL(/\/candidates\?status=ReadyForActivation/)
+  await expect(page).toHaveURL(/\/app\/candidates\?status=ReadyForActivation/)
   await page.getByRole('link', { name }).click()
 
   // AC-17.2: what HR verifies is on the page, with the signed PDFs, and the confirmation names the action.
@@ -57,7 +57,7 @@ test('AC-17.16 the candidate completes the portal, the admin finds them in the a
   await dialog.getByRole('button', { name: 'Activate worker' }).click()
 
   // AC-17.3 / AC-17.15: the employee page opens, Active, with the copied payroll details and the signed contract.
-  await expect(page).toHaveURL(/\/employees\//)
+  await expect(page).toHaveURL(/\/app\/employees\//)
   await expect(page.getByRole('heading', { name })).toBeVisible()
   await expect(page.locator('h1 + span')).toHaveText('Active')
   const payroll = page.getByRole('region', { name: 'Payroll & right to work' })

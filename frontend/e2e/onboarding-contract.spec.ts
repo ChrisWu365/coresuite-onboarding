@@ -12,7 +12,7 @@ test('the candidate who needs no review gets the agreement right after step 1, s
 
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await signIn(page)
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/app$/)
 
   // The invite locks the newest active template, so publish one of our own first.
   const templateTitle = await publishContractTemplate(page)

@@ -61,7 +61,7 @@ export function EmployeeAssignments({ employeeId, assignments }: Readonly<{ empl
               <TableRow key={a.id}>
                 <TableCell>
                   {canOpenSite ? (
-                    <Link to="/sites/$siteId" params={{ siteId: a.siteId }} className="font-medium hover:underline">
+                    <Link to="/app/sites/$siteId" params={{ siteId: a.siteId }} className="font-medium hover:underline">
                       {a.siteName}
                     </Link>
                   ) : (

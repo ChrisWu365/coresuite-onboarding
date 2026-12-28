@@ -2,8 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { TenantSummary } from '@/api/me-api'
 import { inRole } from '@/test/roles'
 import { loadHome } from './page-load'
-import { stashCompanyParam } from './company-param'
-import { chooseTenant, rememberTenant, switchTenant } from './tenant-choice'
+import { chooseTenant, rememberedTenant, rememberTenant, switchTenant } from './tenant-choice'
 
 vi.mock('./page-load')
 
@@ -105,13 +104,21 @@ describe('the company the address asks for', () => {
     expect(window.location.search).toBe('')
     expect(sessionStorage.getItem('coresuite.company')).toBeNull()
   })
+})
 
-  it('AC-33.8 survives the sign-in round trip, which returns to the home page without the query', () => {
-    at('?company=c')
-    stashCompanyParam()
-    at('')
+describe('the company behind "Back to"', () => {
+  it('AC-45.11 is read without using up ?company= and without writing storage', () => {
+    localStorage.setItem('coresuite.company.last', 'c')
+    window.history.replaceState(null, '', '/platform?company=b')
+    const write = vi.spyOn(Storage.prototype, 'setItem')
 
-    expect(chooseTenant(list)?.id).toBe('c')
-    expect(sessionStorage.getItem('coresuite.company.requested')).toBeNull()
+    expect(rememberedTenant(list)?.id).toBe('c')
+
+    expect(window.location.search).toBe('?company=b')
+    expect(write).not.toHaveBeenCalled()
+  })
+
+  it('AC-45.11 is nothing for a user without a company', () => {
+    expect(rememberedTenant([])).toBeUndefined()
   })
 })

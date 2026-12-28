@@ -16,8 +16,10 @@ export async function getCurrentUser() {
 
 /**
  * One cache entry for the signed-in admin: the tenant gate and the sidebar panel share it. It never goes stale: the work
- * company is chosen once per page load, so a refetch on window focus must not unmount an open page when it fails, nor
- * switch the company under it when the list changes. It is asked again on purpose only: by the gate's Retry (no data yet), by "Check again" on the blocked and no-company pages, and when an admin request is refused for lost access.
+ * company is chosen once per mount of the gate, so a refetch on window focus must not unmount an open page when it fails, nor
+ * switch the company under it when the list changes. It is asked again on purpose only: by the gate's
+ * Retry (no data yet), by "Check again" on the blocked and no-company pages, when an admin request is refused for lost access,
+ * and after a change in the platform console (it may be to one of these companies).
  */
 export const meQueryOptions = queryOptions({ queryKey: ['me'], queryFn: getCurrentUser, staleTime: Infinity })
 

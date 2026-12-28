@@ -50,7 +50,7 @@ describe('getCandidate', () => {
 })
 
 describe('approveCandidate', () => {
-  const result = { candidate: detailOf(), submissionUrl: 'https://example.test/apply/x', expiresAt: '2026-12-10T00:00:00Z', emailSent: true }
+  const result = { candidate: detailOf(), submissionUrl: 'https://example.test/onboard/x', expiresAt: '2026-12-10T00:00:00Z', emailSent: true }
 
   it('AC-13.12 posts the pay rate and returns the candidate with the new link', async () => {
     mockApiResponse(200, result)

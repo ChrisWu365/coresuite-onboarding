@@ -16,7 +16,7 @@ const stepText = () => screen.getByText(/^Step \d of 5:/).textContent
 describe('opening the wizard', () => {
   it('AC-10.4 shows one step with an indicator, starting at the first for a new link', async () => {
     serveWizard(portalForm)
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     expect(await screen.findByLabelText('Legal first name')).toBeTruthy()
     expect(stepText()).toBe('Step 1 of 5: Your details')
@@ -32,7 +32,7 @@ describe('opening the wizard', () => {
     [['Identity', 'RightToWork', 'TaxAndBank', 'Health'], 'Step 5 of 5: Review and submit'],
   ] as const)('AC-10.4 opens at the first incomplete step for %j', async (completedSteps, expected) => {
     serveWizard({ ...completeForm, completedSteps: [...completedSteps] })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     await screen.findByText(/^Step \d of 5:/)
     expect(stepText()).toBe(expected)
@@ -40,7 +40,7 @@ describe('opening the wizard', () => {
 
   it('AC-10.3 opens a candidate created before the wizard at the first step, with the invite mobile pre-filled', async () => {
     serveWizard({ ...portalForm, phone: '021 555 0123' })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     expect((await screen.findByLabelText<HTMLInputElement>('Mobile phone')).value).toBe('021 555 0123')
     expect(screen.getByLabelText<HTMLInputElement>('Legal first name').value).toBe('')
@@ -48,7 +48,7 @@ describe('opening the wizard', () => {
 
   it('AC-10.5 shows the saved answers again after a reload', async () => {
     serveWizard({ ...completeForm, completedSteps: [] })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     expect((await screen.findByLabelText<HTMLInputElement>('Legal last name')).value).toBe('Lovelace')
     expect(screen.getByLabelText<HTMLInputElement>('Legal middle name (optional)').value).toBe('Ada')
@@ -58,7 +58,7 @@ describe('opening the wizard', () => {
 describe('the identity step', () => {
   it('AC-10.5 does not save an invalid step and shows each invalid field', async () => {
     const wizard = serveWizard(portalForm)
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByLabelText('Legal first name')
 
     next()
@@ -81,7 +81,7 @@ describe('the identity step', () => {
 
   it('AC-10.5 saves the step on Next, then opens the next one without reading the form again', async () => {
     const wizard = serveWizard(portalForm)
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByLabelText('Legal first name')
     fillIdentity()
 
@@ -111,7 +111,7 @@ describe('the identity step', () => {
     const wizard = serveWizard(portalForm, {
       step: () => ({ status: 400, body: { errors: { legalFirstName: ['Legal first name is too long.'], phone: ['Phone is not valid.'] } } }),
     })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByLabelText('Legal first name')
     fillIdentity()
 
@@ -126,7 +126,7 @@ describe('the identity step', () => {
 
   it('AC-02.38 shows the fixed too-many-attempts message when a step save gets 429, and not the server detail', async () => {
     serveWizard(portalForm, { step: () => ({ status: 429, body: { title: 'Too Many Requests', detail: 'Rate limit exceeded for this client.' } }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByLabelText('Legal first name')
     fillIdentity()
 
@@ -139,7 +139,7 @@ describe('the identity step', () => {
 
   it('shows a form-level message when the failure names no field', async () => {
     serveWizard(portalForm, { step: () => ({ status: 500 }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByLabelText('Legal first name')
     fillIdentity()
 
@@ -151,7 +151,7 @@ describe('the identity step', () => {
 
   it('AC-10.5 reads the saved answers again when going Back after a save', async () => {
     const wizard = serveWizard(portalForm)
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByLabelText('Legal first name')
     fillIdentity({ 'Legal first name': 'Changed' })
     wizard.state.form = { ...portalForm, onboarding: { ...portalForm.onboarding, legalFirstName: 'Changed' }, completedSteps: ['Identity'] }
@@ -166,7 +166,7 @@ describe('the identity step', () => {
 
   it('AC-10.5 goes Back without saving and without reading again when nothing was saved', async () => {
     const wizard = serveWizard({ ...completeForm, completedSteps: ['Identity'] })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByLabelText('Right to work status')
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
@@ -184,7 +184,7 @@ describe('a link that stops working', () => {
     [404, undefined, 'This link is not valid'],
   ])('AC-10.6 swaps in the state page when saving a step gets %s %s', async (status, reason, title) => {
     serveWizard(portalForm, { step: () => ({ status, body: { title: 'x', reason } }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByLabelText('Legal first name')
     fillIdentity()
 

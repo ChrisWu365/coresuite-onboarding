@@ -23,7 +23,7 @@ export function CandidateAlerts({ candidate: c, health }: Readonly<{ candidate: 
           tone="info"
           title="This worker was activated and is now an employee. The candidate record can no longer be changed here."
           action={
-            <Link to="/employees/$employeeId" params={{ employeeId: c.convertedEmployeeId }} className="font-medium text-accent hover:underline">
+            <Link to="/app/employees/$employeeId" params={{ employeeId: c.convertedEmployeeId }} className="font-medium text-accent hover:underline">
               View employee
             </Link>
           }
@@ -34,7 +34,7 @@ export function CandidateAlerts({ candidate: c, health }: Readonly<{ candidate: 
           tone="info"
           title={`Previously employed: ${c.previousEmployment.fullName}${c.previousEmployment.endDate ? `, until ${formatDate(c.previousEmployment.endDate)}` : ''}`}
           action={
-            <Link to="/employees/$employeeId" params={{ employeeId: c.previousEmployment.id }} className="font-medium text-accent hover:underline">
+            <Link to="/app/employees/$employeeId" params={{ employeeId: c.previousEmployment.id }} className="font-medium text-accent hover:underline">
               View previous record
             </Link>
           }

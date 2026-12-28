@@ -40,7 +40,7 @@ export function EmailTemplatesPage() {
                   <TableCell>
                     <div className="flex flex-col">
                       <Link
-                        to="/email-templates/$key"
+                        to="/app/email-templates/$key"
                         params={{ key: template.key }}
                         className="font-medium text-foreground hover:text-accent"
                       >

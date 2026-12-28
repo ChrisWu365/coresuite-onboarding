@@ -20,7 +20,7 @@ const lockedGet = () => ({ status: 403, body: { title: 'x', reason: 'locked' } }
 describe('AC-25.1 the portal frame around a real page', () => {
   it('shows the product header and one main column, and no admin shell, on /apply', async () => {
     servePortal({ get: () => ({ status: 200, body: portalForm }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     await screen.findByRole('heading', { name: 'Complete your details' })
 
@@ -36,7 +36,7 @@ describe('AC-25.1 the portal frame around a real page', () => {
 describe('AC-25.3 the intro card and the step indicator', () => {
   it('AC-25.3 shows the labelled rows, five bars with the current one marked, and the progress footer', async () => {
     serveWizard({ ...portalForm, completedSteps: ['Identity'] })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     await screen.findByText('Step 2 of 5: Right to work')
 
@@ -53,7 +53,7 @@ describe('AC-25.3 the intro card and the step indicator', () => {
 
   it('AC-25.3 shows HR\'s change request as a warning alert that keeps role="note"', async () => {
     servePortal({ get: () => ({ status: 200, body: { ...portalForm, reviewNote: 'Please check the address' } }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     const note = await screen.findByRole('note')
 
@@ -66,7 +66,7 @@ describe('AC-25.3 the intro card and the step indicator', () => {
 describe('AC-25.4 the step card', () => {
   it('AC-25.4 puts Next above Back in full-width 48 px buttons and groups the emergency contact', async () => {
     serveWizard({ ...portalForm, completedSteps: ['Identity'] })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByText('Right to work in New Zealand')
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     await screen.findByLabelText('Legal first name')
@@ -80,7 +80,7 @@ describe('AC-25.4 the step card', () => {
 
   it('AC-25.4 lists Next before Back on a later step', async () => {
     serveWizard({ ...portalForm, completedSteps: ['Identity'] })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByText('Right to work in New Zealand')
 
     const labels = screen.getAllByRole('button').map((button) => button.textContent)
@@ -91,7 +91,7 @@ describe('AC-25.4 the step card', () => {
 describe('AC-25.5 the proof of right to work', () => {
   it('uses the shared file field and shows an uploaded proof with a tick in the success colour', async () => {
     serveWizard({ ...completeForm, onboarding: emptyOnboarding, completedSteps: ['Identity'] })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByText('Right to work in New Zealand')
 
     const input = screen.getByLabelText<HTMLInputElement>('Proof of right to work')
@@ -106,7 +106,7 @@ describe('AC-25.5 the proof of right to work', () => {
 describe('AC-25.6 the health tiles', () => {
   it('shows Yes and No as two 44 px tiles side by side in a bordered group per question', async () => {
     serveWizard({ ...completeForm, onboarding: emptyOnboarding, completedSteps: ['Identity', 'RightToWork', 'TaxAndBank'] })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByText('Health declarations')
 
     const group = screen.getByRole('group', { name: 'Do you have any allergies?' })
@@ -126,7 +126,7 @@ describe('AC-25.8 the agreement page', () => {
 
   it('AC-25.8 has two cards, label / value rows, a Draw / Type segmented control and a full-width Sign button', async () => {
     servePortal(base)
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByRole('heading', { name: 'Your employment agreement' })
 
     expect(screen.getByRole('heading', { name: 'Sign the agreement' })).toBeTruthy()
@@ -147,7 +147,7 @@ describe('AC-25.8 the agreement page', () => {
 
   it('AC-25.15 operates Draw / Type as a tab list: roving tab stop, arrow keys, a labelled panel', async () => {
     servePortal(base)
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByRole('heading', { name: 'Sign the agreement' })
 
     const draw = screen.getByRole('tab', { name: 'Draw' })
@@ -179,7 +179,7 @@ describe('AC-25.11 link states', () => {
     [403, 'closed', 'neutral'],
   ])('shows a %s %s link as one card with a %s icon', async (status, reason, tone) => {
     servePortal({ get: () => ({ status, body: { title: 'x', reason } }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     await screen.findByRole('heading', { level: 1 })
 
@@ -188,7 +188,7 @@ describe('AC-25.11 link states', () => {
 
   it('shows the finished candidate\'s submitted state with a success icon', async () => {
     serveWizard(completeForm, { submit: () => ({ status: 200, body: { status: 'PendingReview', submittedAt: '2026-12-03T01:00:00Z' } }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByText('Review your details')
 
     fireEvent.click(screen.getByRole('button', { name: 'Submit my details' }))
@@ -201,7 +201,7 @@ describe('AC-25.11 link states', () => {
 describe('AC-25.12 the finished candidate\'s summary', () => {
   it('shows a header card, one card per group with label / value rows and no form control', async () => {
     servePortal({ get: lockedGet, summary: () => ({ status: 200, body: portalSummary }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     await screen.findByRole('heading', { name: 'Your submitted details' })
 
@@ -216,7 +216,7 @@ describe('AC-25.12 the finished candidate\'s summary', () => {
 
   it('shows the signed-agreement banner with its download', async () => {
     servePortal({ get: lockedGet, summary: () => ({ status: 200, body: { ...portalSummary, status: 'ReadyForActivation', hasSignedAgreement: true } }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     const banner = await screen.findByRole('region', { name: 'Your agreement is signed' })
 

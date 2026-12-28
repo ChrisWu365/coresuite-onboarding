@@ -15,7 +15,7 @@ beforeEach(() => {
 describe('the tax and bank step', () => {
   async function open(extra: Parameters<typeof serveWizard>[1] = {}) {
     const wizard = serveWizard(at(['Identity', 'RightToWork']), extra)
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByLabelText('IRD number')
     return wizard
   }
@@ -106,7 +106,7 @@ describe('the tax and bank step', () => {
         onboarding: { ...emptyOnboarding, irdNumber: '049091850', taxCode: 'M', kiwiSaverStatus: 'Enrolled', kiwiSaverRate: 3.5, bankAccount: '12-3456-7890123-000' },
       }),
     )
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     expect((await screen.findByLabelText<HTMLInputElement>('IRD number')).value).toBe('049091850')
     expect(screen.getByLabelText<HTMLSelectElement>('Tax code').value).toBe('M')

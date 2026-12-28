@@ -24,7 +24,7 @@ const base = { get: lockedGet, summary: () => ready, agreement: () => ({ status:
 
 async function open(sign?: Parameters<typeof servePortal>[0]['sign'], extra: Parameters<typeof servePortal>[0] = {}) {
   const calls = servePortal({ ...base, sign, ...extra })
-  renderApp(`/apply/${token}`)
+  renderApp(`/onboard/${token}`)
   await screen.findByRole('heading', { name: 'Your employment agreement' })
   return calls
 }
@@ -161,7 +161,7 @@ describe('step 2, signing', () => {
 describe('the summary of a signed candidate', () => {
   it('AC-14.9 offers the signed download when hasSignedAgreement is true', async () => {
     servePortal({ get: lockedGet, summary: () => ({ status: 200, body: { ...portalSummary, status: 'Active', hasSignedAgreement: true } }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     expect(await screen.findByRole('heading', { name: 'Your agreement is signed' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Download signed agreement' })).toBeTruthy()
@@ -169,7 +169,7 @@ describe('the summary of a signed candidate', () => {
 
   it('AC-11.15 offers no download while the agreement is not signed', async () => {
     servePortal({ get: lockedGet, summary: () => ({ status: 200, body: portalSummary }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByRole('heading', { name: 'Your submitted details' })
 
     expect(screen.queryByRole('button', { name: 'Download signed agreement' })).toBeNull()

@@ -1,6 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { DashboardPage } from '@/features/hr/dashboard/dashboard-page'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
+// AC-45.18: the query travels along, because `/?company=<id>` is where the invitation page leads.
 export const Route = createFileRoute('/')({
-  component: DashboardPage,
+  beforeLoad: ({ location }) => {
+    throw redirect({ href: `/app${location.href.slice(1)}`, replace: true })
+  },
 })

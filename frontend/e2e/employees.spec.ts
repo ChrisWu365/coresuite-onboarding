@@ -36,7 +36,7 @@ test('the admin assigns an employee to two sites, ends one and sees both site pa
   const siteB = `E2E Site B ${suffix}`
 
   await signIn(page)
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/app$/)
 
   await createSite(page, siteA)
   await createSite(page, siteB)

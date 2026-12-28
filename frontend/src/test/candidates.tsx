@@ -28,7 +28,7 @@ export const grace: Candidate = {
 
 export const issuedLink: CandidateLink = {
   candidate: grace,
-  submissionUrl: 'https://example.test/apply/abc123',
+  submissionUrl: 'https://example.test/onboard/abc123',
   expiresAt: '2026-12-10T00:00:00Z',
   emailSent: true,
   contractTemplate: { contractTemplateId: '55555555-5555-4555-8555-555555555555', title: 'Standard agreement', version: 2 },

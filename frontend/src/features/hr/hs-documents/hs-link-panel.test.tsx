@@ -32,7 +32,7 @@ async function open(link: () => Reply, email: () => Reply = () => ({ status: 202
     if (requestUrl.pathname === `${linkPath}/email`) return email()
     return { status: 200, body: /\/(hs-acknowledgements|contracts)$/.test(requestUrl.pathname) ? [] : employeeDetailOf() }
   })
-  renderApp(`/employees/${detailId}`)
+  renderApp(`/app/employees/${detailId}`)
   return { section: within(await screen.findByRole('region', { name: 'H&S documents' })), calls }
 }
 
@@ -98,7 +98,7 @@ describe('AC-05.11 email the link', () => {
     fireEvent.click(section.getByRole('button', { name: 'Email link' }))
 
     expect(await section.findByText(/Link email queued/)).toBeTruthy()
-    expect(section.getByRole('link', { name: 'Open the Email outbox' }).getAttribute('href')).toBe('/email-outbox')
+    expect(section.getByRole('link', { name: 'Open the Email outbox' }).getAttribute('href')).toBe('/app/email-outbox')
     expect(calls).toEqual([`${linkPath}/email`])
   })
 

@@ -63,7 +63,7 @@ describe('step 3, the documents', () => {
 describe('step 3, loading and refusals', () => {
   it('AC-16.10 shows the matching state for a refused induction', async () => {
     servePortal({ ...base(), induction: () => ({ status: 403, body: { title: 'x', reason: 'closed' } }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     expect(await screen.findByRole('heading', { name: 'This application is closed' })).toBeTruthy()
   })
@@ -71,7 +71,7 @@ describe('step 3, loading and refusals', () => {
   it('shows a retryable error, then the induction', async () => {
     let healthy = false
     servePortal({ ...base(), induction: () => (healthy ? { status: 200, body: inductionOf([]) } : { status: 500 }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     expect(await screen.findByText('We could not load your induction. Please try again.')).toBeTruthy()
     healthy = true

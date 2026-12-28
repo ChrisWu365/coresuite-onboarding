@@ -19,7 +19,7 @@ afterEach(() => {
 /** Alpha is open on /sites; then the membership is removed, and the next request (Employees) is refused as `tenant_forbidden`. */
 async function loseMembership(afterwards: typeof scene.tenants) {
   serve()
-  renderApp('/sites')
+  renderApp('/app/sites')
   await screen.findByRole('heading', { name: 'Sites' })
   scene.tenants = afterwards
   scene.other = (path) => (path === '/api/admin/employees' ? refused('tenant_forbidden') : { status: 200, body: [] })
@@ -46,7 +46,9 @@ describe('a member whose access to the open company was removed', () => {
     await loseMembership([beta])
     await screen.findByRole('heading', { name: 'You no longer have access to Alpha Ltd' })
 
-    openMenu(await screen.findByRole('button', { name: 'Switch company' }))
+    const button = await screen.findByRole('button', { name: 'Switch workspace' })
+    expect(button.textContent).toBe('Switch workspace') // what is read is what a voice user can say
+    openMenu(button)
     const items = within(await screen.findByRole('menu')).getAllByRole('menuitemradio')
     expect(items.map((item) => [item.textContent, item.getAttribute('aria-checked')])).toEqual([['Beta Ltd', 'false']])
     fireEvent.click(items[0]!)
@@ -74,7 +76,7 @@ describe('a member whose access to the open company was removed', () => {
 
   it('AC-33.23 keeps the page when `me` still lists the company with access', async () => {
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
     scene.other = (path) => (path === '/api/admin/employees' ? refused('tenant_forbidden') : { status: 200, body: [] })
     fireEvent.click(screen.getByRole('link', { name: /^Employees/ }))
@@ -92,7 +94,7 @@ describe('the invitation page opens CoreSuite with ?company=<id>', () => {
     scene.tenants = [alpha, beta]
     window.history.replaceState(null, '', '/?company=t-beta')
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     await screen.findByRole('heading', { name: 'Sites' })
     await waitFor(() => expect(requests().some((request) => request.headers.get('X-Tenant-Id') === 't-beta')).toBe(true))

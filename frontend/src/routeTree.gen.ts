@@ -10,40 +10,77 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as EmailOutboxRouteImport } from './routes/email-outbox'
-import { Route as MembersRouteImport } from './routes/members'
-import { Route as ApplyTokenRouteImport } from './routes/apply/$token'
+import { Route as SplatRouteImport } from './routes/$'
+import { Route as PortalRouteRouteImport } from './routes/_portal/route'
+import { Route as AppRouteRouteImport } from './routes/app/route'
+import { Route as PlatformRouteRouteImport } from './routes/platform/route'
+import { Route as AppIndexRouteImport } from './routes/app/index'
+import { Route as AppSplatRouteImport } from './routes/app/$'
+import { Route as AppEmailOutboxRouteImport } from './routes/app/email-outbox'
+import { Route as AppMembersRouteImport } from './routes/app/members'
+import { Route as ApplyTokenRouteImport } from './routes/apply.$token'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
-import { Route as CandidatesIndexRouteImport } from './routes/candidates/index'
-import { Route as CandidatesCandidateIdRouteImport } from './routes/candidates/$candidateId'
-import { Route as ContractsIndexRouteImport } from './routes/contracts/index'
-import { Route as ContractsTemplateIdRouteImport } from './routes/contracts/$templateId'
-import { Route as EmailTemplatesIndexRouteImport } from './routes/email-templates/index'
-import { Route as EmailTemplatesKeyRouteImport } from './routes/email-templates/$key'
-import { Route as EmployeesIndexRouteImport } from './routes/employees/index'
-import { Route as EmployeesEmployeeIdRouteImport } from './routes/employees/$employeeId'
-import { Route as HsDocumentsIndexRouteImport } from './routes/hs-documents/index'
-import { Route as HsDocumentsHsDocumentIdRouteImport } from './routes/hs-documents/$hsDocumentId'
-import { Route as HsTokenRouteImport } from './routes/hs/$token'
 import { Route as PlatformIndexRouteImport } from './routes/platform/index'
+import { Route as PlatformSplatRouteImport } from './routes/platform/$'
 import { Route as PlatformTenantIdRouteImport } from './routes/platform/$tenantId'
-import { Route as SitesIndexRouteImport } from './routes/sites/index'
-import { Route as SitesSiteIdRouteImport } from './routes/sites/$siteId'
+import { Route as PortalHsTokenRouteImport } from './routes/_portal/hs.$token'
+import { Route as PortalOnboardTokenRouteImport } from './routes/_portal/onboard.$token'
+import { Route as AppCandidatesIndexRouteImport } from './routes/app/candidates/index'
+import { Route as AppCandidatesCandidateIdRouteImport } from './routes/app/candidates/$candidateId'
+import { Route as AppContractsIndexRouteImport } from './routes/app/contracts/index'
+import { Route as AppContractsTemplateIdRouteImport } from './routes/app/contracts/$templateId'
+import { Route as AppEmailTemplatesIndexRouteImport } from './routes/app/email-templates/index'
+import { Route as AppEmailTemplatesKeyRouteImport } from './routes/app/email-templates/$key'
+import { Route as AppEmployeesIndexRouteImport } from './routes/app/employees/index'
+import { Route as AppEmployeesEmployeeIdRouteImport } from './routes/app/employees/$employeeId'
+import { Route as AppHsDocumentsIndexRouteImport } from './routes/app/hs-documents/index'
+import { Route as AppHsDocumentsHsDocumentIdRouteImport } from './routes/app/hs-documents/$hsDocumentId'
+import { Route as AppSitesIndexRouteImport } from './routes/app/sites/index'
+import { Route as AppSitesSiteIdRouteImport } from './routes/app/sites/$siteId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const EmailOutboxRoute = EmailOutboxRouteImport.update({
-  id: '/email-outbox',
-  path: '/email-outbox',
+const SplatRoute = SplatRouteImport.update({
+  id: '/$',
+  path: '/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MembersRoute = MembersRouteImport.update({
+const PortalRouteRoute = PortalRouteRouteImport.update({
+  id: '/_portal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRouteRoute = AppRouteRouteImport.update({
+  id: '/app',
+  path: '/app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlatformRouteRoute = PlatformRouteRouteImport.update({
+  id: '/platform',
+  path: '/platform',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppSplatRoute = AppSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppEmailOutboxRoute = AppEmailOutboxRouteImport.update({
+  id: '/email-outbox',
+  path: '/email-outbox',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppMembersRoute = AppMembersRouteImport.update({
   id: '/members',
   path: '/members',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRouteRoute,
 } as any)
 const ApplyTokenRoute = ApplyTokenRouteImport.update({
   id: '/apply/$token',
@@ -55,239 +92,278 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CandidatesIndexRoute = CandidatesIndexRouteImport.update({
-  id: '/candidates/',
-  path: '/candidates/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CandidatesCandidateIdRoute = CandidatesCandidateIdRouteImport.update({
-  id: '/candidates/$candidateId',
-  path: '/candidates/$candidateId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ContractsIndexRoute = ContractsIndexRouteImport.update({
-  id: '/contracts/',
-  path: '/contracts/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ContractsTemplateIdRoute = ContractsTemplateIdRouteImport.update({
-  id: '/contracts/$templateId',
-  path: '/contracts/$templateId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EmailTemplatesIndexRoute = EmailTemplatesIndexRouteImport.update({
-  id: '/email-templates/',
-  path: '/email-templates/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EmailTemplatesKeyRoute = EmailTemplatesKeyRouteImport.update({
-  id: '/email-templates/$key',
-  path: '/email-templates/$key',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EmployeesIndexRoute = EmployeesIndexRouteImport.update({
-  id: '/employees/',
-  path: '/employees/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EmployeesEmployeeIdRoute = EmployeesEmployeeIdRouteImport.update({
-  id: '/employees/$employeeId',
-  path: '/employees/$employeeId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HsDocumentsIndexRoute = HsDocumentsIndexRouteImport.update({
-  id: '/hs-documents/',
-  path: '/hs-documents/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HsDocumentsHsDocumentIdRoute = HsDocumentsHsDocumentIdRouteImport.update({
-  id: '/hs-documents/$hsDocumentId',
-  path: '/hs-documents/$hsDocumentId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HsTokenRoute = HsTokenRouteImport.update({
-  id: '/hs/$token',
-  path: '/hs/$token',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PlatformIndexRoute = PlatformIndexRouteImport.update({
-  id: '/platform/',
-  path: '/platform/',
-  getParentRoute: () => rootRouteImport,
+  id: '/',
+  path: '/',
+  getParentRoute: () => PlatformRouteRoute,
+} as any)
+const PlatformSplatRoute = PlatformSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => PlatformRouteRoute,
 } as any)
 const PlatformTenantIdRoute = PlatformTenantIdRouteImport.update({
-  id: '/platform/$tenantId',
-  path: '/platform/$tenantId',
-  getParentRoute: () => rootRouteImport,
+  id: '/$tenantId',
+  path: '/$tenantId',
+  getParentRoute: () => PlatformRouteRoute,
 } as any)
-const SitesIndexRoute = SitesIndexRouteImport.update({
+const PortalHsTokenRoute = PortalHsTokenRouteImport.update({
+  id: '/hs/$token',
+  path: '/hs/$token',
+  getParentRoute: () => PortalRouteRoute,
+} as any)
+const PortalOnboardTokenRoute = PortalOnboardTokenRouteImport.update({
+  id: '/onboard/$token',
+  path: '/onboard/$token',
+  getParentRoute: () => PortalRouteRoute,
+} as any)
+const AppCandidatesIndexRoute = AppCandidatesIndexRouteImport.update({
+  id: '/candidates/',
+  path: '/candidates/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppCandidatesCandidateIdRoute =
+  AppCandidatesCandidateIdRouteImport.update({
+    id: '/candidates/$candidateId',
+    path: '/candidates/$candidateId',
+    getParentRoute: () => AppRouteRoute,
+  } as any)
+const AppContractsIndexRoute = AppContractsIndexRouteImport.update({
+  id: '/contracts/',
+  path: '/contracts/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppContractsTemplateIdRoute = AppContractsTemplateIdRouteImport.update({
+  id: '/contracts/$templateId',
+  path: '/contracts/$templateId',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppEmailTemplatesIndexRoute = AppEmailTemplatesIndexRouteImport.update({
+  id: '/email-templates/',
+  path: '/email-templates/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppEmailTemplatesKeyRoute = AppEmailTemplatesKeyRouteImport.update({
+  id: '/email-templates/$key',
+  path: '/email-templates/$key',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppEmployeesIndexRoute = AppEmployeesIndexRouteImport.update({
+  id: '/employees/',
+  path: '/employees/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppEmployeesEmployeeIdRoute = AppEmployeesEmployeeIdRouteImport.update({
+  id: '/employees/$employeeId',
+  path: '/employees/$employeeId',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppHsDocumentsIndexRoute = AppHsDocumentsIndexRouteImport.update({
+  id: '/hs-documents/',
+  path: '/hs-documents/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppHsDocumentsHsDocumentIdRoute =
+  AppHsDocumentsHsDocumentIdRouteImport.update({
+    id: '/hs-documents/$hsDocumentId',
+    path: '/hs-documents/$hsDocumentId',
+    getParentRoute: () => AppRouteRoute,
+  } as any)
+const AppSitesIndexRoute = AppSitesIndexRouteImport.update({
   id: '/sites/',
   path: '/sites/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRouteRoute,
 } as any)
-const SitesSiteIdRoute = SitesSiteIdRouteImport.update({
+const AppSitesSiteIdRoute = AppSitesSiteIdRouteImport.update({
   id: '/sites/$siteId',
   path: '/sites/$siteId',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/email-outbox': typeof EmailOutboxRoute
-  '/members': typeof MembersRoute
+  '/app': typeof AppRouteRouteWithChildren
+  '/platform': typeof PlatformRouteRouteWithChildren
+  '/$': typeof SplatRoute
+  '/app/$': typeof AppSplatRoute
+  '/app/email-outbox': typeof AppEmailOutboxRoute
+  '/app/members': typeof AppMembersRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
-  '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
-  '/contracts/$templateId': typeof ContractsTemplateIdRoute
-  '/email-templates/$key': typeof EmailTemplatesKeyRoute
-  '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
-  '/hs-documents/$hsDocumentId': typeof HsDocumentsHsDocumentIdRoute
-  '/hs/$token': typeof HsTokenRoute
+  '/platform/$': typeof PlatformSplatRoute
   '/platform/$tenantId': typeof PlatformTenantIdRoute
-  '/sites/$siteId': typeof SitesSiteIdRoute
-  '/candidates/': typeof CandidatesIndexRoute
-  '/contracts/': typeof ContractsIndexRoute
-  '/email-templates/': typeof EmailTemplatesIndexRoute
-  '/employees/': typeof EmployeesIndexRoute
-  '/hs-documents/': typeof HsDocumentsIndexRoute
+  '/app/': typeof AppIndexRoute
   '/platform/': typeof PlatformIndexRoute
-  '/sites/': typeof SitesIndexRoute
+  '/hs/$token': typeof PortalHsTokenRoute
+  '/onboard/$token': typeof PortalOnboardTokenRoute
+  '/app/candidates/$candidateId': typeof AppCandidatesCandidateIdRoute
+  '/app/contracts/$templateId': typeof AppContractsTemplateIdRoute
+  '/app/email-templates/$key': typeof AppEmailTemplatesKeyRoute
+  '/app/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
+  '/app/hs-documents/$hsDocumentId': typeof AppHsDocumentsHsDocumentIdRoute
+  '/app/sites/$siteId': typeof AppSitesSiteIdRoute
+  '/app/candidates/': typeof AppCandidatesIndexRoute
+  '/app/contracts/': typeof AppContractsIndexRoute
+  '/app/email-templates/': typeof AppEmailTemplatesIndexRoute
+  '/app/employees/': typeof AppEmployeesIndexRoute
+  '/app/hs-documents/': typeof AppHsDocumentsIndexRoute
+  '/app/sites/': typeof AppSitesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/email-outbox': typeof EmailOutboxRoute
-  '/members': typeof MembersRoute
+  '/$': typeof SplatRoute
+  '/app/$': typeof AppSplatRoute
+  '/app/email-outbox': typeof AppEmailOutboxRoute
+  '/app/members': typeof AppMembersRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
-  '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
-  '/contracts/$templateId': typeof ContractsTemplateIdRoute
-  '/email-templates/$key': typeof EmailTemplatesKeyRoute
-  '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
-  '/hs-documents/$hsDocumentId': typeof HsDocumentsHsDocumentIdRoute
-  '/hs/$token': typeof HsTokenRoute
+  '/platform/$': typeof PlatformSplatRoute
   '/platform/$tenantId': typeof PlatformTenantIdRoute
-  '/sites/$siteId': typeof SitesSiteIdRoute
-  '/candidates': typeof CandidatesIndexRoute
-  '/contracts': typeof ContractsIndexRoute
-  '/email-templates': typeof EmailTemplatesIndexRoute
-  '/employees': typeof EmployeesIndexRoute
-  '/hs-documents': typeof HsDocumentsIndexRoute
+  '/app': typeof AppIndexRoute
   '/platform': typeof PlatformIndexRoute
-  '/sites': typeof SitesIndexRoute
+  '/hs/$token': typeof PortalHsTokenRoute
+  '/onboard/$token': typeof PortalOnboardTokenRoute
+  '/app/candidates/$candidateId': typeof AppCandidatesCandidateIdRoute
+  '/app/contracts/$templateId': typeof AppContractsTemplateIdRoute
+  '/app/email-templates/$key': typeof AppEmailTemplatesKeyRoute
+  '/app/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
+  '/app/hs-documents/$hsDocumentId': typeof AppHsDocumentsHsDocumentIdRoute
+  '/app/sites/$siteId': typeof AppSitesSiteIdRoute
+  '/app/candidates': typeof AppCandidatesIndexRoute
+  '/app/contracts': typeof AppContractsIndexRoute
+  '/app/email-templates': typeof AppEmailTemplatesIndexRoute
+  '/app/employees': typeof AppEmployeesIndexRoute
+  '/app/hs-documents': typeof AppHsDocumentsIndexRoute
+  '/app/sites': typeof AppSitesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/email-outbox': typeof EmailOutboxRoute
-  '/members': typeof MembersRoute
+  '/_portal': typeof PortalRouteRouteWithChildren
+  '/app': typeof AppRouteRouteWithChildren
+  '/platform': typeof PlatformRouteRouteWithChildren
+  '/$': typeof SplatRoute
+  '/app/$': typeof AppSplatRoute
+  '/app/email-outbox': typeof AppEmailOutboxRoute
+  '/app/members': typeof AppMembersRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
-  '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
-  '/contracts/$templateId': typeof ContractsTemplateIdRoute
-  '/email-templates/$key': typeof EmailTemplatesKeyRoute
-  '/employees/$employeeId': typeof EmployeesEmployeeIdRoute
-  '/hs-documents/$hsDocumentId': typeof HsDocumentsHsDocumentIdRoute
-  '/hs/$token': typeof HsTokenRoute
+  '/platform/$': typeof PlatformSplatRoute
   '/platform/$tenantId': typeof PlatformTenantIdRoute
-  '/sites/$siteId': typeof SitesSiteIdRoute
-  '/candidates/': typeof CandidatesIndexRoute
-  '/contracts/': typeof ContractsIndexRoute
-  '/email-templates/': typeof EmailTemplatesIndexRoute
-  '/employees/': typeof EmployeesIndexRoute
-  '/hs-documents/': typeof HsDocumentsIndexRoute
+  '/app/': typeof AppIndexRoute
   '/platform/': typeof PlatformIndexRoute
-  '/sites/': typeof SitesIndexRoute
+  '/_portal/hs/$token': typeof PortalHsTokenRoute
+  '/_portal/onboard/$token': typeof PortalOnboardTokenRoute
+  '/app/candidates/$candidateId': typeof AppCandidatesCandidateIdRoute
+  '/app/contracts/$templateId': typeof AppContractsTemplateIdRoute
+  '/app/email-templates/$key': typeof AppEmailTemplatesKeyRoute
+  '/app/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
+  '/app/hs-documents/$hsDocumentId': typeof AppHsDocumentsHsDocumentIdRoute
+  '/app/sites/$siteId': typeof AppSitesSiteIdRoute
+  '/app/candidates/': typeof AppCandidatesIndexRoute
+  '/app/contracts/': typeof AppContractsIndexRoute
+  '/app/email-templates/': typeof AppEmailTemplatesIndexRoute
+  '/app/employees/': typeof AppEmployeesIndexRoute
+  '/app/hs-documents/': typeof AppHsDocumentsIndexRoute
+  '/app/sites/': typeof AppSitesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/email-outbox'
-    | '/members'
+    | '/app'
+    | '/platform'
+    | '/$'
+    | '/app/$'
+    | '/app/email-outbox'
+    | '/app/members'
     | '/apply/$token'
     | '/auth/callback'
-    | '/candidates/$candidateId'
-    | '/contracts/$templateId'
-    | '/email-templates/$key'
-    | '/employees/$employeeId'
-    | '/hs-documents/$hsDocumentId'
-    | '/hs/$token'
+    | '/platform/$'
     | '/platform/$tenantId'
-    | '/sites/$siteId'
-    | '/candidates/'
-    | '/contracts/'
-    | '/email-templates/'
-    | '/employees/'
-    | '/hs-documents/'
+    | '/app/'
     | '/platform/'
-    | '/sites/'
+    | '/hs/$token'
+    | '/onboard/$token'
+    | '/app/candidates/$candidateId'
+    | '/app/contracts/$templateId'
+    | '/app/email-templates/$key'
+    | '/app/employees/$employeeId'
+    | '/app/hs-documents/$hsDocumentId'
+    | '/app/sites/$siteId'
+    | '/app/candidates/'
+    | '/app/contracts/'
+    | '/app/email-templates/'
+    | '/app/employees/'
+    | '/app/hs-documents/'
+    | '/app/sites/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/email-outbox'
-    | '/members'
+    | '/$'
+    | '/app/$'
+    | '/app/email-outbox'
+    | '/app/members'
     | '/apply/$token'
     | '/auth/callback'
-    | '/candidates/$candidateId'
-    | '/contracts/$templateId'
-    | '/email-templates/$key'
-    | '/employees/$employeeId'
-    | '/hs-documents/$hsDocumentId'
-    | '/hs/$token'
+    | '/platform/$'
     | '/platform/$tenantId'
-    | '/sites/$siteId'
-    | '/candidates'
-    | '/contracts'
-    | '/email-templates'
-    | '/employees'
-    | '/hs-documents'
+    | '/app'
     | '/platform'
-    | '/sites'
+    | '/hs/$token'
+    | '/onboard/$token'
+    | '/app/candidates/$candidateId'
+    | '/app/contracts/$templateId'
+    | '/app/email-templates/$key'
+    | '/app/employees/$employeeId'
+    | '/app/hs-documents/$hsDocumentId'
+    | '/app/sites/$siteId'
+    | '/app/candidates'
+    | '/app/contracts'
+    | '/app/email-templates'
+    | '/app/employees'
+    | '/app/hs-documents'
+    | '/app/sites'
   id:
     | '__root__'
     | '/'
-    | '/email-outbox'
-    | '/members'
+    | '/_portal'
+    | '/app'
+    | '/platform'
+    | '/$'
+    | '/app/$'
+    | '/app/email-outbox'
+    | '/app/members'
     | '/apply/$token'
     | '/auth/callback'
-    | '/candidates/$candidateId'
-    | '/contracts/$templateId'
-    | '/email-templates/$key'
-    | '/employees/$employeeId'
-    | '/hs-documents/$hsDocumentId'
-    | '/hs/$token'
+    | '/platform/$'
     | '/platform/$tenantId'
-    | '/sites/$siteId'
-    | '/candidates/'
-    | '/contracts/'
-    | '/email-templates/'
-    | '/employees/'
-    | '/hs-documents/'
+    | '/app/'
     | '/platform/'
-    | '/sites/'
+    | '/_portal/hs/$token'
+    | '/_portal/onboard/$token'
+    | '/app/candidates/$candidateId'
+    | '/app/contracts/$templateId'
+    | '/app/email-templates/$key'
+    | '/app/employees/$employeeId'
+    | '/app/hs-documents/$hsDocumentId'
+    | '/app/sites/$siteId'
+    | '/app/candidates/'
+    | '/app/contracts/'
+    | '/app/email-templates/'
+    | '/app/employees/'
+    | '/app/hs-documents/'
+    | '/app/sites/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  EmailOutboxRoute: typeof EmailOutboxRoute
-  MembersRoute: typeof MembersRoute
+  PortalRouteRoute: typeof PortalRouteRouteWithChildren
+  AppRouteRoute: typeof AppRouteRouteWithChildren
+  PlatformRouteRoute: typeof PlatformRouteRouteWithChildren
+  SplatRoute: typeof SplatRoute
   ApplyTokenRoute: typeof ApplyTokenRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
-  CandidatesCandidateIdRoute: typeof CandidatesCandidateIdRoute
-  ContractsTemplateIdRoute: typeof ContractsTemplateIdRoute
-  EmailTemplatesKeyRoute: typeof EmailTemplatesKeyRoute
-  EmployeesEmployeeIdRoute: typeof EmployeesEmployeeIdRoute
-  HsDocumentsHsDocumentIdRoute: typeof HsDocumentsHsDocumentIdRoute
-  HsTokenRoute: typeof HsTokenRoute
-  PlatformTenantIdRoute: typeof PlatformTenantIdRoute
-  SitesSiteIdRoute: typeof SitesSiteIdRoute
-  CandidatesIndexRoute: typeof CandidatesIndexRoute
-  ContractsIndexRoute: typeof ContractsIndexRoute
-  EmailTemplatesIndexRoute: typeof EmailTemplatesIndexRoute
-  EmployeesIndexRoute: typeof EmployeesIndexRoute
-  HsDocumentsIndexRoute: typeof HsDocumentsIndexRoute
-  PlatformIndexRoute: typeof PlatformIndexRoute
-  SitesIndexRoute: typeof SitesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -299,19 +375,61 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/email-outbox': {
-      id: '/email-outbox'
-      path: '/email-outbox'
-      fullPath: '/email-outbox'
-      preLoaderRoute: typeof EmailOutboxRouteImport
+    '/$': {
+      id: '/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/members': {
-      id: '/members'
-      path: '/members'
-      fullPath: '/members'
-      preLoaderRoute: typeof MembersRouteImport
+    '/_portal': {
+      id: '/_portal'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof PortalRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/app': {
+      id: '/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AppRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/platform': {
+      id: '/platform'
+      path: '/platform'
+      fullPath: '/platform'
+      preLoaderRoute: typeof PlatformRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/': {
+      id: '/app/'
+      path: '/'
+      fullPath: '/app/'
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/$': {
+      id: '/app/$'
+      path: '/$'
+      fullPath: '/app/$'
+      preLoaderRoute: typeof AppSplatRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/email-outbox': {
+      id: '/app/email-outbox'
+      path: '/email-outbox'
+      fullPath: '/app/email-outbox'
+      preLoaderRoute: typeof AppEmailOutboxRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/members': {
+      id: '/app/members'
+      path: '/members'
+      fullPath: '/app/members'
+      preLoaderRoute: typeof AppMembersRouteImport
+      parentRoute: typeof AppRouteRoute
     }
     '/apply/$token': {
       id: '/apply/$token'
@@ -327,135 +445,208 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/candidates/': {
-      id: '/candidates/'
-      path: '/candidates'
-      fullPath: '/candidates/'
-      preLoaderRoute: typeof CandidatesIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/candidates/$candidateId': {
-      id: '/candidates/$candidateId'
-      path: '/candidates/$candidateId'
-      fullPath: '/candidates/$candidateId'
-      preLoaderRoute: typeof CandidatesCandidateIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/contracts/': {
-      id: '/contracts/'
-      path: '/contracts'
-      fullPath: '/contracts/'
-      preLoaderRoute: typeof ContractsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/contracts/$templateId': {
-      id: '/contracts/$templateId'
-      path: '/contracts/$templateId'
-      fullPath: '/contracts/$templateId'
-      preLoaderRoute: typeof ContractsTemplateIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/email-templates/': {
-      id: '/email-templates/'
-      path: '/email-templates'
-      fullPath: '/email-templates/'
-      preLoaderRoute: typeof EmailTemplatesIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/email-templates/$key': {
-      id: '/email-templates/$key'
-      path: '/email-templates/$key'
-      fullPath: '/email-templates/$key'
-      preLoaderRoute: typeof EmailTemplatesKeyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/employees/': {
-      id: '/employees/'
-      path: '/employees'
-      fullPath: '/employees/'
-      preLoaderRoute: typeof EmployeesIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/employees/$employeeId': {
-      id: '/employees/$employeeId'
-      path: '/employees/$employeeId'
-      fullPath: '/employees/$employeeId'
-      preLoaderRoute: typeof EmployeesEmployeeIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/hs-documents/': {
-      id: '/hs-documents/'
-      path: '/hs-documents'
-      fullPath: '/hs-documents/'
-      preLoaderRoute: typeof HsDocumentsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/hs-documents/$hsDocumentId': {
-      id: '/hs-documents/$hsDocumentId'
-      path: '/hs-documents/$hsDocumentId'
-      fullPath: '/hs-documents/$hsDocumentId'
-      preLoaderRoute: typeof HsDocumentsHsDocumentIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/hs/$token': {
-      id: '/hs/$token'
-      path: '/hs/$token'
-      fullPath: '/hs/$token'
-      preLoaderRoute: typeof HsTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/platform/': {
       id: '/platform/'
-      path: '/platform'
+      path: '/'
       fullPath: '/platform/'
       preLoaderRoute: typeof PlatformIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof PlatformRouteRoute
+    }
+    '/platform/$': {
+      id: '/platform/$'
+      path: '/$'
+      fullPath: '/platform/$'
+      preLoaderRoute: typeof PlatformSplatRouteImport
+      parentRoute: typeof PlatformRouteRoute
     }
     '/platform/$tenantId': {
       id: '/platform/$tenantId'
-      path: '/platform/$tenantId'
+      path: '/$tenantId'
       fullPath: '/platform/$tenantId'
       preLoaderRoute: typeof PlatformTenantIdRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof PlatformRouteRoute
     }
-    '/sites/': {
-      id: '/sites/'
+    '/_portal/hs/$token': {
+      id: '/_portal/hs/$token'
+      path: '/hs/$token'
+      fullPath: '/hs/$token'
+      preLoaderRoute: typeof PortalHsTokenRouteImport
+      parentRoute: typeof PortalRouteRoute
+    }
+    '/_portal/onboard/$token': {
+      id: '/_portal/onboard/$token'
+      path: '/onboard/$token'
+      fullPath: '/onboard/$token'
+      preLoaderRoute: typeof PortalOnboardTokenRouteImport
+      parentRoute: typeof PortalRouteRoute
+    }
+    '/app/candidates/': {
+      id: '/app/candidates/'
+      path: '/candidates'
+      fullPath: '/app/candidates/'
+      preLoaderRoute: typeof AppCandidatesIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/candidates/$candidateId': {
+      id: '/app/candidates/$candidateId'
+      path: '/candidates/$candidateId'
+      fullPath: '/app/candidates/$candidateId'
+      preLoaderRoute: typeof AppCandidatesCandidateIdRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/contracts/': {
+      id: '/app/contracts/'
+      path: '/contracts'
+      fullPath: '/app/contracts/'
+      preLoaderRoute: typeof AppContractsIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/contracts/$templateId': {
+      id: '/app/contracts/$templateId'
+      path: '/contracts/$templateId'
+      fullPath: '/app/contracts/$templateId'
+      preLoaderRoute: typeof AppContractsTemplateIdRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/email-templates/': {
+      id: '/app/email-templates/'
+      path: '/email-templates'
+      fullPath: '/app/email-templates/'
+      preLoaderRoute: typeof AppEmailTemplatesIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/email-templates/$key': {
+      id: '/app/email-templates/$key'
+      path: '/email-templates/$key'
+      fullPath: '/app/email-templates/$key'
+      preLoaderRoute: typeof AppEmailTemplatesKeyRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/employees/': {
+      id: '/app/employees/'
+      path: '/employees'
+      fullPath: '/app/employees/'
+      preLoaderRoute: typeof AppEmployeesIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/employees/$employeeId': {
+      id: '/app/employees/$employeeId'
+      path: '/employees/$employeeId'
+      fullPath: '/app/employees/$employeeId'
+      preLoaderRoute: typeof AppEmployeesEmployeeIdRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/hs-documents/': {
+      id: '/app/hs-documents/'
+      path: '/hs-documents'
+      fullPath: '/app/hs-documents/'
+      preLoaderRoute: typeof AppHsDocumentsIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/hs-documents/$hsDocumentId': {
+      id: '/app/hs-documents/$hsDocumentId'
+      path: '/hs-documents/$hsDocumentId'
+      fullPath: '/app/hs-documents/$hsDocumentId'
+      preLoaderRoute: typeof AppHsDocumentsHsDocumentIdRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/sites/': {
+      id: '/app/sites/'
       path: '/sites'
-      fullPath: '/sites/'
-      preLoaderRoute: typeof SitesIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      fullPath: '/app/sites/'
+      preLoaderRoute: typeof AppSitesIndexRouteImport
+      parentRoute: typeof AppRouteRoute
     }
-    '/sites/$siteId': {
-      id: '/sites/$siteId'
+    '/app/sites/$siteId': {
+      id: '/app/sites/$siteId'
       path: '/sites/$siteId'
-      fullPath: '/sites/$siteId'
-      preLoaderRoute: typeof SitesSiteIdRouteImport
-      parentRoute: typeof rootRouteImport
+      fullPath: '/app/sites/$siteId'
+      preLoaderRoute: typeof AppSitesSiteIdRouteImport
+      parentRoute: typeof AppRouteRoute
     }
   }
 }
 
+interface PortalRouteRouteChildren {
+  PortalHsTokenRoute: typeof PortalHsTokenRoute
+  PortalOnboardTokenRoute: typeof PortalOnboardTokenRoute
+}
+
+const PortalRouteRouteChildren: PortalRouteRouteChildren = {
+  PortalHsTokenRoute: PortalHsTokenRoute,
+  PortalOnboardTokenRoute: PortalOnboardTokenRoute,
+}
+
+const PortalRouteRouteWithChildren = PortalRouteRoute._addFileChildren(
+  PortalRouteRouteChildren,
+)
+
+interface AppRouteRouteChildren {
+  AppSplatRoute: typeof AppSplatRoute
+  AppEmailOutboxRoute: typeof AppEmailOutboxRoute
+  AppMembersRoute: typeof AppMembersRoute
+  AppIndexRoute: typeof AppIndexRoute
+  AppCandidatesCandidateIdRoute: typeof AppCandidatesCandidateIdRoute
+  AppContractsTemplateIdRoute: typeof AppContractsTemplateIdRoute
+  AppEmailTemplatesKeyRoute: typeof AppEmailTemplatesKeyRoute
+  AppEmployeesEmployeeIdRoute: typeof AppEmployeesEmployeeIdRoute
+  AppHsDocumentsHsDocumentIdRoute: typeof AppHsDocumentsHsDocumentIdRoute
+  AppSitesSiteIdRoute: typeof AppSitesSiteIdRoute
+  AppCandidatesIndexRoute: typeof AppCandidatesIndexRoute
+  AppContractsIndexRoute: typeof AppContractsIndexRoute
+  AppEmailTemplatesIndexRoute: typeof AppEmailTemplatesIndexRoute
+  AppEmployeesIndexRoute: typeof AppEmployeesIndexRoute
+  AppHsDocumentsIndexRoute: typeof AppHsDocumentsIndexRoute
+  AppSitesIndexRoute: typeof AppSitesIndexRoute
+}
+
+const AppRouteRouteChildren: AppRouteRouteChildren = {
+  AppSplatRoute: AppSplatRoute,
+  AppEmailOutboxRoute: AppEmailOutboxRoute,
+  AppMembersRoute: AppMembersRoute,
+  AppIndexRoute: AppIndexRoute,
+  AppCandidatesCandidateIdRoute: AppCandidatesCandidateIdRoute,
+  AppContractsTemplateIdRoute: AppContractsTemplateIdRoute,
+  AppEmailTemplatesKeyRoute: AppEmailTemplatesKeyRoute,
+  AppEmployeesEmployeeIdRoute: AppEmployeesEmployeeIdRoute,
+  AppHsDocumentsHsDocumentIdRoute: AppHsDocumentsHsDocumentIdRoute,
+  AppSitesSiteIdRoute: AppSitesSiteIdRoute,
+  AppCandidatesIndexRoute: AppCandidatesIndexRoute,
+  AppContractsIndexRoute: AppContractsIndexRoute,
+  AppEmailTemplatesIndexRoute: AppEmailTemplatesIndexRoute,
+  AppEmployeesIndexRoute: AppEmployeesIndexRoute,
+  AppHsDocumentsIndexRoute: AppHsDocumentsIndexRoute,
+  AppSitesIndexRoute: AppSitesIndexRoute,
+}
+
+const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
+  AppRouteRouteChildren,
+)
+
+interface PlatformRouteRouteChildren {
+  PlatformSplatRoute: typeof PlatformSplatRoute
+  PlatformTenantIdRoute: typeof PlatformTenantIdRoute
+  PlatformIndexRoute: typeof PlatformIndexRoute
+}
+
+const PlatformRouteRouteChildren: PlatformRouteRouteChildren = {
+  PlatformSplatRoute: PlatformSplatRoute,
+  PlatformTenantIdRoute: PlatformTenantIdRoute,
+  PlatformIndexRoute: PlatformIndexRoute,
+}
+
+const PlatformRouteRouteWithChildren = PlatformRouteRoute._addFileChildren(
+  PlatformRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  EmailOutboxRoute: EmailOutboxRoute,
-  MembersRoute: MembersRoute,
+  PortalRouteRoute: PortalRouteRouteWithChildren,
+  AppRouteRoute: AppRouteRouteWithChildren,
+  PlatformRouteRoute: PlatformRouteRouteWithChildren,
+  SplatRoute: SplatRoute,
   ApplyTokenRoute: ApplyTokenRoute,
   AuthCallbackRoute: AuthCallbackRoute,
-  CandidatesCandidateIdRoute: CandidatesCandidateIdRoute,
-  ContractsTemplateIdRoute: ContractsTemplateIdRoute,
-  EmailTemplatesKeyRoute: EmailTemplatesKeyRoute,
-  EmployeesEmployeeIdRoute: EmployeesEmployeeIdRoute,
-  HsDocumentsHsDocumentIdRoute: HsDocumentsHsDocumentIdRoute,
-  HsTokenRoute: HsTokenRoute,
-  PlatformTenantIdRoute: PlatformTenantIdRoute,
-  SitesSiteIdRoute: SitesSiteIdRoute,
-  CandidatesIndexRoute: CandidatesIndexRoute,
-  ContractsIndexRoute: ContractsIndexRoute,
-  EmailTemplatesIndexRoute: EmailTemplatesIndexRoute,
-  EmployeesIndexRoute: EmployeesIndexRoute,
-  HsDocumentsIndexRoute: HsDocumentsIndexRoute,
-  PlatformIndexRoute: PlatformIndexRoute,
-  SitesIndexRoute: SitesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

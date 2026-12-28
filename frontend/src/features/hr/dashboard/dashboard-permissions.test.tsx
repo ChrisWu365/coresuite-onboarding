@@ -26,7 +26,7 @@ describe('AC-31.10 the dashboard shows only what the member can read', () => {
   it('draws no tile for a count the server sent as null, and never a 0', async () => {
     signInAs('Member', ['employees.read', 'sites.read'])
     serve(overviewOf({ workforce: { ...nobody, active: 7, activeSites: 2, offboarding: 0, notAssigned: 1 } }))
-    renderApp('/')
+    renderApp('/app')
 
     const workforce = within(await screen.findByRole('region', { name: 'Workforce' }))
     expect(workforce.getAllByRole('link').filter((link) => link.textContent !== 'All employees').map((link) => link.textContent)).toEqual([
@@ -40,7 +40,7 @@ describe('AC-31.10 the dashboard shows only what the member can read', () => {
   it('has no Workforce card when every count is null, no Onboarding list without candidates.read and no site card without sites.read', async () => {
     signInAs('Member', ['emails.read'])
     serve(overviewOf())
-    renderApp('/')
+    renderApp('/app')
 
     expect(await screen.findByRole('region', { name: 'Contracts & compliance' })).toBeTruthy()
     for (const name of ['Workforce', 'Onboarding', 'Site allocation']) expect(screen.queryByRole('region', { name })).toBeNull()
@@ -49,7 +49,7 @@ describe('AC-31.10 the dashboard shows only what the member can read', () => {
   it('shows the tasks and sites the server sent, and no badge on a menu item that is not there', async () => {
     signInAs('Member')
     serve(overviewOf({ workforce: { ...nobody, active: 1, activeSites: 1, onboarding: 0, offboarding: 0, notAssigned: 0 }, sites: [{ siteId: 's-1', siteName: 'Auckland Depot', headcount: 1 }] }))
-    renderApp('/')
+    renderApp('/app')
 
     expect(await screen.findByText('Auckland Depot')).toBeTruthy()
     expect(within(screen.getByRole('navigation', { name: 'Main' })).queryByText(/waiting/)).toBeNull()

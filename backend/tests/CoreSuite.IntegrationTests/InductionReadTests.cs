@@ -110,7 +110,7 @@ public class InductionReadTests(ApiFactory factory)
         using var resent = await client.PostAsync($"{PortalUrl}/{token}/resend-link", null);
         using var old = await client.GetAsync(InductionUrl(token));
         var sent = Assert.Single(factory.EmailSender.Sent, mail => mail.Subject == "Your new personal link" && mail.To == email);
-        const string Marker = ApiFactory.SpaOrigin + "/apply/";
+        const string Marker = ApiFactory.SpaOrigin + "/onboard/";
         var start = sent.Body.IndexOf(Marker, StringComparison.Ordinal) + Marker.Length;
         var newToken = sent.Body[start..].Split(['\n', ' ', '\r'])[0];
         var open = await client.GetInductionAsync(newToken);

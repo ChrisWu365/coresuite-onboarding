@@ -1,27 +1,20 @@
 import type { PermissionKey } from '@/api/me-api'
 
-// The permission that opens each admin area, by the first segment of its path. The dashboard is not listed: every member sees it.
-const readByArea: Readonly<Record<string, PermissionKey>> = {
-  candidates: 'candidates.read',
-  employees: 'employees.read',
-  contracts: 'contract_templates.read',
-  'hs-documents': 'hs.read',
-  sites: 'sites.read',
-  'email-outbox': 'emails.read',
-  'email-templates': 'emails.read',
-  members: 'members.read',
+/** Who may open a company page: the holder of a read permission, or every member. */
+export type PageAccess = PermissionKey | 'every-member'
+
+declare module '@tanstack/react-router' {
+  interface StaticDataRouteOption {
+    /** Declared by every page route under `/app` (AC-45.5). Optional only so the other areas need none. */
+    access?: PageAccess
+  }
 }
 
 /**
- * The one place that says which permission a page needs (AC-31.15): the menu and the page guard both ask it. `path` is a menu path
- * or a matched route id (`/candidates/$candidateId`). Undefined: any member (the dashboard, an unknown page).
+ * The one rule for a page's declaration (AC-31.15): the page guard and the menu both ask it. A page that declares nothing
+ * is refused (AC-45.5), so a forgotten declaration never opens a page. Nothing is held outside the tenant gate.
  */
-export function readPermissionOf(path: string): PermissionKey | undefined {
-  return readByArea[path.split('/')[1] ?? '']
-}
-
-/** Whether a role holding `held` may open the page at `path` (nothing is held outside the tenant gate). */
-export function canOpen(held: readonly PermissionKey[] | undefined, path: string): boolean {
-  const needed = readPermissionOf(path)
-  return needed === undefined || (held?.includes(needed) ?? false)
+export function canOpen(held: readonly PermissionKey[] | undefined, access: PageAccess | undefined): boolean {
+  if (access === undefined) return false
+  return access === 'every-member' || (held?.includes(access) ?? false)
 }

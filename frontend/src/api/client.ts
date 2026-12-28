@@ -28,7 +28,7 @@ function setRedirected(value: boolean) {
   }
 }
 
-// The company the admin works in, held in memory only. The gate in the root layout sets it from GET /api/admin/me
+// The company the admin works in, held in memory only. The tenant gate (`routes/app/route.tsx`) sets it from GET /api/admin/me
 // before any admin page renders; the public portal paths are never under /api/admin/, so they never send it.
 let activeTenantId: string | null = null
 

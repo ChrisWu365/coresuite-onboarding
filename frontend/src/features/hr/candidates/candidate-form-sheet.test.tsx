@@ -14,7 +14,7 @@ beforeEach(() => {
 describe('validation', () => {
   it('AC-10.2 rejects empty, malformed and over-long values without calling the API', async () => {
     const api = serve([])
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     fill(sheet, { name: '  ', email: 'not-an-email', position: '', pay: '' })
@@ -44,7 +44,7 @@ describe('validation', () => {
     ['1000.01', 'Pay rate must be 1000 or less.'],
   ])('AC-10.2 rejects the pay rate %s without calling the API', async (pay, message) => {
     const api = serve([])
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     fill(sheet, { pay })
@@ -59,7 +59,7 @@ describe('validation', () => {
       status: 400,
       body: { status: 400, title: 'Validation failed', errors: { fullName: ['Bad name.'], email: ['Bad email.'], payRate: ['Bad rate.'], mobilePhone: ['Bad phone.'] } },
     }))
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     fill(sheet)
@@ -79,7 +79,7 @@ describe('validation', () => {
       status: 409,
       body: { status: 409, title: 'Conflict', errors: { email: ['A candidate or employee with this email already exists.'] } },
     }))
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     fill(sheet)
@@ -93,7 +93,7 @@ describe('validation', () => {
   it('AC-26.2 shows the still-employed conflict (409) under the email field', async () => {
     const message = 'This person is still employed. Complete their offboarding first.'
     serve([], () => ({ status: 409, body: { status: 409, title: 'Conflict', errors: { email: [message] } } }))
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     fill(sheet)
@@ -106,7 +106,7 @@ describe('validation', () => {
 
   it('shows a general message for errors that belong to no field', async () => {
     serve([], () => ({ status: 500, body: { status: 500, title: 'Server error' } }))
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     fill(sheet)
@@ -120,7 +120,7 @@ describe('validation', () => {
 describe('create', () => {
   it('AC-10.1 posts trimmed values with the pay rate as a number and no mobile phone when blank (email off by default), reloads the list and shows the link once', async () => {
     const api = serve([grace], () => ({ status: 201, body: { ...issuedLink, emailSent: false } }))
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     fill(sheet)
@@ -149,7 +149,7 @@ describe('create', () => {
 
   it('AC-10.1 sends the mobile phone when given', async () => {
     const api = serve([], () => ({ status: 201, body: issuedLink }))
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     fill(sheet, { mobile: '+64 21 555 0100', pay: '1000' })
@@ -161,7 +161,7 @@ describe('create', () => {
 
   it('sends sendEmail true when the box is ticked and reports the email as sent', async () => {
     const api = serve([], () => ({ status: 201, body: issuedLink }))
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     fill(sheet)
@@ -183,7 +183,7 @@ describe('create', () => {
       await new Promise<void>((resolve) => (finish = resolve))
       return answer(input, init)
     })
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     fill(sheet)
@@ -203,7 +203,7 @@ describe('create', () => {
 
   it('closes on Cancel without saving', async () => {
     const api = serve([])
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     fireEvent.click(sheet.getByRole('button', { name: 'Cancel' }))

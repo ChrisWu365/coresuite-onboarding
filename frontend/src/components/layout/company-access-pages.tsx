@@ -5,6 +5,7 @@ import { signOut } from '@/auth/userManager'
 import { Button } from '@/components/ui/button'
 import { CheckAgain } from './check-again'
 import { CompanySwitcher, SwitchFromLost } from './company-switcher'
+import { PlatformAdminButton } from './platform-admin-button'
 
 /** The page of a user who cannot work right now: its own header (no sidebar, nothing of the app loads) and one card. */
 function AccessPage({ title, focusTitle = false, switcher = <CompanySwitcher variant="header" />, children }: Readonly<{ title: string; focusTitle?: boolean; switcher?: ReactNode; children: ReactNode }>) {
@@ -47,7 +48,9 @@ export function BlockedPage({ tenant, expired, lost }: Readonly<{ tenant: Tenant
     <AccessPage focusTitle={lost} title={`Access for ${tenant.name} ${expired ? 'has expired' : 'is suspended'}`}>
       <p>Nobody at this company can use CoreSuite at the moment. Your data is kept. To restore access, please contact your CoreSuite provider.</p>
       {lost && <p>Anything you had not saved was lost.</p>}
-      <CheckAgain noAccessNote="There is still no access. Checked just now." hasAccess={(me) => me.tenants.some((t) => t.id === tenant.id && t.hasAccess)} />
+      <CheckAgain noAccessNote="There is still no access. Checked just now." hasAccess={(me) => me.tenants.some((t) => t.id === tenant.id && t.hasAccess)}>
+        <PlatformAdminButton />
+      </CheckAgain>
     </AccessPage>
   )
 }
@@ -61,6 +64,7 @@ export function AccessRemovedPage({ name, others }: Readonly<{ name: string; oth
     <AccessPage focusTitle title={`You no longer have access to ${name}`} switcher={<SwitchFromLost tenants={others} />}>
       <p>An owner or admin removed your access, or you left. Your other companies are unchanged.</p>
       <p>Anything you had not saved was lost.</p>
+      <PlatformAdminButton />
     </AccessPage>
   )
 }
@@ -70,7 +74,9 @@ export function NoCompanyPage() {
   return (
     <AccessPage title="You do not belong to a company yet.">
       <p>Ask the person who manages CoreSuite at your company to add you.</p>
-      <CheckAgain noAccessNote="You have not been added yet. Checked just now." hasAccess={(me) => me.tenants.some((t) => t.hasAccess)} />
+      <CheckAgain noAccessNote="You have not been added yet. Checked just now." hasAccess={(me) => me.tenants.some((t) => t.hasAccess)}>
+        <PlatformAdminButton />
+      </CheckAgain>
     </AccessPage>
   )
 }

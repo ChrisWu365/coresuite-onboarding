@@ -13,7 +13,7 @@ beforeEach(() => {
 describe('site list', () => {
   it('shows active sites with status badge, address and the update time in NZ time', async () => {
     const api = serve([depot, yard])
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     const row = within(await screen.findByRole('row', { name: /Auckland Depot/ }))
     expect(row.getByText('1 Queen Street, Auckland')).toBeTruthy()
@@ -25,7 +25,7 @@ describe('site list', () => {
 
   it('AC-24.13 shows the number of sites shown in the header, the column headers and ghost row actions named for the site', async () => {
     serve([depot, { ...yard, isActive: true }])
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     const row = within(await screen.findByRole('row', { name: /Auckland Depot/ }))
     expect(screen.getByRole('heading', { name: 'Sites' }).parentElement?.textContent).toContain('2')
@@ -40,7 +40,7 @@ describe('site list', () => {
 
   it('includes inactive sites when "Show inactive" is switched on', async () => {
     const api = serve([depot, yard])
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByText('Auckland Depot')
 
     fireEvent.click(screen.getByRole('switch', { name: 'Show inactive' }))
@@ -53,7 +53,7 @@ describe('site list', () => {
 
   it('filters by name or address as the user types', async () => {
     serve([depot, { ...yard, isActive: true }])
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByText('Auckland Depot')
     const search = screen.getByRole('searchbox', { name: 'Search sites' })
 
@@ -67,7 +67,7 @@ describe('site list', () => {
 
   it('shows an empty state whose button opens the create form', async () => {
     serve([])
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     expect(await screen.findByText('No active sites')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Add a site' }))
@@ -76,7 +76,7 @@ describe('site list', () => {
 
   it('words the empty state differently when inactive sites are included too', async () => {
     serve([])
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByText('No active sites')
 
     fireEvent.click(screen.getByRole('switch', { name: 'Show inactive' }))
@@ -86,7 +86,7 @@ describe('site list', () => {
 
   it('reports a failed load', async () => {
     mockApi(() => ({ status: 500, body: { title: 'Server error' } }))
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     // The query retries with backoff before giving up.
     const alert = await screen.findByRole('alert', {}, { timeout: 10_000 })
@@ -99,7 +99,7 @@ describe('site list', () => {
       if (url.pathname !== '/api/admin/sites') return { status: 200, body: [] }
       return failing ? { status: 500, body: { title: 'Server error' } } : { status: 200, body: [depot] }
     })
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     await screen.findByRole('alert', {}, { timeout: 10_000 })
     failing = false
@@ -113,7 +113,7 @@ describe('site list', () => {
 describe('activate and deactivate', () => {
   it('AC-01.34 / AC-24.14 deactivates a site without active assignments, with no dialog, and reloads the list', async () => {
     const api = serve([depot], () => ({ status: 200, body: { ...depot, isActive: false } }))
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Deactivate Auckland Depot' }))
 
@@ -125,7 +125,7 @@ describe('activate and deactivate', () => {
 
   it('reactivates an inactive site', async () => {
     const api = serve([yard], () => ({ status: 200, body: { ...yard, isActive: true } }))
-    renderApp('/sites')
+    renderApp('/app/sites')
     fireEvent.click(await screen.findByRole('switch', { name: 'Show inactive' }))
 
     fireEvent.click(await screen.findByRole('button', { name: 'Activate Old Yard' }))
@@ -136,7 +136,7 @@ describe('activate and deactivate', () => {
 
   it('reports a failed status change and leaves the row in place', async () => {
     serve([depot], () => ({ status: 404, body: { status: 404, title: 'Not Found' } }))
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Deactivate Auckland Depot' }))
 
@@ -154,7 +154,7 @@ describe('activate and deactivate', () => {
 
     it('AC-01.34 / AC-24.14 asks for confirmation stating the number of assignments, and Cancel sends nothing further', async () => {
       const api = serve([depot], () => refusal)
-      renderApp('/sites')
+      renderApp('/app/sites')
 
       fireEvent.click(await screen.findByRole('button', { name: 'Deactivate Auckland Depot' }))
       const dialog = within(await screen.findByRole('dialog', { name: 'Deactivate site' }))
@@ -170,7 +170,7 @@ describe('activate and deactivate', () => {
 
     it('AC-21.8 shows the confirm button as a danger action', async () => {
       serve([depot], () => refusal)
-      renderApp('/sites')
+      renderApp('/app/sites')
 
       fireEvent.click(await screen.findByRole('button', { name: 'Deactivate Auckland Depot' }))
       const dialog = within(await screen.findByRole('dialog', { name: 'Deactivate site' }))
@@ -187,7 +187,7 @@ describe('activate and deactivate', () => {
         }
         return { status: 200, body: { ...depot, isActive: false } }
       })
-      renderApp('/sites')
+      renderApp('/app/sites')
       fireEvent.click(await screen.findByRole('button', { name: 'Deactivate Auckland Depot' }))
       const dialog = within(await screen.findByRole('dialog', { name: 'Deactivate site' }))
 
@@ -208,7 +208,7 @@ describe('activate and deactivate', () => {
           ? { status: 500, body: { status: 500, title: 'Server error' } }
           : refusal,
       )
-      renderApp('/sites')
+      renderApp('/app/sites')
       fireEvent.click(await screen.findByRole('button', { name: 'Deactivate Auckland Depot' }))
       const dialog = within(await screen.findByRole('dialog', { name: 'Deactivate site' }))
 

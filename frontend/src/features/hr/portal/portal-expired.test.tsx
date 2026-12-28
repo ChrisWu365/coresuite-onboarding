@@ -16,7 +16,7 @@ const sendButton = () => screen.getByRole('button', { name: 'Send me a new link'
 
 async function open(resend: () => { status: number; body?: unknown } | Promise<{ status: number; body?: unknown }>) {
   const calls = servePortal({ get: expiredGet, resend })
-  renderApp(`/apply/${token}`)
+  renderApp(`/onboard/${token}`)
   await screen.findByRole('heading', { name: 'Link expired for your security' })
   return calls
 }

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { signOut } from './support/menus'
 import { adminCredentials, signIn, submitPassword } from './support/sign-in'
 
 test('an unauthenticated visitor is sent to the login page', async ({ page }) => {
@@ -17,7 +18,7 @@ test('the admin signs in, sees the shell with their identity, and signs out', as
   await signIn(page)
 
   // Code + PKCE exchange happens in the SPA callback, then the guard lets the shell render.
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/app$/)
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Sites' })).toBeVisible()
   // The email comes from GET /api/admin/me, so this also proves the bearer token is attached and accepted.
@@ -25,7 +26,7 @@ test('the admin signs in, sees the shell with their identity, and signs out', as
   // AC-31.1 / AC-31.16 / AC-31.17: the seeded administrator is the Owner of the company, and the panel names the role there.
   await expect(page.getByRole('complementary').getByText('Owner', { exact: true })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  await signOut(page)
   // The server session is gone too: the guard has to ask for credentials again.
   await expect(page).toHaveURL(/\/account\/login/)
   await expect(page.getByRole('heading', { name: 'Sign in to CoreSuite' })).toBeVisible()

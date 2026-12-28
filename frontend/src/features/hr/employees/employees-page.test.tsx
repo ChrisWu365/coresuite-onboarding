@@ -30,7 +30,7 @@ const listed = () => screen.getAllByRole('row').slice(1).map((row) => within(row
 describe('employee list', () => {
   it('AC-22.3 shows avatar initials, position, sites, status and the start date, in the order the server sent', async () => {
     const api = serveEmployees([noor, omar])
-    renderApp('/employees')
+    renderApp('/app/employees')
 
     const row = within(await screen.findByRole('row', { name: /Noor Khan/ }))
     expect(row.getByText('NK')).toBeTruthy()
@@ -48,7 +48,7 @@ describe('employee list', () => {
 
   it('AC-22.3 shows each active site as a chip', async () => {
     serveEmployees([ana, ben], undefined, [depot, quay])
-    renderApp('/employees')
+    renderApp('/app/employees')
 
     const row = within(await screen.findByRole('row', { name: /Ana Active/ }))
     expect(row.getByText('Auckland Depot').getAttribute('data-slot')).toBe('chip')
@@ -58,7 +58,7 @@ describe('employee list', () => {
 
   it('AC-22.1 loads the list once, without a filter, and shows each tab with its count; Current is the default', async () => {
     const api = serveEmployees(everyone)
-    renderApp('/employees')
+    renderApp('/app/employees')
     await screen.findByText('Noor Khan')
 
     expect(api.calls.filter((call) => call.path === '/api/admin/employees')).toHaveLength(1)
@@ -82,7 +82,7 @@ describe('employee list', () => {
     ['Inactive', 'Inactive', ['Gone Away']],
   ])('AC-22.1 the %s tab filters the loaded list without a new request and puts %s in the URL', async (label, status, names) => {
     const api = serveEmployees(everyone)
-    const router = renderApp('/employees')
+    const router = renderApp('/app/employees')
     await screen.findByText('Noor Khan')
     const requests = api.calls.length
 
@@ -101,7 +101,7 @@ describe('employee list', () => {
 
   it('AC-22.1 opens on the tab named in the URL', async () => {
     serveEmployees(everyone)
-    renderApp('/employees?status=Inactive')
+    renderApp('/app/employees?status=Inactive')
     await screen.findByText('Gone Away')
     expect(tab('Inactive').getAttribute('aria-pressed')).toBe('true')
     expect(listed()).toEqual(['Gone Away'])
@@ -109,14 +109,14 @@ describe('employee list', () => {
 
   it('AC-22.1 an unknown status in the URL falls back to Current', async () => {
     serveEmployees(everyone)
-    renderApp('/employees?status=Nonsense')
+    renderApp('/app/employees?status=Nonsense')
     await screen.findByText('Noor Khan')
     expect(tab('Current').getAttribute('aria-pressed')).toBe('true')
   })
 
   it('filters by name, email or position as the user types, without a new request', async () => {
     const api = serveEmployees([noor, omar])
-    renderApp('/employees')
+    renderApp('/app/employees')
     await screen.findByText('Noor Khan')
     const search = screen.getByRole('searchbox', { name: 'Search employees' })
     const requests = api.calls.length
@@ -136,19 +136,19 @@ describe('employee list', () => {
 
   it('opens the employee on a row click and on the name link', async () => {
     serveEmployees([noor, omar])
-    const router = renderApp('/employees')
+    const router = renderApp('/app/employees')
 
     fireEvent.click(await screen.findByText('Chef'))
-    await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/employees/${noor.id}`))
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/app/employees/${noor.id}`))
 
-    await router.navigate({ to: '/employees' })
+    await router.navigate({ to: '/app/employees' })
     fireEvent.click(await screen.findByRole('link', { name: 'Omar Said' }))
-    await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/employees/${omar.id}`))
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/app/employees/${omar.id}`))
   })
 
   it('explains an empty list without a create action', async () => {
     serveEmployees([])
-    renderApp('/employees')
+    renderApp('/app/employees')
 
     expect(await screen.findByText('No employees yet')).toBeTruthy()
     expect(screen.getByText('Employees appear here when you activate a worker.')).toBeTruthy()
@@ -156,7 +156,7 @@ describe('employee list', () => {
 
   it('AC-22.4 explains an empty tab', async () => {
     serveEmployees([noor])
-    renderApp('/employees')
+    renderApp('/app/employees')
     await screen.findByText('Noor Khan')
 
     fireEvent.click(tab('Inactive'))
@@ -166,7 +166,7 @@ describe('employee list', () => {
 
   it('shows a loading message until the list arrives', async () => {
     serveEmployees([noor])
-    renderApp('/employees')
+    renderApp('/app/employees')
 
     expect(await screen.findByText('Loading employees…')).toBeTruthy()
     await screen.findByText('Noor Khan')
@@ -174,7 +174,7 @@ describe('employee list', () => {
 
   it('reports a failed load', async () => {
     mockApi(() => ({ status: 500, body: { title: 'Server error' } }))
-    renderApp('/employees')
+    renderApp('/app/employees')
 
     const alert = await screen.findByRole('alert', {}, { timeout: 10_000 })
     expect(alert.textContent).toBe('Could not load the employees. Reload the page to try again.')
@@ -186,7 +186,7 @@ describe('employee list', () => {
       if (url.pathname !== '/api/admin/employees') return { status: 200, body: [] }
       return failing ? { status: 500, body: { title: 'Server error' } } : { status: 200, body: [noor] }
     })
-    renderApp('/employees')
+    renderApp('/app/employees')
 
     await screen.findByRole('alert', {}, { timeout: 10_000 })
     failing = false
@@ -198,7 +198,7 @@ describe('employee list', () => {
 
   it('links to the page from the navigation', async () => {
     serveEmployees([])
-    renderApp('/employees')
+    renderApp('/app/employees')
 
     expect((await screen.findByRole('link', { name: 'Employees' })).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('heading', { level: 1, name: 'Employees' })).toBeTruthy()

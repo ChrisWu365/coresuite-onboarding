@@ -93,6 +93,18 @@ describe('signIn', () => {
     expect(oidc.signinRedirect).toHaveBeenCalledOnce()
     expect(outcome).toBe('pending')
   })
+
+  it('AC-45.16 sends the requested address with the sign-in, or the address of the page it is on', () => {
+    oidc.signinRedirect.mockResolvedValue(undefined)
+    window.history.replaceState(null, '', '/app/sites?x=1')
+
+    void signIn('/app/employees/e-1')
+    void signIn()
+
+    expect(oidc.signinRedirect).toHaveBeenNthCalledWith(1, { state: '/app/employees/e-1' })
+    expect(oidc.signinRedirect).toHaveBeenNthCalledWith(2, { state: '/app/sites?x=1' })
+    window.history.replaceState(null, '', '/')
+  })
 })
 
 describe('signOut', () => {

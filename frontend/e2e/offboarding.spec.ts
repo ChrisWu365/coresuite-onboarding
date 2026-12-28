@@ -8,7 +8,7 @@ test('the admin starts and completes the offboarding of an employee', async ({ p
   const candidateName = `E2E Offboarding Worker ${suffix}`
 
   await signIn(page)
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/app$/)
 
   // An employee exists only through the activation, and starts Active.
   await onboardWorker(page, request, { name: candidateName, email: `e2e-offboarding-${suffix}@example.com`, role: 'Cleaner' })

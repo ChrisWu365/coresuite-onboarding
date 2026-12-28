@@ -34,7 +34,7 @@ test('AC-21.7 below 1024 px the menu button opens the navigation as a drawer tha
 
   await page.getByRole('button', { name: 'Open menu' }).click()
   await drawer.getByRole('link', { name: 'Employees' }).click()
-  await expect(page).toHaveURL(/\/employees$/)
+  await expect(page).toHaveURL(/\/app\/employees$/)
   await expect(drawer).toBeHidden()
   await expect(page.getByRole('heading', { level: 1, name: 'Employees' })).toBeVisible()
 })

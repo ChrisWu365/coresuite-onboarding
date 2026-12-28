@@ -50,7 +50,7 @@ describe('AC-05.21 / AC-24.10 retry one failed email', () => {
       status: 200,
       body: { ...failed, status: 'Pending' },
     }))
-    renderApp('/email-outbox')
+    renderApp('/app/email-outbox')
 
     fireEvent.click(within(await screen.findByRole('row', { name: /Ben Hall/ })).getByRole('button', { name: 'Retry email for Ben Hall' }))
 
@@ -63,7 +63,7 @@ describe('AC-05.21 / AC-24.10 retry one failed email', () => {
   it('shows the server message of a 409 and refreshes the list', async () => {
     const message = 'An email of this kind is already waiting to be sent to this employee.'
     const calls = serve(() => conflict(message))
-    renderApp('/email-outbox')
+    renderApp('/app/email-outbox')
 
     fireEvent.click(within(await screen.findByRole('row', { name: /Ben Hall/ })).getByRole('button', { name: 'Retry email for Ben Hall' }))
 
@@ -75,7 +75,7 @@ describe('AC-05.21 / AC-24.10 retry one failed email', () => {
 describe('retry error lifetime', () => {
   it('clears the retry error when the filter changes', async () => {
     serve(() => conflict('Not failed.'))
-    renderApp('/email-outbox')
+    renderApp('/app/email-outbox')
 
     fireEvent.click(within(await screen.findByRole('row', { name: /Ben Hall/ })).getByRole('button', { name: 'Retry email for Ben Hall' }))
     expect((await screen.findByText('Not failed.')).closest('[role="alert"]')).not.toBeNull()
@@ -96,7 +96,7 @@ describe('AC-05.22 retry all failed emails', () => {
       status: 200,
       body: { retriedCount: 3, skippedCount: 2 },
     }))
-    renderApp('/email-outbox')
+    renderApp('/app/email-outbox')
 
     const dialog = await openDialog()
     expect(calls.posts).toEqual([])
@@ -114,7 +114,7 @@ describe('AC-05.22 retry all failed emails', () => {
       status: 200,
       body: { retriedCount: 0, skippedCount: 0 },
     }))
-    renderApp('/email-outbox')
+    renderApp('/app/email-outbox')
 
     fireEvent.click((await openDialog()).getByRole('button', { name: 'Cancel' }))
 
@@ -130,7 +130,7 @@ describe('AC-05.22 retry all failed emails', () => {
       first = false
       return reply
     })
-    renderApp('/email-outbox')
+    renderApp('/app/email-outbox')
 
     const dialog = await openDialog()
     fireEvent.click(dialog.getByRole('button', { name: 'Retry all failed' }))

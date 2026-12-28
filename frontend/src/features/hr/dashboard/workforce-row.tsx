@@ -32,21 +32,21 @@ export function WorkforceRow({ workforce }: Readonly<{ workforce: WorkforceSumma
     <Card aria-label="Workforce">
       <CardHeader
         title="Workforce"
-        actions={canOpenEmployees && <Link to="/employees" className="text-sm font-medium text-accent hover:underline">All employees</Link>}
+        actions={canOpenEmployees && <Link to="/app/employees" className="text-sm font-medium text-accent hover:underline">All employees</Link>}
       />
       <div className="grid sm:grid-cols-2 lg:grid-cols-4">
         {active != null && (
-          <Link to="/employees" search={{ status: 'Active' }} className={tileClass}>
+          <Link to="/app/employees" search={{ status: 'Active' }} className={tileClass}>
             <Tile label="Active" value={Number(active)}>{activeSites == null ? '' : `Across ${Number(activeSites)} ${Number(activeSites) === 1 ? 'site' : 'sites'}`}</Tile>
           </Link>
         )}
         {onboarding != null && (
-          <Link to="/candidates" className={tileClass}>
+          <Link to="/app/candidates" className={tileClass}>
             <Tile label="Onboarding" value={Number(onboarding)}>{Number(onboarding) > 0 && first ? startRange(first, workforce.onboardingLastStart) : 'None'}</Tile>
           </Link>
         )}
         {offboarding != null && (
-          <Link to="/employees" search={{ status: 'OffboardingInProgress' }} className={tileClass}>
+          <Link to="/app/employees" search={{ status: 'OffboardingInProgress' }} className={tileClass}>
             <Tile label="Offboarding" value={Number(offboarding)}>
               {Number(offboarding) > 0 && workforce.nextOffboardingName && workforce.nextOffboardingDate
                 ? `${workforce.nextOffboardingName} · last day ${shortDay(workforce.nextOffboardingDate)}`
@@ -55,7 +55,7 @@ export function WorkforceRow({ workforce }: Readonly<{ workforce: WorkforceSumma
           </Link>
         )}
         {notAssigned != null && (
-          <Link to="/employees" search={{ site: notAssignedSite }} className={tileClass}>
+          <Link to="/app/employees" search={{ site: notAssignedSite }} className={tileClass}>
             <Tile label="Not assigned to a site" value={Number(notAssigned)}>
               {Number(notAssigned) > 0 ? <span className="font-medium text-warning">Needs a site</span> : 'Everyone has a site'}
             </Tile>

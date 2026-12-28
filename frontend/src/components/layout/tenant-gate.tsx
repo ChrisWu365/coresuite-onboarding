@@ -1,10 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { meQueryOptions, setActiveTenant, type AccessLostReason, type MeResponse, type TenantSummary } from '@/api/me-api'
 import { MeApiError } from '@/api/me-api-error'
 import { LoadError } from '@/components/ui/load-error'
 import { Loading } from '@/components/ui/loading'
 import { AccessRemovedPage, BlockedPage, NoCompanyPage } from './company-access-pages'
+import { SignInAgain } from './sign-in-again'
 import { TenantContext } from './tenant-context'
 import { loadHome } from './page-load'
 import { chooseTenant } from './tenant-choice'
@@ -13,24 +14,25 @@ import { usePermissionRefresh } from './use-permission-refresh'
 import { useRememberTenant } from './use-remember-tenant'
 
 /**
- * Holds the whole admin app until the signed-in user is known: the work company is chosen by `chooseTenant`, once per page
- * load, and no page query may run before the API client knows it. A company without access, or one that loses access
+ * Holds the whole admin app until the signed-in user is known: the work company is chosen by `chooseTenant`, once per mount
+ * of the gate (the console in between unmounts it), and no page query may run before the API client knows it. Opening another
+ * company over a used query cache forces a page load (`heldCompany`). A company without access, or one that loses access
  * while a page is open, gets the blocked page instead of the app.
  */
 export function TenantGate({ children }: Readonly<{ children: ReactNode }>) {
   const me = useQuery(meQueryOptions)
+  const queryClient = useQueryClient()
+  // AC-45.11: after a change in the console the cached `me` is out of date until it is read again, and no page may open on
+  // it. Judged at mount only: a later refetch (permissions) must not unmount an open page. A failed read keeps the old answer.
+  const [outdated] = useState(() => queryClient.getQueryState(meQueryOptions.queryKey)?.isInvalidated === true)
+  if (me.data && outdated && !me.isFetchedAfterMount) return <Loading>Loading your company…</Loading>
   if (!me.data) {
     if (me.isPending) return <Loading>Loading your company…</Loading>
     const rejected = me.error instanceof MeApiError && me.error.status === 401
     return (
       <div className="flex flex-col items-center gap-3">
         <LoadError message={me.error?.message ?? 'Could not load the current user'} onRetry={() => void me.refetch()} />
-        {rejected && (
-          // A plain link on purpose: a full page load re-runs the auth guard from a clean state.
-          <a href="/" className="text-sm font-medium text-accent hover:underline">
-            Sign in again
-          </a>
-        )}
+        {rejected && <SignInAgain className="text-sm font-medium text-accent hover:underline">Sign in again</SignInAgain>}
       </div>
     )
   }
@@ -38,12 +40,19 @@ export function TenantGate({ children }: Readonly<{ children: ReactNode }>) {
   return <GateForUser me={me.data}>{children}</GateForUser>
 }
 
+// The company whose data each query cache holds. Query keys carry no tenant, and the gate can mount again over the same
+// cache (workspace, console, workspace: AC-45.11).
+const heldCompany = new WeakMap<QueryClient, string>()
+
 function GateForUser({ me, children }: Readonly<{ me: MeResponse; children: ReactNode }>) {
   const { tenants } = me
-  // Chosen once per page load: a later list (after "Check again", or a refetch) never switches the company under an open page.
+  // Chosen once per mount: a later list (after "Check again", or a refetch) never switches the company under an open page.
   const [chosenId] = useState(() => chooseTenant(tenants)?.id)
   // The companies as the page started: the name of one that later leaves the list (AC-33.23).
   const [startedWith] = useState(tenants)
+  const queryClient = useQueryClient()
+  // Judged once per mount: another company than the cache holds is only ever opened by a page load.
+  const [foreignCache] = useState(() => chosenId !== undefined && (heldCompany.get(queryClient) ?? chosenId) !== chosenId)
   const lost = useAccessLost(chosenId)
   usePermissionRefresh() // AC-31.21
   useRememberTenant(chosenId)
@@ -65,6 +74,11 @@ function GateForUser({ me, children }: Readonly<{ me: MeResponse; children: Reac
     }
     return <ReloadHome />
   }
+  if (foreignCache) {
+    setActiveTenant(null)
+    return <ReloadHome />
+  }
+  heldCompany.set(queryClient, tenant.id)
   // Set while rendering, before the children's first render, so none of their requests can run without it.
   setActiveTenant(tenant.id)
 

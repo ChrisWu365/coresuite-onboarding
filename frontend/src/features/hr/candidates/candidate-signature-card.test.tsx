@@ -27,7 +27,7 @@ const signature = {
 describe('the signature card', () => {
   it('AC-14.10 shows every signature detail and both hashes', async () => {
     serveDetail(detailOf({ status: 'ContractSigned', signature }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     const card = await screen.findByRole('region', { name: 'Signature' })
     fireEvent.click(within(card).getByRole('button', { name: 'Show signature details' }))
@@ -41,7 +41,7 @@ describe('the signature card', () => {
 
   it('AC-41.1 AC-41.2 masks the IP address and user agent until Show, asks the server, and masks them again on Hide', async () => {
     serveDetail(detailOf({ status: 'ContractSigned', signature }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     const card = within(await screen.findByRole('region', { name: 'Signature' }))
     expect(card.getByText('203.0.•••.•••')).toBeTruthy()
@@ -57,7 +57,7 @@ describe('the signature card', () => {
 
   it('AC-14.10 downloads the sealed PDF through the admin document endpoint', async () => {
     const api = serveDetail(detailOf({ status: 'ContractSigned', signature }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
     Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:pdf'), revokeObjectURL: vi.fn() })
     const saved: string[] = []
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
@@ -72,7 +72,7 @@ describe('the signature card', () => {
 
   it('AC-14.10 shows no card before signing', async () => {
     serveDetail(detailOf({ status: 'ContractReady' }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
 
     expect(screen.queryByRole('region', { name: 'Signature' })).toBeNull()
@@ -80,7 +80,7 @@ describe('the signature card', () => {
 
   it('AC-17.2 offers no activation for a ContractSigned candidate (the induction is still open)', async () => {
     serveDetail(detailOf({ status: 'ContractSigned' }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
 
     expect(screen.queryByRole('button', { name: /Activate|Convert/ })).toBeNull()

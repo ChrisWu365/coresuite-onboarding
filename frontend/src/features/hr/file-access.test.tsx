@@ -34,7 +34,7 @@ const holding = (...extra: PermissionKey[]) => [...permissionsOf.Member, ...extr
 
 async function openCandidateDocuments() {
   serveDetail(detailOf({ documents: [passport, agreementFile, signedFile] }))
-  renderApp(`/candidates/${candidateId}`)
+  renderApp(`/app/candidates/${candidateId}`)
   await screen.findByRole('heading', { name: 'Ada Lovelace' })
   return screen.getAllByRole('table').find((table) => table.textContent?.includes('passport.pdf'))!
 }
@@ -109,7 +109,7 @@ describe('AC-31.12 the agreement, the signed agreement and the H&S acknowledgeme
   it('without pay.read the two agreement downloads say No access and the acknowledgement stays (it states no pay rate)', async () => {
     signInAs('Admin', holding('sensitive_data.read'))
     serveDetail(detail())
-    renderApp(`/candidates/${candidateId}`)
+    renderApp(`/app/candidates/${candidateId}`)
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
 
     expect(screen.queryByRole('button', { name: 'Download agreement PDF' })).toBeNull()
@@ -122,7 +122,7 @@ describe('AC-31.12 the agreement, the signed agreement and the H&S acknowledgeme
   it('with both permissions all three download', async () => {
     signInAs('Admin')
     serveDetail(detail())
-    renderApp(`/candidates/${candidateId}`)
+    renderApp(`/app/candidates/${candidateId}`)
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
 
     expect(screen.getByRole('button', { name: 'Download agreement PDF' })).toBeTruthy()
@@ -163,7 +163,7 @@ describe('AC-31.12 template and H&S version files need only their own read permi
   it('a contract template version downloads with contract_templates.read alone', async () => {
     signInAs('Admin', holding())
     mockApi(() => ({ status: 200, body: templateDetailOf() }))
-    renderApp('/contracts/ct-1')
+    renderApp('/app/contracts/ct-1')
 
     expect(await screen.findByRole('button', { name: 'Download version 1' })).toBeTruthy()
   })
@@ -171,7 +171,7 @@ describe('AC-31.12 template and H&S version files need only their own read permi
   it('an H&S version downloads with hs.read alone', async () => {
     signInAs('Admin', holding())
     mockApi(() => ({ status: 200, body: hsDetailOf() }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     expect(await screen.findByRole('button', { name: 'Download version 1' })).toBeTruthy()
   })

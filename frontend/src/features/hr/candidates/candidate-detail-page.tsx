@@ -21,7 +21,7 @@ import { showCandidateHealth } from './candidate-show-api'
 import { candidateDetailKey, getCandidate } from './candidates-api'
 
 const listCrumb = (
-  <Link key="list" to="/candidates" className="text-accent hover:underline">
+  <Link key="list" to="/app/candidates" className="text-accent hover:underline">
     Candidates
   </Link>
 )

@@ -86,7 +86,7 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
     const employee = await run(() => activateCandidate(id), [employeesQueryKey])
     if (!employee) return
     close()
-    await navigate({ to: '/employees/$employeeId', params: { employeeId: employee.id } })
+    await navigate({ to: '/app/employees/$employeeId', params: { employeeId: employee.id } })
   }
 
   async function regenerate(sendEmail: boolean) {

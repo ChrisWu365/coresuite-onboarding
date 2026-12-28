@@ -14,10 +14,10 @@ describe('router defaults', () => {
   it('AC-21.11 AC-01.29 shows an error page with Retry and Go home when a route fails, and Retry recovers', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     vi.mocked(getAccessToken).mockRejectedValueOnce(new Error('boom'))
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     expect((await screen.findByRole('alert')).textContent).toMatch(/Something went wrong/)
-    expect(screen.getByRole('link', { name: 'Go home' }).getAttribute('href')).toBe('/')
+    expect(screen.getByRole('link', { name: 'Go home' }).getAttribute('href')).toBe('/app')
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
@@ -28,6 +28,6 @@ describe('router defaults', () => {
     renderApp('/no/such/page')
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Go home' }).getAttribute('href')).toBe('/')
+    expect(screen.getByRole('link', { name: 'Go home' }).getAttribute('href')).toBe('/app')
   })
 })

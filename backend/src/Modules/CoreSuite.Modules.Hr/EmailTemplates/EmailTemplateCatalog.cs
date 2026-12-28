@@ -42,7 +42,7 @@ internal static class EmailTemplateCatalog
             {
                 ["Name"] = "Alex Taylor",
                 ["Position"] = "Warehouse Operator",
-                ["Link"] = "https://example.com/apply/sample-link",
+                ["Link"] = "https://example.com/onboard/sample-link",
                 ["ExpiresAt"] = "31 December 2026 12:00 UTC",
             }),
         new EmailTemplateDefinition(
@@ -81,7 +81,7 @@ internal static class EmailTemplateCatalog
             new Dictionary<string, string>
             {
                 ["Name"] = "Alex Taylor",
-                ["Link"] = "https://example.com/apply/sample-link",
+                ["Link"] = "https://example.com/onboard/sample-link",
                 ["ExpiresAt"] = "31 December 2026 12:00 UTC",
             }),
         new EmailTemplateDefinition(
@@ -94,7 +94,7 @@ internal static class EmailTemplateCatalog
             new Dictionary<string, string>
             {
                 ["Name"] = "Alex Taylor",
-                ["Link"] = "https://example.com/apply/sample-link",
+                ["Link"] = "https://example.com/onboard/sample-link",
                 ["ExpiresAt"] = "31 December 2026 12:00 UTC",
             }),
         new EmailTemplateDefinition(

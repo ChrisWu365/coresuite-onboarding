@@ -38,7 +38,7 @@ Read this before creating a new slice or feature area. Copy the pattern from the
 | Pure form dialog fed by the page | `src/features/hr/assignments/assign-site-dialog.tsx`, `end-assignment-dialog.tsx` | Data as props, Zod schema with the shared ISO date rule, server field errors shown on the form |
 | Form helpers and invalidation | `src/features/hr/assignments/assignment-form-support.ts` | `showServerErrors`, `refreshAssignments` |
 | Load / empty / error states with Retry | `src/features/hr/assignments/site-assignments.tsx` | Every query state rendered and tested |
-| Cross-feature composition | `src/routes/employees/$employeeId.tsx`, `src/routes/sites/$siteId.tsx` | Render prop from the route file, no sibling-feature import |
+| Cross-feature composition | `src/routes/app/employees/$employeeId.tsx`, `src/routes/app/sites/$siteId.tsx` | Render prop from the route file, no sibling-feature import |
 | Shared query keys | `src/api/query-keys.ts` | `siteAssignmentsKey` |
 | Component tests | `src/features/hr/assignments/*.test.tsx` | One test per state and per server error |
 | E2E journey | `e2e/employees.spec.ts` | Uniquely named data, `{ exact: true }` for short texts |

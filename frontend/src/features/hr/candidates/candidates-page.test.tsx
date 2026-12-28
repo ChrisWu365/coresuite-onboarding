@@ -17,7 +17,7 @@ function rowOf(name: string) {
 describe('candidate list', () => {
   it('AC-22.13 shows avatar, name with email, job role, status, next step, submitted and created dates, in the order the server sent', async () => {
     const api = serve([ada, grace])
-    renderApp('/candidates')
+    renderApp('/app/candidates')
 
     const row = within(await screen.findByRole('row', { name: /Ada Lovelace/ }))
     expect(row.getByText('AL')).toBeTruthy()
@@ -40,7 +40,7 @@ describe('candidate list', () => {
 
   it('AC-22.12 loads the list once and shows All plus a tab per status with counts; Pending review and Ready for activation are warning-toned', async () => {
     const api = serve([ada, grace, { ...grace, id: 'g-2', fullName: 'Grace Two', status: 'ReadyForActivation' }])
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     await screen.findByText('Ada Lovelace')
 
     expect(api.calls.filter((call) => call.path === '/api/admin/candidates')).toHaveLength(1)
@@ -65,7 +65,7 @@ describe('candidate list', () => {
 
   it('AC-22.12 a status tab filters the loaded list without a new request and keeps its status in the URL', async () => {
     const api = serve([ada, grace])
-    const router = renderApp('/candidates')
+    const router = renderApp('/app/candidates')
     await screen.findByText('Ada Lovelace')
     const requests = api.calls.length
 
@@ -89,7 +89,7 @@ describe('candidate list', () => {
 
   it('AC-22.12 opens on the tab named in the URL (AC-16.14: Ready for activation)', async () => {
     serve([ada, { ...grace, status: 'ReadyForActivation' }])
-    renderApp('/candidates?status=ReadyForActivation')
+    renderApp('/app/candidates?status=ReadyForActivation')
 
     await screen.findByText('Grace Hopper')
     expect(screen.queryByText('Ada Lovelace')).toBeNull()
@@ -98,7 +98,7 @@ describe('candidate list', () => {
 
   it('AC-22.12 an unknown status in the URL falls back to All', async () => {
     serve([ada, grace])
-    renderApp('/candidates?status=Nonsense')
+    renderApp('/app/candidates?status=Nonsense')
 
     await screen.findByText('Ada Lovelace')
     expect(screen.getByRole('button', { name: /^All/ }).getAttribute('aria-pressed')).toBe('true')
@@ -106,7 +106,7 @@ describe('candidate list', () => {
 
   it('AC-22.12 the counts follow the search', async () => {
     serve([ada, grace])
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     await screen.findByText('Ada Lovelace')
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search candidates' }), { target: { value: 'admiral' } })
@@ -118,7 +118,7 @@ describe('candidate list', () => {
 
   it('filters by name, email or position as the user types, without a new request', async () => {
     const api = serve([ada, grace])
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     await screen.findByText('Ada Lovelace')
     const search = screen.getByRole('searchbox', { name: 'Search candidates' })
     const requests = api.calls.length
@@ -138,26 +138,26 @@ describe('candidate list', () => {
 
   it('AC-22.13 opens the candidate through the name link only', async () => {
     serve([ada, grace], undefined, (id) => detailOf({ ...(id === grace.id ? grace : ada) }))
-    const router = renderApp('/candidates')
+    const router = renderApp('/app/candidates')
 
     // A click elsewhere in the row does nothing: the name link is the one way in.
     fireEvent.click(await screen.findByText('Engineer'))
-    expect(router.state.location.pathname).toBe('/candidates')
+    expect(router.state.location.pathname).toBe('/app/candidates')
 
     fireEvent.click(screen.getByRole('link', { name: 'Ada Lovelace' }))
-    await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/candidates/${ada.id}`))
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/app/candidates/${ada.id}`))
     // The detail page loads the candidate it was opened for, not just any candidate.
     expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeTruthy()
 
-    await router.navigate({ to: '/candidates' })
+    await router.navigate({ to: '/app/candidates' })
     fireEvent.click(await screen.findByRole('link', { name: 'Grace Hopper' }))
-    await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/candidates/${grace.id}`))
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/app/candidates/${grace.id}`))
     expect(await screen.findByRole('heading', { name: 'Grace Hopper' })).toBeTruthy()
   })
 
   it('shows an empty state whose button opens the create form', async () => {
     serve([])
-    renderApp('/candidates')
+    renderApp('/app/candidates')
 
     expect(await screen.findByText('No candidates yet')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Add a candidate' }))
@@ -166,7 +166,7 @@ describe('candidate list', () => {
 
   it('reports a failed load', async () => {
     mockApi(() => ({ status: 500, body: { title: 'Server error' } }))
-    renderApp('/candidates')
+    renderApp('/app/candidates')
 
     const alert = await screen.findByRole('alert', {}, { timeout: 10_000 })
     expect(alert.textContent).toBe('Could not load the candidates. Reload the page to try again.')
@@ -178,7 +178,7 @@ describe('candidate list', () => {
       if (url.pathname !== '/api/admin/candidates') return { status: 200, body: [] }
       return failing ? { status: 500, body: { title: 'Server error' } } : { status: 200, body: [ada] }
     })
-    renderApp('/candidates')
+    renderApp('/app/candidates')
 
     await screen.findByRole('alert', {}, { timeout: 10_000 })
     failing = false
@@ -190,7 +190,7 @@ describe('candidate list', () => {
 
   it('links to the page from the navigation', async () => {
     serve([])
-    renderApp('/candidates')
+    renderApp('/app/candidates')
 
     expect((await screen.findByRole('link', { name: 'Candidates' })).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('heading', { level: 1, name: 'Candidates' })).toBeTruthy()

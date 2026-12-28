@@ -14,7 +14,7 @@ beforeEach(() => {
 describe('members page', () => {
   it('AC-33.15 lists the members with email, role and the NZ day they joined, and marks the caller', async () => {
     serveMembers()
-    renderApp('/members')
+    renderApp('/app/members')
 
     await screen.findByText(jo.email)
     const row = rowOf(sam.email)
@@ -29,7 +29,7 @@ describe('members page', () => {
 
   it('AC-33.15 lists the open invitations with who invited, the expiry day, and "Expired" through the status badge', async () => {
     serveMembers()
-    renderApp('/members')
+    renderApp('/app/members')
 
     await screen.findByText(mia.email)
     const expired = rowOf(mia.email)
@@ -43,7 +43,7 @@ describe('members page', () => {
 
   it('AC-33.17 marks the only owner as the last owner and offers no action on their own row', async () => {
     serveMembers({ members: [me, { ...sam, roleId: 'r-admin', roleName: 'Admin', isOwner: false }, priya, jo] })
-    renderApp('/members')
+    renderApp('/app/members')
 
     await screen.findByText('Last owner')
     const own = rowOf(me.email)
@@ -54,7 +54,7 @@ describe('members page', () => {
 
   it('AC-33.17 offers the actions on the own row while there is another owner, with no "Last owner" mark', async () => {
     serveMembers()
-    renderApp('/members')
+    renderApp('/app/members')
 
     await screen.findByText(jo.email)
     expect(screen.queryByText('Last owner')).toBeNull()
@@ -71,7 +71,7 @@ describe('members page', () => {
         { id: 'r-member', name: 'Member', assignable: true },
       ],
     })
-    renderApp('/members')
+    renderApp('/app/members')
 
     await screen.findByText(jo.email)
     expect(rowOf(sam.email).getByText('Owner only')).toBeTruthy()
@@ -89,7 +89,7 @@ describe('members page', () => {
 
   it('AC-33.15 shows a message and no table while loading', async () => {
     mockUnansweredApi()
-    renderApp('/members')
+    renderApp('/app/members')
 
     expect(await screen.findByText('Loading members…')).toBeTruthy()
     expect(screen.queryByRole('table')).toBeNull()
@@ -97,7 +97,7 @@ describe('members page', () => {
 
   it('AC-33.15 shows the error with a Retry that loads the page', async () => {
     mockApi(() => ({ status: 500, body: { title: 'Boom' } }))
-    renderApp('/members')
+    renderApp('/app/members')
 
     expect(await screen.findByText('Could not load the members.')).toBeTruthy()
     serveMembers()
@@ -109,7 +109,7 @@ describe('members page', () => {
 
   it('AC-33.15 says there are no open invitations, and still lists the members', async () => {
     serveMembers({ invitations: [] })
-    renderApp('/members')
+    renderApp('/app/members')
 
     expect(await screen.findByText('No open invitations')).toBeTruthy()
     expect(screen.getByText('People you invite appear here until they accept.')).toBeTruthy()
@@ -119,7 +119,7 @@ describe('members page', () => {
   it('AC-31.15 gives a read-only role no buttons and no actions column', async () => {
     signInAs('Member', ['members.read'])
     serveMembers()
-    renderApp('/members')
+    renderApp('/app/members')
 
     await screen.findByText(jo.email)
     expect(screen.queryByRole('button', { name: 'Invite member' })).toBeNull()
@@ -130,7 +130,7 @@ describe('members page', () => {
   it('AC-31.15 lets a role with members.invite but not members.manage act on invitations only', async () => {
     signInAs('Member', ['members.read', 'members.invite'])
     serveMembers()
-    renderApp('/members')
+    renderApp('/app/members')
 
     await screen.findByText(jo.email)
     expect(screen.getByRole('button', { name: 'Invite member' })).toBeTruthy()
@@ -141,7 +141,7 @@ describe('members page', () => {
   it('AC-31.15 shows a Member the page without access and requests nothing', async () => {
     signInAs('Member')
     const api = serveMembers()
-    renderApp('/members')
+    renderApp('/app/members')
 
     expect(await screen.findByRole('heading', { name: 'You do not have access to this page.' })).toBeTruthy()
     expect(api.calls).toEqual([])
@@ -149,7 +149,7 @@ describe('members page', () => {
 
   it('AC-33.21 shows the permission message when the server refuses the list, and asks `me` again', async () => {
     mockApi(() => ({ status: 403, body: { title: 'Forbidden', reason: 'permission_denied' } }))
-    renderApp('/members')
+    renderApp('/app/members')
 
     expect(await screen.findByText('Could not load the members.')).toBeTruthy()
     await waitFor(() => expect(vi.mocked(fetch).mock.calls.filter((call) => new URL((call[0] as Request).url).pathname === '/api/admin/me').length).toBeGreaterThan(1))

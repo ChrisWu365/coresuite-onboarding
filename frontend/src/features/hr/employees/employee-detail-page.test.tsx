@@ -24,7 +24,7 @@ const passport = {
 
 async function open(over: Parameters<typeof employeeDetailOf>[0] = {}, write?: Parameters<typeof serveEmployeeDetail>[1]) {
   const api = serveEmployeeDetail(employeeDetailOf(over), write)
-  renderApp(`/employees/${detailId}`)
+  renderApp(`/app/employees/${detailId}`)
   await screen.findByRole('heading', { name: 'Noor Khan' })
   return api
 }
@@ -55,7 +55,7 @@ describe('employee detail', () => {
     expect(screen.getByText('021 555 0199')).toBeTruthy()
     expect(screen.getByText('Friend')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Candidate record' }).getAttribute('href')).toBe(
-      '/candidates/33333333-3333-4333-8333-333333333333',
+      '/app/candidates/33333333-3333-4333-8333-333333333333',
     )
     expect(screen.getByRole('row', { name: /passport\.pdf/ }).textContent).toContain('ID documents')
     // AC-22.9: the panel shows the latest three events until "Show all".
@@ -80,14 +80,14 @@ describe('employee detail', () => {
 
   it('shows "Employee not found" for a 404', async () => {
     mockApi(() => ({ status: 404, body: { title: 'Not Found' } }))
-    renderApp(`/employees/${detailId}`)
+    renderApp(`/app/employees/${detailId}`)
 
     expect((await screen.findByRole('alert')).textContent).toBe('Employee not found')
   })
 
   it('shows a retry message for another failure, and a loading state first', async () => {
     mockApi(() => ({ status: 500, body: { title: 'Boom' } }))
-    renderApp(`/employees/${detailId}`)
+    renderApp(`/app/employees/${detailId}`)
 
     expect(await screen.findByText('Loading…')).toBeTruthy()
     expect((await screen.findByRole('alert')).textContent).toMatch(/Could not load the employee/)
@@ -96,7 +96,7 @@ describe('employee detail', () => {
   it('retries a failed load and then shows the employee', async () => {
     let failing = true
     mockApi(() => (failing ? { status: 500, body: { title: 'Boom' } } : { status: 200, body: employeeDetailOf() }))
-    renderApp(`/employees/${detailId}`)
+    renderApp(`/app/employees/${detailId}`)
 
     await screen.findByText(/Could not load the employee/)
     failing = false

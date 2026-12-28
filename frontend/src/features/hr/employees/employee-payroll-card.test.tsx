@@ -13,7 +13,7 @@ beforeEach(() => {
 
 async function open(over: Parameters<typeof employeeDetailOf>[0]) {
   serveEmployeeDetail(employeeDetailOf(over))
-  renderApp(`/employees/${detailId}`)
+  renderApp(`/app/employees/${detailId}`)
   await screen.findByRole('heading', { name: 'Noor Khan' })
   return within(screen.getByRole('region', { name: 'Payroll & right to work' }))
 }

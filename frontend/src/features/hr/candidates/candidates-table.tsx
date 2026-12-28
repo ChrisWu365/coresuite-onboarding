@@ -18,7 +18,7 @@ const columns = helper.columns([
       <div className="flex items-center gap-2.5">
         <Avatar name={info.getValue()} />
         <span className="flex min-w-0 flex-col">
-          <Link to="/candidates/$candidateId" params={{ candidateId: info.row.original.id }} className="font-medium text-foreground hover:underline">
+          <Link to="/app/candidates/$candidateId" params={{ candidateId: info.row.original.id }} className="font-medium text-foreground hover:underline">
             {info.getValue()}
           </Link>
           <span className="text-[13px] font-normal text-muted-foreground">{info.row.original.email}</span>

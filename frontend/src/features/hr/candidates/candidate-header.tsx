@@ -33,7 +33,7 @@ export function CandidateHeader({ candidate: c, breadcrumb }: Props) {
           <StatusBadge kind="candidate" status={c.status} />
           {c.convertedEmployeeId && <Badge tone="success">Activated</Badge>}
           {c.convertedEmployeeId && canOpenEmployee && (
-            <Link to="/employees/$employeeId" params={{ employeeId: c.convertedEmployeeId }} className="font-medium text-accent hover:underline">
+            <Link to="/app/employees/$employeeId" params={{ employeeId: c.convertedEmployeeId }} className="font-medium text-accent hover:underline">
               Employee record
             </Link>
           )}

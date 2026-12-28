@@ -56,7 +56,7 @@ const candidateWith = (...groups: WithheldGroup[]) =>
 
 async function openCandidate(detail: ReturnType<typeof detailOf>) {
   serveDetail(detail)
-  renderApp(`/candidates/${candidateId}`)
+  renderApp(`/app/candidates/${candidateId}`)
   await screen.findByRole('heading', { name: 'Onboarding details' })
 }
 
@@ -171,7 +171,7 @@ const employeeWith = (...groups: WithheldGroup[]) =>
 
 async function openEmployee(detail: ReturnType<typeof employeeDetailOf>) {
   serveEmployeeDetail(detail)
-  renderApp(`/employees/${employeeId}`)
+  renderApp(`/app/employees/${employeeId}`)
   await screen.findByRole('heading', { name: 'Noor Khan', level: 1 })
 }
 

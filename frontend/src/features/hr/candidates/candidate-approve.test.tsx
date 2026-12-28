@@ -15,7 +15,7 @@ beforeEach(() => {
 describe('approve & generate contract', () => {
   const approved = (over: Record<string, unknown> = {}) => ({
     candidate: detailOf({ status: 'ContractReady' }),
-    submissionUrl: 'https://example.test/apply/continue-token',
+    submissionUrl: 'https://example.test/onboard/continue-token',
     expiresAt: '2026-12-10T00:00:00Z',
     emailSent: true,
     ...over,
@@ -40,7 +40,7 @@ describe('approve & generate contract', () => {
     fireEvent.click(dialog.getByRole('button', { name: 'Approve & Generate Contract' }))
 
     const shown = within(await screen.findByRole('dialog', { name: 'Agreement generated' }))
-    expect(shown.getByLabelText<HTMLInputElement>('Submission link').value).toBe('https://example.test/apply/continue-token')
+    expect(shown.getByLabelText<HTMLInputElement>('Submission link').value).toBe('https://example.test/onboard/continue-token')
     expect(shown.getByText('No email was sent. Share the link with the candidate yourself.')).toBeTruthy()
     expect(api.writes()[0]!.path).toBe(`/api/admin/candidates/${detailId}/approve`)
     expect(api.writes()[0]!.body).toEqual({ payRate: 25.75 })
@@ -100,7 +100,7 @@ describe('approve & generate contract', () => {
 
   it('AC-13.12 asks for the start date and the pay rate of a legacy candidate that has neither', async () => {
     const api = serveDetail(detailOf({ status: 'PendingReview', startDate: null, payRateSet: null }), () => ({ status: 200, body: approved() }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
 
     fireEvent.click(approveButton())
