@@ -94,6 +94,14 @@ describe('fetch-backup.mjs', () => {
     assert.match(asked, /BatchMode=yes .*StrictHostKeyChecking=yes .*coresuite-backup list\n$/);
   });
 
+  it('AC-50.8 stops an ssh that hangs, when it has a time limit', { skip: process.platform === 'win32' && 'needs a shell script' }, async () => {
+    const hanging = join(dir, 'ssh');
+    writeFileSync(hanging, '#!/bin/sh\nexec sleep 30\n', { mode: 0o755 });
+    const started = Date.now();
+    await assert.rejects(sshServer(hanging, { timeout: 200 }).list(), /The server could not be read/);
+    assert.ok(Date.now() - started < 10_000);
+  });
+
   it('AC-36.18 shows the message in a window on Windows, as data and not as code', { skip: process.platform !== 'win32' && 'Windows only' }, () => {
     let call;
     showMessage("it's $(bad)", (...args) => { call = args; });

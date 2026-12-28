@@ -135,6 +135,23 @@ services:
     mem_limit: 256m
     logging: *default-logging
 
+  # How full the server's disk is (Slice 50), scraped by Prometheus; no published port. It sees no file of the host: the
+  # volume is empty and mounted nowhere else, and the file system behind a Docker volume is the disk that Postgres, the
+  # uploads and Loki share. Mounting the host's / instead would show it everything, and fails on Windows and macOS.
+  node_exporter:
+    image: prom/node-exporter:v1.13.1
+    restart: unless-stopped
+    command:
+      - --collector.disable-defaults
+      - --collector.filesystem
+      - --collector.filesystem.mount-points-include=^/disk$$
+    volumes:
+      - disk_probe:/disk:ro
+    networks:
+      - observability
+    mem_limit: 64m
+    logging: *default-logging
+
   loki:
     image: grafana/loki:3.7.11
     restart: unless-stopped
@@ -170,6 +187,16 @@ services:
       # No default app plugins (Logs/Traces/Metrics Drilldown, Profiles): the provisioned dashboard and Explore need
       # none, and their ~330 MB of plugin files, cached under the memory limit, made Grafana thrash the disk.
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      # Alerts are emailed to ADMIN_EMAIL (observability/grafana/provisioning/alerting/notifications.yml) through the
+      # Resend account the api uses, over SMTP; port 465 is TLS from the first byte. Without a key email stays off.
+      GF_SMTP_ENABLED: ${RESEND_API_KEY:+true}
+      GF_SMTP_HOST: smtp.resend.com:465
+      GF_SMTP_USER: resend
+      GF_SMTP_PASSWORD: ${RESEND_API_KEY:-}
+      # Only with a key: Grafana refuses to start on an address it cannot read, even while email is off.
+      GF_SMTP_FROM_ADDRESS: ${RESEND_API_KEY:+${EMAIL_FROM:-}}
+      GF_SMTP_FROM_NAME: CoreSuite ${DOMAIN:-localhost}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
     ports:
       # The host port can be moved (GRAFANA_PORT): Windows may reserve any port of its dynamic range, 3000 included.
       - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
@@ -199,5 +226,6 @@ volumes:
   caddy_data:
   caddy_config:
   prometheus_data:
+  disk_probe:
   loki_data:
   grafana_data:

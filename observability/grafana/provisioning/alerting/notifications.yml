@@ -1,0 +1,23 @@
+# Who is told about an alert (Slice 50). Grafana fills in $ADMIN_EMAIL from its environment (docker-compose.yml). Without
+# RESEND_API_KEY Grafana's email is off: alerts are then shown in Grafana only.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: Operator email
+    receivers:
+      - uid: operator-email
+        type: email
+        settings:
+          addresses: $ADMIN_EMAIL
+
+# Replaces Grafana's whole policy tree: every rule goes to the one contact point.
+policies:
+  - orgId: 1
+    receiver: Operator email
+    # When Prometheus is down every rule fails with the same alert name (DatasourceError): one email, not five.
+    group_by: [grafana_folder, alertname]
+    # A restart or a deploy is over within this time, and an alert that has ended by then is never sent.
+    group_wait: 2m
+    group_interval: 5m
+    repeat_interval: 12h

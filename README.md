@@ -207,7 +207,7 @@ See [docs/project/AI_ENGINEERING.md](docs/project/AI_ENGINEERING.md) for the ful
 
 - **Accounts:** one administrator role. No user management, password reset or multi-factor authentication.
 - **Contract signing:** only the onboarding agreement is signed in the app. Later contracts are signed elsewhere and uploaded.
-- **Hosting:** a single host with no automated backups. Alerts appear in Grafana but notify nobody. The demo instance on an Azure VM is stopped when not in use to save cost, and deploys are started manually.
+- **Hosting:** a single host. Encrypted backups are made every night and before each deploy; restoring one is manual. Alerts are emailed through Resend, and a check from outside the server is built but switched off while no server runs permanently. The demo instance on an Azure VM is stopped when not in use to save cost, and deploys are started manually.
 - **Security:** no HTTP security headers (HSTS, CSP) yet, and no penetration test.
 - **Contract expiry:** applied when the contract is next changed, not by a scheduled job.
 

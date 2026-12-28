@@ -27,7 +27,7 @@ node scripts/e2e.mjs                                       # full stack + Playwr
 node --test "scripts/*.test.mjs" "deploy/*.test.mjs"
 ```
 
-`scripts/e2e.mjs` starts an isolated Compose project (`coresuite-e2e`) and waits for the health endpoint. It then runs Playwright, restarts the API, and checks that metrics, the startup log entry, the alert rules and the dashboard reached Prometheus, Loki and Grafana. It always removes the project afterwards.
+`scripts/e2e.mjs` starts an isolated Compose project (`coresuite-e2e`) and waits for the health endpoint. It then runs Playwright, restarts the API, and checks that metrics, the startup log entry, the disk metric, the alert rules, the email contact and the dashboard reached Prometheus, Loki and Grafana. It always removes the project afterwards.
 
 ## Verified results
 

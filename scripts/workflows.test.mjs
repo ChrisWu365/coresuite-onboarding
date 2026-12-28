@@ -172,3 +172,39 @@ test('AC-44.15 infracost prices both trees from their own root with the same rel
   assert.match(vars, /^spot\s*=\s*false/m);
   for (const [, file] of vars.matchAll(/_file\s*=\s*"([^"]+)"/g)) assert.ok(!file.startsWith('/') && !file.includes(':'), file);
 });
+
+test('AC-50.9 the outside check is off until OUTSIDE_CHECK is on; a run by hand always checks', () => {
+  const text = read('outside-check.yml');
+  const on = block(text, 0, 'on');
+  assert.match(on, /cron:\s*'7,37 \* \* \* \*'/);
+  assert.match(on, /workflow_dispatch:/);
+  assert.doesNotMatch(on, /push|pull_request/);
+  assert.match(text, /^ {4}if: vars\.OUTSIDE_CHECK == 'on' \|\| github\.event_name == 'workflow_dispatch'$/m);
+  assert.match(text, /^ {10}node scripts\/outside-check\.mjs$/m);
+});
+
+test('AC-50.10 AC-50.11 the outside check reads its secrets from the monitoring environment only, and never fetches a host key itself', () => {
+  const text = read('outside-check.yml');
+  assert.match(text, /environment:\n {6}name: monitoring\n {6}deployment: false/);
+  const used = [...text.matchAll(/secrets\.(\w+)/g)].map((m) => m[1]).sort();
+  assert.deepEqual(used, ['BACKUP_LIST_SSH_KEY', 'DOMAIN', 'VPS_HOST', 'VPS_KNOWN_HOSTS', 'VPS_USER']);
+  assert.match(text, /^permissions:\n {2}contents: read$/m);
+  assert.doesNotMatch(text, /ssh-keyscan|StrictHostKeyChecking|set -x|vars\.(?!OUTSIDE_CHECK\b)/);
+  for (const name of names.filter((n) => n !== 'outside-check.yml')) assert.doesNotMatch(read(name), /name: monitoring/, name);
+});
+
+test('AC-50.13 the README names every secret of the check, the switch, the test message, and what is not seen', () => {
+  const readme = readFileSync(new URL('../deploy/README.md', import.meta.url), 'utf8');
+  const used = [...read('outside-check.yml').matchAll(/secrets\.(\w+)/g)].map((m) => m[1]).sort();
+  const created = [...readme.matchAll(/gh secret set (\w+) --env monitoring/g)].map((m) => m[1]).sort();
+  assert.deepEqual(created, used);
+  assert.match(readme, /gh variable set OUTSIDE_CHECK --body on`/);
+  assert.match(readme, /gh variable set OUTSIDE_CHECK --body off`/);
+  assert.match(readme, /Contact points → Operator email → Test/);
+  assert.match(readme, /It does not see a database that is down/);
+});
+
+test('AC-50.10 the list key is limited in its own line on the server, whatever version of backup-serve.sh is there', () => {
+  const script = readFileSync(new URL('../deploy/bootstrap-vps.sh', import.meta.url), 'utf8');
+  assert.match(script, /restrict,command=\\"SSH_ORIGINAL_COMMAND=list bash \$1\/coresuite\/backup-serve\.sh\\" \$2 coresuite-backup-list/);
+});
