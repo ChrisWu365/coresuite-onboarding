@@ -39,6 +39,8 @@ describe('outside-check.mjs', () => {
   it('AC-50.7 AC-50.8 passes when the site answers and the newest backup is recent', async () => {
     const r = await check({ lists: [backup(100) + backup(35.9)] });
     assert.equal(r.code, 0, r.text);
+    // The order of the list does not matter.
+    assert.equal((await check({ lists: [backup(35.9) + backup(100)] })).code, 0);
     // A redirect to some other page must not count as an answer of the app.
     assert.deepEqual(r.calls.site, [['https://hr.example.com/api/health', 'manual']]);
     assert.deepEqual(r.calls.waits, []);

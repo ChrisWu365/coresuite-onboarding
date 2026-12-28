@@ -32,13 +32,18 @@ export function backupTime(name) {
   return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null;
 }
 
+/** The names of backups among these, newest first, by the time in the name. */
+function newestFirst(names) {
+  return names.filter((n) => backupTime(n) !== null).sort((a, b) => backupTime(b) - backupTime(a));
+}
+
 /** The backups to keep: all of the last 14 days, the newest of each of the last 6 months, and always the newest. */
 export function toKeep(names, now) {
-  const newestFirst = names.filter((n) => backupTime(n) !== null).sort().reverse();
-  const keep = new Set(newestFirst.slice(0, 1));
+  const backups = newestFirst(names);
+  const keep = new Set(backups.slice(0, 1));
   const monthOf = (time) => new Date(time).getUTCFullYear() * 12 + new Date(time).getUTCMonth();
   const months = new Set();
-  for (const name of newestFirst) {
+  for (const name of backups) {
     const time = backupTime(name);
     if (now - time <= DAYS * 24 * HOUR) keep.add(name);
     const month = monthOf(time);
@@ -52,7 +57,7 @@ export function toKeep(names, now) {
 
 /** What is wrong with the newest of these backups, or null when it is recent enough (also used by outside-check.mjs). */
 export function newestBackupProblem(names, now) {
-  const newest = [...names].sort().at(-1);
+  const [newest] = newestFirst(names);
   if (!newest) return 'The server has no backups.';
   const hours = Math.floor((now - backupTime(newest)) / HOUR);
   return hours >= STALE_HOURS ? `The server's newest backup is ${hours} hours old. Its nightly backup has stopped working.` : null;
@@ -140,7 +145,7 @@ export async function fetchBackups({ server, dir, now = Date.now(), log = consol
     log(`Fetched ${backup.name} (${Math.ceil(backup.bytes / 1024)} KB).`);
   }
 
-  const newest = offered.map((b) => b.name).sort().at(-1);
+  const [newest] = newestFirst(offered.map((b) => b.name));
   if (newest) await server.fetched(newest);
 
   for (const name of local()) {
