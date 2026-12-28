@@ -131,7 +131,7 @@ public partial class WithholdingLinkTests(ApiFactory factory)
         using var response = await admin.SendWithoutAsync(HttpMethod.Post, CandidatesUrl, access.Without, InviteBody(email, Access.Full));
 
         Assert.Equal("permission_denied", await ForbiddenReasonAsync(response));
-        var list = (await admin.GetFromJsonAsync<List<CandidateSummary>>(CandidatesUrl))!;
+        var list = (await admin.AllCandidatesAsync());
         Assert.DoesNotContain(list, candidate => candidate.Email == email);
     }
 
@@ -147,7 +147,7 @@ public partial class WithholdingLinkTests(ApiFactory factory)
             CandidatesUrl, new { fullName = "Jane Doe", email, positionTitle = "Cook", payRate = (decimal?)null, startDate = FutureStartDate });
 
         await AssertFieldErrorAsync(response, HttpStatusCode.BadRequest, "payRate", "A pay rate is required.");
-        Assert.DoesNotContain((await admin.GetFromJsonAsync<List<CandidateSummary>>(CandidatesUrl))!, candidate => candidate.Email == email);
+        Assert.DoesNotContain((await admin.AllCandidatesAsync()), candidate => candidate.Email == email);
     }
 
     [Fact]

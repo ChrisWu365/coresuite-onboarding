@@ -1,38 +1,30 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { UserCheck } from 'lucide-react'
-import { useMemo } from 'react'
-import { employeeListKey, employeeTaskKey, listEmployees, type Employee, type LifecycleStatus } from '@/api/employees-list-api'
+import { employeeListKey, listEmployees, type EmployeeSort, type LifecycleStatus } from '@/api/employees-list-api'
 import { listSites, siteListKey } from '@/api/sites-list-api'
 import { PageHeader } from '@/components/layout/page-header'
 import { useTenants } from '@/components/layout/tenant-context'
 import { useCan } from '@/components/layout/use-can'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FocusBar } from '@/components/ui/focus-bar'
-import { Input } from '@/components/ui/input'
-import { LoadError } from '@/components/ui/load-error'
-import { Loading } from '@/components/ui/loading'
 import { StatusTabs, type StatusTab } from '@/components/ui/status-tabs'
+import { asked } from '@/features/hr/shared/list-counts'
+import { ListToolbar } from '@/features/hr/shared/list-toolbar'
 import { notAssignedSite } from '@/features/hr/shared/not-assigned-site'
+import { PagedList } from '@/features/hr/shared/paged-list'
 import { useSearchText } from '@/features/hr/shared/use-search-text'
-import { filterEmployees, type EmployeeTab } from './employee-filter'
 import { EmployeeSiteFilter } from './employee-site-filter'
+import { employeeTabs, tabCounts, tabLabels, tabQuery, type EmployeeTab } from './employee-tabs'
 import { employeeTasks, type EmployeeTaskSlug } from './employee-tasks'
-import { EmployeesTable } from './employees-table'
 import { lifecycleStatuses } from './employees-api'
+import { EmployeesTable } from './employees-table'
 
-const noEmployees: Employee[] = []
-const messageClass = 'p-12 text-center text-sm text-muted-foreground'
-
-const tabLabels: Record<EmployeeTab, string> = {
-  Current: 'Current',
-  Active: 'Active',
-  OnboardingInProgress: 'Onboarding',
-  OffboardingInProgress: 'Offboarding',
-  Inactive: 'Inactive',
-}
-const tabKeys = Object.keys(tabLabels) as EmployeeTab[]
+const sortOptions = [
+  ['', 'Newest first'],
+  ['Name', 'Name'],
+  ['StartDate', 'Start date, latest first'],
+] as const
 
 type Props = Readonly<{
   /** The selected tab from the URL; undefined = Current, the default. */
@@ -44,30 +36,52 @@ type Props = Readonly<{
   /** The dashboard task from the URL. */
   task?: EmployeeTaskSlug
   onRemoveTask: () => void
+  /** undefined = newest first. */
+  sort: Exclude<EmployeeSort, 'Newest'> | undefined
+  onSortChange: (sort: Exclude<EmployeeSort, 'Newest'> | undefined) => void
+  page: number
+  onPageChange: (page: number) => void
 }>
 
-export function EmployeesPage({ status, onStatusChange, site, onSiteChange, task, onRemoveTask }: Props) {
+export function EmployeesPage({ status, onStatusChange, site, onSiteChange, task, onRemoveTask, sort, onSortChange, page, onPageChange }: Props) {
   const search = useSearchText()
+  const term = search.committed.trim()
   const tab: EmployeeTab = status ?? 'Current'
   const permissions = useTenants()?.active.permissions
   // Without the task's permission the default list shows, the filter is not named and nothing is requested for it (AC-47.10).
   const wanted = task && employeeTasks[task]
   const focus = wanted && (!wanted.permission || permissions?.includes(wanted.permission)) ? wanted : undefined
 
-  // One unfiltered query (the key the assignment dialog shares): tabs, search and site are applied below, so switching never refetches.
-  // A task has its own query: only the server knows who it counts.
-  const employees = useQuery({ queryKey: focus ? employeeTaskKey(focus.task) : employeeListKey(), queryFn: () => listEmployees(focus?.task) })
-  const all = employees.data ?? noEmployees
-  // A site id the active-site list does not know (a stale link) falls back to all sites; the list is the select's own query.
-  const sites = useQuery({ queryKey: siteListKey(false), queryFn: () => listSites(false), enabled: useCan('sites.read') })
-  const siteId = site === '' || site === notAssignedSite || !sites.data || sites.data.some((s) => s.id === site) ? site : ''
-  const { rows, counts } = useMemo(
-    () => filterEmployees(all, focus ? { tab: 'All', search: search.text, siteId: '' } : { tab, search: search.text, siteId }),
-    [all, focus, tab, search.text, siteId],
-  )
-  const shown = employees.data ? rows.length : undefined
+  // A site id the active-site list does not know (a stale link) means all sites, so the list waits for that list. Without
+  // `sites.read`, or when the list cannot be loaded, the id is sent as it is. A task ignores the site.
+  const canReadSites = useCan('sites.read')
+  const sites = useQuery({ queryKey: siteListKey(false), queryFn: () => listSites(false), enabled: canReadSites })
+  const isId = !focus && site !== '' && site !== notAssignedSite
+  const siteId = isId && sites.data && !sites.data.some((s) => s.id === site) ? '' : site
 
-  const tabs: StatusTab[] = tabKeys.map((key) => ({ key, label: tabLabels[key], count: employees.data ? counts[key] : undefined }))
+  const query = {
+    ...(focus ? { task: focus.task } : tabQuery(tab, siteId)),
+    search: term || undefined,
+    sort,
+    page: page > 1 ? page : undefined,
+  }
+  const countsFor = JSON.stringify(focus ? [term, focus.task] : [term, siteId])
+  // A task is the one named filter here, and the counts already depend on it.
+  const totalFor = countsFor
+  const employees = useQuery({
+    queryKey: employeeListKey(query),
+    queryFn: () => asked(listEmployees(query), { countsFor, totalFor }),
+    placeholderData: keepPreviousData,
+    enabled: !(isId && canReadSites && sites.isPending),
+  })
+
+  const { data } = employees
+  const stale = data?.countsFor !== countsFor
+  // The selected tab's count; under a task, everything the task lists.
+  let shown: number | undefined
+  if (focus) shown = data?.totalFor === totalFor ? Number(data.totalCount) : undefined
+  else if (data && !stale) shown = Number(data.counts[tabCounts[tab]])
+  const tabs: StatusTab[] = employeeTabs.map((key) => ({ key, label: tabLabels[key], count: data && Number(data.counts[tabCounts[key]]), stale }))
 
   return (
     <div className="flex flex-col gap-5">
@@ -80,65 +94,36 @@ export function EmployeesPage({ status, onStatusChange, site, onSiteChange, task
           ) : (
             <StatusTabs tabs={tabs} value={tab} onChange={(key) => onStatusChange(lifecycleStatuses.find((s) => s === key))} />
           )}
-          <div className="my-2 ml-auto flex flex-wrap items-center gap-2">
-            <Input type="search" aria-label="Search employees" placeholder="Search name, email or position" className="w-64 max-w-full" {...search.inputProps} />
+          <ListToolbar searchLabel="Search employees" inputProps={search.inputProps} sort={sort} sortOptions={sortOptions} onSortChange={onSortChange}>
             {!focus && <EmployeeSiteFilter value={siteId} onChange={onSiteChange} />}
-          </div>
+          </ListToolbar>
         </div>
 
-        <EmployeesContent
-          loading={employees.isPending}
-          failed={employees.isError}
-          onRetry={() => void employees.refetch()}
-          total={all.length}
-          visible={rows}
-          emptyKind={search.text.trim() ? 'search' : siteId ? 'site' : 'status'}
-          noSite={siteId === notAssignedSite}
-          onRemoveTask={focus ? onRemoveTask : undefined}
-        />
+        <PagedList
+          noun="employees"
+          icon={UserCheck}
+          query={employees}
+          typing={search.text.trim() !== term}
+          onPageChange={onPageChange}
+          searching={term !== ''}
+          onRemoveFilter={focus ? onRemoveTask : undefined}
+          empty={<NoEmployees site={siteId} counts={Object.values(employees.data?.counts ?? {})} />}
+        >
+          {(items) => <EmployeesTable employees={items} />}
+        </PagedList>
       </Card>
     </div>
   )
 }
 
-type ContentProps = Readonly<{
-  loading: boolean
-  failed: boolean
-  onRetry: () => void
-  total: number
-  visible: Employee[]
-  emptyKind: 'search' | 'site' | 'status'
-  noSite: boolean
-  /** Set while a task filter is on. */
-  onRemoveTask: (() => void) | undefined
-}>
-
-function EmployeesContent({ loading, failed, onRetry, total, visible, emptyKind, noSite, onRemoveTask }: ContentProps) {
-  if (loading) return <Loading>Loading employees…</Loading>
-  if (failed) {
-    return <LoadError message="Could not load the employees. Reload the page to try again." onRetry={onRetry} />
-  }
-  if (onRemoveTask && total === 0) {
-    return (
-      <EmptyState
-        icon={UserCheck}
-        title="Nobody is on this list any more."
-        action={
-          <Button variant="secondary" onClick={onRemoveTask}>
-            Remove filter
-          </Button>
-        }
-      />
-    )
-  }
-  if (total === 0) {
+/** Nothing to list and no search or task: an empty company, or nobody for this tab and site. */
+function NoEmployees({ site, counts }: Readonly<{ site: string; counts: (number | string)[] }>) {
+  if (!site && counts.every((count) => Number(count) === 0)) {
     return <EmptyState icon={UserCheck} title="No employees yet" description="Employees appear here when you activate a worker." />
   }
-  if (visible.length > 0) return <EmployeesTable employees={visible} />
-  if (emptyKind === 'search') return <p className={messageClass}>No employees match your search.</p>
   const hint = 'Choose another status or site to see more employees.'
-  if (emptyKind === 'site') {
-    return <EmptyState icon={UserCheck} title={noSite ? 'No employees without a site' : 'No employees at this site'} description={hint} />
+  if (site) {
+    return <EmptyState icon={UserCheck} title={site === notAssignedSite ? 'No employees without a site' : 'No employees at this site'} description={hint} />
   }
   return <EmptyState icon={UserCheck} title="No employees with this status" description={hint} />
 }

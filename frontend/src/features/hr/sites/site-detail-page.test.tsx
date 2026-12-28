@@ -50,7 +50,8 @@ function serveSite(site = depot, initial: SiteAssignment[] = [active, ended], af
     }
     if (url.pathname === `/api/admin/sites/${site.id}`) return { status: 200, body: site }
     if (url.pathname === `/api/admin/sites/${site.id}/assignments`) return { status: 200, body: assignments }
-    if (url.pathname === '/api/admin/employees') return { status: 200, body: [noor, omar] }
+    // AC-52.12: the dialog asks for the choices; the paged list is not answered here.
+    if (url.pathname === '/api/admin/employees/choices') return { status: 200, body: [noor, omar] }
     return { status: 200, body: [site] }
   })
   return { posts }

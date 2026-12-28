@@ -1,4 +1,3 @@
-using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.Candidates.Activate;
 using CoreSuite.Modules.Hr.Features.Candidates.CreateCandidate;
 using CoreSuite.Modules.Hr.Features.Candidates.DownloadHsAcknowledgement;
@@ -23,16 +22,18 @@ namespace CoreSuite.Modules.Hr.Features.Candidates;
 [ProducesResponseType(StatusCodes.Status403Forbidden)]
 public sealed partial class CandidatesController : AdminControllerBase
 {
+    /// <summary>
+    /// One page of candidates (50 per page), newest first by default, optionally narrowed by status, tab, expired link and search,
+    /// with the number each tab would list. <c>400</c> for a <c>page</c> outside 1 to 1,000,000, a <c>search</c> over 254
+    /// characters or an unknown enum name.
+    /// </summary>
     [RequirePermission(PermissionKey.CandidatesRead)]
     [HttpGet]
-    [ProducesResponseType<IReadOnlyList<CandidateSummary>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<CandidatePage>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<IReadOnlyList<CandidateSummary>>> List(
-        [FromServices] ListCandidatesHandler handler,
-        CancellationToken ct,
-        // Status names only: the default enum binding would also take numbers, defined or not.
-        [FromQuery, ModelBinder<EnumNameModelBinder<CandidateStatus>>] CandidateStatus? status = null) =>
-        Ok(await handler.HandleAsync(status, ct));
+    public async Task<ActionResult<CandidatePage>> List(
+        [FromQuery] CandidateListQuery query, [FromServices] ListCandidatesHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(query, ct));
 
     /// <summary>
     /// The next candidate to activate (the longest waiting whose work visa has not expired) and how many are waiting. Needs the

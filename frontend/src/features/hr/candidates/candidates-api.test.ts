@@ -25,20 +25,20 @@ function lastRequest() {
 }
 
 describe('listCandidates', () => {
-  it('returns the candidates and sends no status without a filter', async () => {
-    mockApiResponse(200, [ada])
+  it('returns the page and sends no filter without one', async () => {
+    mockApiResponse(200, { items: [ada] })
 
-    expect(await listCandidates()).toEqual([ada])
+    expect(await listCandidates()).toEqual({ items: [ada] })
     expect(new URL(lastRequest().url).search).toBe('')
     expect(lastRequest().headers.get('Authorization')).toBe('Bearer token-123')
   })
 
-  it('sends the status as its enum name', async () => {
-    mockApiResponse(200, [])
+  it('AC-52.9 sends the filters, order and page by their names', async () => {
+    mockApiResponse(200, { items: [] })
 
-    await listCandidates('PendingReview')
+    await listCandidates({ status: 'PendingReview', sort: 'Name', page: 2 })
 
-    expect(new URL(lastRequest().url).search).toBe('?status=PendingReview')
+    expect(new URL(lastRequest().url).search).toBe('?status=PendingReview&sort=Name&page=2')
   })
 
   it('throws a CandidateApiError for a failed call', async () => {

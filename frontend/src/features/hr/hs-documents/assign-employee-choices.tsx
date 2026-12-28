@@ -1,11 +1,11 @@
 import { memo } from 'react'
-import type { Employee } from '@/api/employees-list-api'
+import type { EmployeeChoice as Choice } from '@/api/employees-list-api'
 import { cn } from 'cn'
 import { Loading } from '@/components/ui/loading'
 import { LoadError } from '@/components/ui/load-error'
 
 type Props = Readonly<{
-  eligible: Employee[] | undefined
+  eligible: Choice[] | undefined
   loading: boolean
   failed: boolean
   onRetry: () => void
@@ -50,7 +50,7 @@ const EmployeeChoice = memo(function EmployeeChoice({
   employee,
   checked,
   onToggle,
-}: Readonly<{ employee: Employee; checked: boolean; onToggle: (id: string) => void }>) {
+}: Readonly<{ employee: Choice; checked: boolean; onToggle: (id: string) => void }>) {
   return (
     <li className={cn('rounded-[6px] px-2 py-1.5', checked && 'bg-accent-soft')}>
       <label className="flex items-center gap-2 text-sm">

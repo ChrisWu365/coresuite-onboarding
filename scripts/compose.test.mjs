@@ -47,7 +47,7 @@ const networksOf = (service) => [...block(service, 4, 'networks').matchAll(/^\s+
 test('AC-18.15 every service caps its Docker log at 10 MB x 3 json-file files', () => {
   assert.match(compose, /^x-logging: &default-logging\n {2}driver: json-file\n {2}options:\n {4}max-size: "10m"\n {4}max-file: "3"$/m);
   const names = serviceNames();
-  assert.deepEqual(names, ['postgres', 'gotenberg', 'api', 'web', 'prometheus', 'loki', 'grafana']);
+  assert.deepEqual(names, ['postgres', 'gotenberg', 'api', 'web', 'prometheus', 'node_exporter', 'loki', 'grafana']);
   for (const name of names) {
     assert.match(block(services(), 2, name), /^ {4}logging: \*default-logging$/m, `${name} has no log cap`);
   }
@@ -105,6 +105,37 @@ test('AC-18.12 Grafana takes its admin password from GRAFANA_ADMIN_PASSWORD, wit
 
 test('AC-18.15 Grafana installs no default app plugins', () => {
   assert.match(block(services(), 2, 'grafana'), /^ {6}GF_PLUGINS_PREINSTALL_DISABLED:\s*"true"$/m);
+});
+
+test('AC-50.6 the disk exporter is pinned, limited, internal, and sees only an empty volume, read-only', () => {
+  const exporter = block(services(), 2, 'node_exporter');
+  assert.match(exporter, /image:\s*prom\/node-exporter:v\d+\.\d+\.\d+$/m);
+  assert.match(exporter, /^ {4}mem_limit:\s*64m$/m);
+  assert.match(exporter, /restart:\s*unless-stopped/);
+  assert.doesNotMatch(exporter, /^\s*(?:ports|pid|privileged|network_mode|cap_add):/m);
+  assert.deepEqual(networksOf(exporter), ['observability']);
+  const volumes = [...block(exporter, 4, 'volumes').matchAll(/^\s+- (\S+)/gm)].map((m) => m[1]);
+  assert.deepEqual(volumes, ['disk_probe:/disk:ro']);
+  // Mounted nowhere else, so it stays empty: the exporter needs the file system behind it, not files.
+  assert.equal((compose.match(/- disk_probe:/g) ?? []).length, 1);
+  const command = [...block(exporter, 4, 'command').matchAll(/^\s+- (\S+)/gm)].map((m) => m[1]);
+  assert.deepEqual(command, ['--collector.disable-defaults', '--collector.filesystem', '--collector.filesystem.mount-points-include=^/disk$$']);
+});
+
+test('AC-50.1 AC-50.2 Grafana sends email through Resend over TLS, and only when RESEND_API_KEY is set', () => {
+  const grafana = block(services(), 2, 'grafana');
+  const value = (name) => new RegExp(`^ {6}${name}: (.+)$`, 'm').exec(grafana)?.[1];
+  assert.equal(value('GF_SMTP_ENABLED'), '${RESEND_API_KEY:+true}');
+  // Port 465 is TLS from the first byte: the key never crosses the network in the clear.
+  assert.equal(value('GF_SMTP_HOST'), 'smtp.resend.com:465');
+  assert.equal(value('GF_SMTP_USER'), 'resend');
+  assert.equal(value('GF_SMTP_PASSWORD'), '${RESEND_API_KEY:-}');
+  // Grafana refuses to start on a bad address even with email off, so it gets one only together with a key.
+  assert.equal(value('GF_SMTP_FROM_ADDRESS'), '${RESEND_API_KEY:+${EMAIL_FROM:-}}');
+  assert.equal(value('ADMIN_EMAIL'), '${ADMIN_EMAIL}');
+  // Says which server the email is about.
+  assert.equal(value('GF_SMTP_FROM_NAME'), 'CoreSuite ${DOMAIN:-localhost}');
+  assert.doesNotMatch(grafana, /GF_SMTP_SKIP_VERIFY/);
 });
 
 test('AC-18.3 Prometheus keeps 15 days and Loki 7 days', () => {

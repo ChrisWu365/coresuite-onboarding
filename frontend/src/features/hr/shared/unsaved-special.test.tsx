@@ -19,12 +19,13 @@ import { HsDocumentSheet } from '../hs-documents/hs-document-sheet'
 import { ChangeRoleDialog } from '../members/change-role-dialog'
 import { DocumentUploadForm } from './document-upload-form'
 import { documentTypes } from './document-types'
+import { emptyBody } from '@/test/paged'
 
 vi.mock('@/auth/userManager')
 
 beforeEach(() => {
   vi.mocked(getAccessToken).mockResolvedValue('token-123')
-  mockApi((method, url, body) => sensitiveReply(method, url, body) ?? { status: 200, body: [] })
+  mockApi((method, url, body) => sensitiveReply(method, url, body) ?? { status: 200, body: emptyBody(url.pathname) })
 })
 
 const none = () => {}

@@ -81,4 +81,43 @@ public class ObservabilityPrivacyTests(ApiFactory factory)
         Assert.Contains(entries, entry => entry.Level >= LogLevel.Warning);
         Assert.NotEqual(Guid.Empty, candidateId);
     }
+
+    [Fact]
+    [Trait("AC", "AC-52.11")]
+    public async Task No_log_entry_of_a_list_search_holds_the_name_or_email_searched_for()
+    {
+        var name = $"Searched{Guid.NewGuid():N}";
+        var email = $"searched-{Guid.NewGuid():N}@example.com";
+        using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
+        using var capture = factory.Logs.Start();
+
+        foreach (var list in new[] { PagedListKit.Candidates, PagedListKit.Employees })
+        {
+            foreach (var text in new[] { name, email })
+            {
+                using var found = await admin.GetAsync($"{list}?search={Uri.EscapeDataString(text)}");
+                Assert.Equal(HttpStatusCode.OK, found.StatusCode);
+            }
+
+            using var refused = await admin.GetAsync($"{list}?search={name}{new string('a', 255)}");
+            // A failed read logs an exception, which must not carry the query either.
+            factory.Faults.Table = list.EndsWith("employees", StringComparison.Ordinal) ? "employees" : "candidates";
+            try
+            {
+                using var failed = await admin.GetAsync($"{list}?search={Uri.EscapeDataString(email)}&sort=Name");
+                Assert.False(failed.IsSuccessStatusCode);
+            }
+            finally
+            {
+                factory.Faults.Table = null;
+            }
+        }
+
+        var entries = factory.Logs.Entries.ToList();
+        Assert.Contains(entries, entry => entry.Exception is not null);
+        foreach (var value in new[] { name, email, Uri.EscapeDataString(email) })
+        {
+            Assert.DoesNotContain(entries, entry => entry.AllText.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+    }
 }

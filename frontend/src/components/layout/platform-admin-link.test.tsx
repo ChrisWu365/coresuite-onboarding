@@ -4,6 +4,7 @@ import { setActiveTenant } from '@/api/me-api'
 import { alpha, beta, expired, openMenu, refused, resetScene, scene, serve, suspended, switchButton } from '@/test/company-access'
 import { servePlatform } from '@/test/platform'
 import { adminUser, renderApp } from '@/test/render-app'
+import { emptyBody } from '@/test/paged'
 
 vi.mock('@/auth/userManager')
 vi.mock('./page-load')
@@ -69,7 +70,7 @@ describe('the way to the console from a page without the company', () => {
     renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
     scene.tenants = [beta]
-    scene.other = (path) => (path === '/api/admin/employees' ? refused('tenant_forbidden') : { status: 200, body: [] })
+    scene.other = (path) => (path === '/api/admin/employees' ? refused('tenant_forbidden') : { status: 200, body: emptyBody(path) })
     fireEvent.click(screen.getByRole('link', { name: /^Employees/ }))
     await screen.findByRole('heading', { name: 'You no longer have access to Alpha Ltd' })
 

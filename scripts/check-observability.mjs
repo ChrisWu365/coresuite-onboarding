@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Proves that metrics and logs reach their stores on a running stack (Slice 18, AC-18.17), and that Grafana loaded
-// the provisioned alert rules and dashboard (AC-18.11, AC-18.13). Run after the E2E specs:
+// the provisioned alert rules, their email contact and the dashboard (AC-18.11, AC-18.13, AC-50.12). Run after the E2E specs:
 //
 //   GRAFANA_ADMIN_PASSWORD=... node scripts/check-observability.mjs
 //
@@ -10,14 +10,15 @@
 import { pathToFileURL } from 'node:url';
 
 export const REQUEST_METRIC = 'sum(http_server_request_duration_seconds_count{job="coresuite-api"})';
+export const DISK_METRIC = 'node_filesystem_size_bytes{job="disk",mountpoint="/disk"}';
 // The startup summary entry of AC-18.5, which every api start writes.
 export const STARTUP_LOGS = '{service_name="coresuite-api"} |= "CoreSuite API started"';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** True when Prometheus answers the request metric with a value above zero. */
-export async function hasRequestMetric(get) {
-  const body = await get(`/api/datasources/proxy/uid/prometheus/api/v1/query?query=${encodeURIComponent(REQUEST_METRIC)}`);
+/** True when Prometheus answers the query with a value above zero. */
+async function isPositive(get, query) {
+  const body = await get(`/api/datasources/proxy/uid/prometheus/api/v1/query?query=${encodeURIComponent(query)}`);
   const sample = body?.data?.result?.[0]?.value?.[1];
   return sample !== undefined && Number(sample) > 0;
 }
@@ -31,10 +32,17 @@ export async function hasStartupLog(get, nowMs) {
   return (body?.data?.result ?? []).some((stream) => (stream.values ?? []).length > 0);
 }
 
-/** True when Grafana loaded the four provisioned alert rules (a broken rule file would load none). */
+/** True when Grafana loaded the five provisioned alert rules (a broken rule file would load none). */
 export async function hasAlertRules(get) {
   const rules = await get('/api/v1/provisioning/alert-rules');
-  return Array.isArray(rules) && rules.length === 4;
+  return Array.isArray(rules) && rules.length === 5;
+}
+
+/** True when Grafana loaded the operator's email contact, and sends every alert there (its own default does not). */
+export async function hasAlertEmail(get) {
+  const contacts = await get('/api/v1/provisioning/contact-points');
+  const policy = await get('/api/v1/provisioning/policies');
+  return Array.isArray(contacts) && contacts.some((c) => c.uid === 'operator-email') && policy?.receiver === 'Operator email';
 }
 
 /** True when Grafana loaded the provisioned dashboard. */
@@ -55,9 +63,11 @@ export async function checkObservability({ fetchFn, baseUrl, password, attempts 
     return response.json();
   };
   const pending = new Map([
-    ['metrics in Prometheus', () => hasRequestMetric(get)],
+    ['metrics in Prometheus', () => isPositive(get, REQUEST_METRIC)],
+    ['disk metric in Prometheus', () => isPositive(get, DISK_METRIC)],
     ['startup entry in Loki', () => hasStartupLog(get, now())],
     ['alert rules in Grafana', () => hasAlertRules(get)],
+    ['alert email in Grafana', () => hasAlertEmail(get)],
     ['dashboard in Grafana', () => hasDashboard(get)],
   ]);
   for (let attempt = 1; attempt <= attempts && pending.size > 0; attempt++) {
@@ -89,7 +99,7 @@ export async function main(env, out, fetchFn = fetch, retry = {}) {
     out.error(`Observability check failed: no ${missing.join(', no ')}.`);
     return 1;
   }
-  out.log('Observability check passed: request metrics in Prometheus, startup entry in Loki, alert rules and dashboard in Grafana.');
+  out.log('Observability check passed: request and disk metrics in Prometheus, startup entry in Loki, alert rules, alert email and dashboard in Grafana.');
   return 0;
 }
 

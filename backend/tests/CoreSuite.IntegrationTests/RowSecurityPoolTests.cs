@@ -1,6 +1,4 @@
-using System.Net.Http.Json;
 using CoreSuite.Modules.Hr;
-using CoreSuite.Modules.Hr.Features.Employees;
 using CoreSuite.Modules.Hr.Tenancy;
 using Finbuckle.MultiTenant.Abstractions;
 using Microsoft.EntityFrameworkCore;
@@ -56,7 +54,7 @@ public class RowSecurityPoolTests(ApiFactory factory)
             try
             {
                 var (mine, other) = turn % 2 == 0 ? (a, b) : (b, a);
-                var list = (await mine.Admin.GetFromJsonAsync<List<EmployeeSummary>>("/api/admin/employees"))!;
+                var list = (await mine.Admin.AllEmployeesAsync());
                 return list.Any(employee => employee.Id == mine.EmployeeId) && list.All(employee => employee.Id != other.EmployeeId);
             }
             finally

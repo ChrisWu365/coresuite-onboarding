@@ -147,7 +147,7 @@ public class CandidateCloseTests(ApiFactory factory)
         }
 
         Assert.Equal(before - 1, (await DashboardKit.OverviewAsync(admin)).Workforce.Onboarding);
-        var listed = await admin.GetFromJsonAsync<List<CandidateSummary>>($"{CandidatesUrl}?status=Closed");
+        var listed = await admin.AllCandidatesAsync("?status=Closed");
         Assert.Contains(listed!, candidate => candidate.Id == id);
     }
 }

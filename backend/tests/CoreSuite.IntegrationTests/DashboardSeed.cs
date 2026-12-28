@@ -80,7 +80,7 @@ internal static class DashboardSeed
     }
 
     /// <summary>The agreement step after a submission: a candidate without a start date or pay rate waits for review first, as in the portal.</summary>
-    private static void GenerateAgreement(Candidate candidate, DateTimeOffset now)
+    internal static void GenerateAgreement(Candidate candidate, DateTimeOffset now)
     {
         if (candidate.Status == CandidateStatus.PendingReview)
         {

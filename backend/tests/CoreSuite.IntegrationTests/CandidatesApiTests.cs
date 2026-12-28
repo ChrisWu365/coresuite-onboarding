@@ -148,10 +148,10 @@ public class CandidatesApiTests(ApiFactory factory)
         var submitted = (await CreateAsync(client)).Candidate;
         await ChangeAsync(factory, submitted.Id, candidate => candidate.FillAndSubmit(DateTimeOffset.UtcNow));
 
-        var all = (await client.GetFromJsonAsync<List<CandidateSummary>>(CandidatesUrl))!;
-        var drafts = (await client.GetFromJsonAsync<List<CandidateSummary>>($"{CandidatesUrl}?status=Invited"))!;
-        var submittedOnly = (await client.GetFromJsonAsync<List<CandidateSummary>>($"{CandidatesUrl}?status=DetailsSubmitted"))!;
-        var approved = (await client.GetFromJsonAsync<List<CandidateSummary>>($"{CandidatesUrl}?status=ReadyForActivation"))!;
+        var all = (await client.AllCandidatesAsync());
+        var drafts = (await client.AllCandidatesAsync("?status=Invited"));
+        var submittedOnly = (await client.AllCandidatesAsync("?status=DetailsSubmitted"));
+        var approved = (await client.AllCandidatesAsync("?status=ReadyForActivation"));
 
         Assert.True(all.FindIndex(row => row.Id == submitted.Id) < all.FindIndex(row => row.Id == newer.Id));
         Assert.True(all.FindIndex(row => row.Id == newer.Id) < all.FindIndex(row => row.Id == older.Id));

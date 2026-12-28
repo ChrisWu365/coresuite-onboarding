@@ -4,6 +4,7 @@ import { render } from '@testing-library/react'
 import { vi } from 'vitest'
 import { routerDefaults } from '@/components/layout/router-defaults'
 import { routeTree } from '@/routeTree.gen'
+import { emptyBody } from './paged'
 import { currentRole, inRole } from './roles'
 
 /** Renders the real route tree at `path`, the way main.tsx does, on an in-memory history. */
@@ -80,7 +81,7 @@ export function mockApi(reply: (method: string, url: URL, body: unknown) => ApiR
 
 /** A signed-in admin whose site list is empty: enough for tests that only need the Sites page to render. */
 export function mockSignedInApi() {
-  mockApi(() => ({ status: 200, body: [] }))
+  mockApi((_method, url) => ({ status: 200, body: emptyBody(url.pathname) }))
 }
 
 /** The user is known and every other call stays unanswered: a page that has started to load and never finishes. */

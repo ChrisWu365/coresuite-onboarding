@@ -31,12 +31,13 @@ import { ReplyToDialog } from '../platform/reply-to-dialog'
 import { ResetTwoFactorDialog } from '../platform/reset-two-factor-dialog'
 import { StatusDialog } from '../platform/status-dialog'
 import { SiteFormSheet } from '../sites/site-form-sheet'
+import { emptyBody } from '@/test/paged'
 
 vi.mock('@/auth/userManager')
 
 beforeEach(() => {
   vi.mocked(getAccessToken).mockResolvedValue('token-123')
-  mockApi(() => ({ status: 200, body: [] }))
+  mockApi((_method, url) => ({ status: 200, body: emptyBody(url.pathname) }))
 })
 
 const none = () => {}

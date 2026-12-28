@@ -37,24 +37,24 @@ describe('employee list sites', () => {
     expect(within(filter).getAllByRole('option').map((option) => option.textContent)).toEqual(['All sites', 'Auckland Depot', 'Quay Kitchen', 'Not assigned'])
   })
 
-  it('AC-22.2 filters by the chosen site without a new request, and "All sites" clears it', async () => {
+  it('AC-22.2 asks the server for the chosen site, and "All sites" clears it', async () => {
     const api = serveEmployees([atBoth, atQuayOnly], undefined, [depot, quay])
     renderApp('/app/employees')
     await screen.findByText('Noor Khan')
     const filter = screen.getByRole('combobox', { name: 'Filter by site' })
     await within(filter).findByRole('option', { name: 'Quay Kitchen' })
-    const requests = api.calls.length
 
     fireEvent.change(filter, { target: { value: depot.id } })
     await vi.waitFor(() => expect(screen.queryByText('Omar Said')).toBeNull())
     expect(screen.getByText('Noor Khan')).toBeTruthy()
+    expect(api.lists().at(-1)).toBe(`?currentOnly=true&siteId=${depot.id}`)
 
     fireEvent.change(filter, { target: { value: quay.id } })
     expect(await screen.findByText('Omar Said')).toBeTruthy()
 
     fireEvent.change(filter, { target: { value: '' } })
-    expect(listed()).toEqual(['Noor Khan', 'Omar Said'])
-    expect(api.calls).toHaveLength(requests)
+    await vi.waitFor(() => expect(listed()).toEqual(['Noor Khan', 'Omar Said']))
+    await vi.waitFor(() => expect(api.lists().at(-1)).toBe('?currentOnly=true'))
   })
 
   it('AC-22.2 "Not assigned" keeps employees without an active site; the tab counts follow the site filter and the search', async () => {

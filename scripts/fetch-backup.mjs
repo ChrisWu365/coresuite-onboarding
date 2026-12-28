@@ -32,13 +32,18 @@ export function backupTime(name) {
   return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null;
 }
 
+/** The names of backups among these, newest first, by the time in the name. */
+function newestFirst(names) {
+  return names.filter((n) => backupTime(n) !== null).sort((a, b) => backupTime(b) - backupTime(a));
+}
+
 /** The backups to keep: all of the last 14 days, the newest of each of the last 6 months, and always the newest. */
 export function toKeep(names, now) {
-  const newestFirst = names.filter((n) => backupTime(n) !== null).sort().reverse();
-  const keep = new Set(newestFirst.slice(0, 1));
+  const backups = newestFirst(names);
+  const keep = new Set(backups.slice(0, 1));
   const monthOf = (time) => new Date(time).getUTCFullYear() * 12 + new Date(time).getUTCMonth();
   const months = new Set();
-  for (const name of newestFirst) {
+  for (const name of backups) {
     const time = backupTime(name);
     if (now - time <= DAYS * 24 * HOUR) keep.add(name);
     const month = monthOf(time);
@@ -48,6 +53,14 @@ export function toKeep(names, now) {
     }
   }
   return keep;
+}
+
+/** What is wrong with the newest of these backups, or null when it is recent enough (also used by outside-check.mjs). */
+export function newestBackupProblem(names, now) {
+  const [newest] = newestFirst(names);
+  if (!newest) return 'The server has no backups.';
+  const hours = Math.floor((now - backupTime(newest)) / HOUR);
+  return hours >= STALE_HOURS ? `The server's newest backup is ${hours} hours old. Its nightly backup has stopped working.` : null;
 }
 
 /** Parses the server's listing ("<name> <bytes> <sha256>" per line); any other line is an error. */
@@ -61,12 +74,15 @@ export function parseList(text) {
   });
 }
 
-/** Talks to backup-serve.sh over ssh. `get` writes to a stream; the others return the output as text. */
-export function sshServer(command = SSH) {
+/**
+ * Talks to backup-serve.sh over ssh. `get` writes to a stream; the others return the output as text. `timeout` (ms) ends a
+ * request that hangs on the server while the connection stays alive; none by default, because a download may take long.
+ */
+export function sshServer(command = SSH, { timeout } = {}) {
   const start = (request) => {
     // Never asks for anything: an unknown host key or a missing key fails instead of waiting for an answer.
     const args = ['-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=20', '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=4', 'coresuite-backup', request];
-    const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, timeout });
     let stderr = '';
     child.stderr.setEncoding('utf8').on('data', (text) => { stderr += text; });
     const done = new Promise((resolve, reject) => {
@@ -129,7 +145,7 @@ export async function fetchBackups({ server, dir, now = Date.now(), log = consol
     log(`Fetched ${backup.name} (${Math.ceil(backup.bytes / 1024)} KB).`);
   }
 
-  const newest = offered.map((b) => b.name).sort().at(-1);
+  const [newest] = newestFirst(offered.map((b) => b.name));
   if (newest) await server.fetched(newest);
 
   for (const name of local()) {
@@ -139,9 +155,8 @@ export async function fetchBackups({ server, dir, now = Date.now(), log = consol
     log(`Removed ${name}.`);
   }
 
-  if (!newest) throw new Error('The server has no backups.');
-  const hours = Math.floor((now - backupTime(newest)) / HOUR);
-  if (hours >= STALE_HOURS) throw new Error(`The server's newest backup is ${hours} hours old. Its nightly backup has stopped working.`);
+  const problem = newestBackupProblem(offered.map((b) => b.name), now);
+  if (problem) throw new Error(problem);
   log(`Up to date: ${local().length} backups in ${dir}.`);
 }
 

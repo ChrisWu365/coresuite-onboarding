@@ -27,7 +27,7 @@ public class EmployeeSitesScheduledEndTests(ApiFactory factory)
         (await admin.GetFromJsonAsync<List<SiteAssignmentResponse>>($"/api/admin/sites/{siteId}/assignments"))!;
 
     private static async Task<List<EmployeeSummary>> EmployeesAtAsync(HttpClient admin, Guid siteId) =>
-        (await admin.GetFromJsonAsync<List<EmployeeSummary>>($"{EmployeesUrl}?siteId={siteId}"))!;
+        (await admin.AllEmployeesAsync($"?siteId={siteId}"));
 
     private async Task<(HttpClient Admin, Guid EmployeeId, Guid SiteId, EmployeeSiteResponse Assignment)> NewAssignmentAsync()
     {
@@ -90,7 +90,7 @@ public class EmployeeSitesScheduledEndTests(ApiFactory factory)
         Assert.Equal(NzToday().AddDays(-1), ended.EndDate);
         Assert.False(Assert.Single(await SiteListAsync(admin, siteId)).IsActive);
         Assert.Empty(await EmployeesAtAsync(admin, siteId));
-        var summary = (await admin.GetFromJsonAsync<List<EmployeeSummary>>(EmployeesUrl))!.Single(row => row.Id == employeeId);
+        var summary = (await admin.AllEmployeesAsync()).Single(row => row.Id == employeeId);
         Assert.Empty(summary.ActiveSites);
     }
 

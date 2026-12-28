@@ -37,7 +37,7 @@ public class CandidateDuplicateEmailTests(ApiFactory factory)
         using var response = await PostCreateAsync(admin, string.Format(CultureInfo.InvariantCulture, pattern, email.ToUpperInvariant()));
 
         await AssertFieldErrorAsync(response, HttpStatusCode.Conflict, "email", DuplicateMessage);
-        var candidates = await admin.GetFromJsonAsync<List<CoreSuite.Modules.Hr.Features.Candidates.CandidateSummary>>(CandidatesUrl);
+        var candidates = await admin.AllCandidatesAsync();
         Assert.Single(candidates!, candidate => candidate.Id == first.Candidate.Id);
         Assert.Equal(1, candidates!.Count(candidate => candidate.Email.Equals(email, StringComparison.OrdinalIgnoreCase)));
     }

@@ -1,11 +1,9 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Employees;
-using CoreSuite.Modules.Hr.Features.Employees;
 using static CoreSuite.IntegrationTests.ActivationKit;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.EmployeeTestKit;
@@ -26,7 +24,7 @@ public class EmployeesReadTests(ApiFactory factory)
         var older = (await factory.ActivateWorkerAsync(admin)).Employee;
         var newer = (await factory.ActivateWorkerAsync(admin)).Employee;
 
-        var rows = (await admin.GetFromJsonAsync<List<EmployeeSummary>>(EmployeesUrl))!;
+        var rows = (await admin.AllEmployeesAsync());
 
         var olderIndex = rows.FindIndex(row => row.Id == older.Id);
         var newerIndex = rows.FindIndex(row => row.Id == newer.Id);
@@ -49,7 +47,7 @@ public class EmployeesReadTests(ApiFactory factory)
         // Nothing creates an onboarding employee any more (Slice 17); a row from before is still listed and filtered.
         var employee = await factory.NewLegacyEmployeeAsync(admin);
 
-        var rows = (await admin.GetFromJsonAsync<List<EmployeeSummary>>($"{EmployeesUrl}?lifecycleStatus={status}"))!;
+        var rows = (await admin.AllEmployeesAsync($"?lifecycleStatus={status}"));
 
         Assert.Contains(rows, row => row.Id == employee.Id);
         Assert.All(rows, row => Assert.Equal(LifecycleStatus.OnboardingInProgress, row.LifecycleStatus));

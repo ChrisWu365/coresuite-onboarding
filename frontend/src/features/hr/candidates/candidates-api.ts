@@ -1,7 +1,7 @@
 import { api } from '@/api/client'
 import { CandidateApiError } from '@/api/candidate-api-error'
 import { candidatesQueryKey } from '@/api/query-keys'
-import type { components } from '@/api/schema'
+import type { components, paths } from '@/api/schema'
 
 export type Candidate = components['schemas']['CandidateSummary']
 export type CandidateStatus = components['schemas']['CandidateStatus']
@@ -29,9 +29,15 @@ const filterableStatuses: Record<FilterableStatus, true> = {
 /** Every filterable status, in workflow order: drives the filter pills. */
 export const candidateStatuses = Object.keys(filterableStatuses) as readonly FilterableStatus[]
 
-/** Newest first, as the server returns it. `status` is filtered on the server. */
-export async function listCandidates(status?: CandidateStatus): Promise<Candidate[]> {
-  const { data, error, response } = await api.GET('/api/admin/candidates', { params: { query: { status } } })
+export type CandidatePage = components['schemas']['CandidatePage']
+export type CandidateListQuery = NonNullable<paths['/api/admin/candidates']['get']['parameters']['query']>
+export type CandidateSort = components['schemas']['CandidateSort']
+
+export const candidateListKey = (query: CandidateListQuery) => [...candidatesQueryKey, 'list', query] as const
+
+/** One page; the server filters, searches, counts and orders. */
+export async function listCandidates(query: CandidateListQuery = {}): Promise<CandidatePage> {
+  const { data, error, response } = await api.GET('/api/admin/candidates', { params: { query } })
   if (data) return data
   throw new CandidateApiError(error, response.status)
 }

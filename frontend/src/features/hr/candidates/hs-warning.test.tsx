@@ -2,6 +2,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { openNewCandidate, retiredTemplate, standardTemplate } from '@/test/candidates'
+import { emptyBody } from '@/test/paged'
 import { mockApi, renderApp } from '@/test/render-app'
 import { signInAs, permissionsOf } from '@/test/roles'
 
@@ -16,7 +17,7 @@ const warning = 'No mandatory H&S document is active'
 function serve(setup: () => { status: number; body?: unknown }, templates = [standardTemplate]) {
   mockApi((_, url) => {
     if (url.pathname === '/api/admin/dashboard/setup') return setup()
-    return { status: 200, body: url.pathname === '/api/admin/contract-templates' ? templates : [] }
+    return { status: 200, body: url.pathname === '/api/admin/contract-templates' ? templates : emptyBody(url.pathname) }
   })
   renderApp('/app/candidates')
 }

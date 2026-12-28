@@ -5,6 +5,7 @@ import { setActiveTenant } from '@/api/me-api'
 import { getAccessToken, signOut } from '@/auth/userManager'
 import { adminUser, mockApi, renderApp } from '@/test/render-app'
 import { inRole } from '@/test/roles'
+import { emptyBody } from '@/test/paged'
 
 vi.mock('@/auth/userManager')
 
@@ -21,7 +22,7 @@ afterEach(() => setActiveTenant(null))
 function serveMe(me: () => { status: number; body?: unknown }) {
   vi.mocked(fetch).mockImplementation((input) => {
     const url = new URL((input as Request).url)
-    const answer = url.pathname === '/api/admin/me' ? me() : { status: 200, body: [] }
+    const answer = url.pathname === '/api/admin/me' ? me() : { status: 200, body: emptyBody(url.pathname) }
     return Promise.resolve(
       new Response(answer.body === undefined ? null : JSON.stringify(answer.body), {
         status: answer.status,
