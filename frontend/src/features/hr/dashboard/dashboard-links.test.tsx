@@ -33,6 +33,7 @@ const cases: [DashboardTaskKind, string, string][] = [
   ['LastDayPassed', `/app/employees/${person}`, '/app/employees?task=last-day-passed'],
   ['ContractsAwaitingSignature', `/app/employees/${person}`, '/app/employees?task=contract-unsigned'],
   ['HsOutstanding', `/app/employees/${person}`, '/app/employees?task=hs-outstanding'],
+  ['HsMissing', `/app/employees/${person}`, '/app/employees?task=hs-missing'],
   ['EmailFailed', '/app/email-outbox?status=Failed', '/app/email-outbox?status=Failed'],
 ]
 
@@ -53,6 +54,7 @@ describe('dashboard links', () => {
     ['VisaExpired', 2, ['employees.read']],
     ['ContractsAwaitingSignature', 2, ['employees.read']],
     ['HsOutstanding', 2, ['employees.read']],
+    ['HsMissing', 2, ['employees.read']],
     ['LastDayPassed', 1, ['candidates.read']],
     ['EmailFailed', 1, ['employees.read']],
   ] as [DashboardTaskKind, number, PermissionKey[]][])('AC-47.10 %s (%s) has no link when the member cannot open its target', async (kind, count, permissions) => {

@@ -9,7 +9,7 @@ import { useQuestion } from './use-question'
 /** The one guard of the app, at the root route: the only `useBlocker` and the only "Discard changes?" question. */
 export function UnsavedProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [store] = useState(createUnsavedStore)
-  const { changed, asked } = useSyncExternalStore(store.subscribe, store.snapshot)
+  const { changed, asked, wording } = useSyncExternalStore(store.subscribe, store.snapshot)
 
   const { shouldBlockFn, watch } = useHeldMove(store)
   const enableBeforeUnload = useCallback(() => store.changed(), [store])
@@ -42,7 +42,7 @@ export function UnsavedProvider({ children }: Readonly<{ children: ReactNode }>)
     store.keep()
     proceed?.()
   }
-  const question = useQuestion(changed, needed, { returnFocus: asked?.returnFocus, onKeep: keep, onDiscard: discard })
+  const question = useQuestion(changed, needed, { returnFocus: asked?.returnFocus, wording, onKeep: keep, onDiscard: discard })
   return (
     <UnsavedContext value={store}>
       {children}

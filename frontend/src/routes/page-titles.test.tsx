@@ -31,6 +31,7 @@ const pages: Record<string, [address: string, title: string]> = {
   '/app/candidates/$candidateId': [`/app/candidates/${id}`, 'Candidate'],
   '/app/employees/': ['/app/employees', 'Employees'],
   '/app/employees/$employeeId': [`/app/employees/${id}`, 'Employee'],
+  '/app/employees/import': ['/app/employees/import', 'Import employees'],
   '/app/sites/': ['/app/sites', 'Sites'],
   '/app/sites/$siteId': [`/app/sites/${id}`, 'Site'],
   '/app/contracts/': ['/app/contracts', 'Contract templates'],

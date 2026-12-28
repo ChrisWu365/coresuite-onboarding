@@ -4843,7 +4843,7 @@
         "tags": [
           "Employees"
         ],
-        "summary": "One page of employees (50 per page), newest first by default, optionally narrowed by lifecycle status, site, dashboard task\nand search, with the number each tab would list. `task` lists the people that task counts and also needs the task's own\npermission: `VisaExpired` needs `sensitive_data.read`, `ContractsAwaitingSignature` needs `contracts.read`,\n`HsOutstanding` needs `hs.read`, `LastDayPassed` needs nothing beyond `employees.read`. Without it the answer\nis `403` (`permission_denied`, as for any missing permission). `400` for a `page` outside 1 to 1,000,000, a\n`search` over 254 characters or an unknown enum name.",
+        "summary": "One page of employees (50 per page), newest first by default, optionally narrowed by lifecycle status, site, dashboard task\nand search, with the number each tab would list. `task` lists the people that task counts and also needs the task's own\npermission: `VisaExpired` needs `sensitive_data.read`, `ContractsAwaitingSignature` needs `contracts.read`,\n`HsOutstanding` and `HsMissing` need `hs.read`, `LastDayPassed` needs nothing beyond `employees.read`. Without it the answer\nis `403` (`permission_denied`, as for any missing permission). `400` for a `page` outside 1 to 1,000,000, a\n`search` over 254 characters or an unknown enum name.",
         "parameters": [
           {
             "name": "lifecycleStatus",
@@ -5064,6 +5064,299 @@
                   "items": {
                     "$ref": "#/components/schemas/EmployeeChoice"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/employees/import": {
+      "post": {
+        "tags": [
+          "EmployeeImport"
+        ],
+        "summary": "Imports the file: everything or nothing. `400` under `file` (unreadable, rows with errors, nothing to import) or\n`previewHash` (missing); `409` under `status` when the result would differ from the preview; `503` when\nanother request holds what the import needs for too long (nothing was saved).",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  },
+                  "previewHash": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeImportResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeImportResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/employees/import/preview": {
+      "post": {
+        "tags": [
+          "EmployeeImport"
+        ],
+        "summary": "What importing the file would do, row by row; nothing is saved. `400` under `file` when the file cannot be read.",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeImportPreview"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeImportPreview"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeImportPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/employees/import/template": {
+      "get": {
+        "tags": [
+          "EmployeeImport"
+        ],
+        "summary": "The empty spreadsheet to fill in (`.xlsx`).",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
                 }
               }
             }
@@ -16056,6 +16349,7 @@
           "EmailFailed",
           "ContractsAwaitingSignature",
           "HsOutstanding",
+          "HsMissing",
           "LastDayPassed"
         ],
         "description": "The kinds of dashboard task."
@@ -16532,7 +16826,10 @@
             "format": "date-time"
           },
           "candidateId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "dateOfBirthMasked": {
@@ -16753,6 +17050,186 @@
         },
         "description": "One H&amp;S document version an employee has to acknowledge, or has acknowledged."
       },
+      "EmployeeImportPreview": {
+        "required": [
+          "previewHash",
+          "toImport",
+          "skipped",
+          "withErrors",
+          "rows",
+          "newSites",
+          "ignoredColumns",
+          "personalColumns"
+        ],
+        "type": "object",
+        "properties": {
+          "previewHash": {
+            "type": "string"
+          },
+          "toImport": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "skipped": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "withErrors": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmployeeImportRow"
+            }
+          },
+          "newSites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportNewSite"
+            }
+          },
+          "ignoredColumns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "personalColumns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportFilledColumn"
+            }
+          }
+        },
+        "description": "What importing the file would do; nothing is saved. `PreviewHash` is sent back with the import, which refuses when the\nresult would differ."
+      },
+      "EmployeeImportResult": {
+        "required": [
+          "imported",
+          "skipped",
+          "sitesCreated"
+        ],
+        "type": "object",
+        "properties": {
+          "imported": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "skipped": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sitesCreated": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "What an import saved."
+      },
+      "EmployeeImportRow": {
+        "required": [
+          "rowNumber",
+          "fullName",
+          "email",
+          "positionTitle",
+          "startDate",
+          "siteName",
+          "siteStartDate",
+          "outcome",
+          "existingEmployeeId",
+          "problems"
+        ],
+        "type": "object",
+        "properties": {
+          "rowNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fullName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "positionTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "startDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "siteName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "siteStartDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ImportOutcome"
+          },
+          "existingEmployeeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportProblem"
+            }
+          }
+        },
+        "description": "One row of the spreadsheet as it would be imported. `RowNumber` is the spreadsheet's own. A value is `null` when the\nrow has none or it cannot be read. `SiteStartDate` is `null` when the file gives none; the import then uses the day of\nthe import. `ExistingEmployeeId` is the record of a skipped person."
+      },
       "EmployeeLink": {
         "required": [
           "id",
@@ -16964,7 +17441,10 @@
             "format": "uuid"
           },
           "candidateId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "fullName": {
@@ -17092,7 +17572,8 @@
           "VisaExpired",
           "LastDayPassed",
           "ContractsAwaitingSignature",
-          "HsOutstanding"
+          "HsOutstanding",
+          "HsMissing"
         ]
       },
       "EmployeeViewPurpose": {
@@ -17568,6 +18049,100 @@
       "IFormFile": {
         "type": "string",
         "format": "binary"
+      },
+      "ImportColumn": {
+        "enum": [
+          "FullName",
+          "Email",
+          "PositionTitle",
+          "StartDate",
+          "Phone",
+          "DateOfBirth",
+          "Address",
+          "EmergencyContactName",
+          "EmergencyContactPhone",
+          "EmergencyContactRelationship",
+          "SiteName",
+          "SiteStartDate"
+        ]
+      },
+      "ImportFilledColumn": {
+        "required": [
+          "column",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "column": {
+            "$ref": "#/components/schemas/ImportColumn"
+          },
+          "rows": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "How many of the people to import have a value in a column whose values the preview does not show."
+      },
+      "ImportNewSite": {
+        "required": [
+          "name",
+          "people"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "people": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "A site the import would create, with the number of people assigned to it."
+      },
+      "ImportOutcome": {
+        "enum": [
+          "Import",
+          "AlreadyEmployed",
+          "FormerEmployee",
+          "Error"
+        ],
+        "description": "What the import does with a row: imports it, skips a person who is already known, or refuses it for its errors."
+      },
+      "ImportProblem": {
+        "required": [
+          "column",
+          "message",
+          "isWarning"
+        ],
+        "type": "object",
+        "properties": {
+          "column": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ImportColumn"
+              }
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "isWarning": {
+            "type": "boolean"
+          }
+        },
+        "description": "One error or warning of a row. `Column` is `null` when it is about the row as a whole."
       },
       "InductionItem": {
         "required": [
@@ -19875,6 +20450,9 @@
     },
     {
       "name": "EmailTemplates"
+    },
+    {
+      "name": "EmployeeImport"
     },
     {
       "name": "Employees"

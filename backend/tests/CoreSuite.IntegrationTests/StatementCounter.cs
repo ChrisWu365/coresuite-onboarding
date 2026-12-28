@@ -10,10 +10,21 @@ public sealed class StatementCounter : DbCommandInterceptor
 
     public int Count => Volatile.Read(ref _count);
 
+    private int _reads;
+
+    /// <summary>The statements that only read (they start with SELECT or WITH): a save's INSERT batches grow with what is saved.</summary>
+    public int Reads => Volatile.Read(ref _reads);
+
     public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
         DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
     {
         Interlocked.Increment(ref _count);
+        var text = command.CommandText.TrimStart();
+        if (text.StartsWith("SELECT", StringComparison.OrdinalIgnoreCase) || text.StartsWith("WITH", StringComparison.OrdinalIgnoreCase))
+        {
+            Interlocked.Increment(ref _reads);
+        }
+
         return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
     }
 

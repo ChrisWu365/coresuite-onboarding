@@ -9,6 +9,7 @@ const actionLabels: Record<string, string> = {
   SiteAssigned: 'Assigned to a site',
   SiteAssignmentEnded: 'Site assignment ended',
   EmployeeActivated: 'Activated as an employee',
+  EmployeeImported: 'Imported from a spreadsheet',
   OffboardingStarted: 'Offboarding started',
   OffboardingCancelled: 'Offboarding cancelled',
   OffboardingDateChanged: 'Last day changed',
@@ -25,6 +26,8 @@ const actionLabels: Record<string, string> = {
 function detail(entry: EmployeeHistoryEntry): string | null {
   if (!entry.reason) return null
   switch (entry.action) {
+    case 'EmployeeImported':
+      return entry.reason // a whole sentence: what was not on record
     case 'DocumentUploaded':
       return `Document type: ${documentTypeLabelByCode(entry.reason)}`
     case 'OffboardingStarted':

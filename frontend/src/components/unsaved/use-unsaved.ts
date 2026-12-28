@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from 'react'
 import { UnsavedContext } from './unsaved-context'
+import type { UnsavedWording } from './unsaved-texts'
 
 /**
  * One form's place in the guard. A sheet that closes in the parent makes it and hands it to the form inside, which reports
@@ -21,9 +22,9 @@ export function useUnsavedForm() {
   )
 }
 
-export function useReportUnsaved({ id }: Readonly<{ id: symbol }>, changed: boolean) {
+export function useReportUnsaved({ id }: Readonly<{ id: symbol }>, changed: boolean, wording: UnsavedWording = 'discard') {
   const store = useContext(UnsavedContext)
-  useEffect(() => store?.set(id, changed), [store, id, changed])
+  useEffect(() => store?.set(id, changed, wording), [store, id, changed, wording])
   // Apart from the effect above, so a change of value never looks like the form going away.
   useEffect(() => () => store?.remove(id), [store, id])
 }

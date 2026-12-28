@@ -64,6 +64,7 @@ public enum DashboardTaskKind
     EmailFailed,
     ContractsAwaitingSignature,
     HsOutstanding,
+    HsMissing,
     LastDayPassed,
 }
 
@@ -92,4 +93,6 @@ public sealed record ActivityItem(DateTimeOffset OccurredAt, string Actor, strin
 /// <param name="MandatoryHsDocument">An active mandatory H&amp;S document exists; <c>null</c> unless the member holds <c>hs.manage</c> or <c>candidates.manage</c>.</param>
 /// <param name="Site">An active site exists; <c>null</c> without <c>sites.manage</c>.</param>
 /// <param name="FirstCandidate">The company has had a candidate, open or closed; <c>null</c> without <c>candidates.manage</c>.</param>
+// FirstCandidate is also true when the company has an employee and the member may read employees (AC-54.34). The text
+// above is part of the frozen API contract, so the addition is written here.
 public sealed record SetupStatusResponse(bool? ContractTemplate, bool? MandatoryHsDocument, bool? Site, bool? FirstCandidate);

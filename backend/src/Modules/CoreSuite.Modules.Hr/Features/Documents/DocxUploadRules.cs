@@ -1,6 +1,5 @@
 using System.IO.Compression;
 using System.Xml;
-using System.Xml.Linq;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 
@@ -14,12 +13,10 @@ internal static class DocxUploadRules
     /// <summary>A plain Word document; a macro-enabled one (<c>.docm</c>) declares another main part type.</summary>
     public const string MainPartType = ContentType + ".main+xml";
 
-    public const int MaxEntries = 1000;
+    public const int MaxEntries = OfficePackageLimits.MaxEntries;
 
     /// <summary>Measured while reading, never taken from the sizes the archive declares about itself.</summary>
     public const long MaxUnpackedBytes = 50L * 1024 * 1024;
-
-    private const long MaxContentTypesBytes = 1024 * 1024;
 
     private const string NotADocx = "File must be a Word document (.docx).";
 
@@ -75,15 +72,9 @@ internal static class DocxUploadRules
                 return Macros;
             }
 
-            var remaining = MaxUnpackedBytes;
-            foreach (var entry in archive.Entries)
+            if (OfficePackageLimits.UnpacksBeyond(archive, MaxUnpackedBytes))
             {
-                using var stream = entry.Open();
-                remaining -= CountBounded(stream, remaining, sink: null);
-                if (remaining < 0)
-                {
-                    return TooBig;
-                }
+                return TooBig;
             }
 
             return MainPartProblem(archive) ?? ExternalLinkProblem(archive);
@@ -101,7 +92,7 @@ internal static class DocxUploadRules
             return NotADocx;
         }
 
-        if (LoadSmallXml(types) is not { } typesXml)
+        if (OfficePackageLimits.LoadSmallXml(types) is not { } typesXml)
         {
             return Corrupt;
         }
@@ -129,7 +120,7 @@ internal static class DocxUploadRules
     {
         foreach (var entry in archive.Entries.Where(entry => entry.FullName.EndsWith(".rels", StringComparison.OrdinalIgnoreCase)))
         {
-            if (LoadSmallXml(entry) is not { } relationships)
+            if (OfficePackageLimits.LoadSmallXml(entry) is not { } relationships)
             {
                 return Corrupt;
             }
@@ -143,47 +134,6 @@ internal static class DocxUploadRules
         }
 
         return null;
-    }
-
-    /// <summary>Parses a small XML part of the untrusted package, or null when it is over the size bound.</summary>
-    private static XDocument? LoadSmallXml(ZipArchiveEntry entry)
-    {
-        using var buffer = new MemoryStream();
-        using (var stream = entry.Open())
-        {
-            if (CountBounded(stream, MaxContentTypesBytes, buffer) > MaxContentTypesBytes)
-            {
-                return null;
-            }
-        }
-
-        buffer.Position = 0;
-        // No DTD and no external resolver: the file is untrusted.
-        using var reader = XmlReader.Create(buffer, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
-        return XDocument.Load(reader);
-    }
-
-    /// <summary>
-    /// Reads <paramref name="source"/> to its end, or until more than <paramref name="limit"/> bytes were read (the rest
-    /// is then never read), copying into <paramref name="sink"/> when given. Returns the bytes read: over the limit means refused.
-    /// </summary>
-    private static long CountBounded(Stream source, long limit, Stream? sink)
-    {
-        var buffer = new byte[81920];
-        long total = 0;
-        int read;
-        while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
-        {
-            total += read;
-            if (total > limit)
-            {
-                return total;
-            }
-
-            sink?.Write(buffer, 0, read);
-        }
-
-        return total;
     }
 
     /// <summary>Whether the name, the declared type and the first bytes say Word (<c>.docx</c>); the package is checked separately.</summary>

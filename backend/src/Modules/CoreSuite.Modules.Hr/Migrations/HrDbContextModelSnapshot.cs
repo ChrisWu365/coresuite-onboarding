@@ -999,7 +999,7 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("CandidateId")
+                    b.Property<Guid?>("CandidateId")
                         .HasColumnType("uuid")
                         .HasColumnName("candidate_id");
 
@@ -1834,8 +1834,7 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .WithOne()
                         .HasForeignKey("CoreSuite.Modules.Hr.Employees.Employee", "TenantId", "CandidateId")
                         .HasPrincipalKey("CoreSuite.Modules.Hr.Candidates.Candidate", "TenantId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("CoreSuite.Modules.Hr.Employees.Employee", null)
                         .WithMany()

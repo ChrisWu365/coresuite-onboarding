@@ -26,6 +26,7 @@ describe('AC-45.5 the access each company page declares', () => {
       '/app/candidates/$candidateId': 'candidates.read',
       '/app/employees/': 'employees.read',
       '/app/employees/$employeeId': 'employees.read',
+      '/app/employees/import': ['employees.manage', 'sites.manage', 'sensitive_data.read', 'pay.read'],
       '/app/contracts/': 'contract_templates.read',
       '/app/contracts/$templateId': 'contract_templates.read',
       '/app/hs-documents/': 'hs.read',
@@ -45,6 +46,12 @@ describe('AC-45.5 the access each company page declares', () => {
     expect(canOpen(undefined, 'sites.read')).toBe(false)
     expect(canOpen([], 'every-member')).toBe(true)
     expect(canOpen(['sites.read'], undefined)).toBe(false)
+  })
+
+  it('AC-54.1 needs every permission of a page that declares a list', () => {
+    expect(canOpen(['sites.manage', 'employees.manage'], ['employees.manage', 'sites.manage'])).toBe(true)
+    expect(canOpen(['employees.manage'], ['employees.manage', 'sites.manage'])).toBe(false)
+    expect(canOpen(undefined, ['employees.manage'])).toBe(false)
   })
 })
 

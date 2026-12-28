@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Encryption;
@@ -27,17 +28,28 @@ internal static class PersonEmails
     public static string FingerprintOf(this IFieldProtector protector, string email) =>
         protector.Fingerprint(Normalize(email), Purpose);
 
+    // A candidate that may still become an employee: not closed and not yet activated.
+    private static readonly Expression<Func<Candidate, bool>> OpenWithoutEmployee =
+        candidate => candidate.Status != CandidateStatus.Closed && candidate.ConvertedEmployeeId == null;
+
     /// <summary>
     /// Takes a transaction-scoped advisory lock on the tenant and the normalized email. Two requests about the same address run one
     /// after the other, and the second sees what the first committed. The rule spans two tables, so no single unique
     /// index can enforce it; the lock does, and the unique index on employees is the backstop for that table.
     /// </summary>
-    public static async Task LockEmailAsync(this HrDbContext db, string email, CancellationToken ct)
+    public static Task LockEmailAsync(this HrDbContext db, string email, CancellationToken ct) => db.LockEmailsAsync([email], ct);
+
+    /// <summary>
+    /// The same lock for every address of a list, in one statement and in a fixed order. Only the import takes more than one,
+    /// and only one import of a company runs at a time, so two requests never wait for each other's addresses.
+    /// </summary>
+    public static async Task LockEmailsAsync(this HrDbContext db, IEnumerable<string> emails, CancellationToken ct)
     {
         // The tenant is part of the key: the same address in two tenants is two people, so their requests need not wait for each other.
         // Built inside the statement, so the source scan can see that the tenant is in the key.
-        var normalized = Normalize(email);
-        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({db.RequiredTenantId()} || ':' || {normalized}, 0))", ct);
+        var normalized = emails.Select(Normalize).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({db.RequiredTenantId()} || ':' || email, 0)) FROM unnest({normalized}) AS t(email)", ct);
     }
 
     /// <summary>
@@ -70,12 +82,46 @@ internal static class PersonEmails
         this HrDbContext db, IFieldProtector protector, string email, Guid? exceptCandidateId, CancellationToken ct)
     {
         var fingerprint = protector.FingerprintOf(email);
-        return db.Candidates.AnyAsync(
-            candidate => EF.Property<string>(candidate, IndexColumn) == fingerprint
-                && candidate.Status != CandidateStatus.Closed
-                && candidate.ConvertedEmployeeId == null
-                && candidate.Id != exceptCandidateId,
-            ct);
+        return db.Candidates.Where(OpenWithoutEmployee).AnyAsync(
+            candidate => EF.Property<string>(candidate, IndexColumn) == fingerprint && candidate.Id != exceptCandidateId, ct);
+    }
+
+    /// <summary>
+    /// Who holds each of many addresses, for the import: the employed person, an open candidate, the latest former employee.
+    /// Projections only, so nothing is decrypted.
+    /// </summary>
+    public static async Task<KnownPeople> FindByFingerprintsAsync(this HrDbContext db, List<string> fingerprints, CancellationToken ct)
+    {
+        var employees = await db.Employees.AsNoTracking()
+            .Where(employee => fingerprints.Contains(EF.Property<string>(employee, IndexColumn)))
+            .OrderByDescending(employee => employee.EndDate != null)
+            .ThenByDescending(employee => employee.EndDate)
+            .ThenByDescending(employee => employee.CreatedAt)
+            .Select(employee => new { employee.Id, Fingerprint = EF.Property<string>(employee, IndexColumn), employee.LifecycleStatus })
+            .ToListAsync(ct);
+        var candidates = await db.Candidates.AsNoTracking()
+            .Where(OpenWithoutEmployee)
+            .Where(candidate => fingerprints.Contains(EF.Property<string>(candidate, IndexColumn)))
+            .Select(candidate => EF.Property<string>(candidate, IndexColumn))
+            .ToListAsync(ct);
+        return new KnownPeople(
+            employees.Where(row => row.LifecycleStatus != LifecycleStatus.Inactive).ToDictionary(row => row.Fingerprint, row => row.Id),
+            candidates.ToHashSet(StringComparer.Ordinal),
+            employees.Where(row => row.LifecycleStatus == LifecycleStatus.Inactive)
+                .GroupBy(row => row.Fingerprint)
+                .ToDictionary(group => group.Key, group => group.First().Id));
+    }
+
+    /// <summary>The names of the list that an employed person has, ignoring case (as the database compares it).</summary>
+    public static async Task<HashSet<string>> FindEmployedNamesAsync(this HrDbContext db, string[] names, CancellationToken ct)
+    {
+        var found = await db.Database.SqlQuery<string>($"""
+            SELECT n.name AS "Value" FROM unnest({names}) AS n(name)
+            WHERE EXISTS (
+                SELECT 1 FROM hr.employees e
+                WHERE e.tenant_id = {db.RequiredTenantId()} AND e.lifecycle_status <> 'Inactive' AND lower(e.full_name) = lower(n.name))
+            """).ToListAsync(ct);
+        return found.ToHashSet(StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -94,3 +140,7 @@ internal static class PersonEmails
             .Select(employee => (Guid?)employee.Id)
             .FirstOrDefaultAsync(ct);
 }
+
+/// <summary>The holders of a list of addresses, by fingerprint.</summary>
+internal sealed record KnownPeople(
+    IReadOnlyDictionary<string, Guid> Current, IReadOnlySet<string> OpenCandidates, IReadOnlyDictionary<string, Guid> Former);

@@ -113,7 +113,7 @@ public sealed class ListEmployeesHandler(HrDbContext db, ICurrentMember member, 
     {
         EmployeeTask.VisaExpired => PermissionKey.SensitiveDataRead,
         EmployeeTask.ContractsAwaitingSignature => PermissionKey.ContractsRead,
-        EmployeeTask.HsOutstanding => PermissionKey.HsRead,
+        EmployeeTask.HsOutstanding or EmployeeTask.HsMissing => PermissionKey.HsRead,
         _ => null,
     };
 
@@ -124,6 +124,7 @@ public sealed class ListEmployeesHandler(HrDbContext db, ICurrentMember member, 
         EmployeeTask.LastDayPassed => await EmployeeTaskQueries.LastDayPassed(db, today).Select(employee => employee.Id).ToListAsync(ct),
         EmployeeTask.ContractsAwaitingSignature => [.. (await EmployeeTaskQueries.ContractsAwaitingAsync(db, today, ct)).Select(row => row.EmployeeId)],
         EmployeeTask.HsOutstanding => await EmployeeTaskQueries.HsOutstanding(db).Select(row => row.EmployeeId).Distinct().ToListAsync(ct),
+        EmployeeTask.HsMissing => await EmployeeTaskQueries.MissingMandatoryHs(db).Select(employee => employee.Id).ToListAsync(ct),
         _ => throw new ArgumentOutOfRangeException(nameof(task), task, null),
     };
 }

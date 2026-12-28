@@ -65,6 +65,8 @@ public class TenantDataMigrationTests(ApiFactory factory)
     [Trait("AC", "AC-29.2")]
     public async Task Every_business_table_has_a_tenant_column_that_is_required_and_has_no_default()
     {
+        // Starting the host migrates the database; without it this test depends on another one having run first.
+        _ = factory.Services;
         await using var connection = new NpgsqlConnection(ApiConnection);
         await connection.OpenAsync();
         var tables = await StringsAsync(connection, "SELECT table_name FROM information_schema.tables WHERE table_schema = 'hr' AND table_type = 'BASE TABLE'");

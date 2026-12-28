@@ -1,7 +1,9 @@
+import type { UnsavedWording } from './unsaved-texts'
+
 /** A question waiting for an answer. Without `form` it is about leaving the page, so it judges every registered form. */
 export type Asked = Readonly<{ form: symbol | undefined; run: () => void; returnFocus: Element | null }>
 
-export type Snapshot = Readonly<{ changed: boolean; asked: Asked | undefined }>
+export type Snapshot = Readonly<{ changed: boolean; asked: Asked | undefined; wording: UnsavedWording }>
 
 /**
  * Which forms hold changed input (AC-48.14 to 48.20). It lives outside React state because the router asks synchronously,
@@ -9,15 +11,19 @@ export type Snapshot = Readonly<{ changed: boolean; asked: Asked | undefined }>
  */
 export function createUnsavedStore() {
   const forms = new Map<symbol, boolean>()
+  // The forms whose changed input is being saved right now.
+  const running = new Set<symbol>()
   const listeners = new Set<() => void>()
   // One entry per `end()` still in force: disarming twice, or after `revive()`, changes nothing.
   const endings = new Set<symbol>()
   let bypassing = 0
   let asked: Asked | undefined
-  let snapshot: Snapshot = { changed: false, asked: undefined }
+  let snapshot: Snapshot = { changed: false, asked: undefined, wording: 'discard' }
 
   /** While the app ends the page nothing counts as changed (AC-48.20). */
   const changed = (form?: symbol) => endings.size === 0 && (form ? forms.get(form) === true : [...forms.values()].includes(true))
+
+  const wording = (): UnsavedWording => ([...running].some((form) => changed(form)) ? 'running' : 'discard')
 
   function emit() {
     // A question whose input is gone (409, a finished save, a form that disappeared) goes with it; a wish to leave still holds.
@@ -26,8 +32,8 @@ export function createUnsavedStore() {
       asked = undefined
       if (!form && endings.size === 0) queueMicrotask(run)
     }
-    if (snapshot.changed === changed() && snapshot.asked === asked) return
-    snapshot = { changed: changed(), asked }
+    if (snapshot.changed === changed() && snapshot.asked === asked && snapshot.wording === wording()) return
+    snapshot = { changed: changed(), asked, wording: wording() }
     listeners.forEach((listener) => listener())
   }
 
@@ -40,12 +46,15 @@ export function createUnsavedStore() {
       }
     },
     snapshot: () => snapshot,
-    set: (form: symbol, value: boolean) => {
+    set: (form: symbol, value: boolean, asks: UnsavedWording = 'discard') => {
       forms.set(form, value)
+      if (asks === 'running') running.add(form)
+      else running.delete(form)
       emit()
     },
     remove: (form: symbol) => {
       forms.delete(form)
+      running.delete(form)
       emit()
     },
     ask: (form: symbol | undefined, run: () => void, returnFocus: Element | null = document.activeElement) => {

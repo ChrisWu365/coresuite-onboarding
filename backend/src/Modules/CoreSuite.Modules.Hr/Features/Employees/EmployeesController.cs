@@ -24,7 +24,7 @@ public sealed class EmployeesController : AdminControllerBase
     /// One page of employees (50 per page), newest first by default, optionally narrowed by lifecycle status, site, dashboard task
     /// and search, with the number each tab would list. <c>task</c> lists the people that task counts and also needs the task's own
     /// permission: <c>VisaExpired</c> needs <c>sensitive_data.read</c>, <c>ContractsAwaitingSignature</c> needs <c>contracts.read</c>,
-    /// <c>HsOutstanding</c> needs <c>hs.read</c>, <c>LastDayPassed</c> needs nothing beyond <c>employees.read</c>. Without it the answer
+    /// <c>HsOutstanding</c> and <c>HsMissing</c> need <c>hs.read</c>, <c>LastDayPassed</c> needs nothing beyond <c>employees.read</c>. Without it the answer
     /// is <c>403</c> (<c>permission_denied</c>, as for any missing permission). <c>400</c> for a <c>page</c> outside 1 to 1,000,000, a
     /// <c>search</c> over 254 characters or an unknown enum name.
     /// </summary>

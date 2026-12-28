@@ -12,13 +12,19 @@ public sealed class ListEmployeeSensitiveViewsHandler(HrDbContext db)
 {
     public async Task<Result<SensitiveViewPage>> HandleAsync(Guid id, Guid? before, CancellationToken ct)
     {
-        var candidateId = await db.Employees.AsNoTracking().Where(row => row.Id == id).Select(row => (Guid?)row.CandidateId).SingleOrDefaultAsync(ct);
-        if (candidateId is null)
+        var employee = await db.Employees.AsNoTracking().Where(row => row.Id == id).Select(row => new { row.CandidateId }).SingleOrDefaultAsync(ct);
+        if (employee is null)
         {
             return Result.Failure<SensitiveViewPage>(EmployeeErrors.NotFound);
         }
 
-        return Result.Success(await db.SensitiveViews.AsNoTracking()
-            .Where(view => view.EmployeeId == id || view.CandidateId == candidateId).ReadPageAsync(before, true, ct));
+        // An imported employee has no candidate. Comparing with a null id would become IS NULL in SQL and list the entries of
+        // every other employee (AC-54.29), so the candidate condition is added only when there is one.
+        var views = db.SensitiveViews.AsNoTracking();
+        views = employee.CandidateId is { } candidateId
+            ? views.Where(view => view.EmployeeId == id || view.CandidateId == candidateId)
+            : views.Where(view => view.EmployeeId == id);
+
+        return Result.Success(await views.ReadPageAsync(before, true, ct));
     }
 }

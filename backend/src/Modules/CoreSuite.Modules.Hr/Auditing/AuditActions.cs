@@ -87,6 +87,9 @@ public static class EmployeeAuditActions
     /// <summary>The employee was created <c>Active</c> by the activation of its candidate.</summary>
     public const string Activated = "EmployeeActivated";
 
+    /// <summary>The employee was created <c>Active</c> by the spreadsheet import; the reason is the fixed override reason.</summary>
+    public const string Imported = "EmployeeImported";
+
     /// <summary>Offboarding started; the detail is the offboarding date (ISO), never the notes.</summary>
     public const string OffboardingStarted = "OffboardingStarted";
 

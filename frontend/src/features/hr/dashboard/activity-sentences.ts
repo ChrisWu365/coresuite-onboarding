@@ -18,6 +18,7 @@ const sentences: Readonly<Record<string, string>> = {
   DocumentReplaced: 'had a document replaced',
   Activated: 'was activated',
   EmployeeActivated: 'was activated',
+  EmployeeImported: 'was imported from a spreadsheet',
   AgreementSigned: 'signed the employment agreement',
   HsQuizPassed: 'passed an H&S quiz',
   HsReadConfirmed: 'confirmed reading an H&S document',

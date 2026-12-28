@@ -24,6 +24,26 @@ internal static class SiteLocks
         (await db.Sites.FromSql($"SELECT * FROM hr.sites WHERE tenant_id = {db.RequiredTenantId()} AND id = {id} FOR SHARE").ToListAsync(ct)).SingleOrDefault();
 
     /// <summary>
+    /// The sites each name means, for the import: names match ignoring case and extra spaces, also spaces inside a stored name.
+    /// A name without a site comes back once, with no site. The one statement holds the one definition of "the same name"
+    /// (the lookup and the key that groups new sites) and locks what it finds <c>FOR SHARE</c>, so inside a transaction a
+    /// deactivation or rename waits or is seen; outside one (the preview) the lock ends with the statement.
+    /// </summary>
+    public static Task<List<SiteNameMatch>> FindSitesByNameForUseAsync(this HrDbContext db, string[] names, CancellationToken ct) =>
+        db.Database.SqlQuery<SiteNameMatch>($"""
+            WITH input AS (
+                SELECT n.name, lower(regexp_replace(btrim(n.name), '\s+', ' ', 'g')) AS key FROM unnest({names}) AS n(name)),
+            matched AS MATERIALIZED (
+                SELECT id, name, is_active, lower(regexp_replace(btrim(name), '\s+', ' ', 'g')) AS key FROM hr.sites
+                WHERE tenant_id = {db.RequiredTenantId()}
+                  AND lower(regexp_replace(btrim(name), '\s+', ' ', 'g')) IN (SELECT key FROM input)
+                ORDER BY id
+                FOR SHARE)
+            SELECT i.name AS "Input", i.key AS "Key", s.id AS "SiteId", s.is_active AS "IsActive", lower(s.name) = lower(i.name) AS "Exact"
+            FROM input AS i LEFT JOIN matched AS s ON s.key = i.key
+            """).ToListAsync(ct);
+
+    /// <summary>
     /// One assignment of one employee, locked so a site deactivation that ends it at the same moment is seen: the row
     /// returned after waiting is the committed one, already ended, instead of a stale read that would be overwritten.
     /// </summary>
@@ -61,3 +81,6 @@ internal static class SiteLocks
         await db.EmployeeSites.FromSql($"SELECT * FROM hr.employee_sites WHERE tenant_id = {db.RequiredTenantId()} AND employee_id = {employeeId} AND is_active ORDER BY id FOR UPDATE")
             .ToListAsync(ct);
 }
+
+/// <summary>One name of an import with one site it may mean; <c>SiteId</c> is null when no site has it.</summary>
+internal sealed record SiteNameMatch(string Input, string Key, Guid? SiteId, bool? IsActive, bool? Exact);

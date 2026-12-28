@@ -1,7 +1,7 @@
 import type { PermissionKey } from '@/api/me-api'
 
-/** Who may open a company page: the holder of a read permission, or every member. */
-export type PageAccess = PermissionKey | 'every-member'
+/** Who may open a company page: the holder of a permission (of every one in a list), or every member. */
+export type PageAccess = PermissionKey | readonly PermissionKey[] | 'every-member'
 
 declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
@@ -16,5 +16,7 @@ declare module '@tanstack/react-router' {
  */
 export function canOpen(held: readonly PermissionKey[] | undefined, access: PageAccess | undefined): boolean {
   if (access === undefined) return false
-  return access === 'every-member' || (held?.includes(access) ?? false)
+  if (access === 'every-member') return true
+  const needed = typeof access === 'string' ? [access] : access
+  return held !== undefined && needed.every((permission) => held.includes(permission))
 }

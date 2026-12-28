@@ -10,4 +10,5 @@ public enum EmployeeTask
     LastDayPassed,
     ContractsAwaitingSignature,
     HsOutstanding,
+    HsMissing,
 }

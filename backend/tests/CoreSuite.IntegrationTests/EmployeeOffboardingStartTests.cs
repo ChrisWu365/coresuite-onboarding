@@ -140,7 +140,7 @@ public class EmployeeOffboardingStartTests(ApiFactory factory)
         var employee = await factory.NewInactiveEmployeeAsync(admin);
 
         // Activating the candidate again answers with the employee and changes nothing: there is no way back to Active.
-        var repeat = await ActivateOkAsync(admin, employee.CandidateId);
+        var repeat = await ActivateOkAsync(admin, employee.CandidateId!.Value);
         using var start = await StartOffboardingAsync(admin, employee.Id);
         using var complete = await CompleteOffboardingAsync(admin, employee.Id);
 

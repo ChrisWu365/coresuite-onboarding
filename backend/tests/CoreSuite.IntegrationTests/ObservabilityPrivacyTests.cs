@@ -120,4 +120,35 @@ public class ObservabilityPrivacyTests(ApiFactory factory)
             Assert.DoesNotContain(entries, entry => entry.AllText.Contains(value, StringComparison.OrdinalIgnoreCase));
         }
     }
+
+    [Fact]
+    [Trait("AC", "AC-54.19")]
+    public async Task No_log_entry_of_an_import_holds_a_value_heading_or_file_name()
+    {
+        using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
+        var person = new ImportPerson
+        {
+            Phone = "021 808 7070",
+            Born = "1981-03-07",
+            Address = "3 Unlogged Road",
+            ContactName = "Unlogged Contact",
+            Site = "Unlogged Yard",
+        };
+        var bad = EmployeeImportKit.Book(person, person with { Start = "unlogged-date" });
+        using var capture = factory.Logs.Start();
+
+        var preview = await EmployeeImportKit.PreviewOkAsync(admin, bad);
+        using var refused = await EmployeeImportKit.PostImportAsync(admin, bad, preview.PreviewHash);
+        using var stale = await EmployeeImportKit.PostImportAsync(admin, EmployeeImportKit.Book(person), preview.PreviewHash);
+        await EmployeeImportKit.ImportOkAsync(admin, EmployeeImportKit.Book(person));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        var entries = factory.Logs.Entries.ToList();
+        Assert.Contains(entries, entry => entry.Message.Contains("Imported 1 employees", StringComparison.Ordinal));
+        foreach (var value in new[] { person.Name!, person.Email!, "021 808 7070", "Unlogged", "unlogged-date", "1981-03-07", "people.xlsx", "Full name" })
+        {
+            Assert.DoesNotContain(entries, entry => entry.AllText.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+    }
 }

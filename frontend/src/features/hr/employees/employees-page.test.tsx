@@ -5,6 +5,7 @@ import { getAccessToken } from '@/auth/userManager'
 import { employeeDetailOf, noor, omar, serveEmployees } from '@/test/employees'
 import { employeePage } from '@/test/paged'
 import { mockApi, renderApp } from '@/test/render-app'
+import { signInAs } from '@/test/roles'
 
 vi.mock('@/auth/userManager')
 
@@ -148,6 +149,7 @@ describe('employee list', () => {
   })
 
   it('explains an empty list without a create action', async () => {
+    signInAs('Member') // AC-54.1: a member who may not import is offered nothing
     serveEmployees([])
     renderApp('/app/employees')
 

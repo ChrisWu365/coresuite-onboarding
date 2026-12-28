@@ -22,7 +22,11 @@ public sealed class SetupStatusHandler(HrDbContext db, ICurrentMember member)
                 ? await db.HsDocuments.AsNoTracking().AnyAsync(HsDocument.IsActiveMandatory, ct)
                 : null,
             member.Has(PermissionKey.SitesManage) ? await db.Sites.AsNoTracking().AnyAsync(site => site.IsActive, ct) : null,
-            // Any candidate, also a closed one: the step is about having invited once.
-            invites ? await db.Candidates.AsNoTracking().AnyAsync(ct) : null);
+            // Any candidate, also a closed one: the step is about having invited once. A company that started with an import
+            // has employees instead (AC-54.34), which count only for a member who may read them (AC-48.21).
+            invites
+                ? await db.Candidates.AsNoTracking().AnyAsync(ct)
+                    || (member.Has(PermissionKey.EmployeesRead) && await db.Employees.AsNoTracking().AnyAsync(ct))
+                : null);
     }
 }

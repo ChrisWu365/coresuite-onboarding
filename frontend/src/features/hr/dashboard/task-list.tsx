@@ -15,6 +15,7 @@ const titles: Record<DashboardTaskKind, string> = {
   EmailFailed: 'Email failed to send',
   ContractsAwaitingSignature: 'Contracts awaiting signature',
   HsOutstanding: 'H&S acknowledgements outstanding',
+  HsMissing: 'Workers missing a mandatory H&S document',
   LastDayPassed: 'Last day has passed',
 }
 

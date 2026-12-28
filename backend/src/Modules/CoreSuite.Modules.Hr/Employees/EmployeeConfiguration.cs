@@ -38,7 +38,8 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
 
         // One employee per candidate. The unique index is what finally refuses a second activation of the same
         // candidate; an activated candidate cannot be deleted from under its employee.
-        builder.Property(employee => employee.CandidateId).HasColumnName("candidate_id");
+        // An imported employee has none: PostgreSQL keeps NULLs distinct in the index and skips the foreign key for them.
+        builder.Property(employee => employee.CandidateId).HasColumnName("candidate_id").IsRequired(false);
         builder.HasOne<Candidate>()
             .WithOne()
             .HasForeignKey<Employee>(employee => employee.CandidateId)
