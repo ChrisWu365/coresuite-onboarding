@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Mail,
   ShieldCheck,
+  ShieldUser,
   UserCheck,
   Users,
 } from 'lucide-react'
@@ -39,6 +40,7 @@ const navGroups: { title?: string; items: NavItem[] }[] = [
     title: 'Settings',
     items: [
       { label: 'Members', icon: UserCog, to: '/app/members' },
+      { label: 'Roles', icon: ShieldUser, to: '/app/roles' },
       { label: 'Email log', icon: Mail, to: '/app/email-outbox' },
     ],
   },

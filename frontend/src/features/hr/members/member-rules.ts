@@ -10,7 +10,8 @@ export function isLastOwner(member: Member, members: readonly Member[]): boolean
   return member.isYou && member.isOwner && members.filter((other) => other.isOwner).length === 1
 }
 
-/** AC-33.16 / AC-33.4: only an Owner may act on an Owner, so a non-Owner's row of an Owner is locked. */
-export function isLockedFor(member: Member, members: readonly Member[]): boolean {
-  return member.isOwner && !callerIsOwner(members)
-}
+/**
+ * Why a row the caller may not act on is locked (AC-33.4, AC-35.22). Whether it is locked is the server's answer
+ * (`changeable`, `assignable`); this only words it, without comparing role names.
+ */
+export const lockedReason = (ofOwner: boolean) => (ofOwner ? 'Owner only' : 'Has permissions you do not hold')

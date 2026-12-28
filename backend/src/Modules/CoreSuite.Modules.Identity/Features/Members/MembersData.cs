@@ -35,16 +35,17 @@ public static class MembersData
          where user.NormalizedEmail == normalizedEmail
          select member.UserId).AnyAsync(ct);
 
-    /// <summary>One history row for the actor, the tenant and the subject (a member's user id or an invitation id), added to the caller's save.</summary>
-    public static void Record(this IdentityDbContext db, Guid actor, string tenantId, AuditAction action, Guid subject, DateTimeOffset now) =>
-        db.AuditLogs.Add(AuditLog.Create(actor, action, now, tenantId, subject));
+    /// <summary>One history row for the actor, the tenant and the subject (a member's user id, an invitation id or a role id), added to the caller's save.</summary>
+    public static void Record(this IdentityDbContext db, Guid actor, string tenantId, AuditAction action, Guid subject, DateTimeOffset now, string? note = null) =>
+        db.AuditLogs.Add(AuditLog.Create(actor, action, now, tenantId, subject, note));
 
-    public static async Task<InvitationResponse> ToResponseAsync(this IdentityDbContext db, TenantInvitation invitation, string roleName, DateTimeOffset now, CancellationToken ct)
+    public static async Task<InvitationResponse> ToResponseAsync(this IdentityDbContext db, TenantInvitation invitation, TenantRole role, DateTimeOffset now, CancellationToken ct)
     {
         var invitedBy = await db.Users.AsNoTracking().Where(user => user.Id == invitation.InvitedBy).Select(user => user.Email).SingleOrDefaultAsync(ct);
-        return new InvitationResponse(invitation.Id, invitation.Email, invitation.RoleId, roleName, invitedBy ?? string.Empty, invitation.ExpiresAt, invitation.IsExpiredOn(now));
+        return new InvitationResponse(invitation.Id, invitation.Email, role.Id, role.Name, invitedBy ?? string.Empty, invitation.ExpiresAt, invitation.IsExpiredOn(now));
     }
 
-    public static MemberResponse ToResponse(Guid userId, string email, TenantRole role, DateTimeOffset since, Guid caller) =>
-        new(userId, email, role.Id, role.Name, role.SystemKey == SystemRole.Owner, since, userId == caller);
+    public static MemberResponse ToResponse(Guid userId, string email, TenantRole role, DateTimeOffset since, Guid caller, TenantRole? callerRole) =>
+        new(userId, email, role.Id, role.Name, role.SystemKey == SystemRole.Owner, since, userId == caller,
+            callerRole is not null && MemberRules.CanTouch(callerRole, role));
 }

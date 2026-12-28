@@ -119,6 +119,7 @@ public class TenantIsolationReadTests(ApiFactory factory)
         CandidateId = Guid.NewGuid(),
         InvitationId = Guid.NewGuid(),
         MemberUserId = Guid.NewGuid(),
+        RoleId = Guid.NewGuid(),
     };
 
     // Both answers must be 404 with the same body (the trace id apart): a 400 from body validation would hide a leak.

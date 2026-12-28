@@ -52,10 +52,11 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
         builder.ApplyConfigurationsFromAssembly(typeof(IdentityDbContext).Assembly);
     }
 
-    // Every role is a system role until slice 35 adds custom ones; a role is created with its tenant and never touched again.
+    // A system role is created with its tenant and never touched again. Judged by the original key, so nothing can first turn it into a custom role.
     private void RefuseSystemRoleChanges()
     {
-        if (ChangeTracker.Entries<TenantRole>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+        if (ChangeTracker.Entries<TenantRole>().Any(entry =>
+                entry.State is EntityState.Modified or EntityState.Deleted && entry.Property(role => role.SystemKey).OriginalValue is not null))
         {
             throw new DomainException(SystemRoleLocked);
         }

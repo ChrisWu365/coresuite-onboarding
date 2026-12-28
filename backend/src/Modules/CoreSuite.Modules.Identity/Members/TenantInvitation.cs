@@ -42,8 +42,14 @@ public sealed class TenantInvitation : AuditableEntity
     /// <summary>The address as Identity compares it (<see cref="Normalize"/>), so case and spaces never create a second invitation.</summary>
     public string NormalizedEmail { get; private set; } = string.Empty;
 
-    /// <summary>The role the invitee gets; the database guarantees it belongs to <see cref="TenantId"/>.</summary>
-    public Guid RoleId { get; private set; }
+    /// <summary>
+    /// The role the invitee gets; the database guarantees it belongs to <see cref="TenantId"/>. Null only for an accepted or
+    /// revoked invitation whose role was deleted since (slice 35); a pending one always has a role (check constraint).
+    /// </summary>
+    public Guid? RoleId { get; private set; }
+
+    /// <summary>The role of a pending invitation.</summary>
+    public Guid PendingRoleId => RoleId ?? throw new InvalidOperationException("This invitation has no role.");
 
     /// <summary>Lower-case hex SHA-256 of the link's token, unique across the installation.</summary>
     public string TokenHash { get; private set; } = string.Empty;

@@ -48,6 +48,6 @@ public sealed class ResendInvitationHandler(
         db.Record(actor, tenantId, AuditAction.InvitationResent, invitation.Id, now);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(CancellationToken.None);
-        return Result.Success(await db.ToResponseAsync(invitation, role.Name, now, ct));
+        return Result.Success(await db.ToResponseAsync(invitation, role, now, ct));
     }
 }

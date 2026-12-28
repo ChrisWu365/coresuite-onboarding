@@ -64,7 +64,7 @@ describe('members page', () => {
   it('AC-33.4 locks the Owner rows and invitations for an Admin: "Owner only", no actions, and no Owner role to give', async () => {
     signInAs('Admin')
     serveMembers({
-      members: [{ ...me, roleId: 'r-admin', roleName: 'Admin', isOwner: false }, sam, priya, jo],
+      members: [{ ...me, roleId: 'r-admin', roleName: 'Admin', isOwner: false }, { ...sam, changeable: false }, priya, jo],
       roles: [
         { id: 'r-owner', name: 'Owner', assignable: false },
         { id: 'r-admin', name: 'Admin', assignable: true },

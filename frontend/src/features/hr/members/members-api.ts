@@ -7,8 +7,6 @@ export type Member = components['schemas']['MemberResponse']
 export type Invitation = components['schemas']['InvitationResponse']
 export type MemberRole = components['schemas']['MemberRoleResponse']
 
-export const membersQueryKey = ['members'] as const
-
 /** The members, the open invitations and the roles the caller may give. */
 export async function listMembers(): Promise<MembersList> {
   const { data, error, response } = await api.GET('/api/admin/members')
