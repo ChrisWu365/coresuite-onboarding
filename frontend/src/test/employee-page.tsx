@@ -22,7 +22,7 @@ export async function openEmployee(detail: Partial<EmployeeDetail> = {}, { hs = 
     }
     return { status: 200, body: employeeDetailOf(detail) }
   })
-  renderApp(`/employees/${detailId}`)
+  renderApp(`/app/employees/${detailId}`)
   await screen.findByRole('heading', { name: 'Noor Khan', level: 1 })
   return gets
 }

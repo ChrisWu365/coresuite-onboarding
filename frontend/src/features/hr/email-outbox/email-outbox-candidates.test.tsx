@@ -25,20 +25,20 @@ describe('AC-16.12 candidate emails in the outbox', () => {
 
   it('AC-24.9 shows the readable kind, the recipient name linked to the candidate, and that it is a candidate', async () => {
     mockApi(() => ({ status: 200, body: outboxPageOf([completion, outboxItemOf()]) }))
-    renderApp('/email-outbox')
+    renderApp('/app/email-outbox')
 
     const row = within(await screen.findByRole('row', { name: /Ada Lovelace/ }))
     expect(row.getByText('Onboarding complete')).toBeTruthy()
-    expect(row.getByRole('link', { name: 'Ada Lovelace' }).getAttribute('href')).toBe('/candidates/c-1')
+    expect(row.getByRole('link', { name: 'Ada Lovelace' }).getAttribute('href')).toBe('/app/candidates/c-1')
     expect(row.getByText('Candidate')).toBeTruthy()
     const employee = within(screen.getByRole('row', { name: /Aroha Ngata/ }))
     expect(employee.getByText('Employee')).toBeTruthy()
-    expect(employee.getByRole('link', { name: 'Aroha Ngata' }).getAttribute('href')).toBe('/employees/e-1')
+    expect(employee.getByRole('link', { name: 'Aroha Ngata' }).getAttribute('href')).toBe('/app/employees/e-1')
   })
 
   it('retries a failed candidate email by recipient name', async () => {
     mockApi(() => ({ status: 200, body: outboxPageOf([completion]) }))
-    renderApp('/email-outbox')
+    renderApp('/app/email-outbox')
 
     expect(await screen.findByRole('button', { name: 'Retry email for Ada Lovelace' })).toBeTruthy()
   })

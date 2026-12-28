@@ -33,7 +33,7 @@ public sealed partial class CandidateLinkService(
     /// <summary>The link the candidate opens for <paramref name="token"/>; the one place it is built.</summary>
     public string SubmissionUrl(string token)
     {
-        return $"{PublicUrl.Or(configuration, DevelopmentPublicUrl)}/apply/{token}";
+        return $"{PublicUrl.Or(configuration, DevelopmentPublicUrl)}/onboard/{token}";
     }
 
     /// <summary>

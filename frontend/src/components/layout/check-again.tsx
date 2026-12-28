@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { meQueryOptions, type MeResponse } from '@/api/me-api'
 import { Button } from '@/components/ui/button'
 import { reloadPage } from './page-load'
@@ -9,7 +9,11 @@ import { reloadPage } from './page-load'
  * opens); otherwise the line under the button says the answer is the same, and a failed request shows its own message.
  * The line is a live region, so the answer is announced.
  */
-export function CheckAgain({ noAccessNote, hasAccess }: Readonly<{ noAccessNote: string; hasAccess: (me: MeResponse) => boolean }>) {
+export function CheckAgain({
+  noAccessNote,
+  hasAccess,
+  children,
+}: Readonly<{ noAccessNote: string; hasAccess: (me: MeResponse) => boolean; /** Buttons beside this one. */ children?: ReactNode }>) {
   const queryClient = useQueryClient()
   const [state, setState] = useState<'idle' | 'checking' | 'same'>('idle')
   const [failure, setFailure] = useState<string>()
@@ -29,9 +33,12 @@ export function CheckAgain({ noAccessNote, hasAccess }: Readonly<{ noAccessNote:
 
   return (
     <>
-      <Button variant="secondary" disabled={state === 'checking'} onClick={() => void check()}>
-        Check again
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" disabled={state === 'checking'} onClick={() => void check()}>
+          Check again
+        </Button>
+        {children}
+      </div>
       <p role="status" className="min-h-5 text-[13px] text-muted-foreground">
         {state === 'checking' && 'Checking…'}
         {state === 'same' && noAccessNote}

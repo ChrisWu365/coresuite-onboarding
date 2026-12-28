@@ -1,14 +1,15 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { TriangleAlert } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
+import { safeReturnAddress } from '@/auth/return-address'
 import { userManager } from '@/auth/userManager'
 
 export const Route = createFileRoute('/auth/callback')({
   // Done in beforeLoad rather than in an effect: the authorization code is single-use,
   // and StrictMode runs effects twice in development.
   beforeLoad: async () => {
-    await userManager.signinCallback()
-    throw redirect({ to: '/', replace: true })
+    const user = await userManager.signinCallback()
+    throw redirect({ href: safeReturnAddress(user?.state), replace: true })
   },
   errorComponent: CallbackError,
 })
@@ -23,7 +24,7 @@ function CallbackError() {
           <p className="font-semibold text-foreground">Sign-in could not be completed</p>
           <p className="text-sm text-body">The sign-in link is no longer valid. Please start again.</p>
           {/* A plain link on purpose: a full page load re-runs the auth guard from a clean state. */}
-          <a href="/" className="text-sm font-medium text-accent hover:underline">
+          <a href="/app" className="text-sm font-medium text-accent hover:underline">
             Sign in again
           </a>
         </CardContent>

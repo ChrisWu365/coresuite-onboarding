@@ -29,7 +29,7 @@ describe('employee header', () => {
     expect(header.getByText('Active')).toBeTruthy()
     expect(header.getByText('Chef')).toBeTruthy()
     expect(header.getByText('3 Dec 2026')).toBeTruthy()
-    expect(header.getByRole('link', { name: 'Candidate record' }).getAttribute('href')).toBe('/candidates/33333333-3333-4333-8333-333333333333')
+    expect(header.getByRole('link', { name: 'Candidate record' }).getAttribute('href')).toBe('/app/candidates/33333333-3333-4333-8333-333333333333')
     expect(header.getByText('021 555 0100')).toBeTruthy()
     expect(header.getByText('noor@example.com')).toBeTruthy()
     // Only the active assignment is a site chip.
@@ -38,7 +38,7 @@ describe('employee header', () => {
     expect(header.getByRole('button', { name: 'Start offboarding' })).toBeTruthy()
     expect(header.getByRole('button', { name: 'Edit profile' }).getAttribute('data-variant')).toBe('primary')
     expect(screen.queryByRole('tab')).toBeNull()
-    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Employees' }).getAttribute('href')).toBe('/employees')
+    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Employees' }).getAttribute('href')).toBe('/app/employees')
   })
 
   it('AC-22.5 says "Not assigned" in the warning colour when there is no active site, and flags a missing phone', async () => {
@@ -61,14 +61,14 @@ describe('rehire links', () => {
   it('AC-26.6 a rehired employee links to the earlier record', async () => {
     await open({ rehireOf: link })
 
-    expect(screen.getByRole('link', { name: 'Rehire of Noor Khan (earlier)' }).getAttribute('href')).toBe('/employees/emp-other')
+    expect(screen.getByRole('link', { name: 'Rehire of Noor Khan (earlier)' }).getAttribute('href')).toBe('/app/employees/emp-other')
     expect(screen.queryByText(/Rehired as/)).toBeNull()
   })
 
   it('AC-26.6 an earlier record links to the newer one', async () => {
     await open({ rehiredAs: { ...link, fullName: 'Noor Khan (new)' } })
 
-    expect(screen.getByRole('link', { name: 'Rehired as Noor Khan (new)' }).getAttribute('href')).toBe('/employees/emp-other')
+    expect(screen.getByRole('link', { name: 'Rehired as Noor Khan (new)' }).getAttribute('href')).toBe('/app/employees/emp-other')
     expect(screen.queryByText(/Rehire of/)).toBeNull()
   })
 

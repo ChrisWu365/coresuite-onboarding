@@ -25,7 +25,7 @@ const passport: CandidateDocument = {
 
 async function open(status: CandidateStatus, over: Partial<CandidateDetail> = {}, write?: Parameters<typeof serveDetail>[1]) {
   const api = serveDetail(detailOf({ status, ...over }), write)
-  renderApp(`/candidates/${detailId}`)
+  renderApp(`/app/candidates/${detailId}`)
   await screen.findByRole('heading', { name: 'Ada Lovelace' })
   return api
 }

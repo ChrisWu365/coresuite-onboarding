@@ -12,7 +12,7 @@ export function NoAccessPage() {
       <h1 className="text-title tracking-[-0.01em] text-foreground">You do not have access to this page.</h1>
       <p>Your role at this company does not include it. Ask an owner if you need it.</p>
       <Button variant="secondary" asChild>
-        <Link to="/">Go to the dashboard</Link>
+        <Link to="/app">Go to the dashboard</Link>
       </Button>
     </section>
   )

@@ -19,7 +19,7 @@ test('AC-27.2 the admin ends an assignment next week and the site page still lis
   const end = nextWeek()
 
   await signIn(page)
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/app$/)
 
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Sites' }).click()
   await page.getByRole('button', { name: 'New site' }).click()

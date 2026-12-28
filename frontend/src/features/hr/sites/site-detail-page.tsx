@@ -16,7 +16,7 @@ import { SiteFormSheet } from './site-form-sheet'
 import { Loading } from '@/components/ui/loading'
 
 const listCrumb = (
-  <Link key="list" to="/sites" className="text-accent hover:underline">
+  <Link key="list" to="/app/sites" className="text-accent hover:underline">
     Sites
   </Link>
 )

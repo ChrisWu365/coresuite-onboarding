@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openPlatformAdmin } from './support/menus'
 import { signIn } from './support/sign-in'
 
 // AC-34.16. The administrator creates a company, sees it in the list, suspends and reactivates it; the first company keeps working.
@@ -7,8 +8,7 @@ test('the administrator creates a company, suspends and reactivates it, and the 
   const name = `E2E Crew ${Date.now()}-${Math.floor(Math.random() * 10_000)}`
 
   await signIn(page)
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Platform' }).click()
-  await expect(page.getByRole('heading', { name: 'Companies', level: 1 })).toBeVisible()
+  await openPlatformAdmin(page)
 
   // AC-34.5: a new company, Trial with no last day.
   await page.getByRole('button', { name: 'New company' }).click()
@@ -19,7 +19,7 @@ test('the administrator creates a company, suspends and reactivates it, and the 
   await expect(page.getByText('Company created')).toBeVisible()
 
   // AC-34.9: the list shows it as a Trial with no members yet.
-  await page.getByRole('link', { name: 'Companies', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Platform' }).getByRole('link', { name: 'Companies' }).click()
   const row = page.getByRole('row').filter({ has: page.getByRole('link', { name, exact: true }) })
   await expect(row.getByText('Trial', { exact: true })).toBeVisible()
   await expect(row.getByText('No end date')).toBeVisible()
@@ -43,7 +43,7 @@ test('the administrator creates a company, suspends and reactivates it, and the 
   await expect(page.getByRole('heading', { name, level: 1 }).locator('..').getByText('Active', { exact: true })).toBeVisible()
 
   // AC-34.25 / AC-34.16: back in the first company, everything still works.
-  await page.getByRole('button', { name: /^Back to / }).click()
+  await page.getByRole('link', { name: /^Back to / }).click()
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Members' }).click()
   await expect(page.getByRole('heading', { name: 'Members', level: 1 })).toBeVisible()

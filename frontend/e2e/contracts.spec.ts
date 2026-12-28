@@ -14,7 +14,7 @@ test('the admin uploads a contract, the send fails without a mail server and the
   const title = `E2E Agreement ${suffix}`
 
   await signIn(page)
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/app$/)
 
   // An employee exists only through the activation.
   await onboardWorker(page, request, { name: candidateName, email: `e2e-contract-${suffix}@example.com`, role: 'Site Supervisor' })

@@ -71,7 +71,7 @@ internal static class WithholdingKit
         using var approved = await admin.PostAsJsonAsync($"{CandidatesUrl}/{id}/approve", new { payRate = decimal.Parse(Worker.ApprovedRate, System.Globalization.CultureInfo.InvariantCulture) });
         Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
         var approval = (await approved.Content.ReadFromJsonAsync<ApproveResponse>())!;
-        var next = approval.SubmissionUrl[(ApiFactory.SpaOrigin + "/apply/").Length..];
+        var next = approval.SubmissionUrl[(ApiFactory.SpaOrigin + "/onboard/").Length..];
 
         var legalName = await factory.LegalNameAsync(id);
         using (var signed = await anonymous.PostSignAsync(next, Typed(legalName), Worker.SignerIp))

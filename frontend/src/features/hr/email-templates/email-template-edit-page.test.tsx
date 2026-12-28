@@ -16,7 +16,7 @@ const bodyBox = () => screen.getByLabelText<HTMLTextAreaElement>('Body')
 describe('AC-24.12 edit page layout', () => {
   it('AC-24.12 shows the Content card beside a Preview card that first asks for a click, with Reset as a ghost button', async () => {
     setup(() => ({ status: 500 }))
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     await screen.findByLabelText('Subject')
     expect(screen.getByRole('heading', { name: 'Content' })).toBeTruthy()
@@ -29,7 +29,7 @@ describe('AC-24.12 edit page layout', () => {
 
   it('AC-24.12 shows the header line with the edit date and editor', async () => {
     setup(() => ({ status: 500 }), templateOf({ editedAt: '2026-12-05T23:30:00Z', editedByEmail: 'boss@example.com' }))
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     expect(await screen.findByText(/^Edited 6 Dec 2026, 12:30 pm by boss@example.com$/)).toBeTruthy()
     expect(screen.queryByText('Predefined wording')).toBeNull()
@@ -39,7 +39,7 @@ describe('AC-24.12 edit page layout', () => {
 describe('AC-08.3 edit page', () => {
   it('shows subject, body, and the allowed placeholders with the required ones marked', async () => {
     setup(() => ({ status: 500 }))
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     expect((await screen.findByLabelText<HTMLInputElement>('Subject')).value).toBe('Please complete your candidate details')
     expect(bodyBox().value).toBe('Please open {{Link}} before {{ExpiresAt}}.')
@@ -51,7 +51,7 @@ describe('AC-08.3 edit page', () => {
 
   it('hides the subject for the default layout and saves it without one', async () => {
     const calls = setup(() => ({ status: 200, body: defaultTemplate }), defaultTemplate)
-    renderApp('/email-templates/Default')
+    renderApp('/app/email-templates/Default')
 
     await screen.findByLabelText('Body')
     expect(screen.queryByLabelText('Subject')).toBeNull()
@@ -67,7 +67,7 @@ describe('AC-08.3 edit page', () => {
   it('saves the edit with the loaded version and shows the new last edit', async () => {
     const saved = templateOf({ body: 'New {{Link}}', version: 8, editedAt: '2026-12-05T23:30:00Z', editedByEmail: 'me@example.com' })
     const calls = setup(() => ({ status: 200, body: saved }))
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     type(await screen.findByLabelText('Body'), 'New {{Link}}')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -79,7 +79,7 @@ describe('AC-08.3 edit page', () => {
 
   it('validates before calling the server', async () => {
     const calls = setup(() => ({ status: 200 }))
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     type(await screen.findByLabelText('Subject'), '  ')
     type(bodyBox(), '')
@@ -92,7 +92,7 @@ describe('AC-08.3 edit page', () => {
 
   it('puts server field errors on the fields', async () => {
     setup(() => ({ status: 400, body: problem({ body: ['The body must contain {{Link}}.'], subject: ['Unknown placeholder {{Foo}}.'] }) }))
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     type(await screen.findByLabelText('Body'), 'no link')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -103,7 +103,7 @@ describe('AC-08.3 edit page', () => {
 
   it('shows an unmapped server error on the form', async () => {
     setup(() => ({ status: 500, body: { title: 'Boom' } }))
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
 
@@ -118,7 +118,7 @@ describe('AC-08.3 edit page', () => {
       calls.push({ method, path: url.pathname, body })
       return { status: 409, body: problem({ version: ['stale'] }) }
     })
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     type(await screen.findByLabelText('Body'), 'mine {{Link}}')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -136,7 +136,7 @@ describe('AC-08.7 reset', () => {
 
   it('confirms, restores the predefined wording and shows it in the form', async () => {
     const calls = setup(() => ({ status: 200, body: templateOf({ version: 8 }) }), edited)
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Reset to predefined' }))
     expect(calls).toHaveLength(0)
@@ -150,7 +150,7 @@ describe('AC-08.7 reset', () => {
 
   it('keeps a failed reset inside the dialog', async () => {
     setup(() => ({ status: 500, body: { title: 'Boom' } }), edited)
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Reset to predefined' }))
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
@@ -164,7 +164,7 @@ describe('edit page load states', () => {
   it('shows loading, then Retry on a server error', async () => {
     let fail = true
     mockApi(() => (fail ? { status: 500 } : { status: 200, body: templateOf() }))
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     expect(await screen.findByText('Loading…')).toBeTruthy()
     expect((await screen.findByRole('alert')).textContent).toBe('Could not load the email template.')
@@ -175,7 +175,7 @@ describe('edit page load states', () => {
 
   it('shows not found without Retry for an unknown key', async () => {
     mockApi(() => ({ status: 404, body: { title: 'Not Found' } }))
-    renderApp('/email-templates/Nope')
+    renderApp('/app/email-templates/Nope')
 
     expect((await screen.findByRole('alert')).textContent).toBe('Email template not found')
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()

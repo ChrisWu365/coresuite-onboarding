@@ -36,7 +36,7 @@ function answerLog(handler: (url: URL, call: number) => Reply) {
 async function openCandidate(handler?: Parameters<typeof answerLog>[0]) {
   serveDetail(detailOf({ status: 'PendingReview', onboarding: completeAdminOnboarding }))
   const requests = handler ? answerLog(handler) : undefined
-  renderApp(`/candidates/${candidateId}`)
+  renderApp(`/app/candidates/${candidateId}`)
   await screen.findByRole('heading', { name: 'Onboarding details' })
   return requests
 }
@@ -96,7 +96,7 @@ describe('who viewed sensitive details', () => {
       }
       return original(input, init)
     })
-    renderApp(`/candidates/${candidateId}`)
+    renderApp(`/app/candidates/${candidateId}`)
     await screen.findByRole('heading', { name: 'Onboarding details' })
 
     expect(section().getByText('Loading…')).toBeTruthy()
@@ -135,7 +135,7 @@ describe('who viewed sensitive details', () => {
   it('AC-41.16 marks the entries of the candidate record on the employee page "as candidate"', async () => {
     serveEmployeeDetail(employeeDetailOf({ lifecycleStatus: 'Active' }))
     answerLog(() => page([viewEntry({ id: 'a', item: 'Tax and bank details' }), viewEntry({ id: 'b', item: 'Personal link', asCandidate: true, health: true, pay: true })]))
-    renderApp(`/employees/${employeeId}`)
+    renderApp(`/app/employees/${employeeId}`)
     await screen.findByRole('region', { name: 'Who viewed sensitive details' })
 
     const log = section()
@@ -176,7 +176,7 @@ describe('the pay rate behind Show on the candidate (AC-41.3)', () => {
   it('AC-41.5 offers no Show without pay.read (the server withholds the group)', async () => {
     signInAs('Admin', ['candidates.read', 'sensitive_data.read', 'health.read'])
     serveDetail(detailOf({ status: 'PendingReview', onboarding: completeAdminOnboarding, payRateSet: null, withheld: ['Pay'] }))
-    renderApp(`/candidates/${candidateId}`)
+    renderApp(`/app/candidates/${candidateId}`)
     await screen.findByRole('heading', { name: 'Onboarding details' })
 
     expect(screen.queryByRole('button', { name: 'Show pay rate' })).toBeNull()

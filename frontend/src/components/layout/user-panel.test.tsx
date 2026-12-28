@@ -1,9 +1,10 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '@/api/query-retry'
 import { removeUser } from '@/auth/__mocks__/userManager'
 import { getAccessToken, signIn, signOut } from '@/auth/userManager'
+import { openAccountMenu } from '@/test/company-access'
 import { adminUser, mockApiResponse } from '@/test/render-app'
 import { inRole } from '@/test/roles'
 import { TenantContext } from './tenant-context'
@@ -60,11 +61,12 @@ describe('UserPanel', () => {
     // The API client already redirected once for a 401, so this one must surface instead of looping.
     sessionStorage.setItem('coresuite.auth.redirected-after-401', '1')
     mockApiResponse(401)
+    window.history.replaceState(null, '', '/app/sites?x=1')
     renderPanel()
 
     expect(await screen.findByText('Your session was rejected by the server.')).toBeTruthy()
     const link = screen.getByRole('link', { name: 'Sign in again' })
-    expect(link.getAttribute('href')).toBe('/')
+    expect(link.getAttribute('href')).toBe('/app/sites?x=1')
     expect(signIn).not.toHaveBeenCalled()
     expect(removeUser).toHaveBeenCalledOnce()
   })
@@ -83,11 +85,12 @@ describe('UserPanel', () => {
   it('AC-21.12 keeps the rejected-session error and the "Sign in again" link on the collapsed rail', async () => {
     sessionStorage.setItem('coresuite.auth.redirected-after-401', '1')
     mockApiResponse(401)
+    window.history.replaceState(null, '', '/app/members')
     renderPanel(true)
 
     expect(await screen.findByRole('img', { name: 'Your session was rejected by the server.' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Sign in again' }).getAttribute('href')).toBe('/')
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Sign in again' }).getAttribute('href')).toBe('/app/members')
+    expect(within(await openAccountMenu()).getByRole('menuitem', { name: 'Sign out' })).toBeTruthy()
   })
 
   it('AC-21.12 shows only the error icon, without a sign-in link, for a 403 on the collapsed rail', async () => {
@@ -102,16 +105,27 @@ describe('UserPanel', () => {
     mockApiResponse(200, adminUser)
     renderPanel(collapsed)
 
-    const link = await screen.findByRole('link', { name: 'Account security' })
+    const link = within(await openAccountMenu()).getByRole('menuitem', { name: 'Account security' })
+    expect(link.tagName).toBe('A')
     expect(link.getAttribute('href')).toBe('/account/security')
   })
 
-  it('signs out when the sign-out button is clicked', async () => {
+  it('signs out when "Sign out" is chosen', async () => {
     mockApiResponse(200, adminUser)
     renderPanel()
     await screen.findByText('admin@example.com')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    fireEvent.click(within(await openAccountMenu()).getByRole('menuitem', { name: 'Sign out' }))
+
+    expect(signOut).toHaveBeenCalledOnce()
+  })
+
+  it('AC-45.13 keeps "Sign out" reachable when `me` cannot be loaded', async () => {
+    mockApiResponse(500, {})
+    renderPanel()
+    await screen.findByText('Could not load the current user')
+
+    fireEvent.click(within(await openAccountMenu()).getByRole('menuitem', { name: 'Sign out' }))
 
     expect(signOut).toHaveBeenCalledOnce()
   })

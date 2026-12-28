@@ -13,7 +13,7 @@ beforeEach(() => {
 describe('create and edit', () => {
   it('creates a site from the header button and reloads the list', async () => {
     const api = serve([depot], () => ({ status: 201, body: { ...depot, id: 'new', name: 'Hamilton Hub' } }))
-    renderApp('/sites')
+    renderApp('/app/sites')
     const sheet = await openNewSite()
 
     fireEvent.change(sheet.getByLabelText('Name'), { target: { value: '  Hamilton Hub ' } })
@@ -30,7 +30,7 @@ describe('create and edit', () => {
 
   it('always sends the address as a string, even when left empty', async () => {
     const api = serve([depot], () => ({ status: 201, body: depot }))
-    renderApp('/sites')
+    renderApp('/app/sites')
     const sheet = await openNewSite()
 
     fireEvent.change(sheet.getByLabelText('Name'), { target: { value: 'Hamilton Hub' } })
@@ -42,7 +42,7 @@ describe('create and edit', () => {
 
   it('rejects an empty name and over-long values without calling the API', async () => {
     const api = serve([depot])
-    renderApp('/sites')
+    renderApp('/app/sites')
     const sheet = await openNewSite()
 
     fireEvent.change(sheet.getByLabelText('Name'), { target: { value: '   ' } })
@@ -65,7 +65,7 @@ describe('create and edit', () => {
       status: 409,
       body: { status: 409, title: 'Conflict', errors: { name: ['A site with this name already exists.'] } },
     }))
-    renderApp('/sites')
+    renderApp('/app/sites')
     const sheet = await openNewSite()
 
     fireEvent.change(sheet.getByLabelText('Name'), { target: { value: 'auckland depot' } })
@@ -82,7 +82,7 @@ describe('create and edit', () => {
       status: 400,
       body: { status: 400, title: 'Validation failed', errors: { name: ['Bad name.'], address: ['Bad address.'] } },
     }))
-    renderApp('/sites')
+    renderApp('/app/sites')
     const sheet = await openNewSite()
 
     fireEvent.change(sheet.getByLabelText('Name'), { target: { value: 'Hamilton Hub' } })
@@ -94,7 +94,7 @@ describe('create and edit', () => {
 
   it('shows a general message for errors that belong to no field', async () => {
     serve([depot], () => ({ status: 500, body: { status: 500, title: 'Server error' } }))
-    renderApp('/sites')
+    renderApp('/app/sites')
     const sheet = await openNewSite()
 
     fireEvent.change(sheet.getByLabelText('Name'), { target: { value: 'Hamilton Hub' } })
@@ -106,7 +106,7 @@ describe('create and edit', () => {
 
   it('edits a site in a form pre-filled with its current values', async () => {
     const api = serve([depot], () => ({ status: 200, body: { ...depot, name: 'Auckland North' } }))
-    renderApp('/sites')
+    renderApp('/app/sites')
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Auckland Depot' }))
     const sheet = within(await screen.findByRole('dialog', { name: 'Edit site' }))
 
@@ -128,7 +128,7 @@ describe('create and edit', () => {
 
   it('closes with the Close button of the sheet', async () => {
     serve([depot])
-    renderApp('/sites')
+    renderApp('/app/sites')
     const sheet = await openNewSite()
 
     fireEvent.click(sheet.getByRole('button', { name: 'Close' }))
@@ -138,7 +138,7 @@ describe('create and edit', () => {
 
   it('closes on Cancel without saving, and reopens empty', async () => {
     const api = serve([depot])
-    renderApp('/sites')
+    renderApp('/app/sites')
     const sheet = await openNewSite()
     fireEvent.change(sheet.getByLabelText('Name'), { target: { value: 'Abandoned' } })
 

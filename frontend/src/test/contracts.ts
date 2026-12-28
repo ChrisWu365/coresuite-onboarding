@@ -24,6 +24,6 @@ export function serveContractsPage(list: () => { status: number; body?: unknown 
 }
 
 export async function openContracts() {
-  renderApp(`/employees/${detailId}`)
+  renderApp(`/app/employees/${detailId}`)
   return within(await screen.findByRole('region', { name: 'Contracts' }))
 }

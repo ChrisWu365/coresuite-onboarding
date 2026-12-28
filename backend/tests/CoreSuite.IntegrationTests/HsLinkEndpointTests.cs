@@ -15,6 +15,7 @@ public class HsLinkEndpointTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-05.11")]
+    [Trait("AC", "AC-45.21")]
     public async Task Regenerating_returns_the_link_stores_only_its_hash_and_replaces_the_old_link()
     {
         using var admin = await AdminAsync();

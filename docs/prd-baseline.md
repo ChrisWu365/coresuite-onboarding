@@ -145,3 +145,18 @@ Decisions (human, 2026-12-23):
 6. **Two slices**: first Terraform run by hand from the human's computer (43), then the automation in GitHub Actions (44).
 
 To be delivered as slices 43 and 44 (`docs/slices/`), in this order, before the remaining launch checklist work. (Human, 2026-12-23.)
+
+## 16. Workspaces, Navigation and User Flows (added 2026-12-28)
+A review of the screens and the code (the app was not run for it) found that single screens work well, but the ways between them do not. Platform administration sits in the company menu. Dashboard tasks open pages that cannot resolve them. A candidate who drops out, or whose email was mistyped, can be neither closed nor corrected. A new company gets no guidance.
+
+Decisions (human, 2026-12-28):
+1. **Three areas**: the company workspace (`/app`), the platform console (`/platform`) and the public portals (`/onboard` for candidates, `/hs` for the H&S documents of employees). Each has its own layout and guard. This replaces "routes kept" in §11; old links keep working through redirects.
+2. **The platform administrator opens only companies they are a member of.** §14 decision 6 stays: the platform right gives no access to HR data. Support access to a customer's workspace would need its own slice.
+3. **The platform console starts with Companies only**, without placeholder pages. Billing and a screen for platform administrators stay out of scope.
+4. **Employees keep their name**; they are not called "Workers". Roles are given on the Members page until custom roles are needed (slice 35).
+5. **Closing a candidate**: before signing, HR closes the record with a reason. After signing, HR records one of three outcomes: the candidate withdrew, a condition of the offer was not met, or the record was entered in error or twice. There is no outcome for "the company changed its mind", because withdrawing an accepted offer can be unlawful in New Zealand. A lawyer checks this rule before slice 46 is designed.
+6. **No active mandatory H&S document**: inviting a candidate shows a warning and is not blocked.
+
+Not planned: global search, a notification centre, saved views, bulk actions.
+
+To be delivered as slices 45-48 (`docs/slices/`), in this order: 45 separate workspaces, 46 candidate and offboarding corrections, 47 navigation and dashboard links, 48 first-run set-up and work flow. 45 comes first so that later slices do not build on URLs that are about to move.

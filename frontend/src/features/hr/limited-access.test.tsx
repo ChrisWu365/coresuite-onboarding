@@ -21,7 +21,7 @@ describe('AC-31.20 AC-31.23 new candidate without full access', () => {
   it('with full access the pay rate is required and the email choice is offered, as before', async () => {
     signInAs('Admin')
     const api = serve([])
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     expect(sheet.getByLabelText('Send the link by email')).toBeTruthy()
@@ -34,7 +34,7 @@ describe('AC-31.20 AC-31.23 new candidate without full access', () => {
   it('AC-31.20 without pay.read there is no pay rate field and null is sent', async () => {
     signInAs('Admin', without('pay.read'))
     const api = serve([], () => ({ status: 201, body: issuedLink }))
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     expect(sheet.queryByLabelText('Pay rate (NZD per hour)')).toBeNull()
@@ -51,7 +51,7 @@ describe('AC-31.20 AC-31.23 new candidate without full access', () => {
   it.each(['sensitive_data.read', 'health.read', 'pay.read'] as const)('AC-31.23 without %s the email choice is not offered and the server is asked to email', async (lacking) => {
     signInAs('Admin', without(lacking))
     const api = serve([], () => ({ status: 201, body: { ...issuedLink, submissionUrl: null } }))
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     expect(sheet.queryByLabelText('Send the link by email')).toBeNull()
@@ -71,7 +71,7 @@ describe('AC-31.20 AC-31.23 new candidate without full access', () => {
   it('AC-31.23 a null link with the email sent says so and shows no link', async () => {
     signInAs('Admin', without('health.read'))
     serve([], () => ({ status: 201, body: { ...issuedLink, submissionUrl: null, emailSent: true } }))
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     fill(sheet, { pay: '31.25' })
@@ -86,7 +86,7 @@ describe('AC-31.20 AC-31.23 new candidate without full access', () => {
   it('AC-31.23 a null link with the email failed says a colleague with full access must make a new link', async () => {
     signInAs('Admin', without('health.read'))
     serve([grace], () => ({ status: 201, body: { ...issuedLink, submissionUrl: null, emailSent: false } }))
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     fill(sheet, { pay: '31.25' })
@@ -102,14 +102,14 @@ describe('AC-31.23 a new link without full access', () => {
   async function regenerate(permissions: readonly PermissionKey[], reply: { submissionUrl: string | null; emailSent: boolean }) {
     signInAs('Admin', permissions)
     const api = serveDetail(detailOf({ status: 'Invited' }), () => ({ status: 200, body: { ...issuedLink, ...reply } }))
-    renderApp(`/candidates/${candidateId}`)
+    renderApp(`/app/candidates/${candidateId}`)
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
     fireEvent.click(screen.getByRole('button', { name: 'Regenerate link' }))
     return { api, dialog: within(await screen.findByRole('dialog', { name: 'Regenerate link' })) }
   }
 
   it('with full access the email choice stays and the link is shown', async () => {
-    const { api, dialog } = await regenerate(permissionsOf.Admin, { submissionUrl: 'https://example.test/apply/new', emailSent: false })
+    const { api, dialog } = await regenerate(permissionsOf.Admin, { submissionUrl: 'https://example.test/onboard/new', emailSent: false })
 
     expect(dialog.getByLabelText('Send the link by email')).toBeTruthy()
     fireEvent.click(dialog.getByRole('button', { name: 'Regenerate link' }))
@@ -144,7 +144,7 @@ describe('AC-31.20 a blocked approval names what is missing', () => {
   async function openReview(permissions: readonly PermissionKey[], status: 'PendingReview' | 'Invited' = 'PendingReview') {
     signInAs('Admin', permissions)
     serveDetail(detailOf({ status }))
-    renderApp(`/candidates/${candidateId}`)
+    renderApp(`/app/candidates/${candidateId}`)
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
   }
 
@@ -191,7 +191,7 @@ describe('AC-31.19 edit employee without sensitive_data.read', () => {
   async function openSheet(permissions: readonly PermissionKey[], withheld: ('Personal' | 'Health' | 'Pay')[]) {
     signInAs('Admin', permissions)
     const api = serveEmployeeDetail(employeeDetailOf(withheld.length ? { dateOfBirthMasked: null, addressMasked: null, withheld } : {}))
-    renderApp(`/employees/${employeeId}`)
+    renderApp(`/app/employees/${employeeId}`)
     fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }))
     return { api, sheet: within(await screen.findByRole('dialog', { name: 'Edit profile' })) }
   }

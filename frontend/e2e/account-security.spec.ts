@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { signOut as chooseSignOut } from './support/menus'
 import { adminCredentials, signIn } from './support/sign-in'
 
 // These specs end the admin's other sessions and the saved trust cookie: a password change changes the security stamp
@@ -8,7 +9,7 @@ test.use({ storageState: { cookies: [], origins: [] } })
 
 async function signOut(page: Page) {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  await chooseSignOut(page)
   await expect(page).toHaveURL(/\/account\/login/)
 }
 

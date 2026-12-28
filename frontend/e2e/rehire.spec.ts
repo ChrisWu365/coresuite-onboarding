@@ -11,7 +11,7 @@ test('AC-26.19 a rehired worker gets a new record and both records link to each 
   const workerEmail = `e2e-rehire-${suffix}@example.com`
 
   await signIn(page)
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/app$/)
 
   // The first employment, ended: start and complete the offboarding.
   const firstId = await onboardWorker(page, request, { name: firstName, email: workerEmail, role: 'Cleaner' })
@@ -35,7 +35,7 @@ test('AC-26.19 a rehired worker gets a new record and both records link to each 
   await expect(page.getByText(`Previously employed: ${firstName}`)).toBeVisible()
   await page.goBack()
   await page.getByRole('link', { name: `Rehire of ${firstName}`, exact: true }).click()
-  await expect(page).toHaveURL(new RegExp(`/employees/${firstId}$`))
+  await expect(page).toHaveURL(new RegExp(`/app/employees/${firstId}$`))
   await expect(page.locator('h1 + span')).toHaveText('Inactive')
   await expect(page.getByRole('link', { name: `Rehired as ${secondName}`, exact: true })).toBeVisible()
 })

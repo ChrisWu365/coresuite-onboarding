@@ -20,7 +20,7 @@ export function EmailTemplateEditPage({ templateKey }: Readonly<{ templateKey: s
         title={name ?? 'Email template'}
         meta={query.data && <span className="text-muted-foreground">{editLine(query.data)}</span>}
         breadcrumb={[
-          <Link key="list" to="/email-templates" className="text-accent hover:underline">
+          <Link key="list" to="/app/email-templates" className="text-accent hover:underline">
             Email templates
           </Link>,
           ...(name ? [<span key="current">{name}</span>] : []),

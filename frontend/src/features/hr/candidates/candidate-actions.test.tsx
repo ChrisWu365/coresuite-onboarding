@@ -87,7 +87,7 @@ describe('reason dialog', () => {
 describe('regenerate link', () => {
   const issued = {
     candidate: detailOf(),
-    submissionUrl: 'https://example.test/apply/new-token',
+    submissionUrl: 'https://example.test/onboard/new-token',
     expiresAt: '2026-12-10T00:00:00Z',
     emailSent: true,
     contractTemplate: null,
@@ -131,7 +131,7 @@ describe('regenerate link', () => {
 describe('activate worker', () => {
   async function openReady() {
     const api = serveDetail(detailOf({ status: 'ReadyForActivation' }), () => ({ status: 200, body: { id: 'emp-9' } }))
-    const router = renderApp(`/candidates/${detailId}`)
+    const router = renderApp(`/app/candidates/${detailId}`)
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
     return { api, router }
   }
@@ -144,7 +144,7 @@ describe('activate worker', () => {
     expect(api.writes()).toHaveLength(0)
     fireEvent.click(dialog.getByRole('button', { name: 'Activate worker' }))
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/employees/emp-9'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/app/employees/emp-9'))
     expect(api.writes()).toHaveLength(1)
     expect(api.writes()[0]!.path).toBe(`/api/admin/candidates/${detailId}/activate`)
   })
@@ -166,7 +166,7 @@ describe('activate worker', () => {
     ['AC-17.8', 'The candidate is not ready for activation.'],
   ])('%s shows the 409 message inside the dialog and stays on the page', async (_ac, message) => {
     serveDetail(detailOf({ status: 'ReadyForActivation' }), () => ({ status: 409, body: { title: 'Conflict', errors: { status: [message] } } }))
-    const router = renderApp(`/candidates/${detailId}`)
+    const router = renderApp(`/app/candidates/${detailId}`)
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
 
     click('Activate worker')
@@ -174,12 +174,12 @@ describe('activate worker', () => {
     fireEvent.click(dialog.getByRole('button', { name: 'Activate worker' }))
 
     expect((await dialog.findByRole('alert')).textContent).toBe(message)
-    expect(router.state.location.pathname).toBe(`/candidates/${detailId}`)
+    expect(router.state.location.pathname).toBe(`/app/candidates/${detailId}`)
   })
 
   it('shows a generic message when the failure has no server text', async () => {
     serveDetail(detailOf({ status: 'ReadyForActivation' }), () => ({ status: 500 }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
 
     click('Activate worker')

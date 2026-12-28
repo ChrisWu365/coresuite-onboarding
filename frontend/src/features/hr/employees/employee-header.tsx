@@ -17,7 +17,7 @@ function EmployeeRecordLink({ label, link }: Readonly<{ label: string; link: Non
   return (
     <>
       {' · '}
-      <Link to="/employees/$employeeId" params={{ employeeId: link.id }} className="font-medium text-accent hover:underline">
+      <Link to="/app/employees/$employeeId" params={{ employeeId: link.id }} className="font-medium text-accent hover:underline">
         {`${label} ${link.fullName}`}
       </Link>
     </>
@@ -46,7 +46,7 @@ export function EmployeeHeader({ employee: e, breadcrumb, onEdit }: Props) {
           {canOpenCandidate && (
             <>
               {' · '}
-              <Link to="/candidates/$candidateId" params={{ candidateId: e.candidateId }} className="font-medium text-accent hover:underline">
+              <Link to="/app/candidates/$candidateId" params={{ candidateId: e.candidateId }} className="font-medium text-accent hover:underline">
                 Candidate record
               </Link>
             </>

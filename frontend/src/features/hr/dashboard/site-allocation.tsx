@@ -13,7 +13,7 @@ export function SiteAllocation({ sites, unassigned }: Readonly<Pick<DashboardOve
   const largest = Math.max(1, ...sites.map((site) => Number(site.headcount)))
   return (
     <Card aria-label="Site allocation">
-      <CardHeader title="Site allocation" actions={<Link to="/sites" className="text-sm font-medium text-accent hover:underline">Sites</Link>} />
+      <CardHeader title="Site allocation" actions={<Link to="/app/sites" className="text-sm font-medium text-accent hover:underline">Sites</Link>} />
       {sites.length === 0 && unassigned.length === 0 ? (
         <EmptyState icon={Building2} title="No active sites" description="Sites appear here once you add one." />
       ) : (
@@ -21,7 +21,7 @@ export function SiteAllocation({ sites, unassigned }: Readonly<Pick<DashboardOve
           <ul className="flex flex-col gap-3 text-sm">
             {sites.map((site) => (
               <li key={site.siteId} className={rowClass}>
-                <Link to="/sites/$siteId" params={{ siteId: site.siteId }} className="truncate font-medium text-foreground hover:text-accent">
+                <Link to="/app/sites/$siteId" params={{ siteId: site.siteId }} className="truncate font-medium text-foreground hover:text-accent">
                   {site.siteName}
                 </Link>
                 <span aria-hidden="true" className="h-2 overflow-hidden rounded bg-neutral-soft">

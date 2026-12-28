@@ -36,7 +36,7 @@ test('the employee acknowledges an H&S document through the link and the admin s
   const title = `E2E Fire safety ${suffix}`
 
   await signIn(page)
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/app$/)
 
   // Admin: an eligible employee exists only through the activation. The worker is onboarded before the document exists, so the
   // document is not among the H&S results moved at activation (AC-17.4) and is still Pending for them.

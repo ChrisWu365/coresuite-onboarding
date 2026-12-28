@@ -15,7 +15,7 @@ describe('the closed application state', () => {
   it('AC-11.6 shows a neutral closed page with no details and no summary request', async () => {
     const calls = servePortal({ get: () => ({ status: 403, body: { title: 'x', reason: 'closed' } }) })
 
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     expect(await screen.findByRole('heading', { name: 'This application is closed' })).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()

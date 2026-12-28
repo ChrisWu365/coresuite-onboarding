@@ -18,7 +18,7 @@ const refusal = (status: number, reason?: string) => () => ({ status, body: { ti
 describe('AC-34.21 the company name at the top of the candidate portal', () => {
   it('names the company in the header next to CoreSuite', async () => {
     servePortal({ get: () => ({ status: 200, body: { ...portalForm, companyName: 'Harbour Crew' } }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     await screen.findByRole('heading', { name: 'Complete your details' })
     expect(header().getByText('Harbour Crew')).toBeTruthy()
@@ -27,7 +27,7 @@ describe('AC-34.21 the company name at the top of the candidate portal', () => {
 
   it('names no company when the response carries none', async () => {
     servePortal({ get: () => ({ status: 200, body: { ...portalForm, companyName: null } }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     await screen.findByRole('heading', { name: 'Complete your details' })
     expect(header().getByText('CoreSuite')).toBeTruthy()
@@ -40,7 +40,7 @@ describe('AC-34.21 the company name at the top of the candidate portal', () => {
     ['unavailable', refusal(403, 'unavailable')],
   ])('names no company on a link that is %s', async (_name, get) => {
     servePortal({ get })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     await screen.findByRole('heading', { level: 1 })
     expect(header().queryByText('Harbour Crew')).toBeNull()

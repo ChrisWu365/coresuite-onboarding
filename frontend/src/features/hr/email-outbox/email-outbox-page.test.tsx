@@ -34,11 +34,11 @@ describe('AC-05.21 email outbox list', () => {
       status: 200,
       body: outboxPageOf([outboxItemOf(), failed, pending]),
     }))
-    renderApp('/email-outbox')
+    renderApp('/app/email-outbox')
 
     const sent = within(await screen.findByRole('row', { name: /Aroha Ngata/ }))
     expect(sent.getByText('H&S link')).toBeTruthy()
-    expect(sent.getByRole('link', { name: 'Aroha Ngata' }).getAttribute('href')).toBe('/employees/e-1')
+    expect(sent.getByRole('link', { name: 'Aroha Ngata' }).getAttribute('href')).toBe('/app/employees/e-1')
     expect(sent.getByText('Sent').className).toContain('bg-success-soft')
     expect(sent.getByText(/6 Dec 2026, 12:30/)).toBeTruthy()
     expect(sent.getByText(/6 Dec 2026, 12:31/)).toBeTruthy()
@@ -65,7 +65,7 @@ describe('AC-05.21 email outbox list', () => {
       if (url.pathname.endsWith('/email-outbox')) urls.push(url.search)
       return { status: 200, body: outboxPageOf([failed], { totalCount: 1 }) }
     })
-    const router = renderApp('/email-outbox?status=Failed')
+    const router = renderApp('/app/email-outbox?status=Failed')
 
     await screen.findByText('Ben Hall')
     expect(urls[0]).toContain('status=Failed')
@@ -92,7 +92,7 @@ describe('AC-05.21 email outbox list', () => {
         }),
       }
     })
-    const router = renderApp('/email-outbox')
+    const router = renderApp('/app/email-outbox')
 
     expect(await screen.findByText('Showing 1–50 of 120')).toBeTruthy()
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Previous' }).disabled).toBe(true)
@@ -114,7 +114,7 @@ describe('AC-05.21 email outbox list', () => {
       if (url.pathname.endsWith('/email-outbox')) urls.push(url.search)
       return { status: 200, body: outboxPageOf([failed]) }
     })
-    renderApp('/email-outbox?page=1e21')
+    renderApp('/app/email-outbox?page=1e21')
 
     await screen.findByText('Ben Hall')
     expect(urls[0]).toContain('page=1')
@@ -123,7 +123,7 @@ describe('AC-05.21 email outbox list', () => {
 
   it('shows the empty state', async () => {
     mockApi(() => ({ status: 200, body: outboxPageOf([]) }))
-    renderApp('/email-outbox')
+    renderApp('/app/email-outbox')
 
     expect(await screen.findByText('No emails in the outbox.')).toBeTruthy()
   })
@@ -133,7 +133,7 @@ describe('AC-05.21 email outbox list', () => {
       status: 200,
       body: outboxPageOf([], { totalCount: 3, page: 4 }),
     }))
-    const router = renderApp('/email-outbox?page=4')
+    const router = renderApp('/app/email-outbox?page=4')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Back to the first page' }))
 
@@ -142,14 +142,14 @@ describe('AC-05.21 email outbox list', () => {
 
   it('shows a loading state while the list loads', async () => {
     mockUnansweredApi()
-    renderApp('/email-outbox')
+    renderApp('/app/email-outbox')
     expect(await screen.findByText('Loading the email outbox…')).toBeTruthy()
   })
 
   it('shows an error with Retry that loads the list again', async () => {
     let fail = true
     mockApi(() => (fail ? { status: 500, body: { title: 'x' } } : { status: 200, body: outboxPageOf([failed]) }))
-    renderApp('/email-outbox')
+    renderApp('/app/email-outbox')
 
     expect((await screen.findByRole('alert')).textContent).toBe('Could not load the email outbox.')
     fail = false
@@ -176,7 +176,7 @@ describe('AC-05.21 / AC-05.23 cancelled emails', () => {
       if (url.pathname.endsWith('/email-outbox')) urls.push(url.search)
       return { status: 200, body: outboxPageOf([pending]) }
     })
-    const router = renderApp('/email-outbox')
+    const router = renderApp('/app/email-outbox')
 
     await screen.findByText('Cara Lee')
     fireEvent.click(screen.getByRole('button', { name: 'Cancelled' }))
@@ -193,7 +193,7 @@ describe('AC-05.21 / AC-05.23 cancelled emails', () => {
       if (url.pathname.endsWith('/email-outbox')) urls.push(url.search)
       return { status: 200, body: outboxPageOf([cancelled]) }
     })
-    renderApp('/email-outbox?status=Cancelled')
+    renderApp('/app/email-outbox?status=Cancelled')
 
     await screen.findByText('Dan Wu')
     expect(urls[0]).toContain('status=Cancelled')
@@ -202,7 +202,7 @@ describe('AC-05.21 / AC-05.23 cancelled emails', () => {
 
   it('shows a grey badge, no next attempt and no retry button for a cancelled row', async () => {
     mockApi(() => ({ status: 200, body: outboxPageOf([cancelled]) }))
-    renderApp('/email-outbox')
+    renderApp('/app/email-outbox')
 
     const row = within(await screen.findByRole('row', { name: /Dan Wu/ }))
     expect(row.getByText('Cancelled').className).toContain('bg-neutral-soft')

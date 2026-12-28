@@ -15,7 +15,7 @@ const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: 
 describe('AC-08.6 preview and AC-08.11 test email', () => {
   it('shows the server-rendered preview of the unsaved draft', async () => {
     const calls = setup(() => ({ status: 200, body: { subject: 'Hi Sample', body: 'Hello Sample,\n\nGo' } }))
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     type(await screen.findByLabelText('Body'), 'draft {{Link}}')
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
@@ -31,7 +31,7 @@ describe('AC-08.6 preview and AC-08.11 test email', () => {
 
   it('hides the preview as soon as the draft is edited', async () => {
     setup(() => ({ status: 200, body: { subject: 'Hi Sample', body: 'Rendered body' } }))
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     type(await screen.findByLabelText('Body'), 'draft {{Link}}')
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
@@ -43,7 +43,7 @@ describe('AC-08.6 preview and AC-08.11 test email', () => {
 
   it('shows preview validation errors on the fields', async () => {
     setup(() => ({ status: 400, body: problem({ body: ['The body must contain {{Link}}.'] }) }))
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Preview' }))
 
@@ -52,7 +52,7 @@ describe('AC-08.6 preview and AC-08.11 test email', () => {
 
   it('previews the default layout without a subject', async () => {
     setup(() => ({ status: 200, body: { subject: null, body: 'Hello Sample,' } }), defaultTemplate)
-    renderApp('/email-templates/Default')
+    renderApp('/app/email-templates/Default')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Preview' }))
 
@@ -61,7 +61,7 @@ describe('AC-08.6 preview and AC-08.11 test email', () => {
 
   it('AC-08.11 asks first, then sends the test email and shows the address', async () => {
     const calls = setup(() => ({ status: 200, body: { sentTo: 'admin@example.com' } }))
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Send me a test email' }))
     expect(calls).toHaveLength(0)
@@ -74,7 +74,7 @@ describe('AC-08.6 preview and AC-08.11 test email', () => {
 
   it('AC-08.11 shows the 502 message in the dialog', async () => {
     setup(() => ({ status: 502, body: { title: 'Bad Gateway', detail: 'The test email could not be sent.' } }))
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Send me a test email' }))
     fireEvent.click(screen.getByRole('button', { name: 'Send test email' }))
@@ -85,7 +85,7 @@ describe('AC-08.6 preview and AC-08.11 test email', () => {
 
   it('AC-08.11 moves a 400 on the test email to the fields and closes the dialog', async () => {
     setup(() => ({ status: 400, body: problem({ body: ['The body must contain {{Link}}.'] }) }))
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Send me a test email' }))
     fireEvent.click(screen.getByRole('button', { name: 'Send test email' }))
@@ -96,7 +96,7 @@ describe('AC-08.6 preview and AC-08.11 test email', () => {
 
   it('AC-08.11 cancelling the test email dialog sends nothing', async () => {
     const calls = setup(() => ({ status: 200 }))
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Send me a test email' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))

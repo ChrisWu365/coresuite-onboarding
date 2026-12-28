@@ -23,7 +23,7 @@ describe('menu and pages follow the role', () => {
   it('AC-31.15 shows a Member every area it can read', async () => {
     scene.tenants = [asRole('Member')]
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
 
     expect(linkNames()).toEqual(['Dashboard', 'Candidates', 'Employees', 'Contracts', 'H&S documents', 'Email outbox', 'Email templates', 'Sites'])
@@ -32,7 +32,7 @@ describe('menu and pages follow the role', () => {
   it('AC-31.15 drops the items a role cannot read, and the heading of a group with no item left', async () => {
     scene.tenants = [customRole(['sites.read', 'emails.read'])]
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
 
     expect(linkNames()).toEqual(['Dashboard', 'Email outbox', 'Email templates', 'Sites'])
@@ -45,7 +45,7 @@ describe('menu and pages follow the role', () => {
   it('AC-31.15 shows only the dashboard when the role reads no area', async () => {
     scene.tenants = [customRole([])]
     serve()
-    renderApp('/hs-documents')
+    renderApp('/app/hs-documents')
     await screen.findByRole('heading', { name: 'You do not have access to this page.' })
 
     expect(linkNames()).toEqual(['Dashboard'])
@@ -53,13 +53,13 @@ describe('menu and pages follow the role', () => {
   })
 
   it.each([
-    ['/hs-documents', '/api/admin/hs-documents'],
-    ['/candidates', '/api/admin/candidates'],
-    ['/employees/e-1', '/api/admin/employees/e-1'],
-    ['/email-templates/Invitation', '/api/admin/email-templates/Invitation'],
-    ['/Candidates', '/api/admin/candidates'],
-    ['/HS-Documents', '/api/admin/hs-documents'],
-    ['/EMPLOYEES/e-1', '/api/admin/employees/e-1'],
+    ['/app/hs-documents', '/api/admin/hs-documents'],
+    ['/app/candidates', '/api/admin/candidates'],
+    ['/app/employees/e-1', '/api/admin/employees/e-1'],
+    ['/app/email-templates/Invitation', '/api/admin/email-templates/Invitation'],
+    ['/APP/Candidates', '/api/admin/candidates'],
+    ['/App/HS-Documents', '/api/admin/hs-documents'],
+    ['/APP/EMPLOYEES/e-1', '/api/admin/employees/e-1'],
   ])('AC-31.15 opening %s by URL shows the page without access, inside the shell, and asks for no data', async (url, request) => {
     scene.tenants = [customRole(['sites.read'])]
     serve()
@@ -68,14 +68,14 @@ describe('menu and pages follow the role', () => {
     expect(await screen.findByRole('heading', { name: 'You do not have access to this page.' })).toBeTruthy()
     expect(screen.getByText('Your role at this company does not include it. Ask an owner if you need it.')).toBeTruthy()
     expect(screen.getByRole('complementary')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Go to the dashboard' }).getAttribute('href')).toBe('/')
+    expect(screen.getByRole('link', { name: 'Go to the dashboard' }).getAttribute('href')).toBe('/app')
     expect(paths().filter((path) => path.startsWith(request))).toEqual([])
   })
 
   it('AC-31.15 an unknown URL stays open: the not-found page, not the page without access', async () => {
     scene.tenants = [customRole([])]
     serve()
-    renderApp('/no-such-page')
+    renderApp('/app/no-such-page')
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'You do not have access to this page.' })).toBeNull()
@@ -84,7 +84,7 @@ describe('menu and pages follow the role', () => {
   it('AC-31.15 opens an area for a role that reads it', async () => {
     scene.tenants = [customRole(['sites.read'])]
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     expect(await screen.findByRole('heading', { name: 'Sites' })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'You do not have access to this page.' })).toBeNull()
@@ -95,7 +95,7 @@ describe('the Members page follows members.read', () => {
   it.each(['Owner', 'Admin'] as const)('AC-33.15 shows %s a Members item under Organisation', async (role) => {
     scene.tenants = [asRole(role)]
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
 
     expect(linkNames()).toContain('Members')
@@ -105,7 +105,7 @@ describe('the Members page follows members.read', () => {
   it('AC-31.15 shows a Member neither the item nor the page', async () => {
     scene.tenants = [asRole('Member')]
     serve()
-    renderApp('/members')
+    renderApp('/app/members')
 
     expect(await screen.findByRole('heading', { name: 'You do not have access to this page.' })).toBeTruthy()
     expect(linkNames()).not.toContain('Members')
@@ -117,7 +117,7 @@ describe('the role in the shell', () => {
   it.each(['Owner', 'Admin', 'Member'] as const)('AC-31.16 the user panel names the role %s in the open company', async (role) => {
     scene.tenants = [asRole(role)]
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     expect(await within(await screen.findByRole('complementary')).findByText(role)).toBeTruthy()
   })
@@ -125,10 +125,10 @@ describe('the role in the shell', () => {
   it('AC-31.3 the role and permissions are those of the open company only', async () => {
     scene.tenants = [asRole('Member', 't-alpha', 'Alpha Ltd'), asRole('Owner', 't-beta', 'Beta Ltd')]
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     expect(await within(await screen.findByRole('complementary')).findByText('Member')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Company: Alpha Ltd. Switch company' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Workspace: Alpha Ltd. Switch workspace' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'New site' })).toBeNull()
   })
 })
@@ -139,7 +139,7 @@ describe('the past-due banner', () => {
   it('AC-31.25 is shown to an owner', async () => {
     scene.tenants = [pastDue]
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     expect(await screen.findByText(banner)).toBeTruthy()
   })
@@ -147,7 +147,7 @@ describe('the past-due banner', () => {
   it.each(['Admin', 'Member'] as const)('AC-31.25 is not shown to a %s, who still works as usual', async (role) => {
     scene.tenants = [asRole(role, pastDue.id, pastDue.name, { status: 'PastDue' })]
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     await screen.findByRole('heading', { name: 'Sites' })
     expect(screen.queryByText(banner)).toBeNull()

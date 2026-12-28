@@ -25,6 +25,7 @@ public class CandidateRegenerateLinkTests(ApiFactory factory)
     }
 
     [Fact]
+    [Trait("AC", "AC-45.21")]
     public async Task Regenerate_invalidates_the_old_hash_and_returns_a_new_link()
     {
         using var client = await AdminAsync();

@@ -78,7 +78,7 @@ export function SiteAssignments({ siteId, isActive }: Props) {
             {assignments.data.map((a) => (
               <TableRow key={a.id}>
                 <TableCell>
-                  <Link to="/employees/$employeeId" params={{ employeeId: a.employeeId }} className="font-medium text-foreground hover:text-accent">
+                  <Link to="/app/employees/$employeeId" params={{ employeeId: a.employeeId }} className="font-medium text-foreground hover:text-accent">
                     {a.employeeName}
                   </Link>
                 </TableCell>

@@ -55,7 +55,7 @@ function serveSite(site = depot, initial: SiteAssignment[] = [active, ended], af
 }
 
 async function open(site = depot) {
-  renderApp(`/sites/${site.id}`)
+  renderApp(`/app/sites/${site.id}`)
   await screen.findByRole('heading', { name: site.name })
   return within(await screen.findByRole('region', { name: 'Assignments' }))
 }
@@ -72,7 +72,7 @@ describe('site detail page', () => {
     expect(first.getByText('Sous chef')).toBeTruthy()
     expect(first.getByText('7 Dec 2026')).toBeTruthy()
     expect(first.getByText('Active').className).toContain('bg-success-soft')
-    expect(first.getByRole('link', { name: 'Noor Khan' }).getAttribute('href')).toBe(`/employees/${noor.id}`)
+    expect(first.getByRole('link', { name: 'Noor Khan' }).getAttribute('href')).toBe(`/app/employees/${noor.id}`)
     const second = within(section.getByRole('row', { name: /Omar Said/ }))
     expect(second.getByText('Ended')).toBeTruthy()
     expect(second.getByText('30 Nov 2026')).toBeTruthy()
@@ -173,7 +173,7 @@ describe('site detail page', () => {
       }
       return { status: 200, body: url.pathname.endsWith('/assignments') ? [] : site }
     })
-    renderApp(`/sites/${depot.id}`)
+    renderApp(`/app/sites/${depot.id}`)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Edit site' }))
     const sheet = within(await screen.findByRole('dialog', { name: 'Edit site' }))
@@ -187,10 +187,10 @@ describe('site detail page', () => {
 describe('sites list navigation', () => {
   it('opens the site page from the name link', async () => {
     serve([depot])
-    const router = renderApp('/sites')
+    const router = renderApp('/app/sites')
 
     fireEvent.click(await screen.findByRole('link', { name: 'Auckland Depot' }))
 
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/sites/${depot.id}`))
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/app/sites/${depot.id}`))
   })
 })

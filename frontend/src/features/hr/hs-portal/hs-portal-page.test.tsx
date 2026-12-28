@@ -2,7 +2,6 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken, signIn } from '@/auth/userManager'
 import * as saveBlob from '@/features/hr/shared/save-blob'
-import { isPublicPath } from '@/routes/__root'
 import { renderApp } from '@/test/render-app'
 import { itemOf, portalOf, serve, token, base } from '@/test/hs-portal'
 
@@ -17,14 +16,7 @@ beforeEach(() => {
 const open = () => renderApp(`/hs/${token}`)
 
 describe('public route', () => {
-  it('matches paths under /hs/ only', () => {
-    expect(isPublicPath('/hs/abc')).toBe(true)
-    expect(isPublicPath('/hs')).toBe(false)
-    expect(isPublicPath('/hs-documents/abc')).toBe(false)
-    expect(isPublicPath('/employees/hs/abc')).toBe(false)
-  })
-
-  it('renders without sign-in, the admin shell or any authenticated request', async () => {
+  it('AC-45.6 renders without sign-in, the admin shell or any authenticated request', async () => {
     const calls = serve({ get: () => ({ status: 200, body: portalOf([itemOf()]) }) })
 
     open()

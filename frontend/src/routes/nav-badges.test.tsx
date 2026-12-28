@@ -28,7 +28,7 @@ function serve(counts: () => { status: number; body?: unknown }) {
 describe('sidebar count badges', () => {
   it('AC-23.10 shows the counts on Candidates and Email outbox, and none on other items', async () => {
     serve(() => ({ status: 200, body: { candidatesToReview: 3, failedEmails: 12 } }))
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     await waitFor(() => expect(badge('Candidates')?.textContent).toBe('3 waiting'))
     expect(badge('Email outbox')?.textContent).toBe('12 waiting')
@@ -38,7 +38,7 @@ describe('sidebar count badges', () => {
 
   it('AC-23.10 shows no badge at 0', async () => {
     const calls = serve(() => ({ status: 200, body: { candidatesToReview: 0, failedEmails: 1 } }))
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     await waitFor(() => expect(badge('Email outbox')).not.toBeNull())
     expect(calls).toHaveLength(1)
@@ -47,7 +47,7 @@ describe('sidebar count badges', () => {
 
   it('AC-23.11 shows no badge when the request fails', async () => {
     const calls = serve(() => ({ status: 500 }))
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     await waitFor(() => expect(calls.length).toBeGreaterThan(0))
     await screen.findByRole('heading', { name: 'Sites' })
@@ -58,7 +58,7 @@ describe('sidebar count badges', () => {
   it('AC-23.10 refetches the counts on every navigation', async () => {
     let waiting = 3
     const calls = serve(() => ({ status: 200, body: { candidatesToReview: waiting, failedEmails: 0 } }))
-    renderApp('/sites')
+    renderApp('/app/sites')
     await waitFor(() => expect(badge('Candidates')?.textContent).toBe('3 waiting'))
 
     waiting = 2

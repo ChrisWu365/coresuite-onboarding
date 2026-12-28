@@ -12,7 +12,7 @@ beforeEach(() => {
 
 async function openSheet(over: Parameters<typeof employeeDetailOf>[0] = {}, write?: Parameters<typeof serveEmployeeDetail>[1]) {
   const api = serveEmployeeDetail(employeeDetailOf(over), write)
-  renderApp(`/employees/${detailId}`)
+  renderApp(`/app/employees/${detailId}`)
   fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }))
   const sheet = within(await screen.findByRole('dialog', { name: 'Edit profile' }))
   // AC-41.4: Save is off until the date of birth and address are loaded (or were never offered).

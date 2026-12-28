@@ -85,7 +85,7 @@ function DocumentsTable({ documents }: Readonly<{ documents: HsDocument[] }>) {
         {documents.map((document) => (
           <TableRow key={document.id}>
             <TableCell>
-              <Link to="/hs-documents/$hsDocumentId" params={{ hsDocumentId: document.id }} className="font-medium text-foreground hover:text-accent">
+              <Link to="/app/hs-documents/$hsDocumentId" params={{ hsDocumentId: document.id }} className="font-medium text-foreground hover:text-accent">
                 {document.title}
               </Link>
             </TableCell>

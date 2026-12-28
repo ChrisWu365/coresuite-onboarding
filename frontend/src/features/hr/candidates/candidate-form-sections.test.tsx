@@ -14,7 +14,7 @@ beforeEach(() => {
 describe('New candidate sheet', () => {
   it('AC-22.14 groups the fields in Candidate and Offer sections, then the review and email choices', async () => {
     serve([])
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     const candidate = within(sheet.getByRole('group', { name: 'Candidate' }))
@@ -33,7 +33,7 @@ describe('New candidate sheet', () => {
 
   it('AC-22.14 becomes "Candidate created" with the link, Copy link, the NZ expiry and Done as the only button', async () => {
     serve([], () => ({ status: 201, body: { ...issuedLink, emailSent: false } }))
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
     await sheet.findByLabelText('Contract template')
 

@@ -26,7 +26,7 @@ describe('a company without access, seen from the candidate portal', () => {
   it('AC-29.26 shows the neutral page on the first load, with no retry and no word about why', async () => {
     const calls = servePortal({ get: unavailable })
 
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
     expectNeutralPage()
@@ -35,7 +35,7 @@ describe('a company without access, seen from the candidate portal', () => {
 
   it('AC-29.26 shows it when "Send me a new link" is refused', async () => {
     servePortal({ get: () => ({ status: 403, body: { title: 'x', reason: 'expired' } }), resend: unavailable })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Send me a new link' }))
 
@@ -45,7 +45,7 @@ describe('a company without access, seen from the candidate portal', () => {
 
   it('AC-37.7 replaces the open step when a save is refused', async () => {
     servePortal({ get: () => ({ status: 200, body: portalForm }), step: unavailable })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
     await screen.findByLabelText('Legal first name')
     fillIdentity()
 
@@ -57,7 +57,7 @@ describe('a company without access, seen from the candidate portal', () => {
 
   it('AC-37.7 shows it when the summary is refused after the form said locked', async () => {
     servePortal({ get: lockedGet, summary: unavailable })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
     expectNeutralPage()
@@ -73,7 +73,7 @@ describe('a company without access, seen from the candidate portal', () => {
       signed: unavailable,
       ack: unavailable,
     })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     fireEvent.click(await screen.findByRole('button', { name: button }))
 

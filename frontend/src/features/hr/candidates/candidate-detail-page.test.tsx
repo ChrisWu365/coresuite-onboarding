@@ -33,7 +33,7 @@ describe('candidate detail', () => {
         ],
       }),
     )
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeTruthy()
     // AC-22.9: the panel shows the latest three events until "Show all".
@@ -72,7 +72,7 @@ describe('candidate detail', () => {
         history: [{ action: 'Activated', fromStatus: 'ReadyForActivation', toStatus: 'Active', reason: 'emp-123', actor: 'admin', occurredAt: '2026-12-03T00:00:00Z' }],
       }),
     )
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     expect(await screen.findByText('Worker activated')).toBeTruthy()
     expect(screen.getByText('Employee ID: emp-123')).toBeTruthy()
@@ -80,7 +80,7 @@ describe('candidate detail', () => {
 
   it('marks a missing personal field as not provided and an empty history', async () => {
     serveDetail(detailOf({ status: 'Invited', dateOfBirthMasked: null, phone: null, addressMasked: null }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
     expect(screen.getAllByText('Not provided').length).toBeGreaterThanOrEqual(3)
@@ -90,12 +90,12 @@ describe('candidate detail', () => {
 
   it('AC-17.15 shows the activated state with a link to the employee and no action left', async () => {
     serveDetail(detailOf({ status: 'Active', convertedEmployeeId: 'emp-123' }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
     expect(screen.getAllByText('Activated').filter((el) => !el.closest('[aria-label="Onboarding progress"]'))).toHaveLength(1)
     expect(screen.getByText(/This worker was activated and is now an employee\./)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'View employee' }).getAttribute('href')).toBe('/employees/emp-123')
+    expect(screen.getByRole('link', { name: 'View employee' }).getAttribute('href')).toBe('/app/employees/emp-123')
     expect(actionNames()).toEqual([])
     expect(screen.queryByRole('button', { name: 'Upload' })).toBeNull()
   })
@@ -111,7 +111,7 @@ describe('candidate detail', () => {
     ['Rejected', ['Upload']],
   ])('AC-13.5 AC-17.2 AC-22.16 offers only the legal actions for %s', async (status, expected) => {
     serveDetail(detailOf({ status }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
     expect(actionNames()).toEqual(expected.filter((name) => name !== 'Upload'))
@@ -133,7 +133,7 @@ describe('candidate detail', () => {
         },
       }),
     )
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
     const agreement = within(screen.getByRole('region', { name: 'Agreement' }))
@@ -147,7 +147,7 @@ describe('candidate detail', () => {
 
   it('AC-13.19 says no agreement is generated yet and offers no download', async () => {
     serveDetail(detailOf({ status: 'PendingReview' }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
     const agreement = within(screen.getByRole('region', { name: 'Agreement' }))
@@ -158,7 +158,7 @@ describe('candidate detail', () => {
 
   it('reports a failed load', async () => {
     mockApi(() => ({ status: 500, body: { title: 'Boom' } }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe('Could not load the candidate. Reload the page to try again.')
@@ -167,11 +167,11 @@ describe('candidate detail', () => {
 
   it('AC-02.39 says "Candidate not found." with a link back and no Retry for an unknown candidate', async () => {
     mockApi(() => ({ status: 404, body: { status: 404, title: 'Not Found' } }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     expect((await screen.findByRole('alert')).textContent).toBe('Candidate not found.')
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
-    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Candidates' }).getAttribute('href')).toBe('/candidates')
+    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Candidates' }).getAttribute('href')).toBe('/app/candidates')
   })
 
   it('retries a failed load and then shows the candidate', async () => {
@@ -180,7 +180,7 @@ describe('candidate detail', () => {
       if (url.pathname !== `/api/admin/candidates/${detailId}`) return { status: 200, body: [] }
       return failing ? { status: 500, body: { title: 'Server error' } } : { status: 200, body: detailOf() }
     })
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     await screen.findByRole('alert', {}, { timeout: 10_000 })
     failing = false

@@ -18,7 +18,7 @@ const columns = helper.columns([
       <div className="flex items-center gap-2.5">
         <Avatar name={info.getValue()} />
         <Link
-          to="/employees/$employeeId"
+          to="/app/employees/$employeeId"
           params={{ employeeId: info.row.original.id }}
           className="font-medium text-foreground hover:underline"
           onClick={(event) => event.stopPropagation()}
@@ -78,7 +78,7 @@ export function EmployeesTable({ employees }: Readonly<{ employees: Employee[] }
           <TableRow
             key={row.id}
             className="cursor-pointer"
-            onClick={() => void navigate({ to: '/employees/$employeeId', params: { employeeId: row.original.id } })}
+            onClick={() => void navigate({ to: '/app/employees/$employeeId', params: { employeeId: row.original.id } })}
           >
             {row.getAllCells().map((cell) => (
               <TableCell key={cell.id}>

@@ -63,7 +63,7 @@ public class CandidatesApiTests(ApiFactory factory)
 
     public static string TokenOf(CandidateLinkResponse link)
     {
-        const string Prefix = ApiFactory.SpaOrigin + "/apply/";
+        const string Prefix = ApiFactory.SpaOrigin + "/onboard/";
         Assert.StartsWith(Prefix, link.SubmissionUrl);
         return link.SubmissionUrl![Prefix.Length..];
     }
@@ -77,6 +77,7 @@ public class CandidatesApiTests(ApiFactory factory)
     }
 
     [Fact]
+    [Trait("AC", "AC-45.21")]
     public async Task Create_returns_201_with_an_invited_candidate_and_a_one_time_link()
     {
         using var client = await AdminAsync();

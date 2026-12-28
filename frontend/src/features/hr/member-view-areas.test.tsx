@@ -22,7 +22,7 @@ describe('AC-31.17 read-only Member view: contract templates', () => {
   it('AC-31.15 the list has no Upload template button', async () => {
     signInAs('Member')
     mockApi(() => ({ status: 200, body: [templateOf()] }))
-    renderApp('/contracts')
+    renderApp('/app/contracts')
     expect(await screen.findByRole('link', { name: 'Casual employment agreement' })).toBeTruthy()
     none(['Upload template'])
   })
@@ -30,7 +30,7 @@ describe('AC-31.17 read-only Member view: contract templates', () => {
   it('AC-31.15 an empty list shows no Upload the first one button', async () => {
     signInAs('Member')
     mockApi(() => ({ status: 200, body: [] }))
-    renderApp('/contracts')
+    renderApp('/app/contracts')
 
     expect(await screen.findByText('No contract templates yet.')).toBeTruthy()
     none(['Upload the first one'])
@@ -40,7 +40,7 @@ describe('AC-31.17 read-only Member view: contract templates', () => {
   it('AC-31.15 AC-31.12 the template page has no Deactivate or Upload new version for a Member, but the version download (contract_templates.read only)', async () => {
     signInAs('Member')
     mockApi(() => ({ status: 200, body: templateDetailOf() }))
-    renderApp('/contracts/ct-1')
+    renderApp('/app/contracts/ct-1')
 
     expect(await screen.findByRole('heading', { name: 'Casual employment agreement' })).toBeTruthy()
     expect(screen.getByText('agreement-v2.docx')).toBeTruthy()
@@ -52,7 +52,7 @@ describe('AC-31.17 read-only Member view: contract templates', () => {
   it('AC-31.15 an Admin sees all of them', async () => {
     signInAs('Admin')
     mockApi(() => ({ status: 200, body: templateDetailOf() }))
-    renderApp('/contracts/ct-1')
+    renderApp('/app/contracts/ct-1')
 
     expect(await screen.findByRole('button', { name: 'Upload new version' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Deactivate' })).toBeTruthy()
@@ -64,7 +64,7 @@ describe('AC-31.17 read-only Member view: H&S documents', () => {
   it('AC-31.15 the list has no upload button, an empty one only the sample', async () => {
     signInAs('Member')
     mockApi(() => ({ status: 200, body: [hsDocumentOf()] }))
-    renderApp('/hs-documents')
+    renderApp('/app/hs-documents')
     expect(await screen.findByRole('link', { name: 'Fire safety' })).toBeTruthy()
     none([/^Upload H&S/])
   })
@@ -72,7 +72,7 @@ describe('AC-31.17 read-only Member view: H&S documents', () => {
   it('AC-31.15 an empty list shows no Upload the first one button', async () => {
     signInAs('Member')
     mockApi(() => ({ status: 200, body: [] }))
-    renderApp('/hs-documents')
+    renderApp('/app/hs-documents')
 
     expect(await screen.findByText('No H&S documents yet.')).toBeTruthy()
     none(['Upload the first one'])
@@ -81,7 +81,7 @@ describe('AC-31.17 read-only Member view: H&S documents', () => {
   it('AC-31.15 AC-31.12 the document page has no Deactivate, Assign or Publish new version, but the version download (hs.read only)', async () => {
     signInAs('Member')
     mockApi(() => ({ status: 200, body: hsDetailOf() }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     expect(await screen.findByRole('heading', { name: 'Fire safety' })).toBeTruthy()
     none(['Deactivate', 'Assign', 'Publish new version'])
@@ -91,7 +91,7 @@ describe('AC-31.17 read-only Member view: H&S documents', () => {
   it('AC-31.15 an Admin can download a version', async () => {
     signInAs('Admin')
     mockApi(() => ({ status: 200, body: hsDetailOf() }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     expect(await screen.findByRole('heading', { name: 'Fire safety' })).toBeTruthy()
     expect(screen.getAllByRole('button', { name: /^Download version/ }).length).toBeGreaterThan(0)
@@ -100,7 +100,7 @@ describe('AC-31.17 read-only Member view: H&S documents', () => {
   it('AC-31.15 assigning needs hs.manage and the employees to choose from', async () => {
     signInAs('Admin', ['hs.read', 'hs.manage'])
     mockApi(() => ({ status: 200, body: hsDetailOf() }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     expect(await screen.findByRole('button', { name: 'Deactivate' })).toBeTruthy()
     none(['Assign'])
@@ -113,7 +113,7 @@ describe('AC-31.17 read-only Member view: email outbox and templates', () => {
   it('AC-31.15 the outbox has no Retry all failed and no row Retry, and the alert does not tell to retry', async () => {
     signInAs('Member')
     mockApi((_method, url) => (url.pathname.includes('attention-counts') ? { status: 200, body: { candidatesToReview: 0, failedEmails: 1 } } : { status: 200, body: outboxPageOf([failedItem]) }))
-    renderApp('/email-outbox')
+    renderApp('/app/email-outbox')
 
     expect(await screen.findByText('ResendException')).toBeTruthy()
     none(['Retry all failed', /^Retry email for/])
@@ -124,7 +124,7 @@ describe('AC-31.17 read-only Member view: email outbox and templates', () => {
   it('AC-31.15 a recipient is plain text without the read permission of the page behind the name', async () => {
     signInAs('Member', ['emails.read'])
     mockApi(() => ({ status: 200, body: outboxPageOf([failedItem]) }))
-    renderApp('/email-outbox')
+    renderApp('/app/email-outbox')
 
     expect(await screen.findByText('Ben Hall')).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Ben Hall' })).toBeNull()
@@ -133,7 +133,7 @@ describe('AC-31.17 read-only Member view: email outbox and templates', () => {
   it('AC-31.15 the template list stays a read-only list and the template page shows the wording read-only, with no action', async () => {
     signInAs('Member')
     mockTemplateApi(() => ({ status: 500 }), emailTemplateOf())
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     const body = await screen.findByLabelText('Body')
     expect((body as HTMLTextAreaElement).readOnly).toBe(true)
@@ -145,7 +145,7 @@ describe('AC-31.17 read-only Member view: email outbox and templates', () => {
   it('AC-31.15 an Admin edits the template', async () => {
     signInAs('Admin')
     mockTemplateApi(() => ({ status: 500 }), emailTemplateOf())
-    renderApp('/email-templates/Invitation')
+    renderApp('/app/email-templates/Invitation')
 
     expect(await screen.findByRole('button', { name: 'Save' })).toBeTruthy()
     expect(screen.getByLabelText<HTMLTextAreaElement>('Body').readOnly).toBe(false)

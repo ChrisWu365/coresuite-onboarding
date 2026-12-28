@@ -14,7 +14,7 @@ beforeEach(() => {
 
 async function open(over: Partial<CandidateDetail>) {
   const api = serveDetail(detailOf(over))
-  renderApp(`/candidates/${detailId}`)
+  renderApp(`/app/candidates/${detailId}`)
   await screen.findByRole('heading', { name: 'Ada Lovelace', level: 1 })
   return api
 }
@@ -72,7 +72,7 @@ describe('candidate header', () => {
 
     const header = headerOf()
     expect(header.getAllByText('Activated').filter((el) => !el.closest('ol'))).toHaveLength(1)
-    expect(header.getByRole('link', { name: 'Employee record' }).getAttribute('href')).toBe('/employees/emp-123')
+    expect(header.getByRole('link', { name: 'Employee record' }).getAttribute('href')).toBe('/app/employees/emp-123')
   })
 
   it('AC-22.20 a candidate who is not activated has no employee record link', async () => {
@@ -87,7 +87,7 @@ describe('previous employment notice', () => {
     await open({ previousEmployment: { id: 'emp-old', fullName: 'Noor Khan', endDate: '2026-11-30' } })
 
     expect(screen.getByText('Previously employed: Noor Khan, until 30 Nov 2026')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'View previous record' }).getAttribute('href')).toBe('/employees/emp-old')
+    expect(screen.getByRole('link', { name: 'View previous record' }).getAttribute('href')).toBe('/app/employees/emp-old')
   })
 
   it('AC-26.1 leaves "until" out when the former employment has no end date', async () => {

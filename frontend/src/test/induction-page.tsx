@@ -32,7 +32,7 @@ export const base = (items = [quizItem, readItem]): Parameters<typeof servePorta
 
 export async function open(extra: Parameters<typeof servePortal>[0] = {}, items = [quizItem, readItem]) {
   const calls = servePortal({ ...base(items), ...extra })
-  renderApp(`/apply/${token}`)
+  renderApp(`/onboard/${token}`)
   await screen.findByRole('heading', { name: 'Health & Safety induction' })
   return calls
 }

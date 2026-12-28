@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
+import { meQueryOptions } from '@/api/me-api'
 import { PageHeader } from '@/components/layout/page-header'
 import { PlatformRefused } from '@/components/layout/platform-refused'
 import { Alert } from '@/components/ui/alert'
@@ -46,6 +47,9 @@ export function CompanyPage({ tenantId, created }: Readonly<{ tenantId: string; 
   function done(next: TenantDetail, title: string, text: string) {
     queryClient.setQueryData(companyKey(next.id), next)
     void queryClient.invalidateQueries({ queryKey: companiesKey, exact: true })
+    // AC-45.11: it may be a company of the administrator's own (name, status, last day). Not awaited: the change is made
+    // whatever this read says, and a workspace opened before it has answered waits for it (`TenantGate`).
+    void queryClient.invalidateQueries({ queryKey: meQueryOptions.queryKey })
     setOpen(undefined)
     setNotice({ kind: 'done', title, text })
   }

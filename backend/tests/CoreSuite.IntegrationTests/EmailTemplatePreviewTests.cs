@@ -30,7 +30,7 @@ public class EmailTemplatePreviewTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var preview = (await response.Content.ReadFromJsonAsync<EmailTemplatePreviewResponse>())!;
         Assert.Equal("Welcome Alex Taylor", preview.Subject);
-        Assert.Equal("Hello Alex Taylor,\n\nGo to https://example.com/apply/sample-link as Warehouse Operator" + SampleSignOff, preview.Body);
+        Assert.Equal("Hello Alex Taylor,\n\nGo to https://example.com/onboard/sample-link as Warehouse Operator" + SampleSignOff, preview.Body);
         Assert.Equal(Snapshot(before), Snapshot(await GetOkAsync(admin, EmailTemplateKey.Invitation)));
         Assert.Equal((sentBefore, attemptsBefore), (factory.EmailSender.Sent.Count, factory.EmailSender.Attempts));
     }

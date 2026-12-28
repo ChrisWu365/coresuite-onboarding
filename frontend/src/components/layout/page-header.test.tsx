@@ -17,10 +17,10 @@ it('AC-21.5 shows the meta and the actions beside the title', () => {
 })
 
 it('AC-21.5 shows the breadcrumb above the title, parents first', () => {
-  render(<PageHeader title="Ada Lovelace" breadcrumb={[<a key="1" href="/employees">Employees</a>, <span key="2">Ada Lovelace</span>]} />)
+  render(<PageHeader title="Ada Lovelace" breadcrumb={[<a key="1" href="/app/employees">Employees</a>, <span key="2">Ada Lovelace</span>]} />)
 
   const breadcrumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
-  expect(breadcrumb.getByRole('link', { name: 'Employees' }).getAttribute('href')).toBe('/employees')
+  expect(breadcrumb.getByRole('link', { name: 'Employees' }).getAttribute('href')).toBe('/app/employees')
   expect(breadcrumb.getByText('Ada Lovelace')).toBeTruthy()
 })
 

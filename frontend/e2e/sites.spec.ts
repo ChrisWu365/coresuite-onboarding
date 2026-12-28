@@ -13,7 +13,7 @@ test('the admin creates, edits and deactivates a site, then finds it under "Show
   const renamed = `E2E Renamed ${suffix}`
 
   await signIn(page)
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/app$/)
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Sites' }).click()
   await expect(page.getByRole('heading', { name: 'Sites' })).toBeVisible()
 

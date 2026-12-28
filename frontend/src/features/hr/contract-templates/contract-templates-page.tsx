@@ -87,7 +87,7 @@ function TemplatesTable({ templates }: Readonly<{ templates: ContractTemplate[] 
           <TableRow key={template.id}>
             <TableCell>
               <Link
-                to="/contracts/$templateId"
+                to="/app/contracts/$templateId"
                 params={{ templateId: template.id }}
                 className="font-medium text-foreground hover:text-accent"
               >

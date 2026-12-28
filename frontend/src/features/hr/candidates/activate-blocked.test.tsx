@@ -19,7 +19,7 @@ const activate = { name: 'Activate worker' }
 async function open(permissions: readonly PermissionKey[], candidate: Parameters<typeof detailOf>[0] = { status: 'ReadyForActivation' }) {
   signInAs('Admin', permissions)
   serveDetail(detailOf(candidate))
-  renderApp(`/candidates/${candidateId}`)
+  renderApp(`/app/candidates/${candidateId}`)
   await screen.findByRole('heading', { name: 'Ada Lovelace' })
 }
 

@@ -101,7 +101,7 @@ export function HsLinkPanel({ employeeId }: Readonly<{ employeeId: string }>) {
         <p role="status" className="text-sm text-body">
           Link email queued.{' '}
           {canOpenOutbox && (
-            <Link to="/email-outbox" className="text-accent underline">
+            <Link to="/app/email-outbox" className="text-accent underline">
               Open the Email outbox
             </Link>
           )}

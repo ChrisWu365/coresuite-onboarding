@@ -16,7 +16,7 @@ const group = (name: string) => within(screen.getByRole('region', { name }))
 
 async function open(over: Parameters<typeof detailOf>[0] = {}) {
   serveDetail(detailOf(over))
-  renderApp(`/candidates/${detailId}`)
+  renderApp(`/app/candidates/${detailId}`)
   await screen.findByRole('heading', { name: 'Onboarding details' })
 }
 

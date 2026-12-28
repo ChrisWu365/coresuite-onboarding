@@ -14,7 +14,7 @@ beforeEach(() => {
 describe('AC-13.1 the contract agreement settings', () => {
   it('AC-13.1 offers the active templates only, defaults to the most recently changed and sends the review switch', async () => {
     const api = serve([], () => ({ status: 201, body: issuedLink }))
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     const select = await sheet.findByLabelText<HTMLSelectElement>('Contract template')
@@ -41,7 +41,7 @@ describe('AC-13.1 the contract agreement settings', () => {
 
   it('AC-13.4 requires a valid start date in the browser', async () => {
     const api = serve([])
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
     await sheet.findByLabelText('Contract template')
 
@@ -54,7 +54,7 @@ describe('AC-13.1 the contract agreement settings', () => {
 
   it('AC-13.4 shows the server answer for a start date in the past under the field', async () => {
     serve([], () => ({ status: 400, body: { status: 400, title: 'Validation failed', errors: { startDate: ['Start date cannot be in the past.'] } } }))
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
     await sheet.findByLabelText('Contract template')
 
@@ -66,7 +66,7 @@ describe('AC-13.1 the contract agreement settings', () => {
 
   it('AC-13.3 shows the server refusal for an inactive template on the form', async () => {
     serve([], () => ({ status: 409, body: { status: 409, title: 'Conflict', errors: { contractTemplateId: ['The contract template is not active.'] } } }))
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
     await sheet.findByLabelText('Contract template')
 
@@ -78,7 +78,7 @@ describe('AC-13.1 the contract agreement settings', () => {
 
   it('AC-13.3 says there is no active template and explains what to do', async () => {
     serve([], () => ({ status: 201, body: issuedLink }), undefined, [retiredTemplate])
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     expect((await sheet.findByText(/There is no active contract template/)).getAttribute('role')).toBe('alert')
@@ -91,7 +91,7 @@ describe('AC-13.1 the contract agreement settings', () => {
       if (url.pathname === '/api/admin/contract-templates') return healthy ? { status: 200, body: [standardTemplate] } : { status: 500 }
       return { status: 200, body: method === 'GET' ? [] : issuedLink }
     })
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     expect((await sheet.findByText('Could not load the contract templates.'))).toBeTruthy()
@@ -103,7 +103,7 @@ describe('AC-13.1 the contract agreement settings', () => {
 
   it('shows the loading state while the templates load', async () => {
     serve([])
-    renderApp('/candidates')
+    renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     expect(sheet.getByText('Loading the contract templates…')).toBeTruthy()

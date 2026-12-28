@@ -12,7 +12,7 @@ test('the admin takes a candidate from the invite through review to a generated 
   const name = `E2E Candidate ${suffix}`
 
   await signIn(page)
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/app$/)
 
   // Create: the invite locks the newest active template, so publish one first; the link is shown once, with its expiry.
   await publishContractTemplate(page)

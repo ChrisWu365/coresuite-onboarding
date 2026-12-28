@@ -15,7 +15,7 @@ public partial class WithholdingLinkTests(ApiFactory factory)
 {
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
 
-    [GeneratedRegex(@"/apply/([A-Za-z0-9_\-]+)")]
+    [GeneratedRegex(@"/onboard/([A-Za-z0-9_\-]+)")]
     private static partial Regex LinkInBody();
 
     private static object InviteBody(string email, Access access) => new

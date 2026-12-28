@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setActiveTenant } from '@/api/me-api'
-import { asRole, resetScene, requests, scene, serve } from '@/test/company-access'
+import { asRole, openAccountMenu, resetScene, requests, scene, serve } from '@/test/company-access'
 import { renderApp } from '@/test/render-app'
 import { loadHome } from './page-load'
 
@@ -17,31 +17,33 @@ afterEach(() => {
 
 const leaveCalls = () => requests().filter((request) => request.url.endsWith('/api/admin/members/leave'))
 
+const leaveItem = async () => within(await openAccountMenu()).getByRole('menuitem', { name: 'Leave company' })
+
 async function openLeave() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Leave company' }))
+  fireEvent.click(await leaveItem())
   return within(await screen.findByRole('dialog', { name: 'Leave Alpha Ltd?' }))
 }
 
-describe('Leave company in the sidebar panel', () => {
+describe('Leave company in the account menu', () => {
   it.each(['Owner', 'Admin', 'Member'] as const)('AC-33.19 is offered to %s', async (role) => {
     scene.tenants = [asRole(role)]
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
 
-    expect(await within(await screen.findByRole('complementary')).findByRole('button', { name: 'Leave company' })).toBeTruthy()
+    expect(await leaveItem()).toBeTruthy()
   })
 
   it('AC-33.19 is offered in the icon rail too', async () => {
     localStorage.setItem('coresuite.sidebar-collapsed', 'true')
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
 
-    expect(await screen.findByRole('button', { name: 'Leave company' })).toBeTruthy()
+    expect(await leaveItem()).toBeTruthy()
   })
 
   it('AC-33.19 asks first, in a danger dialog, and sends nothing until confirmed', async () => {
     serve()
-    renderApp('/sites')
+    renderApp('/app/sites')
     const dialog = await openLeave()
 
     expect(dialog.getByText(/You will no longer be able to open it\./)).toBeTruthy()
@@ -57,7 +59,7 @@ describe('Leave company in the sidebar panel', () => {
     scene.tenants = [asRole('Member')]
     serve()
     scene.other = (path) => (path === '/api/admin/members/leave' ? { status: 204 } : { status: 200, body: [] })
-    renderApp('/sites')
+    renderApp('/app/sites')
     const dialog = await openLeave()
 
     fireEvent.click(dialog.getByRole('button', { name: 'Leave company' }))
@@ -71,7 +73,7 @@ describe('Leave company in the sidebar panel', () => {
     const message = 'A company must keep at least one Owner.'
     serve()
     scene.other = (path) => (path === '/api/admin/members/leave' ? { status: 409, body: { title: 'Conflict', status: 409, errors: { status: [message] } } } : { status: 200, body: [] })
-    renderApp('/sites')
+    renderApp('/app/sites')
     const dialog = await openLeave()
 
     fireEvent.click(dialog.getByRole('button', { name: 'Leave company' }))

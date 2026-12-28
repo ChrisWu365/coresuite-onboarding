@@ -28,7 +28,7 @@ function serve(detail: () => Reply, post: () => Reply = () => ({ status: 200, bo
 describe('AC-12.12 contract template detail', () => {
   it('AC-12.12 shows title, status and the versions newest first with file, NZ publish time, publisher and the Latest badge', async () => {
     serve(() => ({ status: 200, body: templateDetailOf() }))
-    renderApp('/contracts/ct-1')
+    renderApp('/app/contracts/ct-1')
 
     expect(await screen.findByRole('heading', { name: 'Casual employment agreement' })).toBeTruthy()
     expect(screen.getByText('Active').className).toContain('bg-success-soft')
@@ -44,7 +44,7 @@ describe('AC-12.12 contract template detail', () => {
 
   it('AC-24.2 shows the version count, the Latest tag, the header actions and the upload rules', async () => {
     serve(() => ({ status: 200, body: templateDetailOf() }))
-    renderApp('/contracts/ct-1')
+    renderApp('/app/contracts/ct-1')
 
     const history = within(await screen.findByRole('region', { name: 'Version history' }))
     expect(history.getByText('2 versions')).toBeTruthy()
@@ -55,7 +55,7 @@ describe('AC-12.12 contract template detail', () => {
 
   it('AC-24.2 says an inactive template accepts no new version instead of offering the upload', async () => {
     serve(() => ({ status: 200, body: templateDetailOf({ isActive: false }) }))
-    renderApp('/contracts/ct-1')
+    renderApp('/app/contracts/ct-1')
 
     expect(await screen.findByText('This template accepts no new version')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Reactivate' })).toBeTruthy()
@@ -64,7 +64,7 @@ describe('AC-12.12 contract template detail', () => {
 
   it('AC-12.12 shows a loading state', async () => {
     mockUnansweredApi()
-    renderApp('/contracts/ct-1')
+    renderApp('/app/contracts/ct-1')
 
     expect((await screen.findAllByText('Loading…')).length).toBeGreaterThan(0)
   })
@@ -72,7 +72,7 @@ describe('AC-12.12 contract template detail', () => {
   it('AC-12.12 shows an error with Retry that loads the template again', async () => {
     let fail = true
     serve(() => (fail ? { status: 500, body: { title: 'x' } } : { status: 200, body: templateDetailOf() }))
-    renderApp('/contracts/ct-1')
+    renderApp('/app/contracts/ct-1')
 
     expect((await screen.findByRole('alert')).textContent).toBe('Could not load the contract template.')
     fail = false
@@ -83,7 +83,7 @@ describe('AC-12.12 contract template detail', () => {
 
   it('AC-12.16 shows "not found" without Retry on 404', async () => {
     serve(() => ({ status: 404, body: { title: 'Not found' } }))
-    renderApp('/contracts/missing')
+    renderApp('/app/contracts/missing')
 
     expect((await screen.findByRole('alert')).textContent).toBe('Contract template not found')
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
@@ -92,7 +92,7 @@ describe('AC-12.12 contract template detail', () => {
   it('AC-12.12 downloads the original .docx of a version through the document content endpoint', async () => {
     const save = vi.spyOn(saveBlob, 'saveBlob').mockImplementation(() => undefined)
     const calls = serve(() => ({ status: 200, body: templateDetailOf() }))
-    renderApp('/contracts/ct-1')
+    renderApp('/app/contracts/ct-1')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Download version 1' }))
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
@@ -105,7 +105,7 @@ describe('AC-12.12 contract template detail', () => {
     mockApi((_method, url) =>
       url.pathname.endsWith('/content') ? { status: 500, body: { title: 'x' } } : { status: 200, body: templateDetailOf() },
     )
-    renderApp('/contracts/ct-1')
+    renderApp('/app/contracts/ct-1')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Download version 2' }))
 
@@ -123,7 +123,7 @@ describe('AC-12.13 deactivate and reactivate', () => {
         return { status: 200, body: templateDetailOf({ isActive: false }).template }
       },
     )
-    renderApp('/contracts/ct-1')
+    renderApp('/app/contracts/ct-1')
     expect(await screen.findByRole('button', { name: 'Upload new version' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
@@ -143,7 +143,7 @@ describe('AC-12.13 deactivate and reactivate', () => {
         return { status: 200, body: templateDetailOf().template }
       },
     )
-    renderApp('/contracts/ct-1')
+    renderApp('/app/contracts/ct-1')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Reactivate' }))
 
@@ -153,7 +153,7 @@ describe('AC-12.13 deactivate and reactivate', () => {
 
   it('AC-12.13 shows the server message when the toggle fails', async () => {
     serve(() => ({ status: 200, body: templateDetailOf() }), () => ({ status: 404, body: { title: 'Not found', errors: { status: ['Template not found.'] } } }))
-    renderApp('/contracts/ct-1')
+    renderApp('/app/contracts/ct-1')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Deactivate' }))
 

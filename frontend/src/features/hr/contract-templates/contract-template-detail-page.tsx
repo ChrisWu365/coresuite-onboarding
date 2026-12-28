@@ -16,7 +16,7 @@ import { UploadTemplateSheet } from './upload-template-sheet'
 import { Loading } from '@/components/ui/loading'
 
 const listCrumb = (
-  <Link key="list" to="/contracts" className="text-accent hover:underline">
+  <Link key="list" to="/app/contracts" className="text-accent hover:underline">
     Contract templates
   </Link>
 )

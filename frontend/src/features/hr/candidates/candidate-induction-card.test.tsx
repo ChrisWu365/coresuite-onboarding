@@ -32,7 +32,7 @@ const hsDocuments = [
 describe('the induction on the candidate detail', () => {
   it('AC-16.14 shows ReadyForActivation, the outcome of every locked version and the signature evidence', async () => {
     serveDetail(detailOf({ status: 'ReadyForActivation', hsDocuments, induction }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     const agreement = within(await screen.findByRole('region', { name: 'Agreement' }))
     expect(screen.getByText('Ready for activation')).toBeTruthy()
@@ -50,7 +50,7 @@ describe('the induction on the candidate detail', () => {
 
   it('AC-41.1 AC-41.2 masks the signer IP address and user agent until Show, asks the server, and masks them again on Hide', async () => {
     serveDetail(detailOf({ status: 'ReadyForActivation', induction }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     const card = within(await screen.findByRole('region', { name: 'H&S induction' }))
     expect(card.getByText('203.0.•••.•••')).toBeTruthy()
@@ -66,14 +66,14 @@ describe('the induction on the candidate detail', () => {
 
   it('AC-16.14 words a single attempt in the singular', async () => {
     serveDetail(detailOf({ status: 'ContractSigned', hsDocuments: [{ ...hsDocuments[0]!, quizAttempts: 1 }] }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     expect(await screen.findByText(/Quiz passed .*, 1 attempt$/)).toBeTruthy()
   })
 
   it('AC-16.14 downloads the acknowledgement through the admin endpoint', async () => {
     const api = serveDetail(detailOf({ status: 'ReadyForActivation', induction }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
     Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:pdf'), revokeObjectURL: vi.fn() })
     const saved: string[] = []
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
@@ -90,7 +90,7 @@ describe('the induction on the candidate detail', () => {
 
   it('AC-16.14 shows a retryable message when the download fails', async () => {
     mockApi((method, url, body) => sensitiveReply(method, url, body) ?? (url.pathname.endsWith('/hs-acknowledgement') ? { status: 500 } : { status: 200, body: detailOf({ status: 'ReadyForActivation', induction }) }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Download H&S acknowledgement PDF' }))
 
@@ -99,7 +99,7 @@ describe('the induction on the candidate detail', () => {
 
   it('AC-16.14 shows no induction card before signing', async () => {
     serveDetail(detailOf({ status: 'ContractSigned' }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
 
     expect(screen.queryByRole('region', { name: 'H&S induction' })).toBeNull()
@@ -108,7 +108,7 @@ describe('the induction on the candidate detail', () => {
   it('AC-16.14 labels the induction rows in the history', async () => {
     const entry = (action: string, minute: number) => ({ action, fromStatus: null, toStatus: null, reason: null, actor: 'Ada', occurredAt: `2026-12-08T00:0${minute}:00Z` })
     serveDetail(detailOf({ status: 'ReadyForActivation', history: [entry('HsQuizPassed', 1), entry('HsReadConfirmed', 2), entry('InductionSigned', 3)] }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     expect(await screen.findByText('H&S quiz passed')).toBeTruthy()
     expect(screen.getByText('H&S document read confirmed')).toBeTruthy()
@@ -118,7 +118,7 @@ describe('the induction on the candidate detail', () => {
   it('labels a retried completion email with its job id', async () => {
     const entry = { action: 'EmailRetried', fromStatus: null, toStatus: null, reason: 'job-42', actor: 'Ada', occurredAt: '2026-12-08T00:01:00Z' }
     serveDetail(detailOf({ status: 'ReadyForActivation', history: [entry] }))
-    renderApp(`/candidates/${detailId}`)
+    renderApp(`/app/candidates/${detailId}`)
 
     expect(await screen.findByText('Completion email retried')).toBeTruthy()
     expect(screen.getByText('Job: job-42')).toBeTruthy()

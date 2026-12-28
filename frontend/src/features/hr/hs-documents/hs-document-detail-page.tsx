@@ -19,7 +19,7 @@ import { VersionHistory } from './version-history'
 import { Loading } from '@/components/ui/loading'
 
 const listCrumb = (
-  <Link key="list" to="/hs-documents" className="text-accent hover:underline">
+  <Link key="list" to="/app/hs-documents" className="text-accent hover:underline">
     H&amp;S documents
   </Link>
 )

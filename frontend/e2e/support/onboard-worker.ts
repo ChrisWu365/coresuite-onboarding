@@ -88,7 +88,7 @@ export async function onboardWorker(page: Page, request: APIRequestContext, work
   const headers = await adminHeaders(page)
   const response = await must(page.request.post(`/api/admin/candidates/${candidateId}/activate`, { headers }), 'activate the worker')
   const employee = (await response.json()) as { id: string }
-  await page.goto(`/employees/${employee.id}`)
+  await page.goto(`/app/employees/${employee.id}`)
   await expect(page.getByRole('heading', { name: worker.name })).toBeVisible()
   return employee.id
 }

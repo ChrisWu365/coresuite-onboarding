@@ -27,7 +27,7 @@ export function SitesTable({ sites, busy, onEdit, onSetActive }: Props) {
         helper.accessor('name', {
           header: 'Name',
           cell: (info) => (
-            <Link to="/sites/$siteId" params={{ siteId: info.row.original.id }} className="font-medium text-foreground hover:text-accent">
+            <Link to="/app/sites/$siteId" params={{ siteId: info.row.original.id }} className="font-medium text-foreground hover:text-accent">
               {info.getValue()}
             </Link>
           ),

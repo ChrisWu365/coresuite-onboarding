@@ -8,7 +8,7 @@ test('a finished candidate reopening the link sees a read-only summary with mask
   const name = `E2E Summary ${suffix}`
 
   await signIn(page)
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/app$/)
   await publishContractTemplate(page)
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Candidates' }).click()
   await page.getByRole('button', { name: 'New candidate' }).click()

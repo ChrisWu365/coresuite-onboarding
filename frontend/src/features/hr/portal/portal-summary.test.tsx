@@ -15,7 +15,7 @@ const lockedGet = () => ({ status: 403, body: { title: 'x', reason: 'locked' } }
 
 async function open(over: Partial<typeof portalSummary> = {}) {
   const calls = servePortal({ get: lockedGet, summary: () => ({ status: 200, body: { ...portalSummary, ...over } }) })
-  renderApp(`/apply/${token}`)
+  renderApp(`/onboard/${token}`)
   await screen.findByRole('heading', { name: 'Your submitted details' })
   return calls
 }
@@ -93,7 +93,7 @@ describe('the summary of a finished candidate', () => {
 describe('when the summary is not available', () => {
   it('AC-11.10 falls back to the static submitted state when the summary says locked', async () => {
     servePortal({ get: lockedGet, summary: lockedGet })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     expect(await screen.findByRole('heading', { name: 'Your details have already been submitted' })).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
@@ -105,7 +105,7 @@ describe('when the summary is not available', () => {
     [404, undefined, 'This link is not valid'],
   ])('shows the matching state for the summary answering %s %s', async (status, reason, title) => {
     servePortal({ get: lockedGet, summary: () => ({ status, body: { title: 'x', reason } }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
   })
@@ -113,7 +113,7 @@ describe('when the summary is not available', () => {
   it('shows a loading state, then an error with Retry that recovers', async () => {
     let healthy = false
     servePortal({ get: lockedGet, summary: () => (healthy ? { status: 200, body: portalSummary } : { status: 500 }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     expect(await screen.findByText('We could not load your details. Please try again.')).toBeTruthy()
     healthy = true
@@ -128,7 +128,7 @@ describe('when the summary is not available', () => {
       get: () => (reopened ? { status: 200, body: formAt([]) } : lockedGet()),
       summary: () => ({ status: 409, body: { title: 'x', errors: { status: ['not_finished'] } } }),
     })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     expect(await screen.findByText('We could not load your details. Please try again.')).toBeTruthy()
     reopened = true
@@ -149,7 +149,7 @@ describe('the summary of a candidate who finished the induction', () => {
     })
     Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:pdf'), revokeObjectURL: vi.fn() })
     const calls = servePortal({ get: lockedGet, summary: () => ({ status: 200, body: { ...portalSummary, ...finished } }), ack: () => ({ status: 200, body: 'pdf' }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     expect(await screen.findByRole('heading', { name: 'Your onboarding is complete' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Download signed agreement' })).toBeTruthy()
@@ -161,7 +161,7 @@ describe('the summary of a candidate who finished the induction', () => {
 
   it('AC-16.13 shows a retryable message when the acknowledgement download fails', async () => {
     servePortal({ get: lockedGet, summary: () => ({ status: 200, body: { ...portalSummary, ...finished } }), ack: () => ({ status: 500 }) })
-    renderApp(`/apply/${token}`)
+    renderApp(`/onboard/${token}`)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Download signed H&S acknowledgement' }))
 

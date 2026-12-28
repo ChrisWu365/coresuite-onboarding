@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { codeForStep, STEP_SECONDS, stepAt } from './totp'
 
 // Every member signs in with two-factor (AC-32.1, AC-38.13). The setup project (auth.setup.ts) turns it on for the seeded
@@ -50,8 +50,8 @@ const codeHeading = (page: Page) => page.getByRole('heading', { name: 'Enter you
 const homeHeading = (page: Page) => page.getByRole('heading', { name: 'Dashboard' })
 
 /** Enters a code when the "Enter your code" page shows; does nothing when the trust cookie let the member through. */
-export async function passTwoFactor(page: Page, { trust = true }: { trust?: boolean } = {}) {
-  await codeHeading(page).or(homeHeading(page)).first().waitFor()
+export async function passTwoFactor(page: Page, { trust = true, landing = homeHeading(page) }: { trust?: boolean; landing?: Locator } = {}) {
+  await codeHeading(page).or(landing).first().waitFor()
   if (!(await codeHeading(page).isVisible())) return
   await page.getByLabel('Code', { exact: true }).fill(await nextCode())
   if (trust) await page.getByLabel('Trust this browser for 30 days').check()
@@ -75,5 +75,5 @@ export async function signIn(page: Page, options: { password?: string; trust?: b
   await loginHeading(page).or(codeHeading(page)).or(homeHeading(page)).first().waitFor()
   if (await loginHeading(page).isVisible()) await submitPassword(page, options.password)
   await passTwoFactor(page, options)
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/app$/)
 }

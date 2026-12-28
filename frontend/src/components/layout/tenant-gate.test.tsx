@@ -52,7 +52,7 @@ describe('tenant chosen once per page load', () => {
   it('AC-29.30 sends no second /me request on a window focus after a minute', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     serveMe(() => ({ status: 200, body: { ...adminUser, tenants: [tenantA] } }))
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
 
     await returnToWindowLater()
@@ -64,7 +64,7 @@ describe('tenant chosen once per page load', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     let failing = false
     serveMe(() => (failing ? { status: 500, body: { title: 'Boom' } } : { status: 200, body: { ...adminUser, tenants: [tenantA] } }))
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
 
     failing = true
@@ -78,7 +78,7 @@ describe('tenant chosen once per page load', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     let tenants = [tenantA]
     serveMe(() => ({ status: 200, body: { ...adminUser, tenants } }))
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
 
     tenants = [tenantB, tenantA]
@@ -98,7 +98,7 @@ describe('tenant gate', () => {
     // The mock answers /me with the shared admin; give it several companies, sorted by name by the server.
     adminUser.tenants.push({ id: 'second-tenant', name: 'Zed Ltd', status: 'Active', hasAccess: true, ...inRole() })
     try {
-      renderApp('/sites')
+      renderApp('/app/sites')
       expect(await screen.findByRole('heading', { name: 'Sites' })).toBeTruthy()
       await waitFor(() => expect(requests().some((r) => r.url.endsWith('/attention-counts'))).toBe(true))
 
@@ -116,7 +116,7 @@ describe('tenant gate', () => {
     const original = adminUser.tenants.splice(0)
     try {
       mockApi(() => ({ status: 200, body: [] }))
-      renderApp('/sites')
+      renderApp('/app/sites')
 
       expect(await screen.findByText('You do not belong to a company yet.')).toBeTruthy()
       expect(screen.queryByRole('complementary')).toBeNull()
@@ -132,7 +132,7 @@ describe('tenant gate', () => {
     vi.mocked(fetch).mockImplementation(() =>
       Promise.resolve(new Response(JSON.stringify({ title: 'Boom' }), { status: 500, headers: { 'Content-Type': 'application/json' } })),
     )
-    renderApp('/sites')
+    renderApp('/app/sites')
 
     expect(await screen.findByText('Boom')).toBeTruthy()
     expect(screen.queryByRole('complementary')).toBeNull()
@@ -145,15 +145,17 @@ describe('tenant gate', () => {
   it('AC-29.30 offers "Sign in again" when a fresh token is rejected', async () => {
     sessionStorage.setItem('coresuite.auth.redirected-after-401', '1')
     vi.mocked(fetch).mockImplementation(() => Promise.resolve(new Response(null, { status: 401 })))
-    renderApp('/sites')
+    window.history.replaceState(null, '', '/app/sites?x=1')
+    renderApp('/app/sites')
 
     expect(await screen.findByText('Your session was rejected by the server.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Sign in again' }).getAttribute('href')).toBe('/')
+    expect(screen.getByRole('link', { name: 'Sign in again' }).getAttribute('href')).toBe('/app/sites?x=1')
+    window.history.replaceState(null, '', '/')
   })
 
   it('AC-29.30 never calls /me on a public portal path', async () => {
     mockApi(() => ({ status: 200, body: {} }))
-    renderApp('/apply/some-token')
+    renderApp('/onboard/some-token')
 
     await waitFor(() => expect(fetch).toHaveBeenCalled())
     expect(requests().some((r) => new URL(r.url).pathname === '/api/admin/me')).toBe(false)
@@ -168,7 +170,7 @@ describe('the company used last in this browser', () => {
 
   it('AC-37.9 is written when the page loads, for this tab and for the browser', async () => {
     serveMe(() => ({ status: 200, body: { ...adminUser, tenants: two } }))
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
 
     expect(sessionStorage.getItem('coresuite.company')).toBe('tenant-a')
@@ -180,7 +182,7 @@ describe('the company used last in this browser', () => {
     ['the tab becomes visible again', () => document.dispatchEvent(new Event('visibilitychange'))],
   ])('AC-37.9 is written again when %s, after another tab switched company', async (_name, comeBack) => {
     serveMe(() => ({ status: 200, body: { ...adminUser, tenants: two } }))
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
     localStorage.setItem('coresuite.company.last', 'tenant-b') // the other tab's switch
 
@@ -191,7 +193,7 @@ describe('the company used last in this browser', () => {
 
   it('AC-29.31 coming back to the window while a switch is still loading does not undo the switch', async () => {
     serveMe(() => ({ status: 200, body: { ...adminUser, tenants: two } }))
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
     sessionStorage.setItem('coresuite.company', 'tenant-b') // this tab's switch, its page load not finished yet
 
@@ -202,7 +204,7 @@ describe('the company used last in this browser', () => {
 
   it('AC-37.9 is not written when the tab is hidden', async () => {
     serveMe(() => ({ status: 200, body: { ...adminUser, tenants: two } }))
-    renderApp('/sites')
+    renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
     localStorage.setItem('coresuite.company.last', 'tenant-b')
     const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')

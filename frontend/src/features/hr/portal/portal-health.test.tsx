@@ -25,7 +25,7 @@ const details = (question: string, text: string) => fireEvent.change(group(quest
 
 async function open(extra: Parameters<typeof serveWizard>[1] = {}, over: Partial<typeof completeForm> = {}) {
   const wizard = serveWizard({ ...completeForm, onboarding: emptyOnboarding, completedSteps: ['Identity', 'RightToWork', 'TaxAndBank'], ...over }, extra)
-  renderApp(`/apply/${token}`)
+  renderApp(`/onboard/${token}`)
   await screen.findByText('Health declarations')
   return wizard
 }

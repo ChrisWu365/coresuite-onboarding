@@ -46,11 +46,25 @@ export const paths = () => requests().map((request) => new URL(request.url).path
 export const meCalls = () => paths().filter((p) => p === '/api/admin/me').length
 export const refused = (reason: string) => ({ status: 403, body: { title: 'Forbidden', reason } })
 
+/** The accessible name of the workspace menu's button. */
+export const workspaceButton = (name: string) => `Workspace: ${name}. Switch workspace`
+
 export const openMenu = (trigger: HTMLElement) => fireEvent.keyDown(trigger, { key: 'Enter' })
 // The menu code is a lazy chunk: until it has loaded the same-looking button is a plain one.
 export const switchButton = (name: string) =>
   waitFor(() => {
-    const button = screen.getByRole('button', { name: `Company: ${name}. Switch company` })
+    const button = screen.getByRole('button', { name: workspaceButton(name) })
     expect(button.getAttribute('aria-haspopup')).toBe('menu')
     return button
   })
+
+/** Opens the account menu at the bottom of the sidebar (of `scope`, when given) and returns the menu. */
+export async function openAccountMenu(scope: Pick<typeof screen, 'getByRole'> = screen) {
+  const trigger = await waitFor(() => {
+    const button = scope.getByRole('button', { name: /^Account(:|$)/ })
+    expect(button.getAttribute('aria-haspopup')).toBe('menu')
+    return button
+  })
+  openMenu(trigger)
+  return screen.findByRole('menu', { name: 'Account' })
+}

@@ -22,6 +22,7 @@ public class CandidateApproveTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-13.12")]
+    [Trait("AC", "AC-45.21")]
     public async Task Approving_generates_with_the_new_pay_rate_records_it_and_emails_a_new_link()
     {
         using var admin = await AdminAsync();
@@ -44,6 +45,7 @@ public class CandidateApproveTests(ApiFactory factory)
         var mail = Assert.Single(factory.EmailSender.Sent.Skip(sentBefore));
         Assert.Equal(email, mail.To);
         Assert.Equal("Your employment agreement is ready", mail.Subject);
+        Assert.StartsWith(ApiFactory.SpaOrigin + "/onboard/", approval.SubmissionUrl);
         Assert.Contains(approval.SubmissionUrl, mail.Body);
         var approved = (await factory.AuditLogsAsync(id))[^1];
         Assert.Equal((CandidateAuditActions.Approved, "PendingReview", "ContractReady"), (approved.Action, approved.FromStatus, approved.ToStatus));
@@ -77,7 +79,7 @@ public class CandidateApproveTests(ApiFactory factory)
         }
 
         Assert.False(approval.EmailSent);
-        Assert.StartsWith(ApiFactory.SpaOrigin + "/apply/", approval.SubmissionUrl);
+        Assert.StartsWith(ApiFactory.SpaOrigin + "/onboard/", approval.SubmissionUrl);
         Assert.True(approval.Candidate.PayRateSet);
         Assert.Equal(CandidateStatus.ContractReady, (await factory.CandidateAsync(id)).Status);
         Assert.Null((await factory.AuditLogsAsync(id))[^1].Reason);

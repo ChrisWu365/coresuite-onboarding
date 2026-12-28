@@ -22,7 +22,7 @@ test('AC-16.17 the candidate reads the H&S document, fails the quiz once, passes
 
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await signIn(page)
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/app$/)
 
   // The invite locks the mandatory H&S documents: publish one with a quiz first (a mandatory document needs one, AC-15.7).
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'H&S documents' }).click()

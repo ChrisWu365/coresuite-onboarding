@@ -29,7 +29,7 @@ function serve(detail: () => Reply, post: (path: string) => Reply = () => ({ sta
 describe('AC-05.2 H&S document detail and version history', () => {
   it('shows title, description, mandatory flag, status and the versions newest first', async () => {
     serve(() => ({ status: 200, body: hsDetailOf() }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     expect(await screen.findByRole('heading', { name: 'Fire safety' })).toBeTruthy()
     expect(screen.getByText('Evacuation routes and drills.')).toBeTruthy()
@@ -43,7 +43,7 @@ describe('AC-05.2 H&S document detail and version history', () => {
     const base = hsDetailOf()
     const [v2, v1] = base.versions
     serve(() => ({ status: 200, body: { ...base, versions: [{ ...v2!, sourceFormat: 'Word', quiz: quizOf() }, v1!] } }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     const history = within(await screen.findByRole('region', { name: 'Version history' }))
     expect(history.getByText('Word')).toBeTruthy()
@@ -55,7 +55,7 @@ describe('AC-05.2 H&S document detail and version history', () => {
   it('AC-15.8 publishes from a copy of the current version quiz', async () => {
     const base = hsDetailOf()
     serve(() => ({ status: 200, body: { ...base, versions: [{ ...base.versions[0]!, quiz: quizOf() }, base.versions[1]!] } }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Publish new version' }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Publish new version' }))
@@ -64,14 +64,14 @@ describe('AC-05.2 H&S document detail and version history', () => {
 
   it('shows "No" for a non-mandatory document', async () => {
     serve(() => ({ status: 200, body: hsDetailOf({ isMandatory: false }) }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     expect((await screen.findByText('Mandatory')).parentElement?.textContent).toBe('MandatoryNo')
   })
 
   it('shows a loading state', async () => {
     mockUnansweredApi()
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     expect((await screen.findAllByText('Loading…')).length).toBeGreaterThan(0)
   })
@@ -79,7 +79,7 @@ describe('AC-05.2 H&S document detail and version history', () => {
   it('shows an error with Retry that loads the document again', async () => {
     let fail = true
     serve(() => (fail ? { status: 500, body: { title: 'x' } } : { status: 200, body: hsDetailOf() }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     expect((await screen.findByRole('alert')).textContent).toBe('Could not load the H&S document.')
     fail = false
@@ -90,7 +90,7 @@ describe('AC-05.2 H&S document detail and version history', () => {
 
   it('shows "not found" without Retry on 404', async () => {
     serve(() => ({ status: 404, body: { title: 'Not found' } }))
-    renderApp('/hs-documents/missing')
+    renderApp('/app/hs-documents/missing')
 
     expect((await screen.findByRole('alert')).textContent).toBe('H&S document not found')
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
@@ -101,7 +101,7 @@ describe('AC-05.2 download any version', () => {
   it('downloads each version through the admin content endpoint', async () => {
     const save = vi.spyOn(saveBlob, 'saveBlob').mockImplementation(() => undefined)
     const calls = serve(() => ({ status: 200, body: hsDetailOf() }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Download version 1' }))
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
@@ -114,7 +114,7 @@ describe('AC-05.2 download any version', () => {
     mockApi((_method, url) =>
       url.pathname.endsWith('/content') ? { status: 500, body: { title: 'x' } } : { status: 200, body: hsDetailOf() },
     )
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Download version 2' }))
 
@@ -132,7 +132,7 @@ describe('AC-05.19 deactivate and reactivate', () => {
         return { status: 200, body: hsDetailOf({ isActive: false }).document }
       },
     )
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
     expect(await screen.findByRole('button', { name: 'Publish new version' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
@@ -152,7 +152,7 @@ describe('AC-05.19 deactivate and reactivate', () => {
         return { status: 200, body: hsDetailOf().document }
       },
     )
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Reactivate' }))
 
@@ -165,7 +165,7 @@ describe('AC-05.19 deactivate and reactivate', () => {
       () => ({ status: 200, body: hsDetailOf() }),
       () => ({ status: 404, body: { title: 'Not found' } }),
     )
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Deactivate' }))
 
@@ -183,7 +183,7 @@ describe('AC-05.2 publish from the detail page', () => {
         return { status: 200, body: hsDetailOf({ currentVersion: 3 }).document }
       },
     )
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
     fireEvent.click(await screen.findByRole('button', { name: 'Publish new version' }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Publish new version' }))
     expect(dialog.getByText(/This becomes version 3/)).toBeTruthy()
@@ -200,7 +200,7 @@ describe('AC-05.2 publish from the detail page', () => {
 describe('AC-05.18 counts and Assign on the detail page', () => {
   it('shows the counts and enables Assign while active', async () => {
     serve(() => ({ status: 200, body: hsDetailOf({ pendingCount: 4, acknowledgedCount: 9 }) }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     expect((await screen.findByText('Pending')).nextElementSibling?.textContent).toBe('4')
     expect(screen.getByText('Acknowledged').nextElementSibling?.textContent).toBe('9')
@@ -209,14 +209,14 @@ describe('AC-05.18 counts and Assign on the detail page', () => {
 
   it('disables Assign while the document is inactive (AC-05.19)', async () => {
     serve(() => ({ status: 200, body: hsDetailOf({ isActive: false }) }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     expect((await screen.findByRole('button', { name: 'Assign' })).hasAttribute('disabled')).toBe(true)
   })
 
   it('opens the assign dialog', async () => {
     serve(() => ({ status: 200, body: hsDetailOf() }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
     fireEvent.click(await screen.findByRole('button', { name: 'Assign' }))
 
     expect(await screen.findByRole('dialog', { name: 'Assign H&S document' })).toBeTruthy()

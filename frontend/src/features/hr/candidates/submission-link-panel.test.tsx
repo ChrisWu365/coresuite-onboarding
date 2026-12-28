@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SubmissionLinkPanel } from './submission-link-panel'
 
-const link = { submissionUrl: 'https://example.test/apply/abc123', expiresAt: '2026-12-10T00:00:00Z', emailSent: true }
+const link = { submissionUrl: 'https://example.test/onboard/abc123', expiresAt: '2026-12-10T00:00:00Z', emailSent: true }
 
 function stubClipboard(writeText: () => Promise<void>) {
   const spy = vi.fn(writeText)

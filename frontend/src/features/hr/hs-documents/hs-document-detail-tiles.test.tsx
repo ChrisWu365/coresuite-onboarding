@@ -19,7 +19,7 @@ function serve(detail: () => { status: number; body?: unknown }) {
 describe('AC-24.5 H&S document detail layout', () => {
   it('AC-24.5 shows the four tiles, with a pending count above 0 in the warning colour', async () => {
     serve(() => ({ status: 200, body: hsDetailOf({ pendingCount: 4, acknowledgedCount: 9 }) }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     const tile = async (label: string) => (await screen.findByText(label)).parentElement!
     expect((await tile('Current version')).textContent).toBe('Current versionv2')
@@ -32,7 +32,7 @@ describe('AC-24.5 H&S document detail layout', () => {
 
   it('AC-24.5 shows the Description card only when the document has a description', async () => {
     serve(() => ({ status: 200, body: hsDetailOf({ description: null }) }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     await screen.findByRole('heading', { name: 'Fire safety' })
     expect(screen.queryByRole('region', { name: 'Description' })).toBeNull()
@@ -42,7 +42,7 @@ describe('AC-24.5 H&S document detail layout', () => {
   it('AC-24.5 shows the current version quiz card with the question count and the correct option ticked, and no card without a quiz', async () => {
     const base = hsDetailOf()
     serve(() => ({ status: 200, body: { ...base, versions: [{ ...base.versions[0]!, quiz: quizOf() }, base.versions[1]!] } }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     const card = within(await screen.findByRole('region', { name: 'Quiz' }))
     expect(card.getByRole('heading', { name: 'Quiz · version 2' })).toBeTruthy()
@@ -55,7 +55,7 @@ describe('AC-24.5 H&S document detail layout', () => {
   it('AC-24.5 shows the quiz size of each version in the history, or "No quiz", and the Latest tag on the newest', async () => {
     const base = hsDetailOf()
     serve(() => ({ status: 200, body: { ...base, versions: [{ ...base.versions[0]!, quiz: quizOf() }, base.versions[1]!] } }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     const history = within(await screen.findByRole('region', { name: 'Version history' }))
     expect(history.getByText('3 questions')).toBeTruthy()
@@ -66,7 +66,7 @@ describe('AC-24.5 H&S document detail layout', () => {
 
   it('AC-24.5 shows no quiz card when the current version has no quiz', async () => {
     serve(() => ({ status: 200, body: hsDetailOf() }))
-    renderApp('/hs-documents/h-1')
+    renderApp('/app/hs-documents/h-1')
 
     await screen.findByRole('heading', { name: 'Fire safety' })
     expect(screen.queryByRole('region', { name: 'Quiz' })).toBeNull()

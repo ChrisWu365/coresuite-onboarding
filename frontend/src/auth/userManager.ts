@@ -1,4 +1,5 @@
 import { UserManager } from 'oidc-client-ts'
+import { currentAddress } from './return-address'
 
 // The backend is the identity provider and shares the SPA's origin in every environment
 // (Caddy in production, the Vite proxy in dev), so the authority is simply the current origin.
@@ -31,9 +32,12 @@ export async function getAccessToken(): Promise<string | null> {
   return user && !user.expired ? user.access_token : null
 }
 
-/** Sends the browser to the login page. The promise never resolves: the page is navigating away. */
-export async function signIn(): Promise<never> {
-  await userManager.signinRedirect()
+/**
+ * Sends the browser to the login page; the callback brings the user back to `returnTo` (AC-45.16). The promise never
+ * resolves: the page is navigating away.
+ */
+export async function signIn(returnTo: string = currentAddress()): Promise<never> {
+  await userManager.signinRedirect({ state: returnTo })
   return new Promise<never>(() => {})
 }
 

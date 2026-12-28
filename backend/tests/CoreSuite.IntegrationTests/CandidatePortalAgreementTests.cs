@@ -146,7 +146,7 @@ public class CandidatePortalAgreementTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.Accepted, resend.StatusCode);
         var mail = Assert.Single(factory.EmailSender.Sent.Skip(sent));
         Assert.Equal(email, mail.To);
-        var newToken = mail.Body[(mail.Body.IndexOf("/apply/", StringComparison.Ordinal) + "/apply/".Length)..].Split(['\n', ' '])[0];
+        var newToken = mail.Body[(mail.Body.IndexOf("/onboard/", StringComparison.Ordinal) + "/onboard/".Length)..].Split(['\n', ' '])[0];
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"{PortalUrl}/{newToken}/agreement")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"{PortalUrl}/{token}/agreement")).StatusCode);
     }

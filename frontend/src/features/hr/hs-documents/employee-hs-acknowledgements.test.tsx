@@ -24,7 +24,7 @@ async function open(list: () => Reply) {
     // The contracts card and the page's outstanding alert read a list.
     return url.pathname.endsWith('/contracts') ? { status: 200, body: [] } : { status: 200, body: employeeDetailOf() }
   })
-  renderApp(`/employees/${detailId}`)
+  renderApp(`/app/employees/${detailId}`)
   return within(await screen.findByRole('region', { name: 'H&S documents' }))
 }
 
