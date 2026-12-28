@@ -85,6 +85,17 @@ test('AC-18.14 Prometheus and Loki publish no port; Grafana only on the loopback
   assert.doesNotMatch(readFileSync(new URL('../Caddyfile', import.meta.url), 'utf8'), /grafana|:3000/);
 });
 
+test('the web ports are published on every address by default, and on 127.0.0.1 only in the CI e2e job', () => {
+  const ports = [...block(block(services(), 2, 'web'), 4, 'ports').matchAll(/^\s+- "([^"]+)"/gm)].map((m) => m[1]);
+  assert.deepEqual(ports, ['${WEB_HOST_IP:-}:80:80', '${WEB_HOST_IP:-}:443:443', '${WEB_HOST_IP:-}:443:443/udp']);
+  const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  assert.match(block(block(ci, 0, 'jobs'), 2, 'e2e'), /^ {6}WEB_HOST_IP: 127\.0\.0\.1$/m);
+  for (const name of ['deploy.yml', 'deploy-app.yml', 'test-server.yml']) {
+    const workflow = readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(workflow, /WEB_HOST_IP/, `${name} must publish on every address`);
+  }
+});
+
 test('AC-18.12 Grafana takes its admin password from GRAFANA_ADMIN_PASSWORD, with anonymous access and sign-up off', () => {
   const grafana = block(services(), 2, 'grafana');
   assert.match(grafana, /GF_SECURITY_ADMIN_PASSWORD:\s*\$\{GRAFANA_ADMIN_PASSWORD:\?/);
