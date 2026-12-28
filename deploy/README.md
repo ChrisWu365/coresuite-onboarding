@@ -28,7 +28,7 @@ The deploy builds and tests nothing. Every push to `main` runs **CI** (`.github/
    with `<VPS_HOST>` written exactly as in the `VPS_HOST` secret (host name or IP).
 4. Update `VPS_HOST`, `VPS_KNOWN_HOSTS` (and `VPS_USER` / `VPS_SSH_KEY` if they changed) and `DOMAIN` in the `production` environment.
 
-A new VM has an empty database, so the encryption key and database password guards accept the current secrets. If the deploy job fails with "SSH to the VPS failed (exit 255)", the connection never reached the server: check these secrets, step 3 above first (every new VM has a new host key). "VPS is not provisioned" means SSH worked but step 1 is missing.
+A new VM has an empty database, so the encryption key and database password guards accept the current secrets. If the check from outside is on, switch it off first; it needs the new `VPS_HOST` and `VPS_KNOWN_HOSTS` in the `monitoring` environment too, and its list key on the new VM ("Check from outside" below). If the deploy job fails with "SSH to the VPS failed (exit 255)", the connection never reached the server: check these secrets, step 3 above first (every new VM has a new host key). "VPS is not provisioned" means SSH worked but step 1 is missing.
 
 ## Test server with Terraform
 
@@ -137,6 +137,7 @@ Metrics, logs and TLS certificates are not in the backup; they build up again by
 | age private key (opens the backups) | Offline, for example on a USB stick and on paper in a safe | on the server (except during a recovery), or on the disk that holds the backups |
 | `DATA_ENCRYPTION_KEY` (opens personal details and files inside a backup) | GitHub secret, plus the same offline place | in or next to a backup |
 | age public key (makes backups) | The server, `~/coresuite-backup/recipient.txt` | (not secret) |
+| SSH key that lists backups, only for the check from outside | GitHub secret `BACKUP_LIST_SSH_KEY` | used for anything else: it can only list them |
 | SSH key that fetches backups | Your computer | used for anything else: it can only list and fetch backups |
 
 **A backup is useless without both the age private key and `DATA_ENCRYPTION_KEY`.** Check that you can read both before you rely on the backups.
@@ -233,7 +234,7 @@ Do this once before relying on the backups, and again after larger changes.
 
 ## Metrics, logs and alerts (Grafana)
 
-The stack includes Prometheus (metrics, kept 15 days), Loki (the api's logs, kept 7 days) and Grafana (dashboard **CoreSuite API**, log search under *Explore → Loki*, and alert rules shown under *Alerting*; nothing is emailed). Their configuration lives in `observability/` and is copied to `~/coresuite/observability` on every deploy.
+The stack includes Prometheus (metrics, kept 15 days), Loki (the api's logs, kept 7 days) and Grafana (dashboard **CoreSuite API**, log search under *Explore → Loki*, and alert rules shown under *Alerting*). Their configuration lives in `observability/` and is copied to `~/coresuite/observability` on every deploy.
 
 Grafana is not on the internet: it listens on the server's loopback address only, and Caddy has no route to it. Open it through an SSH tunnel:
 
@@ -244,6 +245,53 @@ ssh -L 3000:127.0.0.1:3000 <VPS_USER>@<VPS_HOST>
 then browse to `http://localhost:3000` and sign in as `admin` with `GRAFANA_ADMIN_PASSWORD`. The same works for a local stack without the tunnel.
 
 Logs never contain tokens, names, email addresses, IRD or bank numbers or health text, only ids (Slice 18, AC-18.9). Every container's Docker log is capped at 10 MB × 3 files.
+
+### Alert emails
+
+With `RESEND_API_KEY` and `EMAIL_FROM` set, Grafana emails its alerts to `ADMIN_EMAIL` through the same Resend account; there is nothing else to set up. Without them (a test server) alerts are shown in Grafana only. The sender's name says which server it is (`CoreSuite <DOMAIN>`), and the links in the email work only while the SSH tunnel is open.
+
+An alert is emailed when it has lasted 2 minutes, again every 12 hours while it lasts, and once when it ends. The rules: the api sent no metrics for 5 minutes, more than 5% server errors, a failed email, slow responses, and a disk more than 80% full. `DatasourceError` means that Prometheus does not answer, so nothing is being watched.
+
+**Send a test after the first deploy, and after every change of the Resend key or sender**: *Alerting → Contact points → Operator email → Test*. Nothing else shows that emails arrive.
+
+**Disk more than 80% full**: look at what uses the space (`df -h /`, `docker system df`, `du -sh ~/coresuite-backup`). `docker image prune -a` removes unused images. Otherwise make the disk larger. At 90% Loki stops storing logs, and a full disk stops the database. If `df` shows enough free space, the `node_exporter` container has stopped: `docker compose up -d node_exporter`.
+
+### Check from outside
+
+The server cannot report that it is down itself. The workflow `outside-check.yml` runs on GitHub about every 30 minutes and fails when `https://<DOMAIN>/api/health` does not answer (three tries, one minute apart), or when the newest backup on the server is 36 hours old or cannot be listed. GitHub emails you the failed run. **It is switched off** until a server runs permanently.
+
+Switch it on, in PowerShell:
+
+1. In GitHub, Settings → Environments, make the environment `monitoring` and allow only the branch `main` to use it. Do this **first**: a run would otherwise create it without that limit.
+2. Make a key that can only list backups. It must be a new key, not the one that fetches them:
+
+   ```powershell
+   ssh-keygen -t ed25519 -f $HOME\.ssh\coresuite-backup-list   # no passphrase
+   scp deploy/bootstrap-vps.sh $HOME\.ssh\coresuite-backup-list.pub root@<host>:/root/
+   ssh root@<host> "bash /root/bootstrap-vps.sh <deploy-user> '' '' /root/coresuite-backup-list.pub"
+   ```
+
+3. Fill the environment. All but the second have the same values as in `production`; GitHub does not show those, so take them from your own notes, and build `VPS_KNOWN_HOSTS` as in "New VM", step 3:
+
+   ```powershell
+   gh secret set DOMAIN --env monitoring
+   Get-Content $HOME\.ssh\coresuite-backup-list -Raw | gh secret set BACKUP_LIST_SSH_KEY --env monitoring
+   gh secret set VPS_HOST --env monitoring
+   gh secret set VPS_USER --env monitoring
+   gh secret set VPS_KNOWN_HOSTS --env monitoring
+   ```
+
+4. Try it: `gh workflow run outside-check.yml`. It must be green. Then set `DOMAIN` to a wrong name, run it again, and check that GitHub's email about the failed run arrives (your GitHub settings, *Notifications → Actions*). Set `DOMAIN` right again.
+5. Switch it on: `gh variable set OUTSIDE_CHECK --body on`. Off again: `gh variable set OUTSIDE_CHECK --body off`. Do that before you stop the server on purpose.
+
+When you no longer want the check, also delete the line ending in `coresuite-backup-list` from `~/.ssh/authorized_keys` on the server.
+
+Good to know:
+
+- GitHub emails scheduled failures to the person who last changed the `cron` line, one email per failed run (up to 48 a day).
+- **GitHub switches scheduled workflows off after 60 days without activity in a public repository**. Switch it on again under *Actions → Outside check*. Runs can also start late or be left out.
+- The repository is public, so everyone can see that a run failed and why. Host names, addresses and keys are not shown.
+- It does not see a database that is down while the api still runs, nor a Grafana or Resend that has stopped working.
 
 ## Secrets (GitHub environment `production`)
 
@@ -256,10 +304,10 @@ The deploy job lives in the reusable workflow `deploy-app.yml`, and every caller
 | `DOMAIN` | yes | Public host name served by Caddy, for example `hr.example.com`: no `https://`, port or path, never `localhost` (Caddy would then have no certificate for the real name and browsers show `ERR_SSL_PROTOCOL_ERROR`). After the stack restarts, the deploy job fails unless `https://<DOMAIN>/api/health` answers with a publicly trusted certificate. |
 | `POSTGRES_PASSWORD` | yes | No `;`; avoid leading or trailing spaces and a leading quote (the api's connection string would read it differently). **Cannot be changed by a redeploy**: Postgres applies it only when the database is first created; the deploy stops if it differs from the running database's. |
 | `POSTGRES_APP_PASSWORD` | yes | Password of `coresuite_app`, the restricted database role the application works with (`openssl rand -hex 24`). Must differ from `POSTGRES_PASSWORD` and contain no `;`; avoid leading or trailing spaces and a leading quote, as above. The application creates the role and sets this password at every start, so it **can** be changed: change the secret and deploy. |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | yes | Only used at first set-up, when the database has no account yet: they create the first administrator. Changing them later creates no account and gives nobody a right; admins change their password in the app. `ADMIN_EMAIL` also receives the messages about failed backups. Both stay required. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | yes | Only used at first set-up, when the database has no account yet: they create the first administrator. Changing them later creates no account and gives nobody a right; admins change their password in the app. `ADMIN_EMAIL` also receives Grafana's alerts and the messages about failed backups. Both stay required. |
 | `DATA_ENCRYPTION_KEY` | yes | `openssl rand -base64 32`, exactly as printed (no surrounding spaces; the deploy refuses any other form). **Never change it once data exists**: the deploy stops if it differs from the running api's key. Keep an offline backup: GitHub secrets cannot be read back. |
 | `GRAFANA_ADMIN_PASSWORD` | yes | Password of Grafana's `admin` user (`openssl rand -base64 24`). Grafana applies it only when its data volume is first created; after that, change it in Grafana itself. |
-| `RESEND_API_KEY` | no | Sending-only key; without it email is off. |
+| `RESEND_API_KEY` | no | Sending-only key; without it email is off, Grafana's alert emails included. |
 | `EMAIL_FROM` | with `RESEND_API_KEY` | An address on a domain verified in Resend. |
 | `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` | yes | SSH access of the deploy job. |
 

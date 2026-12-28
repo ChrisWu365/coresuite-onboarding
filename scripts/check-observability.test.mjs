@@ -6,18 +6,22 @@ const json = (body, status = 200) => ({ ok: status < 400, status, json: async ()
 const metric = (value) => json({ data: { result: value === undefined ? [] : [{ value: [0, String(value)] }] } });
 const logs = (count) => json({ data: { result: count === 0 ? [] : [{ values: Array.from({ length: count }, () => ['1', 'x']) }] } });
 
-const FOUR_RULES = json([{}, {}, {}, {}]);
+const FIVE_RULES = json([{}, {}, {}, {}, {}]);
+const CONTACTS = json([{ uid: 'other', type: 'email' }, { uid: 'operator-email', type: 'email' }]);
+const POLICY = json({ receiver: 'Operator email' });
 const DASHBOARD = json([{ uid: 'coresuite-api' }]);
 
 /** A fake Grafana: answers each path from its queue (the last answer repeats). */
-function fakeGrafana({ metrics, entries, rules = [FOUR_RULES], dashboards = [DASHBOARD] }) {
+function fakeGrafana({ metrics, entries, rules = [FIVE_RULES], dashboards = [DASHBOARD], disk = [metric(1000)], contacts = [CONTACTS], policies = [POLICY] }) {
   const calls = [];
   const next = (queue) => (queue.length > 1 ? queue.shift() : queue[0]);
   const fetchFn = async (url, init) => {
     calls.push({ url, auth: init.headers.Authorization });
-    if (url.includes('/uid/prometheus/')) return next(metrics);
+    if (url.includes('/uid/prometheus/')) return next(url.includes('node_filesystem_size_bytes') ? disk : metrics);
     if (url.includes('/uid/loki/')) return next(entries);
     if (url.includes('/api/v1/provisioning/alert-rules')) return next(rules);
+    if (url.includes('/api/v1/provisioning/contact-points')) return next(contacts);
+    if (url.includes('/api/v1/provisioning/policies')) return next(policies);
     if (url.includes('/api/search?')) return next(dashboards);
     return json({}, 404);
   };
@@ -48,6 +52,14 @@ describe('checkObservability', () => {
       await run(fakeGrafana({ metrics: [metric(5)], entries: [logs(1)], rules: [json([{}, {}])], dashboards: [json([{ uid: 'other' }])] })),
       ['alert rules in Grafana', 'dashboard in Grafana'],
     );
+  });
+
+  it('AC-50.12 names a missing disk metric, email contact or notification policy', async () => {
+    const data = { metrics: [metric(5)], entries: [logs(1)] };
+    assert.deepEqual(await run(fakeGrafana({ ...data, disk: [metric(undefined)] })), ['disk metric in Prometheus']);
+    assert.deepEqual(await run(fakeGrafana({ ...data, contacts: [json([{ uid: 'other', type: 'email' }])] })), ['alert email in Grafana']);
+    // Grafana's own default policy, which it falls back to when the file is not loaded.
+    assert.deepEqual(await run(fakeGrafana({ ...data, policies: [json({ receiver: 'grafana-default-email' })] })), ['alert email in Grafana']);
   });
 });
 
