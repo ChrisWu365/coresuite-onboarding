@@ -8,5 +8,6 @@ export const Route = createFileRoute('/app/candidates/$candidateId')({
 
 function RouteComponent() {
   const { candidateId } = Route.useParams()
-  return <CandidateDetailPage candidateId={candidateId} />
+  // A new page per candidate: "Next candidate to activate" must not carry over what was revealed for the last one.
+  return <CandidateDetailPage key={candidateId} candidateId={candidateId} />
 }

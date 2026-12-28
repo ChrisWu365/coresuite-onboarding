@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { useForm, useWatch } from 'react-hook-form'
-import { hsDocumentDetailKey, hsDocumentsQueryKey } from '@/api/query-keys'
+import { hsDocumentDetailKey, hsDocumentsQueryKey, setupStatusKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { FileInput } from '@/components/ui/file-input'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { useUnsaved } from '@/components/unsaved/use-unsaved'
 import { publishSchema, uploadSchema, type HsDocumentValues } from './hs-document-form-schema'
 import { HsDocumentDetailsSection } from './hs-document-details-section'
 import { publishHsVersion, uploadHsDocument } from './hs-documents-api'
@@ -33,8 +34,12 @@ export function HsDocumentSheet(props: Props) {
     resolver: zodResolver(publishing ? publishSchema : uploadSchema),
     defaultValues: { title: '', description: '', isMandatory: publishing ? props.isMandatory : true },
   })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, dirtyFields } = form.formState
   const quiz = useQuizDraft(publishing ? props.currentQuiz : undefined)
+  const chosen = useWatch({ control: form.control, name: 'file' })
+  // A file field stays "dirty" after the file is removed, so it is judged by what is chosen.
+  const detailsChanged = Object.keys(dirtyFields).some((field) => field !== 'file')
+  const requestClose = useUnsaved(detailsChanged || !!chosen?.length || quiz.changed)
   const watched = useWatch({ control: form.control, name: 'isMandatory' })
   const mandatory = publishing ? props.isMandatory : watched
 
@@ -43,6 +48,7 @@ export function HsDocumentSheet(props: Props) {
     Promise.all([
       publishing ? queryClient.invalidateQueries({ queryKey: hsDocumentDetailKey(props.hsDocumentId) }) : undefined,
       queryClient.invalidateQueries({ queryKey: hsDocumentsQueryKey }),
+      queryClient.invalidateQueries({ queryKey: setupStatusKey }),
     ])
 
   const onSubmit = form.handleSubmit(async ({ title, description, isMandatory, file }) => {
@@ -67,7 +73,7 @@ export function HsDocumentSheet(props: Props) {
   const idleLabel = publishing ? 'Publish' : 'Upload'
   const busyLabel = publishing ? 'Publishing…' : 'Uploading…'
   return (
-    <Sheet open onOpenChange={(open) => !open && !isSubmitting && onClose()}>
+    <Sheet open onOpenChange={(open) => !open && !isSubmitting && requestClose(onClose)}>
       <SheetContent className="data-[side=right]:sm:max-w-[640px]">
         <SheetHeader>
           <SheetTitle>{publishing ? 'Publish new version' : 'Upload H&S document'}</SheetTitle>
@@ -106,7 +112,7 @@ export function HsDocumentSheet(props: Props) {
             )}
           </div>
           <SheetFooter className="flex-row justify-end border-t border-border">
-            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => requestClose(onClose)}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>

@@ -33,6 +33,7 @@ export function ChangeRoleDialog({ member, roles, callerIsOwner, onClose, onDone
       busyLabel="Saving…"
       rootError={errors.root?.message}
       submitting={isSubmitting}
+      changed={false}
       onClose={onClose}
       onSubmit={(event) => void onSubmit(event)}
     >

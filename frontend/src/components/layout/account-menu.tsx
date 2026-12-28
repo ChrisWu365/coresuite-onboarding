@@ -1,9 +1,11 @@
 import { DoorOpen, LogOut, ShieldCheck } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { signOut } from '@/auth/userManager'
+import { useConfirmLeave } from '@/components/unsaved/use-unsaved'
 import { AccountTrigger, type AccountTriggerProps } from './account-trigger'
 import { menuContent, menuItem, menuSeparator } from './menu-styles'
+import { loadAccountSecurity } from './page-load'
 
 // The dialog (Radix) is a chunk of its own, loaded when "Leave company" is first chosen.
 const LeaveCompanyDialog = lazy(() => import('./leave-company-dialog'))
@@ -22,10 +24,20 @@ export default function AccountMenu({ company, ...trigger }: AccountTriggerProps
     wasLeaving.current = leaving
   }, [leaving])
   const { email, role, collapsed } = trigger
+  const [open, setOpen] = useState(false)
+  const { hasUnsaved, confirmLeave } = useConfirmLeave()
+
+  // AC-48.17: a plain link ends the page, so unsaved input is asked about first. A click that opens another tab loses nothing.
+  function followAccountLink(event: MouseEvent) {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || !hasUnsaved()) return
+    event.preventDefault()
+    setOpen(false)
+    confirmLeave(loadAccountSecurity, button.current)
+  }
 
   return (
     <>
-      <DropdownMenu.Root>
+      <DropdownMenu.Root open={open} onOpenChange={setOpen}>
         <DropdownMenu.Trigger asChild>
           <AccountTrigger ref={button} {...trigger} />
         </DropdownMenu.Trigger>
@@ -49,7 +61,7 @@ export default function AccountMenu({ company, ...trigger }: AccountTriggerProps
             )}
             {/* AC-32.6: a server-rendered page behind Caddy, so a plain link (a full page load), not a router link. */}
             <DropdownMenu.Item asChild className={menuItem}>
-              <a href="/account/security">
+              <a href="/account/security" onClick={followAccountLink}>
                 <ShieldCheck aria-hidden="true" className="size-4 text-muted-foreground" />
                 Account security
               </a>
@@ -61,7 +73,7 @@ export default function AccountMenu({ company, ...trigger }: AccountTriggerProps
               </DropdownMenu.Item>
             )}
             <DropdownMenu.Separator className={menuSeparator} />
-            <DropdownMenu.Item className={menuItem} onSelect={() => void signOut()}>
+            <DropdownMenu.Item className={menuItem} onSelect={() => confirmLeave(() => void signOut(), button.current)}>
               <LogOut aria-hidden="true" className="size-4 text-muted-foreground" />
               Sign out
             </DropdownMenu.Item>

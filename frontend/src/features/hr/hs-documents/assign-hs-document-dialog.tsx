@@ -6,6 +6,7 @@ import { employeeListKey, listEmployees, type LifecycleStatus } from '@/api/empl
 import { hsDocumentDetailKey, hsDocumentsQueryKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { useUnsaved } from '@/components/unsaved/use-unsaved'
 import { AssignEmployeeChoices } from './assign-employee-choices'
 import { assignHsDocument, employeeHsAcknowledgementsPrefix, type AssignmentResult } from './hs-documents-api'
 
@@ -34,6 +35,8 @@ export function AssignHsDocumentDialog({ hsDocumentId, title, onClose }: Props) 
   const eligible = useMemo(() => employees.data?.filter((e) => ELIGIBLE_STATUSES.includes(e.lifecycleStatus)), [employees.data])
   const tooMany = mode === 'selected' && exceedsLimit(selected.size)
   const canSubmit = !saving && !tooMany && (mode === 'all' || selected.size > 0)
+
+  const requestClose = useUnsaved(!result && (selected.size > 0 || mode !== 'selected'))
 
   const toggle = useCallback(
     (id: string) =>
@@ -74,7 +77,7 @@ export function AssignHsDocumentDialog({ hsDocumentId, title, onClose }: Props) 
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !saving && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !saving && requestClose(onClose)}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Assign H&amp;S document</DialogTitle>
@@ -123,7 +126,7 @@ export function AssignHsDocumentDialog({ hsDocumentId, title, onClose }: Props) 
             <Button onClick={onClose}>Close</Button>
           ) : (
             <>
-              <Button type="button" variant="secondary" disabled={saving} onClick={onClose}>
+              <Button type="button" variant="secondary" disabled={saving} onClick={() => requestClose(onClose)}>
                 Cancel
               </Button>
               <Button type="button" disabled={!canSubmit} onClick={() => void submit()}>

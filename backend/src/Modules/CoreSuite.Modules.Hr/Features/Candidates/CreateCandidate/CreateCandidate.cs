@@ -4,6 +4,7 @@ using CoreSuite.Modules.Hr.Features.SensitiveViews;
 using CoreSuite.SharedKernel;
 using System.Text.Json.Serialization;
 using FluentValidation;
+using CoreSuite.Modules.Hr.HsDocuments;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Features.Candidates.CreateCandidate;
@@ -115,8 +116,7 @@ public sealed class CreateCandidateHandler(
     /// cannot corrupt anything: the candidate is locked to whichever version it saw.
     /// </summary>
     private async Task<List<Guid>> CurrentMandatoryHsVersionIdsAsync(CancellationToken ct) =>
-        await (from document in db.HsDocuments.AsNoTracking()
-               where document.IsActive && document.IsMandatory
+        await (from document in db.HsDocuments.AsNoTracking().Where(HsDocument.IsActiveMandatory)
                join version in db.HsDocumentVersions.AsNoTracking()
                    on new { HsDocumentId = document.Id, Version = document.CurrentVersion } equals new { version.HsDocumentId, version.Version }
                select version.Id).ToListAsync(ct);

@@ -1,5 +1,7 @@
+import { QueryClient } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { setupStatusKey } from '@/api/query-keys'
 import { getAccessToken } from '@/auth/userManager'
 import { noor, omar } from '@/test/employees'
 import { mockApi, renderApp } from '@/test/render-app'
@@ -192,5 +194,25 @@ describe('sites list navigation', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'Auckland Depot' }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe(`/app/sites/${depot.id}`))
+  })
+})
+
+describe('AC-48.4 deactivating a site', () => {
+  it('AC-48.4 has the set-up status read again', async () => {
+    mockApi((method, url) => {
+      if (method === 'POST') return { status: 200, body: { ...depot, isActive: false } }
+      if (url.pathname === `/api/admin/sites/${depot.id}`) return { status: 200, body: depot }
+      return { status: 200, body: [] }
+    })
+    renderApp(`/app/sites/${depot.id}`)
+    fireEvent.click(await screen.findByRole('button', { name: 'Deactivate' }))
+    const confirm = within(await screen.findByRole('dialog')).getByRole('button', { name: 'Deactivate' })
+    await waitFor(() => expect(confirm).toHaveProperty('disabled', false))
+    const invalidated = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
+
+    fireEvent.click(confirm)
+
+    await waitFor(() => expect(invalidated).toHaveBeenCalledWith({ queryKey: setupStatusKey }))
+    invalidated.mockRestore()
   })
 })

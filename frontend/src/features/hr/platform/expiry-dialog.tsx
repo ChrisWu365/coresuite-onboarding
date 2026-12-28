@@ -21,7 +21,7 @@ type Values = z.infer<typeof schema>
 /** AC-34.12: the last day with access in New Zealand time, or none. A day before today is refused by the server under `expiresOn`; today is allowed. */
 export function ExpiryDialog({ company, onClose, onDone, onStale }: DialogProps) {
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { expiresOn: company.expiresOn ?? '', noEnd: !company.expiresOn } })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
   const noEnd = useWatch({ control: form.control, name: 'noEnd' })
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -40,6 +40,7 @@ export function ExpiryDialog({ company, onClose, onDone, onStale }: DialogProps)
       busyLabel="Saving…"
       rootError={errors.root?.message}
       submitting={isSubmitting}
+      changed={isDirty}
       onClose={onClose}
       onSubmit={(event) => void onSubmit(event)}
     >

@@ -49,8 +49,9 @@ export function useSearchText() {
     const { pathname } = router.history.location
     const write = () => {
       // Never write into another entry than the one typed in (Back pressed while the write waited).
+      // Same page, so nothing to guard: going through the unsaved-input blocker would make the write late for a reload.
       if (router.history.location.pathname !== pathname || router.history.location.state.__TSR_index !== index) return
-      void router.navigate({ to: '.', search: true, state: (state) => ({ ...state, search: text }), replace: true, resetScroll: false })
+      void router.navigate({ to: '.', search: true, state: (state) => ({ ...state, search: text }), replace: true, resetScroll: false, ignoreBlocker: true })
     }
     pending.current = { write, timer: window.setTimeout(flush, writeDelay) }
   }

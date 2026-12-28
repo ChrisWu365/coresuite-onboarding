@@ -14,6 +14,7 @@ using CoreSuite.Modules.Hr.Features.Contracts.SignContract;
 using CoreSuite.Modules.Hr.Features.Dashboard.Activity;
 using CoreSuite.Modules.Hr.Features.Dashboard.AttentionCounts;
 using CoreSuite.Modules.Hr.Features.Dashboard.Overview;
+using CoreSuite.Modules.Hr.Features.Dashboard.Setup;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.ListEmailOutbox;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.RetryEmail;
 using CoreSuite.Modules.Hr.Features.EmailOutbox.RetryFailedEmails;
@@ -123,6 +124,7 @@ public static partial class DependencyInjection
         services.AddScoped<DashboardOverviewHandler>();
         services.AddScoped<AttentionCountsHandler>();
         services.AddScoped<RecentActivityHandler>();
+        services.AddScoped<SetupStatusHandler>();
 
         // Contract slices.
         services.AddSingleton<IValidator<CreateContractRequest>, CreateContractValidator>();

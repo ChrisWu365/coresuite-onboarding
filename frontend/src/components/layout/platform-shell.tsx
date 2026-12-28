@@ -6,6 +6,7 @@ import { signOut } from '@/auth/userManager'
 import { Button } from '@/components/ui/button'
 import { LoadError } from '@/components/ui/load-error'
 import { Loading } from '@/components/ui/loading'
+import { useConfirmLeave } from '@/components/unsaved/use-unsaved'
 import { ConsoleSidebar } from './console-sidebar'
 import { PlatformRefused } from './platform-refused'
 import { ShellFrame } from './shell-frame'
@@ -16,6 +17,7 @@ import { ShellFrame } from './shell-frame'
  */
 export function PlatformShell({ children }: Readonly<{ children: ReactNode }>) {
   const me = useQuery(meQueryOptions)
+  const { confirmLeave } = useConfirmLeave()
   // The console works for no company: a request from here must not carry the one the workspace had open.
   setActiveTenant(null)
   const failure = me.isError && <LoadError message={me.error.message} onRetry={() => void me.refetch()} />
@@ -37,7 +39,7 @@ export function PlatformShell({ children }: Readonly<{ children: ReactNode }>) {
           C
         </span>
         <span className="text-heading text-foreground">CoreSuite</span>
-        <Button variant="ghost" className="ml-auto" onClick={() => void signOut()}>
+        <Button variant="ghost" className="ml-auto" onClick={() => confirmLeave(() => void signOut())}>
           <LogOut />
           Sign out
         </Button>

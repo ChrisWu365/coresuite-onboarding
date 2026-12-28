@@ -80,7 +80,7 @@ test('AC-18.14 Prometheus and Loki publish no port; Grafana only on the loopback
   }
   const grafana = block(services(), 2, 'grafana');
   const ports = [...block(grafana, 4, 'ports').matchAll(/^\s+- "?([^"\s]+)"?/gm)].map((m) => m[1]);
-  assert.deepEqual(ports, ['127.0.0.1:3000:3000']);
+  assert.deepEqual(ports, ['127.0.0.1:${GRAFANA_PORT:-3000}:3000']);
   assert.deepEqual(networksOf(grafana), ['observability', 'grafana_ui']);
   assert.doesNotMatch(readFileSync(new URL('../Caddyfile', import.meta.url), 'utf8'), /grafana|:3000/);
 });

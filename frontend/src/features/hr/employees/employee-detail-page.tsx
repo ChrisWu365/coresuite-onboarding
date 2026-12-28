@@ -19,6 +19,8 @@ import { getEmployee, type EmployeeDetail } from './employees-api'
 
 type Props = Readonly<{
   employeeId: string
+  /** The message after an activation (AC-48.9): composed by the route, because it reads other features. */
+  message?: (employee: EmployeeDetail) => ReactNode
   /** The warning under the header while something is outstanding: composed by the route, because it reads other features' data. */
   outstanding: (employee: EmployeeDetail) => ReactNode
   /** The site assignments section: composed by the route, because it belongs to another feature. */
@@ -35,7 +37,7 @@ const listCrumb = (
   </Link>
 )
 
-export function EmployeeDetailPage({ employeeId, outstanding, assignments, contracts, hsDocuments }: Props) {
+export function EmployeeDetailPage({ employeeId, message, outstanding, assignments, contracts, hsDocuments }: Props) {
   const [editing, setEditing] = useState(false)
   const employee = useQuery({
     queryKey: employeeDetailKey(employeeId),
@@ -57,6 +59,7 @@ export function EmployeeDetailPage({ employeeId, outstanding, assignments, contr
       {data && (
         <>
           <EmployeeHeader employee={data} breadcrumb={[listCrumb]} onEdit={() => setEditing(true)} />
+          {message?.(data)}
           <LastDayPassedAlert employee={data} />
           {outstanding(data)}
           <DetailColumns

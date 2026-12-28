@@ -1,6 +1,7 @@
 using CoreSuite.Modules.Hr.Features.Dashboard.Activity;
 using CoreSuite.Modules.Hr.Features.Dashboard.AttentionCounts;
 using CoreSuite.Modules.Hr.Features.Dashboard.Overview;
+using CoreSuite.Modules.Hr.Features.Dashboard.Setup;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +17,13 @@ public sealed class DashboardController : AdminControllerBase
     [HttpGet("overview")]
     [ProducesResponseType<DashboardOverviewResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<DashboardOverviewResponse>> Overview([FromServices] DashboardOverviewHandler handler, CancellationToken ct) =>
+        Ok(await handler.HandleAsync(ct));
+
+    /// <summary>Which steps of setting up the company are done, as far as the member may know them.</summary>
+    [AnyMember]
+    [HttpGet("setup")]
+    [ProducesResponseType<SetupStatusResponse>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<SetupStatusResponse>> Setup([FromServices] SetupStatusHandler handler, CancellationToken ct) =>
         Ok(await handler.HandleAsync(ct));
 
     /// <summary>The counts behind the sidebar badges: candidates to review and failed emails.</summary>

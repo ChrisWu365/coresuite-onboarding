@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
 import { ConfirmDialog } from '@/features/hr/shared/confirm-dialog'
+import { useUnsaved } from '@/components/unsaved/use-unsaved'
 import { PlaceholderChips } from './placeholder-chips'
 import {
   previewEmailTemplate,
@@ -47,7 +48,9 @@ export function EmailTemplateForm({ template, reload }: Props) {
   // AC-31.15 / AC-31.17: a member who may only read sees the wording, read-only, with none of its actions.
   const canManage = useCan('emails.manage')
   const form = useForm<FormValues>({ resolver: zodResolver(schema(hasSubject)), defaultValues: valuesOf(template) })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
+  // AC-48.17: a reader has nothing to lose. Preview and the test email leave the form changed.
+  const requestDiscard = useUnsaved(canManage && isDirty)
   const [preview, setPreview] = useState<EmailTemplatePreview>()
   const [stale, setStale] = useState(false)
   const [notice, setNotice] = useState<string>()
@@ -158,7 +161,7 @@ export function EmailTemplateForm({ template, reload }: Props) {
             {stale && (
               <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
                 {staleMessage}
-                <Button type="button" variant="secondary" size="sm" onClick={() => void reloadLatest()}>
+                <Button type="button" variant="secondary" size="sm" onClick={() => requestDiscard(() => void reloadLatest())}>
                   Reload
                 </Button>
               </div>

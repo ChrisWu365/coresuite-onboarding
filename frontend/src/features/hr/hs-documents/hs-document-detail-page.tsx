@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { Upload, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { ApiFieldError } from '@/api/api-field-error'
-import { hsDocumentDetailKey, hsDocumentsQueryKey } from '@/api/query-keys'
+import { hsDocumentDetailKey, hsDocumentsQueryKey, setupStatusKey } from '@/api/query-keys'
 import { PageHeader } from '@/components/layout/page-header'
 import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
@@ -42,6 +42,7 @@ export function HsDocumentDetailPage({ hsDocumentId }: Readonly<{ hsDocumentId: 
       Promise.all([
         queryClient.invalidateQueries({ queryKey: hsDocumentDetailKey(hsDocumentId) }),
         queryClient.invalidateQueries({ queryKey: hsDocumentsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: setupStatusKey }),
       ]),
     reactivate: () => setHsDocumentActive(hsDocumentId, true),
     confirm: {

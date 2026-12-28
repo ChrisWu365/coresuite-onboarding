@@ -32,7 +32,7 @@ const consequence = (target: TenantStatus, from: TenantStatus) =>
 /** AC-34.11: only the changes the state machine allows from the current status are offered (`allowedStatuses`). A 409 for any other still lands in the alert. */
 export function StatusDialog({ company, onClose, onDone, onStale }: DialogProps) {
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { status: firstTarget(company), reason: '' } })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
   const target = useWatch({ control: form.control, name: 'status' })
   const suspending = target === 'Suspended'
 
@@ -53,6 +53,7 @@ export function StatusDialog({ company, onClose, onDone, onStale }: DialogProps)
       tone={suspending ? 'danger' : 'primary'}
       rootError={errors.root?.message}
       submitting={isSubmitting}
+      changed={isDirty}
       onClose={onClose}
       onSubmit={(event) => void onSubmit(event)}
     >
@@ -65,7 +66,7 @@ export function StatusDialog({ company, onClose, onDone, onStale }: DialogProps)
             aria-checked={status === target}
             disabled={isSubmitting}
             onClick={() => {
-              form.setValue('status', status)
+              form.setValue('status', status, { shouldDirty: true })
               form.clearErrors()
             }}
             className={cn('flex items-start gap-2.5 rounded-control border px-3 py-2.5 text-left', status === target ? 'border-accent bg-accent-soft' : 'border-border-strong bg-surface')}

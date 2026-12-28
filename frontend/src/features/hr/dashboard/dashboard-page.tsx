@@ -5,6 +5,7 @@ import { LoadError } from '@/components/ui/load-error'
 import { Loading } from '@/components/ui/loading'
 import { getOverview, overviewKey } from './dashboard-api'
 import { RecentActivity } from './recent-activity'
+import { SetupChecklist } from './setup-checklist'
 import { SiteAllocation } from './site-allocation'
 import { TaskList } from './task-list'
 import { WorkforceRow } from './workforce-row'
@@ -21,6 +22,7 @@ export function DashboardPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Dashboard" />
+      <SetupChecklist />
       {overview.isPending && <Loading>Loading the dashboard…</Loading>}
       {overview.isError && <LoadError message="Could not load the dashboard." onRetry={() => void overview.refetch()} />}
       {overview.isSuccess && (

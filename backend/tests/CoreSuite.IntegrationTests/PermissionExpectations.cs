@@ -40,6 +40,7 @@ internal static class PermissionExpectations
     {
         ["GET api/admin/candidates"] = ["candidates.read"],
         ["GET api/admin/candidates/{id:guid}"] = ["candidates.read"],
+        ["GET api/admin/candidates/next-to-activate"] = ["candidates.manage", "sensitive_data.read"],
         ["POST api/admin/candidates"] = ["candidates.manage"],
         ["POST api/admin/candidates/{id:guid}/link"] = ["candidates.manage"],
         ["POST api/admin/candidates/{id:guid}/request-changes"] = ["candidates.manage"],
@@ -68,6 +69,7 @@ internal static class PermissionExpectations
         ["GET api/admin/dashboard/overview"] = [],
         ["GET api/admin/dashboard/attention-counts"] = [],
         ["GET api/admin/dashboard/activity"] = [],
+        ["GET api/admin/dashboard/setup"] = [],
         ["GET api/admin/documents/{id:guid}/content"] = [], // any member: the handler decides by the kind of file (slice 40, AC-31.12)
         ["GET api/admin/email-outbox"] = ["emails.read"],
         ["POST api/admin/email-outbox/{id:guid}/retry"] = ["emails.manage"],

@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatDate } from '@/features/hr/shared/format-date-time'
 import { validIsoDate } from '@/features/hr/shared/iso-date'
+import { useUnsaved } from '@/components/unsaved/use-unsaved'
 import { endAssignment } from './assignments-api'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
 import { refreshAssignments } from './assignment-form-support'
@@ -38,7 +39,8 @@ export function EndAssignmentDialog({ assignment, siteId, onClose }: Props) {
     [assignment.startDate],
   )
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { endDate: '' } })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
+  const requestClose = useUnsaved(isDirty)
 
   const onSubmit = form.handleSubmit(async ({ endDate }) => {
     try {
@@ -52,7 +54,7 @@ export function EndAssignmentDialog({ assignment, siteId, onClose }: Props) {
   })
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !isSubmitting && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !isSubmitting && requestClose(onClose)}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>End assignment</DialogTitle>
@@ -74,7 +76,7 @@ export function EndAssignmentDialog({ assignment, siteId, onClose }: Props) {
             </p>
           )}
           <DialogFooter>
-            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => requestClose(onClose)}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>

@@ -2,6 +2,7 @@ import type { FormEventHandler, ReactNode } from 'react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { useUnsaved } from '@/components/unsaved/use-unsaved'
 
 type Props = Readonly<{
   title: string
@@ -14,6 +15,8 @@ type Props = Readonly<{
   /** The message about the request as a whole (a 409 `status`, a 502 `detail`), shown as the alert at the top. */
   rootError: string | undefined
   submitting: boolean
+  /** The fields hold input that differs from what the dialog opened with: closing asks first (AC-48.14). */
+  changed: boolean
   onClose: () => void
   onSubmit: FormEventHandler<HTMLFormElement>
   /** An extra button in the footer, before Cancel (the reply-to dialog's Clear address). */
@@ -22,9 +25,10 @@ type Props = Readonly<{
 }>
 
 /** The dialog around a react-hook-form form (members: invite, change role; platform: rename, status, last day). Closing is blocked while saving. */
-export function FormDialog({ title, description, confirmLabel, busyLabel, cancelLabel = 'Cancel', tone = 'primary', rootError, submitting, onClose, onSubmit, extra, children }: Props) {
+export function FormDialog({ title, description, confirmLabel, busyLabel, cancelLabel = 'Cancel', tone = 'primary', rootError, submitting, changed, onClose, onSubmit, extra, children }: Props) {
+  const requestClose = useUnsaved(changed)
   return (
-    <Dialog open onOpenChange={(open) => !open && !submitting && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !submitting && requestClose(onClose)}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <form noValidate className="flex flex-col gap-4" onSubmit={onSubmit}>
           <DialogHeader>
@@ -35,7 +39,7 @@ export function FormDialog({ title, description, confirmLabel, busyLabel, cancel
           {children}
           <DialogFooter>
             {extra}
-            <Button type="button" variant="secondary" disabled={submitting} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={submitting} onClick={() => requestClose(onClose)}>
               {cancelLabel}
             </Button>
             <Button type="submit" variant={tone === 'danger' ? 'danger' : 'primary'} disabled={submitting}>

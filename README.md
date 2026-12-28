@@ -173,7 +173,7 @@ docker compose up -d --build
 - **App:** open `https://localhost` and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`. Caddy uses a local certificate authority, so the browser warns at first.
 - **Database:** migrations run automatically on startup.
 - **Email:** off unless you add a Resend API key. Without it, candidate links can be copied from the admin app.
-- **Grafana:** listens on `http://127.0.0.1:3000`.
+- **Grafana:** listens on `http://127.0.0.1:3000`. Set `GRAFANA_PORT` in `.env` if that port is taken or reserved.
 
 ```bash
 dotnet test backend/CoreSuite.slnx     # backend unit + integration tests (Docker required)

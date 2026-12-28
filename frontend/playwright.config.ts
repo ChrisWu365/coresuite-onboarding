@@ -1,6 +1,10 @@
 import { defineConfig, devices } from '@playwright/test'
 import { storageStatePath } from './e2e/support/sign-in'
 
+// The set-up checklist needs a company with nothing in it, which only a stack made for this run has: scripts/e2e.mjs and CI's
+// first run say so. A second run on the same stack, and the restore halves, leave that project out.
+const freshStack = !!process.env.E2E_FRESH_STACK
+
 // E2E tests run against the real Compose stack (Caddy + API + Postgres), never against mocks:
 // their job is to catch what unit and integration tests cannot see - the browser, the proxy and the built SPA together.
 export default defineConfig({
@@ -24,12 +28,17 @@ export default defineConfig({
   projects: [
     // Signs the admin in once and sets up two-factor sign-in (AC-38.13); the other projects start from its saved state.
     { name: 'setup', testMatch: /auth\.setup\.ts/, use: { ...devices['Desktop Chrome'] } },
+    // AC-48.22: the set-up checklist needs a company with nothing in it, so it runs before any spec adds data. No retry: a
+    // second attempt would find the set-up half done and hide the failure.
+    ...(freshStack
+      ? [{ name: 'first-run', dependencies: ['setup'], testMatch: 'first-run.spec.ts', retries: 0, use: { ...devices['Desktop Chrome'], storageState: storageStatePath } }]
+      : []),
     {
       name: 'chromium',
-      dependencies: ['setup'],
+      dependencies: [freshStack ? 'first-run' : 'setup'],
       // restore.spec.ts runs in two halves around a backup and restore of the whole stack, in CI only (see the spec).
       // account-security.spec.ts changes the admin's password and so ends the saved trust cookie (AC-32.15): it runs last.
-      testIgnore: [process.env.RESTORE_STATE ? '' : 'restore.spec.ts', 'account-security.spec.ts'].filter(Boolean),
+      testIgnore: [process.env.RESTORE_STATE ? '' : 'restore.spec.ts', 'first-run.spec.ts', 'account-security.spec.ts'].filter(Boolean),
       use: { ...devices['Desktop Chrome'], storageState: storageStatePath },
     },
     {

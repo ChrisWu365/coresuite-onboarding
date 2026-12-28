@@ -29,7 +29,7 @@ type Props = Readonly<{
 /** AC-34.17: a company that has owners takes a replacement only with a reason, kept in its history; its current owners are told by email. */
 export function ReplacementDialog({ company, onClose, onDone, onMailFailed, onStale }: Props) {
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { email: '', reason: '' } })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -51,6 +51,7 @@ export function ReplacementDialog({ company, onClose, onDone, onMailFailed, onSt
       busyLabel="Sending…"
       rootError={errors.root?.message}
       submitting={isSubmitting}
+      changed={isDirty}
       onClose={onClose}
       onSubmit={(event) => void onSubmit(event)}
     >

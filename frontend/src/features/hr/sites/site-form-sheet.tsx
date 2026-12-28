@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { sitesQueryKey } from '@/api/query-keys'
+import { setupStatusKey, sitesQueryKey } from '@/api/query-keys'
 import { failureMessage } from '@/api/api-field-error'
 import { SiteApiError } from '@/api/site-api-error'
 import type { Site } from '@/api/sites-list-api'
@@ -11,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
+import { useReportUnsaved, useUnsavedForm } from '@/components/unsaved/use-unsaved'
 import { saveSite } from './sites-api'
 
 // Mirrors the server rules (name required, max 200; address optional, max 500; both trimmed) for instant
@@ -30,8 +32,14 @@ type Props = Readonly<{
 }>
 
 export function SiteFormSheet({ open, site, onClose }: Props) {
+  const form = useUnsavedForm()
+  // AC-48.16: the sheet cannot be closed while the save is in flight.
+  const [pending, setPending] = useState(false)
+  const close = () => {
+    if (!pending) form.requestClose(onClose)
+  }
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+    <Sheet open={open} onOpenChange={(next) => !next && close()}>
       <SheetContent>
         <SheetHeader>
           <SheetTitle>{site ? 'Edit site' : 'New site'}</SheetTitle>
@@ -40,21 +48,27 @@ export function SiteFormSheet({ open, site, onClose }: Props) {
           </SheetDescription>
         </SheetHeader>
         {/* Mounted only while the sheet is open, so every opening starts from fresh default values. */}
-        <SiteForm site={site} onClose={onClose} />
+        <SiteForm guard={form} site={site} onClose={onClose} onCancel={close} onPending={setPending} />
       </SheetContent>
     </Sheet>
   )
 }
 
-function SiteForm({ site, onClose }: Readonly<Pick<Props, 'site' | 'onClose'>>) {
+type FormProps = Readonly<
+  Pick<Props, 'site' | 'onClose'> & { guard: Readonly<{ id: symbol }>; onCancel: () => void; onPending: (pending: boolean) => void }
+>
+
+function SiteForm({ guard, site, onClose, onCancel, onPending }: FormProps) {
   const queryClient = useQueryClient()
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { name: site?.name ?? '', address: site?.address ?? '' },
   })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
+  useReportUnsaved(guard, isDirty)
 
   const onSubmit = form.handleSubmit(async (values) => {
+    onPending(true)
     try {
       await saveSite(site?.id, values)
     } catch (error) {
@@ -66,9 +80,12 @@ function SiteForm({ site, onClose }: Readonly<Pick<Props, 'site' | 'onClose'>>) 
       if (rejected.length === 0) {
         form.setError('root', { message: failureMessage(error, 'Could not save the site. Please try again.') })
       }
+      onPending(false)
       return
     }
+    void queryClient.invalidateQueries({ queryKey: setupStatusKey })
     await queryClient.invalidateQueries({ queryKey: sitesQueryKey })
+    onPending(false)
     onClose()
   })
 
@@ -116,7 +133,7 @@ function SiteForm({ site, onClose }: Readonly<Pick<Props, 'site' | 'onClose'>>) 
         <Button type="submit" disabled={isSubmitting}>
           {site ? 'Save changes' : 'Create site'}
         </Button>
-        <Button type="button" variant="secondary" onClick={onClose}>
+        <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onCancel}>
           Cancel
         </Button>
       </SheetFooter>

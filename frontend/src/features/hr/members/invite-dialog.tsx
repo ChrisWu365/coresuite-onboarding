@@ -24,7 +24,7 @@ type Props = Readonly<{ roles: readonly MemberRole[]; callerIsOwner: boolean; on
  */
 export function InviteDialog({ roles, callerIsOwner, onClose, onDone }: Props) {
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { email: '', roleId: '' } })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -43,6 +43,7 @@ export function InviteDialog({ roles, callerIsOwner, onClose, onDone }: Props) {
       busyLabel="Sending the invitation…"
       rootError={errors.root?.message}
       submitting={isSubmitting}
+      changed={isDirty}
       onClose={onClose}
       onSubmit={(event) => void onSubmit(event)}
     >

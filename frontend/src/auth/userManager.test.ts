@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { onPageEnding } from '@/lib/page-ending'
 import { callbackPath, getAccessToken, signIn, signOut } from './userManager'
 
 const oidc = vi.hoisted(() => {
@@ -114,5 +115,25 @@ describe('signOut', () => {
     await signOut()
 
     expect(oidc.signoutRedirect).toHaveBeenCalledOnce()
+  })
+})
+
+describe('AC-48.20 announcing that the page ends', () => {
+  const redirects = [
+    ['signIn', () => signIn('/app'), oidc.signinRedirect],
+    ['signOut', () => signOut(), oidc.signoutRedirect],
+  ] as const
+
+  it.each(redirects)('AC-48.20 %s announces before the redirect, and arms the guard again when it is rejected', async (_name, start, redirect) => {
+    const failed = vi.fn()
+    const ending = vi.fn(() => failed)
+    const off = onPageEnding(ending)
+    redirect.mockRejectedValueOnce(new Error('offline'))
+
+    await expect(start()).rejects.toThrow('offline')
+
+    expect(ending).toHaveBeenCalledOnce()
+    expect(failed).toHaveBeenCalledOnce()
+    off()
   })
 })

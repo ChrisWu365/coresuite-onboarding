@@ -170,7 +170,8 @@ services:
       # none, and their ~330 MB of plugin files, cached under the memory limit, made Grafana thrash the disk.
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
     ports:
-      - "127.0.0.1:3000:3000"
+      # The host port can be moved (GRAFANA_PORT): Windows may reserve any port of its dynamic range, 3000 included.
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
     volumes:
       - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro

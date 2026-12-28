@@ -15,6 +15,10 @@ import { SuccessBanner } from './success-banner'
 export const declarationText =
   "I have read and understood the Health and Safety documents above. I will follow them and the site's food safety and hygiene rules."
 
+/** AC-48.23: with no locked documents the candidate declares nothing about reading any. The PDF carries the same sentence. */
+export const noDocumentsDeclarationText =
+  "No Health and Safety documents were assigned to me. I will follow the site's food safety and hygiene rules."
+
 /** AC-16.1 / AC-25.9: step 3 shown where the wizard's steps are shown, as the page heading outside a card. */
 function InductionHeading() {
   return (
@@ -97,7 +101,7 @@ export function PortalInduction({ token, emailSent = true }: Readonly<{ token: s
         {induction.allCompleted ? (
           <SignatureForm
             ariaLabel="Sign the declaration"
-            acceptText={declarationText}
+            acceptText={induction.items.length === 0 ? noDocumentsDeclarationText : declarationText}
             buttonLabel="Sign declaration"
             onBlock={setMoved}
             errorMessage={(caught) => inductionErrorMessage(caught, 'We could not sign your declaration and nothing was saved. Please try again.')}

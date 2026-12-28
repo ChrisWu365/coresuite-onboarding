@@ -1,5 +1,7 @@
+import { QueryClient } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setupStatusKey } from '@/api/query-keys'
 import { getAccessToken } from '@/auth/userManager'
 import * as saveBlob from '@/features/hr/shared/save-blob'
 import { fillQuiz } from '@/test/hs-quiz'
@@ -135,6 +137,8 @@ describe('AC-05.19 deactivate and reactivate', () => {
     renderApp('/app/hs-documents/h-1')
     expect(await screen.findByRole('button', { name: 'Publish new version' })).toBeTruthy()
 
+    const invalidated = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
+
     fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Deactivate' }))
 
@@ -142,6 +146,8 @@ describe('AC-05.19 deactivate and reactivate', () => {
     expect(screen.queryByRole('button', { name: 'Publish new version' })).toBeNull()
     expect(screen.getByText('Inactive').className).toContain('bg-neutral-soft')
     expect(calls.find((c) => c.method === 'POST')).toMatchObject({ path: '/api/admin/hs-documents/h-1/active', body: { isActive: false } })
+    // AC-48.4: the set-up card is worked out again.
+    expect(invalidated).toHaveBeenCalledWith({ queryKey: setupStatusKey })
   })
 
   it('reactivates an inactive document', async () => {

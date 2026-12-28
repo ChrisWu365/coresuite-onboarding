@@ -26,6 +26,8 @@ test('the owner sees themselves as the last owner and gets a clear message when 
   await expect(dialog.getByRole('alert')).toContainText('could not be sent')
   await expect(dialog).toBeVisible()
   await dialog.getByRole('button', { name: 'Cancel' }).click()
+  // AC-48.14: the form holds input, so closing it asks first.
+  await page.getByRole('alertdialog', { name: 'Discard changes?' }).getByRole('button', { name: 'Discard changes' }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByText(invitee)).toHaveCount(0)
 })

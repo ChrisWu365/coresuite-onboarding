@@ -1,4 +1,5 @@
 import { UserManager } from 'oidc-client-ts'
+import { pageEnding } from '@/lib/page-ending'
 import { currentAddress } from './return-address'
 
 // The backend is the identity provider and shares the SPA's origin in every environment
@@ -37,10 +38,21 @@ export async function getAccessToken(): Promise<string | null> {
  * resolves: the page is navigating away.
  */
 export async function signIn(returnTo: string = currentAddress()): Promise<never> {
-  await userManager.signinRedirect({ state: returnTo })
+  await leave(() => userManager.signinRedirect({ state: returnTo }))
   return new Promise<never>(() => {})
 }
 
 export function signOut(): Promise<void> {
-  return userManager.signoutRedirect()
+  return leave(() => userManager.signoutRedirect())
+}
+
+/** AC-48.20: the redirect ends the page, so nothing is asked about unsaved input; a failed one arms the guard again. */
+async function leave(redirect: () => Promise<void>) {
+  const failed = pageEnding()
+  try {
+    await redirect()
+  } catch (error) {
+    failed()
+    throw error
+  }
 }

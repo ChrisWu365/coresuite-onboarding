@@ -48,7 +48,7 @@ public sealed partial class Candidate
         EnsureCanFire(CandidateTrigger.Activate);
 
         // Checked against the stored date, not the wizard's: a visa can lapse between the submission and the activation.
-        if (VisaExpiryDate is { } expiry && expiry < today)
+        if (WorkRights.VisaExpiredOn(VisaExpiryDate, today))
         {
             throw new DomainException(RightToWorkExpired);
         }

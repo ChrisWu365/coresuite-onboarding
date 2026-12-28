@@ -152,7 +152,7 @@ public sealed record EmployeePayrollResponse(
                 access.Personal && employee.BankAccount is { } bank ? SensitiveMask.Digits(bank, 4) : null,
                 employee.WorkRightsStatus,
                 access.Personal && employee.VisaExpiryDate is { } visaExpiry ? SensitiveMask.Date(visaExpiry) : null,
-                access.Personal ? employee.VisaExpiryDate is { } expiry && expiry < WorkCalendar.Today(now) : null);
+                access.Personal ? WorkRights.VisaExpiredOn(employee.VisaExpiryDate, WorkCalendar.Today(now)) : null);
 }
 
 /// <summary>Expected business failures of the employee slices; the controller maps each to its HTTP status.</summary>

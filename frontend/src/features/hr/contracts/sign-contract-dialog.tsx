@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { employeeDetailKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FileInput } from '@/components/ui/file-input'
 import { validatePdf } from '@/features/hr/shared/document-upload-form'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
+import { useUnsaved } from '@/components/unsaved/use-unsaved'
 import { contractsKey, uploadSignedContract, type Contract } from './contracts-api'
 
 const schema = z.object({
@@ -25,6 +26,8 @@ export function SignContractDialog({ contract, onClose }: Props) {
   const queryClient = useQueryClient()
   const form = useForm<Values>({ resolver: zodResolver(schema) })
   const { errors, isSubmitting } = form.formState
+  const chosen = useWatch({ control: form.control, name: 'file' })
+  const requestClose = useUnsaved(!!chosen?.length)
 
   // The signed PDF is also an employee document, so the list and the detail page are both stale.
   const refresh = () =>
@@ -48,7 +51,7 @@ export function SignContractDialog({ contract, onClose }: Props) {
   })
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !isSubmitting && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !isSubmitting && requestClose(onClose)}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Upload signed contract</DialogTitle>
@@ -68,7 +71,7 @@ export function SignContractDialog({ contract, onClose }: Props) {
             </p>
           )}
           <DialogFooter>
-            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => requestClose(onClose)}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>

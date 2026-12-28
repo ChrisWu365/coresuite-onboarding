@@ -218,6 +218,8 @@ describe('dashboard errors', () => {
     let failing = true
     mockApi((_method, url) => {
       if (url.pathname.endsWith('/overview')) return failing ? { status: 500 } : { status: 200, body: emptyOverview }
+      // The set-up checklist has its own Retry (AC-48.5); here it has nothing to show.
+      if (url.pathname.endsWith('/setup')) return { status: 200, body: { contractTemplate: true, mandatoryHsDocument: true, site: true, firstCandidate: true } }
       return url.pathname.endsWith('/activity') ? { status: 200, body: [] } : { status: 500 }
     })
     renderApp('/app')

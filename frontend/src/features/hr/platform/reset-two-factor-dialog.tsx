@@ -15,7 +15,7 @@ type Props = Readonly<{ companyId: string; member: PlatformMember; onClose: () =
 /** AC-34.24: the reason is required and kept in the history; a 409 (own account, nothing to reset) lands in the alert. */
 export function ResetTwoFactorDialog({ companyId, member, onClose, onDone }: Props) {
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { reason: '' } })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -35,6 +35,7 @@ export function ResetTwoFactorDialog({ companyId, member, onClose, onDone }: Pro
       tone="danger"
       rootError={errors.root?.message}
       submitting={isSubmitting}
+      changed={isDirty}
       onClose={onClose}
       onSubmit={(event) => void onSubmit(event)}
     >

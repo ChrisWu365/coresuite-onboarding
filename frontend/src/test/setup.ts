@@ -1,5 +1,6 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
+import { fileListOf } from './choose-file'
 import { resetRole } from './roles'
 import { resetShows } from './sensitive'
 
@@ -23,6 +24,14 @@ vi.stubGlobal(
     observe() {}
     unobserve() {}
     disconnect() {}
+  },
+)
+
+// jsdom has no DataTransfer, which FileInput builds its empty file list from. Tests give inputs array-like lists.
+vi.stubGlobal(
+  'DataTransfer',
+  class {
+    files = fileListOf()
   },
 )
 
