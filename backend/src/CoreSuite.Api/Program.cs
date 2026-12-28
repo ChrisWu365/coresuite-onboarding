@@ -23,7 +23,7 @@ builder.Services.AddExceptionHandler<StoredFileExceptionHandler>();
 builder.Services.AddPublicRateLimiting(builder.Configuration);
 builder.Services.AddAccountRateLimiting(builder.Configuration);
 builder.Services.AddOpenApi(options => options.NormalizeNewlines().StripNullFromEnums().SortByName());
-builder.Services.AddHealthChecks();
+builder.AddCoreSuiteHealthCheck();
 
 builder.Services.AddCoreSuiteTenancy();
 builder.Services.AddIdentityModule();
@@ -59,6 +59,8 @@ if (!AuthSetup.IsOpenApiBuild)
 // First in the pipeline: behind Caddy the request must look like https://<DOMAIN> to everything after it
 // (OpenIddict issuer, redirect URIs, secure cookies).
 app.UseForwardedHeaders();
+// Before authentication: a session cookie is checked against the database, which this answer must neither need nor load.
+app.UseHealthChecks(HealthSetup.Path);
 app.UseAccountPageHeaders();
 
 // Unhandled exceptions and bare error status codes are returned as RFC 7807 ProblemDetails.
@@ -73,7 +75,6 @@ app.UseAuthorization();
 app.UseCoreSuiteTenancy();
 
 app.MapOpenApi();
-app.MapHealthChecks("/api/health");
 app.MapControllers();
 app.MapRazorPages();
 
