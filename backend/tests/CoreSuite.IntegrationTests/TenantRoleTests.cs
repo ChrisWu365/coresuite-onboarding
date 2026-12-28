@@ -25,7 +25,8 @@ public class TenantRoleTests(ApiFactory factory)
     public async Task A_new_tenant_gets_the_three_system_roles_and_so_does_the_default_tenant()
     {
         var created = await RolesOfAsync(await factory.CreateTenantAsync());
-        var seeded = await RolesOfAsync(DefaultTenant.Id);
+        // Every test shares the default tenant and some give it custom roles (slice 35), so only its system roles are compared; the new tenant must hold nothing else.
+        var seeded = (await RolesOfAsync(DefaultTenant.Id)).Where(role => role.SystemKey is not null).ToList();
 
         foreach (var roles in new[] { created, seeded })
         {
