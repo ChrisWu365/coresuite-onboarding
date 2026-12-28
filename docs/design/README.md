@@ -43,6 +43,7 @@ This folder holds the approved UI redesign (PRD §11). Implementation slices rea
 | `prototype/Corrections.dc.html` | Close candidate, close after signing with one of three outcomes, correct an invited candidate, request changes by email, the three email results, cancel an offboarding or change its last day, the dashboard task, the email as received and the link of a closed candidate (State tweak, click-through, prototype strip for screen, status, access and a failing save) | 46, 49 |
 | `prototype/Navigation.dc.html` | The new menu, dashboard tasks and tiles that open exactly the people they count, candidate tabs, row clicks, browser tab titles, confirmations for deactivating and for the H&S link (State tweak, click-through, prototype strip with the address, Browser Back, access and the next change) | 47 |
 | `prototype/Setup.dc.html` | Set-up checklist, H&S warning on an invitation, message after an activation, "Discard changes?", declaration without documents (State tweak, click-through, prototype strip for member, loading, sign-out, reload and session end) | 48 |
+| `prototype/Import.dc.html` | Import employees from a spreadsheet: choose a file, preview with problems per row, result has changed, connection lost, server busy, result, employee list, dashboard task and imported employee (State tweak, click-through, prototype strip for access, the next file and the next import) | 54 |
 | `prototype/canvas.json` | Board layout of the canvas, in thirteen pages (one per slice area) | n/a |
 | `generator/build.mjs` | Tokens and component helpers every prototype is built from | n/a |
 | `generator/pages.mjs` | Design system, employees and dashboard screens with their mock data | n/a |
@@ -133,6 +134,7 @@ No form gets a bespoke layout: each is built from one of the patterns above. The
 | Complete offboarding (`employees/complete-offboarding-dialog`) | Danger dialog (today a primary button: changed by the redesign, it cannot be undone) | `Forms` |
 | Upload H&S document, Publish new version (`hs-documents/upload-hs-document-dialog`, `publish-version-dialog`) | Sheet with sections and the quiz editor (today a dialog: becomes a sheet, the longest form in the app) | `HsUpload` |
 | Assign H&S document (`hs-documents/assign-hs-document-dialog`) | Dialog with a choice and an employee checklist, then result | `HsAssign` |
+| Import employees (`employee-import/import-page`) | Page with three steps, not a sheet: the preview is a wide table | `Import` |
 | Retry all failed emails (`email-outbox/retry-all-failed-dialog`) | Dialog | `Forms` |
 | Deactivate site (`sites/deactivate-site-dialog`) | Danger dialog (today a primary button: changed by the redesign, it ends assignments) | `Forms` |
 | Contract template preview (`contract-templates/contract-template-preview-dialog`) | Wide dialog showing the document, Close only | `Forms` |
