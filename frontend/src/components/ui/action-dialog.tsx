@@ -8,6 +8,8 @@ type Props = Readonly<{
   title: string
   description: ReactNode
   confirmLabel: string
+  /** The other button's text, for an action that is itself a "cancel". */
+  cancelLabel?: string
   /** The confirm button's text while the request runs. */
   busyLabel: string
   tone?: 'primary' | 'danger'
@@ -17,14 +19,14 @@ type Props = Readonly<{
   /** Called once `action` has resolved. */
   onDone: () => void
   /** A 409 means the thing changed meanwhile: given, the dialog hands over instead of showing the message. */
-  onConflict?: () => void
+  onConflict?: (message: string) => void
 }>
 
 /**
  * A confirm / cancel dialog around one request and no input (members: remove, revoke, resend; leave company). A failure shows
  * in a danger alert at the top. Closing is blocked while the request runs. A dialog with fields uses react-hook-form instead.
  */
-export function ActionDialog({ title, description, confirmLabel, busyLabel, tone = 'primary', action, onClose, onDone, onConflict }: Props) {
+export function ActionDialog({ title, description, confirmLabel, cancelLabel = 'Cancel', busyLabel, tone = 'primary', action, onClose, onDone, onConflict }: Props) {
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<unknown>()
 
@@ -36,7 +38,7 @@ export function ActionDialog({ title, description, confirmLabel, busyLabel, tone
       await action()
       onDone()
     } catch (error) {
-      if (onConflict && error instanceof ApiFieldError && error.status === 409) onConflict()
+      if (onConflict && error instanceof ApiFieldError && error.status === 409) onConflict(errorMessage(error))
       else {
         setFailure(error)
         setPending(false)
@@ -55,7 +57,7 @@ export function ActionDialog({ title, description, confirmLabel, busyLabel, tone
           {failure !== undefined && <Alert tone="danger" title={errorMessage(failure)} />}
           <DialogFooter>
             <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>
-              Cancel
+              {cancelLabel}
             </Button>
             <Button type="submit" variant={tone === 'danger' ? 'danger' : 'primary'} disabled={pending}>
               {pending ? busyLabel : confirmLabel}

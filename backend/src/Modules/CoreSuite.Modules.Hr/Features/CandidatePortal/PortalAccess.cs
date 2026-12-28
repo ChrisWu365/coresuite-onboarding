@@ -12,7 +12,7 @@ internal static class PortalErrors
     // The codes "expired" and "locked" are the portal's documented 403 reasons; keep them stable.
     public static readonly Error Expired = new(ErrorKind.Forbidden, "expired", "This link has expired. Ask for a new one.");
 
-    /// <summary>A rejected application: neutral on purpose, it says nothing about the candidate or why.</summary>
+    /// <summary>A closed application: neutral on purpose, it says nothing about the candidate or why.</summary>
     public static readonly Error Closed = new(ErrorKind.Forbidden, "closed", "This application is closed.");
 
     public static readonly Error Locked = new(ErrorKind.Forbidden, "locked", "Your details have been submitted and can no longer be changed.");
@@ -62,8 +62,8 @@ internal static class PortalAccess
             return PortalErrors.NotFound;
         }
 
-        // First of the 403s: a rejected candidate gets no summary and no new link, whatever the date.
-        if (candidate.Status == CandidateStatus.Rejected)
+        // First of the 403s: a closed candidate gets no summary and no new link, whatever the date.
+        if (candidate.Status == CandidateStatus.Closed)
         {
             return PortalErrors.Closed;
         }
@@ -106,7 +106,7 @@ internal static class PortalAccess
 
     /// <summary>
     /// The reason the candidate may not download the signed agreement, or null: the candidate has signed
-    /// (<c>ContractSigned</c> or later) and has not been rejected. A finished candidate's link expiry changes nothing for
+    /// (<c>ContractSigned</c> or later) and has not been closed. A finished candidate's link expiry changes nothing for
     /// reads, as for the summary; any earlier status has no signed agreement (<c>403 no_agreement</c>).
     /// </summary>
     public static Error? SignedAgreementDenial(Candidate? candidate, DateTimeOffset now)
@@ -123,7 +123,7 @@ internal static class PortalAccess
 
     /// <summary>
     /// The reason the candidate may not use the induction (step 3) now, or null: the candidate is in <c>ContractSigned</c>
-    /// and the link works. A rejected application is <c>closed</c>, an expired link <c>expired</c> (resend works as for the
+    /// and the link works. A closed application is <c>closed</c>, an expired link <c>expired</c> (resend works as for the
     /// agreement), any other status <c>no_induction</c>. Unlike a finished candidate's reads, the induction acts, so expiry stops it.
     /// </summary>
     public static Error? InductionDenial(Candidate? candidate, DateTimeOffset now)
@@ -143,7 +143,7 @@ internal static class PortalAccess
 
     /// <summary>
     /// The reason the candidate may not download the signed H&amp;S acknowledgement, or null: the candidate has signed
-    /// (<c>ReadyForActivation</c> or <c>Active</c>) and has not been rejected. Link expiry changes nothing for reads, as for
+    /// (<c>ReadyForActivation</c> or <c>Active</c>) and has not been closed. Link expiry changes nothing for reads, as for
     /// the signed agreement; any earlier status has none (<c>403 no_induction</c>).
     /// </summary>
     public static Error? HsAcknowledgementDenial(Candidate? candidate, DateTimeOffset now)

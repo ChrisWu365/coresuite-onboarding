@@ -19,7 +19,7 @@ internal static class DashboardSeed
     public static Candidate AddCandidate(
         HrDbContext db, string name, CandidateStatus status, DateTimeOffset createdAt, DateTimeOffset? submittedAt = null, DateOnly? startDate = null)
     {
-        var review = status is CandidateStatus.PendingReview or CandidateStatus.Rejected;
+        var review = status is CandidateStatus.PendingReview or CandidateStatus.Closed;
         var (candidate, _) = Candidate.Create(
             name, $"{Guid.NewGuid():N}@example.com", "Cook", createdAt, startDate: startDate, requireReviewBeforeContract: review);
         if (status != CandidateStatus.Invited)
@@ -41,9 +41,9 @@ internal static class DashboardSeed
                 candidate.CompleteInduction();
             }
 
-            if (status == CandidateStatus.Rejected)
+            if (status == CandidateStatus.Closed)
             {
-                candidate.Reject("Not suitable.");
+                candidate.Close("Not suitable.");
             }
         }
 

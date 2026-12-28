@@ -44,7 +44,7 @@ public partial class WithholdingLinkTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.NotNull(link.SubmissionUrl);
-        Assert.False(link.EmailSent);
+        Assert.Equal(LinkEmailResult.NotRequested, link.Email);
         Assert.DoesNotContain(factory.EmailSender.Sent, message => message.To == email);
     }
 
@@ -65,7 +65,7 @@ public partial class WithholdingLinkTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Null(link.SubmissionUrl);
-        Assert.True(link.EmailSent);
+        Assert.Equal(LinkEmailResult.Sent, link.Email);
         // The link is in the candidate's mailbox and nowhere in the response, so no token can leak through this caller.
         var token = EmailedLink(email);
         Assert.NotEmpty(token);
@@ -87,7 +87,7 @@ public partial class WithholdingLinkTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Null(link.SubmissionUrl);
-        Assert.False(link.EmailSent);
+        Assert.Equal(LinkEmailResult.Failed, link.Email);
     }
 
     private static string FailingMarker => RecordingEmailSender.FailingRecipientMarker;
@@ -111,7 +111,7 @@ public partial class WithholdingLinkTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(hasUrl, link.SubmissionUrl is not null);
-        Assert.Equal(emailed, link.EmailSent);
+        Assert.Equal(emailed ? LinkEmailResult.Sent : LinkEmailResult.NotRequested, link.Email);
         Assert.Equal(before + (emailed ? 1 : 0), factory.EmailSender.Sent.Count(message => message.To == email));
     }
 

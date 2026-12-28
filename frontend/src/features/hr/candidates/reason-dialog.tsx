@@ -1,9 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import type { ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Label } from '@/components/ui/label'
+import { ApiFieldError, errorMessage } from '@/api/api-field-error'
+import { FormDialog } from '@/features/hr/shared/form-dialog'
+import { showServerErrors } from '@/features/hr/shared/show-server-errors'
+import { useRefreshAfterAction } from '@/features/hr/shared/use-candidate-action'
+import { Field } from '@/features/hr/shared/text-field'
 import { Textarea } from '@/components/ui/textarea'
 
 // The server checks the untrimmed text against 1000 characters and requires a non-blank reason.
@@ -18,60 +21,49 @@ type FormValues = z.infer<typeof schema>
 type Props = Readonly<{
   title: string
   description: string
+  hint: string
   confirmLabel: string
-  pending: boolean
-  error: string | undefined
-  onConfirm: (reason: string) => void
+  busyLabel: string
+  cancelLabel?: string
+  tone?: 'primary' | 'danger'
+  children?: ReactNode
+  /** The request. Its field errors show under the reason. */
+  send: (reason: string) => Promise<void>
+  /** A 409 for the status: the record changed meanwhile, so the parent shows the message. */
+  onConflict: (message: string) => void
   onClose: () => void
 }>
 
-/** Collects the required reason for "request changes" and "reject". Mounted only while open. */
-export function ReasonDialog({ title, description, confirmLabel, pending, error, onConfirm, onClose }: Props) {
+/** A dialog that asks for the required reason of "close" and "request changes". Mounted only while open. */
+export function ReasonDialog({ hint, send, onConflict, onClose, children, ...dialog }: Props) {
+  const refresh = useRefreshAfterAction()
   const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { reason: '' } })
-  const reasonError = form.formState.errors.reason?.message
+  const { errors, isSubmitting } = form.formState
+  const reasonError = errors.reason?.message
+
+  const onSubmit = form.handleSubmit(async ({ reason }) => {
+    try {
+      await send(reason)
+    } catch (error) {
+      if (error instanceof ApiFieldError && error.status === 409 && error.fieldErrors.status) onConflict(errorMessage(error))
+      else showServerErrors(form, error, ['reason'])
+    } finally {
+      refresh()
+    }
+  })
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        <form
-          noValidate
-          className="flex flex-col gap-4"
-          onSubmit={(event) => void form.handleSubmit((values) => onConfirm(values.reason))(event)}
-        >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="review-reason">Reason</Label>
-            <Textarea
-              id="review-reason"
-              rows={4}
-              aria-invalid={!!reasonError}
-              aria-describedby={reasonError ? 'review-reason-error' : undefined}
-              {...form.register('reason')}
-            />
-            {reasonError && (
-              <p id="review-reason-error" role="alert" className="text-xs text-danger">
-                {reasonError}
-              </p>
-            )}
-          </div>
-          {error && (
-            <p role="alert" className="text-sm text-danger">
-              {error}
-            </p>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {pending ? 'Saving…' : confirmLabel}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog {...dialog} rootError={errors.root?.message} submitting={isSubmitting} onClose={onClose} onSubmit={(event) => void onSubmit(event)}>
+      {children}
+      <Field id="review-reason" label="Reason" hint={hint} error={reasonError}>
+        <Textarea
+          id="review-reason"
+          rows={4}
+          aria-invalid={!!reasonError}
+          aria-describedby={reasonError ? 'review-reason-error' : undefined}
+          {...form.register('reason')}
+        />
+      </Field>
+    </FormDialog>
   )
 }

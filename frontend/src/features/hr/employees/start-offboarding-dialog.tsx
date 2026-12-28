@@ -15,7 +15,7 @@ import { startOffboarding } from './employees-api'
 const schema = z.object({
   offboardingDate: z
     .string()
-    .min(1, 'Enter the offboarding date.')
+    .min(1, 'Enter the last day.')
     .refine(isIsoDate, 'Enter a valid date.'),
   notes: z.string().max(2000, 'The notes can be at most 2000 characters.'),
 })
@@ -55,7 +55,7 @@ export function StartOffboardingDialog({ employeeId, onDone, onConflict, onClose
         </DialogHeader>
         <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)}>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="offboarding-date">Offboarding date</Label>
+            <Label htmlFor="offboarding-date">Last day</Label>
             <Input id="offboarding-date" type="date" aria-invalid={!!errors.offboardingDate} {...form.register('offboardingDate')} />
             {errors.offboardingDate && (
               <p role="alert" className="text-xs text-danger">

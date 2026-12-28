@@ -46,7 +46,7 @@ public class DashboardOverviewTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var before = await OverviewAsync(admin);
 
-        foreach (var status in new[] { CandidateStatus.Invited, CandidateStatus.ContractReady, CandidateStatus.ReadyForActivation, CandidateStatus.Rejected })
+        foreach (var status in new[] { CandidateStatus.Invited, CandidateStatus.ContractReady, CandidateStatus.ReadyForActivation, CandidateStatus.Closed })
         {
             await factory.NewCandidateInAsync(admin, status);
         }

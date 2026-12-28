@@ -7,6 +7,9 @@ export type Candidate = components['schemas']['CandidateSummary']
 export type CandidateStatus = components['schemas']['CandidateStatus']
 export type CandidateInput = components['schemas']['CreateCandidateRequest']
 export type CandidateLink = components['schemas']['CandidateLinkResponse']
+/** The new link of a correction or a request for changes; `submissionUrl` is null for a member who may not see it (AC-31.23). */
+export type IssuedLink = components['schemas']['IssuedCandidateLink']
+export type CorrectInvitationBody = components['schemas']['CorrectInvitationRequest']
 
 /** Draft candidates are never listed, so it has no filter pill. */
 type FilterableStatus = Exclude<CandidateStatus, 'Draft'>
@@ -20,7 +23,7 @@ const filterableStatuses: Record<FilterableStatus, true> = {
   ContractSigned: true,
   ReadyForActivation: true,
   Active: true,
-  Rejected: true,
+  Closed: true,
 }
 
 /** Every filterable status, in workflow order: drives the filter pills. */
@@ -74,14 +77,23 @@ export async function approveCandidate(id: string, body: ApproveBody): Promise<A
   throw new CandidateApiError(error, response.status)
 }
 
-/** Request changes or reject: the reason is required (the server checks at most 1000 characters). */
-export async function decideCandidate(
-  id: string,
-  action: 'request-changes' | 'reject',
-  reason: string,
-): Promise<CandidateDetail> {
-  const path = `/api/admin/candidates/{id}/${action}` as const
-  const { data, error, response } = await api.POST(path, { params: { path: { id } }, body: { reason } })
+/** Closing records what happened; it is final (AC-46.1). */
+export async function closeCandidate(id: string, reason: string): Promise<CandidateDetail> {
+  const { data, error, response } = await api.POST('/api/admin/candidates/{id}/close', { params: { path: { id } }, body: { reason } })
+  if (data) return data
+  throw new CandidateApiError(error, response.status)
+}
+
+/** The candidate is `Invited` again and is emailed the reason with a new link (AC-46.22). */
+export async function requestChanges(id: string, reason: string) {
+  const { data, error, response } = await api.POST('/api/admin/candidates/{id}/request-changes', { params: { path: { id } }, body: { reason } })
+  if (data) return data
+  throw new CandidateApiError(error, response.status)
+}
+
+/** Corrects an `Invited` candidate; `link` is set when the email changed (AC-46.16). */
+export async function correctInvitation(id: string, body: CorrectInvitationBody) {
+  const { data, error, response } = await api.PUT('/api/admin/candidates/{id}/invitation', { params: { path: { id } }, body })
   if (data) return data
   throw new CandidateApiError(error, response.status)
 }

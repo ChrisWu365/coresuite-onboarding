@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
+using CoreSuite.Modules.Hr.Features.Candidates;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.ActivationKit;
@@ -16,9 +17,9 @@ internal static class ReviewTestKit
 
     public const string Approve = "approve";
 
-    public const string Reject = "reject";
+    public const string Close = "close";
 
-    public static readonly string[] Transitions = [RequestChanges, Approve, Reject];
+    public static readonly string[] Transitions = [RequestChanges, Approve, Close];
 
     /// <summary>How long a request is watched while the row is locked: far longer than an unblocked request takes.</summary>
     private static readonly TimeSpan LockHold = TimeSpan.FromSeconds(2);
@@ -28,13 +29,19 @@ internal static class ReviewTestKit
 
     /// <summary>The body a transition needs: a reason for the two that take one, nothing for the others.</summary>
     public static object? BodyFor(string transition, string reason = "Phone number is missing a digit.") =>
-        transition is RequestChanges or Reject ? new { reason } : null;
+        transition is RequestChanges or Close ? new { reason } : null;
 
     public static Task<HttpResponseMessage> PostReviewAsync(HttpClient client, Guid id, string transition, object? body)
     {
         var url = $"{CandidatesUrl}/{id}/{transition}";
         return body is null ? client.PostAsync(url, null) : client.PostAsJsonAsync(url, body);
     }
+
+    /// <summary>The candidate a decision answered with: a request for changes wraps it next to the new link.</summary>
+    public static async Task<CandidateDetail> ReadDecisionAsync(HttpResponseMessage response, string transition) =>
+        transition == RequestChanges
+            ? (await response.Content.ReadFromJsonAsync<RequestChangesResponse>())!.Candidate
+            : (await response.Content.ReadFromJsonAsync<CandidateDetail>())!;
 
     public static async Task<HttpResponseMessage> PostAdminUploadAsync(
         HttpClient client, Guid id, byte[] content, short? documentTypeId, string fileName = "contract.pdf", string contentType = "application/pdf")
@@ -47,7 +54,7 @@ internal static class ReviewTestKit
     public static async Task<(Guid Id, string Token)> NewCandidateInAsync(
         this ApiFactory factory, HttpClient admin, CandidateStatus status, bool wizardComplete = false, bool requireReview = false)
     {
-        var created = await CreateAsync(admin, requireReview: requireReview || status is CandidateStatus.PendingReview or CandidateStatus.Rejected);
+        var created = await CreateAsync(admin, requireReview: requireReview || status is CandidateStatus.PendingReview or CandidateStatus.Closed);
         // Candidates that must be able to submit (again) through the endpoint carry every wizard step first.
         if (wizardComplete)
         {

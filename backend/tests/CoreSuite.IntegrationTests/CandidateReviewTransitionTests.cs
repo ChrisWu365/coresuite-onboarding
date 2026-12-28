@@ -1,15 +1,13 @@
 using System.Net;
-using System.Net.Http.Json;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
-using CoreSuite.Modules.Hr.Features.Candidates;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.PortalTestKit;
 using static CoreSuite.IntegrationTests.ReviewTestKit;
 
 namespace CoreSuite.IntegrationTests;
 
-/// <summary>The review endpoints: request changes, approve (its success path is in <c>CandidateApproveTests</c>) and reject.</summary>
+/// <summary>The review endpoints: request changes, approve (its success path is in <c>CandidateApproveTests</c>) and close.</summary>
 [Collection(ApiCollections.Onboarding), Trait(ApiCollections.Trait, ApiCollections.Onboarding)]
 public class CandidateReviewTransitionTests(ApiFactory factory)
 {
@@ -20,7 +18,7 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
     {
         [RequestChanges] = (CandidateStatus.PendingReview, CandidateStatus.Invited, "RequestChanges", CandidateAuditActions.ChangesRequested),
         [Approve] = (CandidateStatus.PendingReview, CandidateStatus.ContractReady, "GenerateAgreement", CandidateAuditActions.Approved),
-        [Reject] = (CandidateStatus.PendingReview, CandidateStatus.Rejected, "Reject", CandidateAuditActions.Rejected),
+        [Close] = (CandidateStatus.PendingReview, CandidateStatus.Closed, "Close", CandidateAuditActions.Closed),
     };
 
     public static TheoryData<string, CandidateStatus> IllegalTransitions()
@@ -29,7 +27,9 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
         foreach (var (transition, rule) in Rules)
         {
             // Draft is only the entity's starting point and is never stored, so no candidate can be put there.
-            foreach (var status in Enum.GetValues<CandidateStatus>().Where(status => status != rule.From && status != CandidateStatus.Draft))
+            foreach (var status in Enum.GetValues<CandidateStatus>().Where(status => status != rule.From && status != CandidateStatus.Draft
+                // Closing is also legal from these two (AC-46.1, CandidateCloseTests).
+                && !(transition == Close && status is CandidateStatus.Invited or CandidateStatus.ContractReady)))
             {
                 data.Add(transition, status);
             }
@@ -42,7 +42,7 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
 
     [Theory]
     [InlineData(RequestChanges, "Phone number is missing a digit.")]
-    [InlineData(Reject, "The position has been filled.")]
+    [InlineData(Close, "The position has been filled.")]
     public async Task A_legal_transition_returns_200_with_the_detail_and_writes_the_audit_row(string transition, string? reason)
     {
         var rule = Rules[transition];
@@ -54,7 +54,7 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
         using var response = await PostReviewAsync(admin, id, transition, reason is null ? null : new { reason = $"  {reason}  " });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var detail = (await response.Content.ReadFromJsonAsync<CandidateDetail>())!;
+        var detail = await ReadDecisionAsync(response, transition);
         Assert.Equal(id, detail.Id);
         Assert.Equal(rule.To, detail.Status);
         Assert.Equal(reason, detail.ReviewNote);
@@ -111,7 +111,7 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
 
     [Theory]
     [InlineData(RequestChanges)]
-    [InlineData(Reject)]
+    [InlineData(Close)]
     public async Task A_missing_blank_or_too_long_reason_returns_400_and_changes_nothing(string transition)
     {
         using var admin = await AdminAsync();
@@ -134,7 +134,7 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
 
     [Theory]
     [InlineData(RequestChanges)]
-    [InlineData(Reject)]
+    [InlineData(Close)]
     public async Task A_reason_of_exactly_1000_characters_is_accepted(string transition)
     {
         using var admin = await AdminAsync();
@@ -151,7 +151,7 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
     [Theory]
     [InlineData(RequestChanges)]
     [InlineData(Approve)]
-    [InlineData(Reject)]
+    [InlineData(Close)]
     public async Task An_unknown_candidate_returns_404(string transition)
     {
         using var admin = await AdminAsync();
@@ -172,11 +172,14 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
         await factory.ExpireLinkAsync(id);
 
         using var changes = await PostReviewAsync(admin, id, RequestChanges, new { reason = "Address is incomplete." });
-        var form = await anonymous.GetAsync($"{PortalUrl}/{token}");
-        using var resubmit = await PostSubmitAsync(anonymous, token);
+        var newToken = factory.EmailedTokens((await factory.CandidateAsync(id)).Email)[^1];
+        using var old = await anonymous.GetAsync($"{PortalUrl}/{token}");
+        var form = await anonymous.GetAsync($"{PortalUrl}/{newToken}");
+        using var resubmit = await PostSubmitAsync(anonymous, newToken);
 
         Assert.Equal(HttpStatusCode.OK, changes.StatusCode);
-        var detail = (await changes.Content.ReadFromJsonAsync<CandidateDetail>())!;
+        Assert.Equal(HttpStatusCode.NotFound, old.StatusCode);
+        var detail = await ReadDecisionAsync(changes, RequestChanges);
         Assert.Equal(CandidateStatus.Invited, detail.Status);
         Assert.True(detail.TokenExpiresAt > DateTimeOffset.UtcNow.AddDays(6));
         Assert.Equal(HttpStatusCode.OK, form.StatusCode);

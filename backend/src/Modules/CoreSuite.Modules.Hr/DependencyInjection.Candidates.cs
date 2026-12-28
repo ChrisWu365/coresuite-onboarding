@@ -1,3 +1,5 @@
+using CoreSuite.Modules.Hr.Features.Candidates.CloseCandidate;
+using CoreSuite.Modules.Hr.Features.Candidates.CorrectInvitation;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.ConfirmRead;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.DownloadAgreement;
 using CoreSuite.Modules.Hr.Features.CandidatePortal.DownloadHsAcknowledgement;
@@ -28,7 +30,6 @@ using CoreSuite.Modules.Hr.Features.Candidates.ListSensitiveViews;
 using CoreSuite.Modules.Hr.Features.Candidates.ShowDetails;
 using CoreSuite.Modules.Hr.Features.Candidates.Approve;
 using CoreSuite.Modules.Hr.Features.Candidates.RegenerateLink;
-using CoreSuite.Modules.Hr.Features.Candidates.Reject;
 using CoreSuite.Modules.Hr.Features.Candidates.RequestChanges;
 using CoreSuite.Modules.Hr.Features.Candidates.UploadDocument;
 using CoreSuite.Modules.Hr.Features.Documents.DownloadDocument;
@@ -56,14 +57,15 @@ public static partial class DependencyInjection
 
         // Candidate review slices, the admin upload for a candidate and the conversion to an employee.
         services.AddSingleton<IValidator<RequestChangesRequest>, RequestChangesValidator>();
-        services.AddSingleton<IValidator<RejectRequest>, RejectValidator>();
+        services.AddSingleton<IValidator<CloseCandidateRequest>, CloseCandidateValidator>();
+        services.AddSingleton<IValidator<CorrectInvitationRequest>, CorrectInvitationValidator>();
         services.AddSingleton<IValidator<AdminUploadDocumentRequest>, AdminUploadDocumentValidator>();
-        services.AddScoped<CandidateReviewRunner>();
         services.AddScoped<RequestChangesHandler>();
         services.AddSingleton<IValidator<ApproveRequest>, ApproveValidator>();
         services.AddScoped<AgreementGenerator>();
         services.AddScoped<ApproveHandler>();
-        services.AddScoped<RejectHandler>();
+        services.AddScoped<CloseCandidateHandler>();
+        services.AddScoped<CorrectInvitationHandler>();
         services.AddScoped<AdminUploadDocumentHandler>();
         services.AddScoped<ActivateCandidateHandler>();
 

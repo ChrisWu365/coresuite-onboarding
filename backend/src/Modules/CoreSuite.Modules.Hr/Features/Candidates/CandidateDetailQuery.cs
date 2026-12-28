@@ -35,7 +35,8 @@ internal static class CandidateDetailQuery
 
         return Result.Success(CandidateDetail.From(
             candidate, history, await db.ListCandidateDocumentsAsync(id, ct), await db.LoadAgreementInfoAsync(candidate, ct),
-            await db.LoadPreviousEmploymentAsync(candidate, found.Fingerprint, ct), access));
+            await db.LoadPreviousEmploymentAsync(candidate, found.Fingerprint, ct),
+            await db.HasEnteredDetailsAsync(candidate, ct), access));
     }
 
     /// <summary>

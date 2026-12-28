@@ -118,12 +118,13 @@ describe('validation', () => {
 })
 
 describe('create', () => {
-  it('AC-10.1 posts trimmed values with the pay rate as a number and no mobile phone when blank (email off by default), reloads the list and shows the link once', async () => {
-    const api = serve([grace], () => ({ status: 201, body: { ...issuedLink, emailSent: false } }))
+  it('AC-10.1 posts trimmed values with the pay rate as a number and no mobile phone when blank (AC-46.25 email unticked), reloads the list and shows the link once', async () => {
+    const api = serve([grace], () => ({ status: 201, body: { ...issuedLink, email: 'NotRequested' } }))
     renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     fill(sheet)
+    fireEvent.click(sheet.getByLabelText('Send the link by email'))
     submit(sheet)
 
     expect(await sheet.findByLabelText('Submission link')).toBeTruthy()
@@ -135,7 +136,7 @@ describe('create', () => {
         body: { fullName: 'Grace Hopper', email: 'grace@example.com', positionTitle: 'Admiral', payRate: 31.25, startDate: '2026-12-14', requireReviewBeforeContract: false, sendEmail: false },
       },
     ])
-    expect(sheet.getByText('No email was sent. Share the link with the candidate yourself.')).toBeTruthy()
+    expect(sheet.getByText('No email was sent, because you chose not to')).toBeTruthy()
     expect(sheet.getByRole('note').textContent).toContain('cannot be shown again')
     await waitFor(() => expect(api.calls.filter((call) => call.method === 'GET' && call.path === '/api/admin/candidates')).toHaveLength(2))
 
@@ -159,16 +160,16 @@ describe('create', () => {
     expect(api.writes()[0]!.body).toMatchObject({ mobilePhone: '+64 21 555 0100', payRate: 1000 })
   })
 
-  it('sends sendEmail true when the box is ticked and reports the email as sent', async () => {
+  it('AC-46.25 has the box ticked by default, sends sendEmail true and reports the email as sent', async () => {
     const api = serve([], () => ({ status: 201, body: issuedLink }))
     renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     fill(sheet)
-    fireEvent.click(sheet.getByLabelText('Send the link by email'))
+    expect(sheet.getByLabelText<HTMLInputElement>('Send the link by email').checked).toBe(true)
     submit(sheet)
 
-    expect(await sheet.findByText('The link was sent to the candidate by email.')).toBeTruthy()
+    expect(await sheet.findByText(`The link was sent to ${issuedLink.candidate.email}.`)).toBeTruthy()
     expect((api.writes()[0]!.body as { sendEmail: boolean }).sendEmail).toBe(true)
     expect(sheet.getByLabelText<HTMLInputElement>('Submission link').value).toBe(issuedLink.submissionUrl)
   })

@@ -23,9 +23,12 @@ public class CandidateRequestChangesExpiryTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var expiry = (await factory.CandidateAsync(id)).TokenExpiresAt;
         Assert.InRange(expiry, before + Candidate.TokenLifetime, DateTimeOffset.UtcNow + Candidate.TokenLifetime);
-        // The same link works again for the candidate.
+        // The emailed link works for the candidate; the old one does not.
         using var candidate = factory.CreateClient();
-        using var form = await candidate.GetAsync($"{PortalUrl}/{token}");
+        using var old = await candidate.GetAsync($"{PortalUrl}/{token}");
+        Assert.Equal(HttpStatusCode.NotFound, old.StatusCode);
+        var newToken = factory.EmailedTokens((await factory.CandidateAsync(id)).Email)[^1];
+        using var form = await candidate.GetAsync($"{PortalUrl}/{newToken}");
         Assert.Equal(HttpStatusCode.OK, form.StatusCode);
     }
 }

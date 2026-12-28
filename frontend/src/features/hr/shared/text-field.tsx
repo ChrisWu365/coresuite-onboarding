@@ -31,9 +31,10 @@ type TextFieldProps = Readonly<{
   maxLength?: number
   inputMode?: 'text' | 'numeric' | 'decimal' | 'tel'
   autoComplete?: string
+  disabled?: boolean
 }>
 
-export function TextField({ id, label, registration, error, hint, type, maxLength, inputMode, autoComplete }: TextFieldProps) {
+export function TextField({ id, label, registration, error, hint, type, maxLength, inputMode, autoComplete, disabled }: TextFieldProps) {
   return (
     <Field id={id} label={label} error={error} hint={hint}>
       <Input
@@ -45,6 +46,7 @@ export function TextField({ id, label, registration, error, hint, type, maxLengt
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
         {...registration}
+        disabled={disabled}
       />
     </Field>
   )

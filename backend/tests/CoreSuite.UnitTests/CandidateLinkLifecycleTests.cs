@@ -65,7 +65,7 @@ public class CandidateLinkLifecycleTests
     [InlineData(CandidateStatus.DetailsSubmitted)]
     [InlineData(CandidateStatus.PendingReview)]
     [InlineData(CandidateStatus.ReadyForActivation)]
-    [InlineData(CandidateStatus.Rejected)]
+    [InlineData(CandidateStatus.Closed)]
     public void A_candidate_who_cannot_edit_gets_no_new_link_even_when_the_old_one_expired(CandidateStatus status)
     {
         var candidate = InStatus(status);
@@ -81,8 +81,8 @@ public class CandidateLinkLifecycleTests
     [Trait("AC", "AC-11.6")]
     public void A_rejected_candidate_is_closed_before_anything_else_and_a_finished_one_is_locked()
     {
-        Assert.Equal(PortalErrors.Closed, PortalAccess.Denial(InStatus(CandidateStatus.Rejected), AfterExpiry.AddDays(30)));
-        Assert.Equal(PortalErrors.Closed, PortalAccess.Denial(InStatus(CandidateStatus.Rejected), Now));
+        Assert.Equal(PortalErrors.Closed, PortalAccess.Denial(InStatus(CandidateStatus.Closed), AfterExpiry.AddDays(30)));
+        Assert.Equal(PortalErrors.Closed, PortalAccess.Denial(InStatus(CandidateStatus.Closed), Now));
         Assert.Equal(PortalErrors.Locked, PortalAccess.Denial(InStatus(CandidateStatus.ReadyForActivation), Now));
         Assert.Equal(PortalErrors.Expired, PortalAccess.Denial(NewCandidate(), AfterExpiry));
         Assert.Null(PortalAccess.Denial(NewCandidate(), Now));

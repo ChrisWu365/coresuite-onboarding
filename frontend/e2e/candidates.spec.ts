@@ -50,7 +50,7 @@ test('the admin takes a candidate from the invite through review to a generated 
   await expect(page.locator('h1 + span')).toHaveText('Pending review')
   // AC-22.16 / AC-22.17: the header holds the actions of this status, and the progress bar waits on the Review step.
   const actions = page.getByRole('region', { name: 'Actions' })
-  await expect(actions.getByRole('button', { name: 'Reject' })).toBeVisible()
+  await expect(actions.getByRole('button', { name: 'Close candidate' })).toBeVisible()
   await expect(actions.getByRole('button', { name: 'Approve & Generate Contract' })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Onboarding progress' }).locator('[aria-current="step"]')).toHaveText('Review')
   await page.getByRole('button', { name: 'Request changes' }).click()
@@ -59,12 +59,17 @@ test('the admin takes a candidate from the invite through review to a generated 
   await expect(reasonDialog.getByText('Reason is required.')).toBeVisible()
   await reasonDialog.getByLabel('Reason').fill('Please double-check the address')
   await reasonDialog.getByRole('button', { name: 'Request changes' }).click()
-  await expect(reasonDialog).toBeHidden()
-  await expect(page.getByRole('note')).toHaveText('Review note: Please double-check the address')
+  // AC-46.22: a new link is issued; no email is sent on the E2E stack, so the link is shown to copy.
+  const changes = page.getByRole('dialog', { name: 'Changes requested' })
+  await expect(changes.getByRole('alert')).toContainText('The email could not be sent')
+  const newToken = new URL(await changes.getByLabel('Submission link').inputValue()).pathname.split('/').pop()!
+  expect(newToken).not.toBe(token)
+  await changes.getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Reason: Please double-check the address' })).toBeVisible()
   await expect(page.locator('h1 + span')).toHaveText('Invited')
 
-  // The candidate resubmits with the same link; the admin approves and generates the agreement (the pay rate stays).
-  const resubmit = await request.post(`/api/public/candidates/${token}/submit`)
+  // The candidate resubmits with the new link; the admin approves and generates the agreement (the pay rate stays).
+  const resubmit = await request.post(`/api/public/candidates/${newToken}/submit`)
   expect(resubmit.ok(), `POST submit answered ${resubmit.status()}`).toBe(true)
   await page.reload()
   await page.getByRole('button', { name: 'Approve & Generate Contract' }).click()

@@ -19,7 +19,7 @@ async function openStartDialog(write?: Write, over: Parameters<typeof employeeDe
 }
 const submitStart = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole('button', { name: 'Start offboarding' }))
 const setDate = (dialog: HTMLElement, value: string) =>
-  fireEvent.change(within(dialog).getByLabelText('Offboarding date'), { target: { value } })
+  fireEvent.change(within(dialog).getByLabelText('Last day'), { target: { value } })
 
 describe('visibility per status', () => {
   it.each(['OnboardingInProgress', 'Active'] as const)('offers Start offboarding for a %s employee only', async (lifecycleStatus) => {
@@ -52,7 +52,7 @@ describe('offboarding details', () => {
       offboardingNotes: 'Moving overseas',
     })
 
-    expect(screen.getByText('Offboarding date')).toBeTruthy()
+    expect(screen.getByText('Last day')).toBeTruthy()
     expect(screen.getByText('End date')).toBeTruthy()
     expect(screen.getByText('Moving overseas')).toBeTruthy()
   })
@@ -60,7 +60,7 @@ describe('offboarding details', () => {
   it('hides them when absent', async () => {
     await open()
 
-    expect(screen.queryByText('Offboarding date')).toBeNull()
+    expect(screen.queryByText('Last day')).toBeNull()
     expect(screen.queryByText('End date')).toBeNull()
     expect(screen.queryByText('Offboarding notes')).toBeNull()
   })
@@ -72,7 +72,7 @@ describe('start offboarding', () => {
 
     submitStart(dialog)
 
-    expect((await within(dialog).findByText('Enter the offboarding date.')).textContent).toBeTruthy()
+    expect((await within(dialog).findByText('Enter the last day.')).textContent).toBeTruthy()
     expect(offboardingCalls(api)).toHaveLength(0)
   })
 
@@ -180,7 +180,7 @@ describe('start offboarding', () => {
   })
 
   it('AC-26.16 shows the offboarding_before_start error on the date field and keeps the dialog open', async () => {
-    const message = 'The offboarding date cannot be before the start date.'
+    const message = "The last day cannot be before the employee's start date."
     const { dialog } = await openStartDialog(() => ({
       status: 400,
       body: { title: 'Bad', code: 'offboarding_before_start', errors: { offboardingDate: [message] } },

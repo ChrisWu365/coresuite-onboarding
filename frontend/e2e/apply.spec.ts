@@ -178,11 +178,15 @@ test('the candidate completes the wizard on a phone, the admin reviews and gener
     const reasonDialog = page.getByRole('dialog', { name: 'Request changes' })
     await reasonDialog.getByLabel('Reason').fill('Please double-check the address')
     await reasonDialog.getByRole('button', { name: 'Request changes' }).click()
-    await expect(reasonDialog).toBeHidden()
-    await expect(page.getByRole('note')).toHaveText('Review note: Please double-check the address')
+    // AC-46.22 / AC-46.24: a new link is issued; the E2E stack sends no email, so the result says it failed and shows the link.
+    const changes = page.getByRole('dialog', { name: 'Changes requested' })
+    await expect(changes.getByRole('alert')).toContainText('The email could not be sent')
+    const newLink = await changes.getByLabel('Submission link').inputValue()
+    await changes.getByRole('button', { name: 'Done' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Reason: Please double-check the address' })).toBeVisible()
 
-    // Candidate: the same link works again, opens on the review with the note, and the address can be changed.
-    await candidate.reload()
+    // Candidate: the new link opens on the review with the note, and the address can be changed.
+    await candidate.goto(new URL(newLink).pathname)
     await expect(candidate.getByRole('note')).toContainText('Please double-check the address')
     await stepIs(candidate, 'Step 5 of 5: Review and submit')
     for (let back = 0; back < 4; back++) await candidate.getByRole('button', { name: 'Back' }).click()

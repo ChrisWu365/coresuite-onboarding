@@ -74,7 +74,7 @@ public class CandidateAdminUploadTests(ApiFactory factory)
     [Theory]
     [InlineData(CandidateStatus.PendingReview)]
     [InlineData(CandidateStatus.ReadyForActivation)]
-    [InlineData(CandidateStatus.Rejected)]
+    [InlineData(CandidateStatus.Closed)]
     public async Task Upload_is_allowed_in_every_status_after_submission(CandidateStatus status)
     {
         using var admin = await AdminAsync();

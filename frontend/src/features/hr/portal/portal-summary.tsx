@@ -16,7 +16,7 @@ const statusText: Record<PortalSummary['status'], string> = {
   ContractSigned: 'Agreement signed',
   ReadyForActivation: 'Submitted — waiting for HR to finish your onboarding',
   Active: 'Onboarding complete',
-  Rejected: 'Closed',
+  Closed: 'Closed',
 }
 
 function Group({ title, rows }: Readonly<{ title: string; rows: readonly SummaryRow[] }>) {

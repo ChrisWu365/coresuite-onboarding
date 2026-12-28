@@ -39,7 +39,7 @@ public class CandidateApproveTests(ApiFactory factory)
         var approval = (await response.Content.ReadFromJsonAsync<ApproveResponse>())!;
         Assert.Equal(CandidateStatus.ContractReady, approval.Candidate.Status);
         Assert.True(approval.Candidate.PayRateSet);
-        Assert.True(approval.EmailSent);
+        Assert.Equal(LinkEmailResult.Sent, approval.Email);
         Assert.Contains("Site Manager at $30.00", ContractTemplateKit.TextOf(Assert.Single(factory.PdfConverter.Received.Skip(conversions))));
         Assert.Equal(FakePdfConverter.Output, await ContentOfAsync(admin, approval.Candidate.Agreement!.Document.Id));
         var mail = Assert.Single(factory.EmailSender.Sent.Skip(sentBefore));
@@ -78,7 +78,7 @@ public class CandidateApproveTests(ApiFactory factory)
             factory.EmailSender.BeforeSend = null;
         }
 
-        Assert.False(approval.EmailSent);
+        Assert.Equal(LinkEmailResult.Failed, approval.Email);
         Assert.StartsWith(ApiFactory.SpaOrigin + "/onboard/", approval.SubmissionUrl);
         Assert.True(approval.Candidate.PayRateSet);
         Assert.Equal(CandidateStatus.ContractReady, (await factory.CandidateAsync(id)).Status);

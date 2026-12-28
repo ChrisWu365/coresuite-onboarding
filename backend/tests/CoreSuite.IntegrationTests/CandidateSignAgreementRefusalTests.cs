@@ -85,7 +85,7 @@ public class CandidateSignAgreementRefusalTests(ApiFactory factory)
     [InlineData(CandidateStatus.ContractSigned, "no_agreement")]
     [InlineData(CandidateStatus.ReadyForActivation, "no_agreement")]
     [InlineData(CandidateStatus.Active, "no_agreement")]
-    [InlineData(CandidateStatus.Rejected, "closed")]
+    [InlineData(CandidateStatus.Closed, "closed")]
     public async Task A_candidate_who_is_not_at_the_agreement_step_gets_403_even_with_an_invalid_body(CandidateStatus status, string reason)
     {
         using var admin = await AdminAsync();
@@ -218,7 +218,7 @@ public class CandidateSignAgreementRefusalTests(ApiFactory factory)
     [InlineData(CandidateStatus.PendingReview, "no_agreement")]
     [InlineData(CandidateStatus.ContractReady, "no_agreement")]
     [InlineData(CandidateStatus.ReadyForActivation, "no_agreement")]
-    [InlineData(CandidateStatus.Rejected, "closed")]
+    [InlineData(CandidateStatus.Closed, "closed")]
     public async Task The_signed_copy_is_refused_to_a_candidate_who_has_not_signed(CandidateStatus status, string reason)
     {
         using var admin = await AdminAsync();

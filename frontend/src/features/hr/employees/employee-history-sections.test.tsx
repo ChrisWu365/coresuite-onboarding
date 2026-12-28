@@ -36,6 +36,25 @@ describe('employee history', () => {
   })
 })
 
+describe('employee history labels', () => {
+  it.each([
+    ['OffboardingStarted', '2026-12-23', 'Offboarding startedLast day 23 Dec 2026'],
+    ['OffboardingStarted', 'soon', 'Offboarding startedsoon'],
+    ['OffboardingCompleted', null, 'Offboarding completed'],
+    ['EmployeeActivated', null, 'Activated as an employee'],
+    ['HsAssigned', null, 'H&S document assigned'],
+    ['HsAcknowledged', null, 'H&S document acknowledged'],
+    ['HsLinkRegenerated', null, 'New H&S link made'],
+    ['HsLinkEmailQueued', null, 'H&S link email queued'],
+    ['HsLinkEmailRetried', null, 'H&S link email retried'],
+    ['HsLinkEmailCancelled', null, 'H&S link email cancelled'],
+  ])('words %s with detail %s', async (action, reason, shown) => {
+    await open({ history: [{ ...entry(1), action, reason }] })
+
+    expect(within(screen.getByRole('list', { name: 'History' })).getByRole('listitem').textContent).toContain(shown)
+  })
+})
+
 describe('edit profile sections', () => {
   it('AC-22.11 groups the ten fields in three titled sections and marks the optional ones', async () => {
     await open()

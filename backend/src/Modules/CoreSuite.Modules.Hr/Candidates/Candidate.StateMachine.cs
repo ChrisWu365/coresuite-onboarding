@@ -29,7 +29,9 @@ public sealed partial class Candidate
         machine.Configure(CandidateStatus.Invited)
             .Permit(CandidateTrigger.Submit, CandidateStatus.DetailsSubmitted)
             .InternalTransition(CandidateTrigger.RegenerateLink, () => { })
-            .InternalTransition(CandidateTrigger.ResendLink, () => { });
+            .InternalTransition(CandidateTrigger.ResendLink, () => { })
+            .InternalTransition(CandidateTrigger.CorrectInvitation, () => { })
+            .Permit(CandidateTrigger.Close, CandidateStatus.Closed);
         // A transient state inside the submit request: either the agreement follows at once or HR reviews first.
         machine.Configure(CandidateStatus.DetailsSubmitted)
             .Permit(CandidateTrigger.AwaitReview, CandidateStatus.PendingReview)
@@ -37,9 +39,10 @@ public sealed partial class Candidate
         machine.Configure(CandidateStatus.PendingReview)
             .Permit(CandidateTrigger.GenerateAgreement, CandidateStatus.ContractReady)
             .Permit(CandidateTrigger.RequestChanges, CandidateStatus.Invited)
-            .Permit(CandidateTrigger.Reject, CandidateStatus.Rejected);
+            .Permit(CandidateTrigger.Close, CandidateStatus.Closed);
         machine.Configure(CandidateStatus.ContractReady)
             .Permit(CandidateTrigger.SignAgreement, CandidateStatus.ContractSigned)
+            .Permit(CandidateTrigger.Close, CandidateStatus.Closed)
             .InternalTransition(CandidateTrigger.RegenerateLink, () => { })
             .InternalTransition(CandidateTrigger.ResendLink, () => { });
         // Slice 16: the signed induction makes the candidate ready; a signed candidate's expired link can still be replaced
@@ -51,7 +54,7 @@ public sealed partial class Candidate
         // Slice 17: HR's activation is the only way to an employee.
         machine.Configure(CandidateStatus.ReadyForActivation)
             .Permit(CandidateTrigger.Activate, CandidateStatus.Active);
-        // Active and Rejected are final.
+        // Active and Closed are final.
 
         return machine;
     }

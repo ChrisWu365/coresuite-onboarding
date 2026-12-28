@@ -24,7 +24,7 @@ public class CandidateDocumentGuardTests
     [InlineData(CandidateStatus.PendingReview)]
     [InlineData(CandidateStatus.ContractReady)]
     [InlineData(CandidateStatus.ReadyForActivation)]
-    [InlineData(CandidateStatus.Rejected)]
+    [InlineData(CandidateStatus.Closed)]
     public void An_administrator_can_add_documents_once_the_candidate_has_submitted(CandidateStatus status)
     {
         var candidate = InStatus(status);

@@ -56,6 +56,8 @@ public class CandidateFullFlowTests(ApiFactory factory)
         await CompleteWizardAsync(anonymous, token);
         await OkAsync(PostSubmitAsync(anonymous, token));
         await OkAsync(PostReviewAsync(admin, id, RequestChanges, new { reason = Reason }));
+        // The request for changes emailed a new link; the old one is dead.
+        token = factory.EmailedTokens(created.Candidate.Email)[^1];
         await OkAsync(PutStepAsync(anonymous, token, "identity", CorrectedIdentity));
         await OkAsync(PostSubmitAsync(anonymous, token));
         using var approved = await admin.PostAsJsonAsync($"{CandidatesUrl}/{id}/approve", new { payRate = 27.5m });
@@ -102,7 +104,7 @@ public class CandidateFullFlowTests(ApiFactory factory)
         Assert.Equal("Site Manager", terms.JobRole);
 
         // The record has moved on: no further decision is accepted.
-        await OkAsync(PostReviewAsync(admin, id, Reject, new { reason = Reason }), HttpStatusCode.Conflict);
+        await OkAsync(PostReviewAsync(admin, id, RequestChanges, new { reason = Reason }), HttpStatusCode.Conflict);
         Assert.Equal(expected.Length, (await factory.AuditActionsAsync(id)).Count);
 
         // The candidate signs the agreement and the induction (Slice 14, 16); HR then activates the worker (AC-17.3).

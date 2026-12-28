@@ -80,7 +80,7 @@ public sealed partial class Candidate : AuditableEntity
 
     public string? EmergencyContactRelationship { get; private set; }
 
-    /// <summary>Why the reviewer asked for changes or rejected; cleared when the candidate submits again.</summary>
+    /// <summary>Why the reviewer asked for changes or closed the application; cleared when the candidate submits again.</summary>
     public string? ReviewNote { get; private set; }
 
     public DateTimeOffset? SubmittedAt { get; private set; }
@@ -148,16 +148,16 @@ public sealed partial class Candidate : AuditableEntity
     }
 
     /// <summary>
-    /// Sends the candidate back to edit. The link expiry restarts from now: the review may have used up the days left
-    /// on it, and the candidate would find an expired link while the admin is the one who asked for the changes.
+    /// Sends the candidate back to edit and replaces the link, returning its token: the new one is emailed with the reason, with
+    /// the full lifetime, and the old one stops working.
     /// </summary>
-    public void RequestChanges(string reason, DateTimeOffset now)
+    public string RequestChanges(string reason, DateTimeOffset now)
     {
         FireWithReason(CandidateTrigger.RequestChanges, reason);
-        TokenExpiresAt = now.ToUniversalTime() + TokenLifetime;
+        return IssueToken(now);
     }
 
-    public void Reject(string reason) => FireWithReason(CandidateTrigger.Reject, reason);
+    public void Close(string reason) => FireWithReason(CandidateTrigger.Close, reason);
 
     private void FireWithReason(CandidateTrigger trigger, string reason)
     {

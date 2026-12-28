@@ -66,7 +66,7 @@ public class InductionAfterTests(ApiFactory factory) : IAsyncLifetime
     [Theory]
     [Trait("AC", "AC-16.13")]
     [InlineData(CandidateStatus.ContractReady, "no_induction")]
-    [InlineData(CandidateStatus.Rejected, "closed")]
+    [InlineData(CandidateStatus.Closed, "closed")]
     public async Task The_acknowledgement_is_refused_to_a_candidate_who_has_not_signed(CandidateStatus status, string reason)
     {
         using var admin = await AdminAsync();

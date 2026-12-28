@@ -64,6 +64,7 @@ public enum DashboardTaskKind
     EmailFailed,
     ContractsAwaitingSignature,
     HsOutstanding,
+    LastDayPassed,
 }
 
 /// <summary>An active site with the number of active assignments held by <c>Active</c> employees.</summary>

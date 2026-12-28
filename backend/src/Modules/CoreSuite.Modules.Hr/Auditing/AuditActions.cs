@@ -25,7 +25,11 @@ public static class CandidateAuditActions
 
     public const string Approved = "Approved";
 
-    public const string Rejected = "Rejected";
+    /// <summary>HR closed the candidate, with a reason. Rows written before slice 46 say <c>Rejected</c>.</summary>
+    public const string Closed = "Closed";
+
+    /// <summary>HR corrected the invitation; the detail is the names of the changed fields, never their values.</summary>
+    public const string InvitationCorrected = "InvitationCorrected";
 
     public const string DocumentUploaded = "DocumentUploaded";
 
@@ -85,6 +89,12 @@ public static class EmployeeAuditActions
 
     /// <summary>Offboarding started; the detail is the offboarding date (ISO), never the notes.</summary>
     public const string OffboardingStarted = "OffboardingStarted";
+
+    /// <summary>A started offboarding was cancelled; the detail is the date that was planned.</summary>
+    public const string OffboardingCancelled = "OffboardingCancelled";
+
+    /// <summary>The last day of a running offboarding was changed; the detail is the old and the new date.</summary>
+    public const string OffboardingDateChanged = "OffboardingDateChanged";
 
     /// <summary>Offboarding completed: the employee is <c>Inactive</c> and their assignments ended.</summary>
     public const string OffboardingCompleted = "OffboardingCompleted";

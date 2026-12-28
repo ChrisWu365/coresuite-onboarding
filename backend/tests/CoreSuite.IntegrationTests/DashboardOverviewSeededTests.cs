@@ -63,7 +63,7 @@ public class DashboardOverviewSeededTests(ApiFactory factory)
             // Not link tasks: a valid link, an expired link where no resend exists, a rejected candidate.
             AddCandidate(db, "Valid-link", CandidateStatus.Invited, Ago(1));
             AddCandidate(db, "Review-expired", CandidateStatus.PendingReview, Ago(10), Ago(9));
-            AddCandidate(db, "Rejected-one", CandidateStatus.Rejected, Ago(10), Ago(9));
+            AddCandidate(db, "Rejected-one", CandidateStatus.Closed, Ago(10), Ago(9));
             // To review: oldest submission first, not the oldest id.
             AddCandidate(db, "Review-3", CandidateStatus.PendingReview, Ago(3), Ago(3), starts.Last);
             AddCandidate(db, "Review-5", CandidateStatus.PendingReview, Ago(5), Ago(5));

@@ -114,6 +114,9 @@ public static partial class DependencyInjection
         services.AddSingleton<IValidator<StartOffboardingRequest>, StartOffboardingValidator>();
         services.AddScoped<StartOffboardingHandler>();
         services.AddScoped<CompleteOffboardingHandler>();
+        services.AddScoped<CancelOffboardingHandler>();
+        services.AddSingleton<IValidator<ChangeLastDayRequest>, ChangeLastDayValidator>();
+        services.AddScoped<ChangeLastDayHandler>();
 
         // Dashboard slices (read only).
         services.AddScoped<DashboardOverviewHandler>();

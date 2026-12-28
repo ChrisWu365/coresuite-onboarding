@@ -48,9 +48,9 @@ public class InductionRefusalTests(ApiFactory factory)
     [InlineData(CandidateStatus.ReadyForActivation, "quiz", "no_induction")]
     [InlineData(CandidateStatus.ReadyForActivation, "read", "no_induction")]
     [InlineData(CandidateStatus.ReadyForActivation, "sign", "no_induction")]
-    [InlineData(CandidateStatus.Rejected, "get", "closed")]
-    [InlineData(CandidateStatus.Rejected, "read", "closed")]
-    [InlineData(CandidateStatus.Rejected, "sign", "closed")]
+    [InlineData(CandidateStatus.Closed, "get", "closed")]
+    [InlineData(CandidateStatus.Closed, "read", "closed")]
+    [InlineData(CandidateStatus.Closed, "sign", "closed")]
     public async Task Only_a_signed_candidate_in_step_3_may_use_the_induction(CandidateStatus status, string endpoint, string reason)
     {
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);

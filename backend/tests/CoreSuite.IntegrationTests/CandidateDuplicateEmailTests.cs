@@ -88,7 +88,7 @@ public class CandidateDuplicateEmailTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var rejected = await CreateAsync(admin);
-        await factory.MoveToAsync(rejected.Candidate.Id, CandidateStatus.Rejected);
+        await factory.MoveToAsync(rejected.Candidate.Id, CandidateStatus.Closed);
         var approved = await CreateAsync(admin);
         await factory.MoveToAsync(approved.Candidate.Id, CandidateStatus.ReadyForActivation);
 

@@ -98,6 +98,12 @@ public sealed partial class Employee : AuditableEntity
     /// <summary>The date the admin entered when offboarding started; plain text in the database. Set by the state machine only.</summary>
     public DateOnly? OffboardingDate { get; private set; }
 
+    /// <summary>
+    /// The status a running offboarding started from, which cancelling returns to; <c>null</c> outside an offboarding and for
+    /// offboardings completed before slice 46. Set by the state machine only.
+    /// </summary>
+    public LifecycleStatus? StatusBeforeOffboarding { get; private set; }
+
     /// <summary>The last day of employment, set when offboarding completes (the offboarding date). Set by the state machine only.</summary>
     public DateOnly? EndDate { get; private set; }
 

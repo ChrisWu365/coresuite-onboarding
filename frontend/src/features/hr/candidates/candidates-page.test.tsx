@@ -54,7 +54,7 @@ describe('candidate list', () => {
       'Contract signed 0',
       'Ready for activation 1',
       'Active 0',
-      'Rejected 0',
+      'Closed 0',
     ])
     const warning = tabs.getByRole('button', { name: /^Pending review/ }).querySelector('span')!
     expect(warning.className).toContain('text-warning')

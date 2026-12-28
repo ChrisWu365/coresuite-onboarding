@@ -3,18 +3,20 @@ import { useState } from 'react'
 import { employeesQueryKey } from '@/api/query-keys'
 import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
+import { CancelOffboardingDialog } from './cancel-offboarding-dialog'
+import { ChangeLastDayDialog } from './change-last-day-dialog'
 import { CompleteOffboardingDialog } from './complete-offboarding-dialog'
 import type { EmployeeDetail } from './employees-api'
 import { StartOffboardingDialog } from './start-offboarding-dialog'
 
 /**
- * "Start offboarding" for onboarding / active employees, "Complete offboarding" while offboarding is in progress;
+ * "Start offboarding" for onboarding / active employees; while offboarding is in progress, cancel it, change its last day or complete it;
  * no button for an inactive employee. A refused transition (409) closes the dialog and is shown beside the actions,
  * which stay mounted even when the refreshed status no longer offers an action.
  */
 export function OffboardingActions({ employee }: Readonly<{ employee: EmployeeDetail }>) {
   const queryClient = useQueryClient()
-  const [dialog, setDialog] = useState<'start' | 'complete'>()
+  const [dialog, setDialog] = useState<'start' | 'complete' | 'cancel' | 'last-day'>()
   const [conflict, setConflict] = useState<string>()
   const canManage = useCan('employees.manage')
   const status = employee.lifecycleStatus
@@ -34,10 +36,11 @@ export function OffboardingActions({ employee }: Readonly<{ employee: EmployeeDe
     setConflict(message)
     refresh()
   }
-  const open = () => {
+  const open = (name: NonNullable<typeof dialog>) => {
     setConflict(undefined)
-    setDialog(canStart ? 'start' : 'complete')
+    setDialog(name)
   }
+  const offboarding = status === 'OffboardingInProgress'
 
   return (
     <>
@@ -46,11 +49,23 @@ export function OffboardingActions({ employee }: Readonly<{ employee: EmployeeDe
           {conflict}
         </p>
       )}
+      {offboarding && canManage && (
+        <>
+          <Button variant="secondary" size="sm" onClick={() => open('cancel')}>
+            Cancel offboarding
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => open('last-day')}>
+            Change last day
+          </Button>
+        </>
+      )}
       {actionable && canManage && (
-        <Button variant="secondary" size="sm" onClick={open}>
+        <Button variant="secondary" size="sm" onClick={() => open(canStart ? 'start' : 'complete')}>
           {canStart ? 'Start offboarding' : 'Complete offboarding'}
         </Button>
       )}
+      {offboarding && dialog === 'cancel' && <CancelOffboardingDialog employee={employee} onDone={done} onConflict={refused} onClose={close} />}
+      {offboarding && dialog === 'last-day' && <ChangeLastDayDialog employee={employee} onDone={done} onConflict={refused} onClose={close} />}
       {actionable && dialog === 'start' && (
         <StartOffboardingDialog employeeId={employee.id} onDone={done} onConflict={refused} onClose={close} />
       )}

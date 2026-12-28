@@ -72,7 +72,7 @@ public class CandidateActivationTests
     [InlineData(CandidateStatus.PendingReview)]
     [InlineData(CandidateStatus.ContractReady)]
     [InlineData(CandidateStatus.ContractSigned)]
-    [InlineData(CandidateStatus.Rejected)]
+    [InlineData(CandidateStatus.Closed)]
     [Trait("AC", "AC-17.8")]
     [Trait("AC", "AC-17.12")]
     public void A_candidate_that_is_not_ready_for_activation_cannot_be_activated_and_nothing_changes(CandidateStatus status)

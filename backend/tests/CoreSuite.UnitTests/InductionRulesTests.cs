@@ -107,7 +107,7 @@ public class InductionRulesTests
     [InlineData(CandidateStatus.ContractReady, "no_induction")]
     [InlineData(CandidateStatus.ReadyForActivation, "no_induction")]
     [InlineData(CandidateStatus.Active, "no_induction")]
-    [InlineData(CandidateStatus.Rejected, "closed")]
+    [InlineData(CandidateStatus.Closed, "closed")]
     public void Only_a_signed_candidate_may_use_the_induction(CandidateStatus status, string reason)
     {
         Assert.Equal(reason, PortalAccess.InductionDenial(InStatus(status), Now)?.Code);
@@ -134,7 +134,7 @@ public class InductionRulesTests
         Assert.Null(PortalAccess.HsAcknowledgementDenial(InStatus(CandidateStatus.ReadyForActivation), Now));
         Assert.Null(PortalAccess.HsAcknowledgementDenial(InStatus(CandidateStatus.Active), Now));
         Assert.Equal(PortalErrors.NoInduction, PortalAccess.HsAcknowledgementDenial(InStatus(CandidateStatus.ContractSigned), Now));
-        Assert.Equal(PortalErrors.Closed, PortalAccess.HsAcknowledgementDenial(InStatus(CandidateStatus.Rejected), Now));
+        Assert.Equal(PortalErrors.Closed, PortalAccess.HsAcknowledgementDenial(InStatus(CandidateStatus.Closed), Now));
     }
 
     [Fact]

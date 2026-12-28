@@ -15,6 +15,7 @@ internal sealed class ComplianceTasks(HrDbContext db, ICurrentMember member)
     public async Task<IReadOnlyList<DashboardTask>> LoadAsync(DateOnly today, CancellationToken ct) =>
         TaskRows.Order(
             member.Has(PermissionKey.EmployeesRead) && member.Has(PermissionKey.SensitiveDataRead) ? await VisaExpiredAsync(today, ct) : null,
+            member.Has(PermissionKey.EmployeesRead) ? await LastDayPassedAsync(today, ct) : null,
             member.Has(PermissionKey.EmailsRead) ? await EmailFailedAsync(ct) : null,
             member.Has(PermissionKey.ContractsRead) ? await ContractsAwaitingAsync(today, ct) : null,
             member.Has(PermissionKey.HsRead) ? await HsOutstandingAsync(ct) : null);
@@ -34,6 +35,29 @@ internal sealed class ComplianceTasks(HrDbContext db, ICurrentMember member)
         return TaskRows.Build(
             DashboardTaskKind.VisaExpired, overdue: true, [.. expired.Select(employee => new TaskSubject(employee.Id, employee.FullName, null))],
             linksToSubject: true);
+    }
+
+    private async Task<DashboardTask?> LastDayPassedAsync(DateOnly today, CancellationToken ct)
+    {
+        // Past means before today in New Zealand: on the last day itself the person still works.
+        var passed = db.Employees.AsNoTracking()
+            .Where(employee => employee.LifecycleStatus == LifecycleStatus.OffboardingInProgress && employee.OffboardingDate < today);
+        var count = await passed.CountAsync(ct);
+        if (count == 0)
+        {
+            return null;
+        }
+
+        var oldest = await passed.OrderBy(employee => employee.OffboardingDate).ThenBy(employee => employee.Id)
+            .Take(TaskRows.MaxNames)
+            .Select(employee => new { employee.Id, employee.FullName, employee.OffboardingDate })
+            .ToListAsync(ct);
+        // Waiting since the last day: midnight UTC of that date is the same calendar date in New Zealand.
+        return TaskRows.Build(
+            DashboardTaskKind.LastDayPassed, overdue: true,
+            [.. oldest.Select(row => new TaskSubject(
+                row.Id, row.FullName, new DateTimeOffset(row.OffboardingDate!.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)))],
+            linksToSubject: true, total: count);
     }
 
     private async Task<DashboardTask?> EmailFailedAsync(CancellationToken ct)

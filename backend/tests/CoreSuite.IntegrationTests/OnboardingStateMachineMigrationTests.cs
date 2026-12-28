@@ -82,7 +82,7 @@ public class OnboardingStateMachineMigrationTests(ApiFactory factory)
             Assert.Equal(
                 [
                     new Row("Invited", false), new Row("Invited", false), new Row("PendingReview", true), new Row("PendingReview", true),
-                    new Row("Active", false), new Row("ReadyForActivation", false), new Row("Rejected", false),
+                    new Row("Active", false), new Row("ReadyForActivation", false), new Row("Closed", false),
                 ],
                 rows);
             // Nothing is lost: the notes, the audit rows (with the statuses as they were written) and the new columns' defaults.

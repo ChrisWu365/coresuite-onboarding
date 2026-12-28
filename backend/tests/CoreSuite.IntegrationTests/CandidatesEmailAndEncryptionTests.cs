@@ -29,7 +29,7 @@ public class CandidatesEmailAndEncryptionTests(ApiFactory factory)
 
         var link = await CreateAsync(client, email, sendEmail: true);
 
-        Assert.True(link.EmailSent);
+        Assert.Equal(LinkEmailResult.Sent, link.Email);
         var sent = Assert.Single(factory.EmailSender.Sent, message => message.To == email);
         Assert.Contains(link.SubmissionUrl!, sent.Body);
         Assert.Contains("Jane Doe", sent.Body);
@@ -46,9 +46,9 @@ public class CandidatesEmailAndEncryptionTests(ApiFactory factory)
         var link = await CreateAsync(client, email, sendEmail: false);
         using var withoutFlag = await client.PostAsJsonAsync(CandidatesUrl, new { fullName = "Jane Doe", email = other, positionTitle = "Site Manager", payRate = 25.5m, startDate = CandidatesApiTests.FutureStartDate });
 
-        Assert.False(link.EmailSent);
+        Assert.Equal(LinkEmailResult.NotRequested, link.Email);
         Assert.Equal(HttpStatusCode.Created, withoutFlag.StatusCode);
-        Assert.False((await withoutFlag.Content.ReadFromJsonAsync<CandidateLinkResponse>())!.EmailSent);
+        Assert.Equal(LinkEmailResult.NotRequested, (await withoutFlag.Content.ReadFromJsonAsync<CandidateLinkResponse>())!.Email);
         Assert.DoesNotContain(factory.EmailSender.Sent, message => message.To == email || message.To == other);
     }
 
@@ -61,7 +61,7 @@ public class CandidatesEmailAndEncryptionTests(ApiFactory factory)
 
         var link = await CreateAsync(client, email, sendEmail: true);
 
-        Assert.False(link.EmailSent);
+        Assert.Equal(LinkEmailResult.Failed, link.Email);
         Assert.True(factory.EmailSender.Attempts > attemptsBefore);
         Assert.NotEmpty(TokenOf(link));
         Assert.DoesNotContain(factory.EmailSender.Sent, message => message.To == email);
@@ -115,7 +115,7 @@ public class CandidatesEmailAndEncryptionTests(ApiFactory factory)
         var email = UniqueEmail();
 
         var first = await CreateAsync(client, email);
-        await factory.MoveToAsync(first.Candidate.Id, CandidateStatus.Rejected);
+        await factory.MoveToAsync(first.Candidate.Id, CandidateStatus.Closed);
         var second = await CreateAsync(client, email);
 
         var ids = new[] { first.Candidate.Id, second.Candidate.Id };

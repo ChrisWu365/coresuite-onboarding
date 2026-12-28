@@ -13,7 +13,7 @@ describe('canRegenerate', () => {
     ['PendingReview', false],
     ['ReadyForActivation', false],
     ['Active', false],
-    ['Rejected', false],
+    ['Closed', false],
   ])('AC-22.16 %s offers Regenerate link: %s', (status, expected) => {
     expect(canRegenerate({ status, ...none })).toBe(expected)
   })
@@ -28,7 +28,7 @@ describe('nextStep', () => {
     ['ContractSigned', 'Waiting for H&S induction', false],
     ['ReadyForActivation', 'Activate worker', true],
     ['Active', 'Done', false],
-    ['Rejected', 'Closed', false],
+    ['Closed', 'Closed', false],
   ])('AC-22.13 %s reads "%s" (accent: %s)', (status, label, accent) => {
     expect(nextStep(status)).toEqual({ label, accent })
   })
@@ -60,8 +60,8 @@ describe('onboardingProgress', () => {
     expect(states('Active')).toEqual(Array(7).fill('done'))
   })
 
-  it('AC-22.17 a Rejected candidate has no progress bar', () => {
-    expect(onboardingProgress('Rejected', true)).toBeNull()
+  it('AC-22.17 a Closed candidate has no progress bar', () => {
+    expect(onboardingProgress('Closed', true)).toBeNull()
   })
 
   it('AC-22.17 when review was not required, Review reads "Review skipped" and is never done', () => {

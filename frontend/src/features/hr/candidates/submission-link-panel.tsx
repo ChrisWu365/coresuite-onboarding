@@ -5,44 +5,55 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
-import type { CandidateLink } from './candidates-api'
+import type { IssuedLink } from './candidates-api'
 
 type Props = Readonly<{
-  link: Pick<CandidateLink, 'submissionUrl' | 'expiresAt' | 'emailSent'>
-  /** A new candidate has no earlier link, so the failed-email message does not mention one. */
+  link: IssuedLink
+  /** The address the email goes to. */
+  to: string
+  /** A new candidate has no earlier link, so nothing mentions one. */
   created?: boolean
 }>
 
-/**
- * AC-31.23: without all three permissions the server returns no link, because it opens everything the candidate entered.
- * The candidate still got it by email, or sending failed and a colleague with full access must make a new link.
- */
-function LinkNotShown({ emailSent, created }: Readonly<{ emailSent: boolean; created: boolean }>) {
-  if (emailSent) {
+/** AC-46.24: the one of three results of the email. A failed one never undid the saved change. */
+function EmailResult({ email, to, hasLink, created }: Readonly<{ email: IssuedLink['email']; to: string; hasLink: boolean; created: boolean }>) {
+  if (email === 'Sent') return <Alert tone="success" title="Email sent">{`The link was sent to ${to}.`}</Alert>
+  if (email === 'NotRequested') {
     return (
-      <Alert tone="info" title={created ? 'Link sent' : 'New link sent'}>
-        The link went to the candidate by email. It is not shown here because it opens details you do not have access to.
+      <Alert tone="info" title="No email was sent, because you chose not to">
+        Copy the link and give it to the candidate yourself.
       </Alert>
     )
   }
+  const stopped = created ? '' : ', and the old link no longer works'
   return (
-    <Alert tone="danger" title="The link could not be sent">
-      {created ? 'The email to the candidate failed.' : 'The email to the candidate failed, and the old link no longer works.'} Ask a colleague with full access to make a new link.
+    <Alert tone="danger" title="The email could not be sent">
+      {hasLink
+        ? 'The change is saved. Copy the link and give it to the candidate yourself.'
+        : `The change is saved${stopped}. Ask a colleague with full access to make a new link.`}
     </Alert>
   )
 }
 
 /**
- * Shows a freshly issued submission link. The server returns the link exactly once (create and
- * regenerate), so the panel says so; reused by the regenerate-link action of the detail page.
+ * The result of anything that issues a link, and the link itself, which the server returns exactly once. AC-31.23: without all
+ * three permissions there is no link, because it opens everything the candidate entered.
  */
-export function SubmissionLinkPanel({ link, created = false }: Props) {
+export function SubmissionLinkPanel({ link, to, created = false }: Props) {
   const url = link.submissionUrl
-  if (url === null) return <LinkNotShown emailSent={link.emailSent} created={created} />
-  return <IssuedLink url={url} expiresAt={link.expiresAt} emailSent={link.emailSent} />
+  return (
+    <div className="flex flex-col gap-4">
+      <EmailResult email={link.email} to={to} hasLink={url !== null} created={created} />
+      {url === null ? (
+        <p className="text-sm text-muted-foreground">The link is not shown here because it opens details you do not have access to.</p>
+      ) : (
+        <CopyableLink url={url} expiresAt={link.expiresAt} created={created} />
+      )}
+    </div>
+  )
 }
 
-function IssuedLink({ url, expiresAt, emailSent }: Readonly<{ url: string; expiresAt: string; emailSent: boolean }>) {
+function CopyableLink({ url, expiresAt, created }: Readonly<{ url: string; expiresAt: string; created: boolean }>) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
 
   async function copy() {
@@ -72,12 +83,11 @@ function IssuedLink({ url, expiresAt, emailSent }: Readonly<{ url: string; expir
         )}
       </div>
       <p className="text-sm text-muted-foreground">Expires {formatDateTime(expiresAt)} (NZ time).</p>
-      <p className="text-sm">
-        {emailSent
-          ? 'The link was sent to the candidate by email.'
-          : 'No email was sent. Share the link with the candidate yourself.'}
+      <p role="note" className="text-[13px] text-muted-foreground">
+        {created
+          ? 'Valid for 7 days. This link cannot be shown again.'
+          : 'Valid for 7 days. This link cannot be shown again, and the previous link no longer works.'}
       </p>
-      <Alert tone="warning" role="note" title="This link cannot be shown again. If it is lost, regenerate a new link (the old one stops working)." />
     </div>
   )
 }

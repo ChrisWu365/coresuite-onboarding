@@ -15,15 +15,14 @@ type Props = Readonly<{
 }>
 
 function description(link: CandidateLink | undefined, seesLink: boolean) {
-  if (link?.submissionUrl === null) return 'The previous link no longer works.'
-  if (link) return 'Give the candidate this link. The previous link no longer works.'
-  if (seesLink) return 'Issues a new link and invalidates the current one.'
-  return 'Issues a new link, invalidates the current one and sends it to the candidate by email.'
+  if (link) return 'The previous link no longer works.'
+  if (seesLink) return 'Makes a new link. The current link stops working.'
+  return 'Makes a new link. The current link stops working. The link is sent to the candidate by email.'
 }
 
 /** Regenerates the submission link. The new link is shown once, inside this dialog; closing ends it. */
 export function RegenerateLinkDialog({ link, pending, error, onConfirm, onClose }: Props) {
-  const [sendEmail, setSendEmail] = useState(false)
+  const [sendEmail, setSendEmail] = useState(true) // AC-46.25
   // AC-31.23: the link opens everything the candidate entered, so a caller without all three permissions never gets it and the server always emails it.
   const { all: seesLink } = useDetailAccess()
 
@@ -38,7 +37,7 @@ export function RegenerateLinkDialog({ link, pending, error, onConfirm, onClose 
         </DialogHeader>
         {link ? (
           <>
-            <SubmissionLinkPanel link={link} />
+            <SubmissionLinkPanel link={link} to={link.candidate.email} />
             <DialogFooter>
               <Button type="button" onClick={onClose}>
                 Done

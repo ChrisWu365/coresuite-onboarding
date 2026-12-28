@@ -24,6 +24,12 @@ export function TaskLink({ task, className, children }: Props) {
       ) : (
         <Link to="/app/employees" className={className}>{children}</Link>
       )
+    case 'LastDayPassed':
+      return single ? (
+        <Link to="/app/employees/$employeeId" params={{ employeeId: single }} className={className}>{children}</Link>
+      ) : (
+        <Link to="/app/employees" search={{ status: 'OffboardingInProgress' }} className={className}>{children}</Link>
+      )
     case 'EmailFailed':
       return <Link to="/app/email-outbox" search={{ status: 'Failed' }} className={className}>{children}</Link>
     case 'ContractsAwaitingSignature':

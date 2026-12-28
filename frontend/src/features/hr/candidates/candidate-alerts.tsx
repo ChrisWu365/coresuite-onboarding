@@ -8,6 +8,19 @@ import type { Shown } from '@/features/hr/shared/use-shown'
 import type { HealthDetail } from './candidate-show-api'
 import type { CandidateDetail } from './candidates-api'
 
+/** The one reason kept on the record: why it was closed (AC-46.6) or what the candidate was asked to change (AC-46.22). Submitting clears it. */
+function ReviewNoteAlert({ status, note }: Readonly<{ status: CandidateDetail['status']; note: string | null }>) {
+  if (status === 'Closed') {
+    return (
+      <Alert tone="info" title="This candidate is closed">
+        {note && `Reason: ${note}`}
+      </Alert>
+    )
+  }
+  if (status !== 'Invited' || !note) return null
+  return <Alert tone="info" title="Changes requested">{`Reason: ${note}`}</Alert>
+}
+
 /**
  * What the admin should know before acting: health follow-ups, readiness to activate, the review note and the activation.
  * AC-31.11: with the health group withheld there is no alert at all (the server sends no answers to count).
@@ -40,7 +53,7 @@ export function CandidateAlerts({ candidate: c, health }: Readonly<{ candidate: 
           }
         />
       )}
-      {c.reviewNote && <Alert tone="warning" role="note" title={`Review note: ${c.reviewNote}`} />}
+      <ReviewNoteAlert status={c.status} note={c.reviewNote} />
       {c.status === 'PendingReview' && !isWithheld(c.withheld, 'Health') && count > 0 && (
         <Alert tone="warning" title={`${count} health ${followUpPhrase(count)} follow-up`}>
           {topics.length > 0 ? `${joinTopics(topics)}. Check them before you approve.` : 'Check them before you approve.'}

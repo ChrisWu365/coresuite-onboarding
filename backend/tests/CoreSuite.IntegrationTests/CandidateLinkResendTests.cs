@@ -151,7 +151,7 @@ public class CandidateLinkResendTests(ApiFactory factory)
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var created = await CreateAsync(admin);
         var token = TokenOf(created);
-        await factory.MoveToAsync(created.Candidate.Id, CandidateStatus.Rejected);
+        await factory.MoveToAsync(created.Candidate.Id, CandidateStatus.Closed);
         if (expired)
         {
             await factory.ExpireLinkAsync(created.Candidate.Id);

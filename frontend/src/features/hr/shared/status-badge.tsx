@@ -45,7 +45,7 @@ const entries: { [K in StatusKind]: Record<StatusOf[K], Entry> } = {
     ContractSigned: { label: 'Contract signed', tone: 'success' },
     ReadyForActivation: { label: 'Ready for activation', tone: 'success' },
     Active: { label: 'Active', tone: 'success' },
-    Rejected: { label: 'Rejected', tone: 'danger' },
+    Closed: { label: 'Closed', tone: 'neutral' },
   },
   employee: {
     OnboardingInProgress: { label: 'Onboarding in progress', tone: 'warning' },

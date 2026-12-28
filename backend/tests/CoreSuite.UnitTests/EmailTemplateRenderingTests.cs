@@ -108,7 +108,7 @@ public class EmailTemplateRenderingTests
         Assert.Null(definition.Subject);
         Assert.Null(new EmailTemplate(EmailTemplateKey.Default).Subject);
         Assert.Equal("Hello {{Name}},\n\n{{Content}}" + StoredSignOff, definition.Body);
-        Assert.Equal(8, EmailTemplateCatalog.All.Count());
+        Assert.Equal(9, EmailTemplateCatalog.All.Count());
     }
 
     [Fact]

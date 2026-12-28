@@ -17,7 +17,7 @@ const expected: Record<StatusKind, Row[]> = {
     ['ContractSigned', 'Contract signed', 'success'],
     ['ReadyForActivation', 'Ready for activation', 'success'],
     ['Active', 'Active', 'success'],
-    ['Rejected', 'Rejected', 'danger'],
+    ['Closed', 'Closed', 'neutral'],
   ],
   employee: [
     ['OnboardingInProgress', 'Onboarding in progress', 'warning'],

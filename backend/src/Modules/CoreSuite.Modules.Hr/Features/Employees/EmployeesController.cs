@@ -67,6 +67,27 @@ public sealed class EmployeesController : AdminControllerBase
         Guid id, [FromServices] CompleteOffboardingHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, ct));
 
+    /// <summary>Cancels a running offboarding: the employee returns to the earlier status. <c>409</c> in any other status.</summary>
+    [RequirePermission(PermissionKey.EmployeesManage)]
+    [HttpPost("{id:guid}/offboarding/cancel")]
+    [ProducesResponseType<EmployeeDetail>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<EmployeeDetail>> CancelOffboarding(
+        Guid id, [FromServices] CancelOffboardingHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(id, ct));
+
+    /// <summary>Changes the last day of a running offboarding. <c>409</c> in any other status.</summary>
+    [RequirePermission(PermissionKey.EmployeesManage)]
+    [HttpPut("{id:guid}/offboarding")]
+    [ProducesResponseType<EmployeeDetail>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<EmployeeDetail>> ChangeLastDay(
+        Guid id, ChangeLastDayRequest request, [FromServices] ChangeLastDayHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(id, request, ct));
+
     [RequirePermission(PermissionKey.EmployeesManage)]
     [HttpPost("{id:guid}/documents")]
     [Consumes("multipart/form-data")]

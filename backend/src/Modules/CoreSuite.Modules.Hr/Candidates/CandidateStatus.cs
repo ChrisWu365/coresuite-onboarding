@@ -18,7 +18,7 @@ public enum CandidateStatus
     ContractSigned,
     ReadyForActivation,
     Active,
-    Rejected,
+    Closed,
 }
 
 public enum CandidateTrigger
@@ -28,7 +28,8 @@ public enum CandidateTrigger
     AwaitReview,
     GenerateAgreement,
     RequestChanges,
-    Reject,
+    Close,
+    CorrectInvitation,
     RegenerateLink,
     ResendLink,
     Activate,

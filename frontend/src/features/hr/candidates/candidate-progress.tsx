@@ -14,7 +14,7 @@ const labelClass: Record<ProgressStep['state'], string> = {
   skipped: 'font-medium text-muted-foreground',
 }
 
-/** AC-22.17: the seven onboarding steps; the one being waited on is the current step. Nothing for a Rejected candidate. */
+/** AC-22.17: the seven onboarding steps; the one being waited on is the current step. Nothing for a Closed candidate. */
 export function CandidateProgress({ candidate }: Readonly<{ candidate: Pick<CandidateDetail, 'status' | 'requireReviewBeforeContract'> }>) {
   const steps = onboardingProgress(candidate.status, candidate.requireReviewBeforeContract)
   if (!steps) return null

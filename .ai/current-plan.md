@@ -57,16 +57,17 @@ Slices 26-27 deliver PRD §12 (split at Gate 1b, human 2026-12-14): 26 rehire an
 - [x] 43 Terraform test server — `DONE` ([doc](../docs/slices/43-terraform-test-server.md), [retro](../docs/retrospectives/43-terraform-test-server.md))
 - [x] 44 Test server automation — `DONE`, human steps open before its first run ([doc](../docs/slices/44-test-server-automation.md), [retro](../docs/retrospectives/44-test-server-automation.md))
 - [x] 45 Separate workspaces — `DONE` ([doc](../docs/slices/45-separate-workspaces.md), [retro](../docs/retrospectives/45-separate-workspaces.md))
-- [ ] 46 Candidate and offboarding corrections — `TODO`, lawyer's check before its design ([doc](../docs/slices/46-candidate-and-offboarding-corrections.md))
+- [x] 46 Candidate and offboarding corrections — `DONE` ([doc](../docs/slices/46-candidate-and-offboarding-corrections.md), [retro](../docs/retrospectives/46-candidate-and-offboarding-corrections.md))
 - [ ] 47 Navigation and dashboard links — `TODO` ([doc](../docs/slices/47-navigation-and-dashboard-links.md))
 - [ ] 48 First-run set-up and work flow — `TODO` ([doc](../docs/slices/48-first-run-setup-and-work-flow.md))
+- [ ] 49 Closing a candidate after signing — `TODO`, blocked until the lawyer's check ([doc](../docs/slices/49-closing-after-signing.md))
 - [ ] 35 Custom roles — `TODO`, after the first customer, only when one needs it ([doc](../docs/slices/35-custom-roles.md))
 
 Slices 29-42 deliver PRD §14 (multi-tenancy; approved by the human, 2026-12-16). **The list order above is the delivery order, not the numbers.** On 2026-12-18 the human merged 38 into 32 and split 42 from 34; ACs keep their IDs. No second tenant can be created before 34, so each slice can ship alone. After 42 comes the launch checklist in PRD §14. Each slice's ACs are `DRAFT` until its own Gate 1a.
 
 Slices 43-44 deliver PRD §15 (on-demand test servers with Terraform; human, 2026-12-23): 43 by hand, then 44 in GitHub Actions. Terraform, the `azurerm` provider and Infracost are approved tools (PRD §15.5).
 
-Slices 45-48 deliver PRD §16 (workspaces, navigation and user flows; human, 2026-12-28), in number order.
+Slices 45-49 deliver PRD §16 (workspaces, navigation and user flows; human, 2026-12-28), in number order.
 
 ## Reference facts
 
@@ -79,11 +80,11 @@ Facts from finished slices, read only when the work touches the area:
 
 ## Active design notes
 
-None. Slice 46 is next: Phase 1, its ACs are not written yet.
+None: no slice is in progress. Next is slice 47, starting at Human Gate 1a (its ACs are `DRAFT`).
 
 ## Improvement on trial
 
-From slice 45 Gate 2 (human, 2026-12-28): audit fixes go to a fresh dev sub-agent when the earlier run used more than 100,000 tokens (was: 50 tool calls) and the fixes touch more than three files (`AGENTS.md` §7 step 4). Judge it by the tokens of the next fix run (slice 45: 212,564, resumed). Judged in slice 45: `git-committer` copying trailers verbatim is kept; the Sonar listing below did not apply and stays on trial.
+From slice 46 Gate 2 (human, 2026-12-28): before hand-over, `frontend-dev` checks each `getByText` in its E2E specs against everything the page shows and scopes it when the text appears more than once (`.claude/agents/frontend-dev.md` item 3). Judge it by the locator errors found in the audit or at gate 4 (slice 46: 4 lines in 3 specs). Kept from slice 45 (judged in slice 46: fresh fix runs of 116,511 and 99,812 tokens, against 212,564 resumed): audit fixes go to a fresh dev sub-agent after a run of more than 100,000 tokens when they touch more than three files. The Sonar listing below did not apply in slices 45 and 46 and stays on trial.
 
 From slice 44 Gate 2 (human, 2026-12-24): at Gate 2 of a slice that adds Terraform or a script running a command through `PATH`, list the Sonar rules SonarCloud reports as vulnerabilities that the new code raises, so the human accepts them right after the push (`docs/rules/reference/tests-and-briefs.md`, last item). Judge it in the next such retrospective §4: the merge run's `sonar` job passes without a re-run. Still on trial from slice 43: `git-committer` copies the brief's trailer lines verbatim and stops to report if it disagrees (`.claude/agents/git-committer.md` step 5); slice 44's commit is its first test, judge it in the next retrospective. Kept from slice 42 (judged in slice 44: largest run 24 tool calls): every sub-agent run has a budget of 45 minutes or 60 tool calls (item 8 of `.claude/agents/backend-dev.md` and `frontend-dev.md`); at the budget it stops and reports. Kept from slice 42: gate 2/4 full output to a scratchpad file; a fresh `code-auditor` for second-round audits (44k tokens in slice 44). Kept from slice 33: gate 2's hang guard (`--blame-hang-timeout 5m`). Kept from slice 32: an E2E step that needs a signed-out browser opens a new browser context. Kept from slice 41: `frontend-dev` runs every spec importing a changed `src/test/` file.
 
@@ -91,9 +92,10 @@ From slice 44 Gate 2 (human, 2026-12-24): at Gate 2 of a slice that adds Terrafo
 
 ### CI and human steps
 
-- Main after the slice 45 merge (2026-12-28): check the newest `ci.yml` run on `main`.
+- Slice 46, at its **deploy**: migration `Slice46Corrections`; backend and frontend go out together (`reject` became `close`, `emailSent` became `email`).
+- Main after the slice 45 merge (2026-12-28): run 52207381923 green, every job including `sonar`.
 - Slice 45, at its **deploy**: backend and frontend go out together, because new candidate emails link to `/onboard/`; an old frontend does not know that address.
-- Slice 46, human step before its design: a lawyer checks the rule for closing a candidate who has already signed (PRD §16).
+- Slice 49, human step before its design: a lawyer checks the rule for closing a candidate who has already signed (PRD §16).
 - The live design canvas lacks the boards Platform, PlatformRecovery and CompanyName; the repo has them (`docs/design/prototype/`).
 - `docs/screenshots/` shows the sidebar from before slice 45: retake after slice 47.
 - Main after the slice 44 merge (2026-12-24): run 51317140999 green on attempt 2. Every job passed at once except `sonar`, whose only new finding, `terraform:S6378` at `deploy/terraform/base/ci.tf:17` (the state storage account has no managed identity and needs none), the human accepted in SonarCloud. Infracost run 51317141178 green on attempt 4 (2026-12-24), after the key was set as a **repository** secret: an environment secret (`test`, `production`) is invisible to the Infracost job, which declares no environment. Both breakdowns found the project as "main" with `infracost.tfvars`, so before and after were matched (AC-44.15 for a push). The pull-request comment path is still unexercised.
@@ -130,6 +132,7 @@ From slice 44 Gate 2 (human, 2026-12-24): at Gate 2 of a slice that adds Terrafo
 
 ### Facts the next slices depend on
 
+- Slice 46 facts for 47, 48, 49 and 35 (2026-12-28): the final candidate status is `Closed` (history rows from before keep `Rejected`); `Close` is allowed until the agreement is signed, and slice 49 extends it. The dashboard task `LastDayPassed` links to the employee, or to the employee list filtered to offboarding. A changed candidate email always needs `pay.read`, plus the other two sensitive permissions once details were entered (AC-46.18, AC-46.35). For slice 35: a role with `candidates.manage` but without all three could invite at its own address and keep the link; the human accepted this only until roles become configurable, so slice 35 must close it.
 - Slice 45 facts for 46, 47 and 48 (2026-12-28): HR pages live in `frontend/src/routes/app/`, the console in `platform/`, the portal in `_portal/` (`/onboard/$token`, `/hs/$token`). A page under `/app` declares its access in `staticData.access`; without it the page is refused. `areas.test.tsx` and `area-access.test.ts` hold the exact route lists. `me` never goes stale: whatever changes a company or membership must invalidate it. Moves between areas keep the query cache; `heldCompany` in `tenant-gate.tsx` separates companies.
 - Slice 42 facts (2026-12-23): `TenantInvitation.ByPlatform` marks invitations the platform made (first or replacement owner; at most one pending per tenant, `ux_tenant_invitations_platform`); the platform card, resend and revoke see only those (`OpenPlatformInvitationAsync`). Emails to candidates and employees go through `IEmailSender` with an `EmailSenderIdentity` from `TenantMail` (Hr, scoped: name and reply-to from `ITenantDirectory.GetMailProfileAsync`); account emails pass none. `{{CompanyName}}` is filled by `EmailTemplateSet` after the caller's values. `TokenRevoker` now lives in Identity `Security/`. Platform members list and reset: Identity `Features/Platform/ListTenantMembers`, `ResetMemberTwoFactor`; reply-to `ChangeTenantReplyTo`. Portal pages report the name through `usePortalCompany` (`components/layout/portal-company.tsx`).
 - Slice 34 facts for 42 and 35 (2026-12-22): the platform right is `identity.platform_admins` (`PlatformAccess.IsAdminAsync`, checked per request in `TenantMiddleware` for `TenantAccessMode.Platform`; `PlatformControllerBase`, route `api/platform/[controller]`, reason `platform_forbidden`); granted once by `IdentitySeeder` (marker: the `PlatformAdminGranted` audit row). Platform API in Identity `Features/Platform/` (`TenantsController`, `PlatformData`, `PlatformOwnerInvitations`), locks in `Platform/PlatformLocks.cs` (`SELECT *, xmin ... FOR UPDATE`, `tenant_stale`); `Tenant.Version` is `xmin`, so any raw `SELECT` of `identity.tenants` must select `xmin` too (`MemberLocks.LockTenantAsync`). `Tenant.MoveTo` / `AllowedStatuses` / `Rename`. `identity.audit_logs.note` (max 500). Expiry: `NzCalendar` (SharedKernel; `StartOfNextDay`, `LastDayWith`), `WorkCalendar.Today` delegates. A new tenant is set up by `ITenantSetup` (SharedKernel, Hr `EmailTemplates/TenantSetup.cs`) inside Identity's transaction. Slice 42's owner recovery (AC-34.17) can reuse `PlatformOwnerInvitations` and lift the `owner_exists` rule for that case. Frontend: `features/hr/platform/`, `components/layout/platform-shell.tsx` (outside `TenantGate`, `isPlatformPath` in `__root.tsx`), `PlatformApiError`, shared `FormDialog` in `features/hr/shared/`, status badge kind `tenant`; tests `src/test/platform.tsx`. Integration tests: `PlatformKit`; kit clients renew their sign-in after 10 minutes (`RenewingBearerHandler`); tenant names must be unique per test database.

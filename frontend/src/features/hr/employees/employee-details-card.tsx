@@ -72,7 +72,7 @@ export function EmployeeOffboardingCard({ employee: e }: Props) {
       <CardContent className="py-2">
         <dl>
           {e.offboardingDate && (
-            <Field layout="inline" label="Offboarding date">
+            <Field layout="inline" label="Last day">
               {formatDate(e.offboardingDate)}
             </Field>
           )}

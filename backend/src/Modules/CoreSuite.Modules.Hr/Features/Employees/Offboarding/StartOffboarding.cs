@@ -15,7 +15,7 @@ public sealed class StartOffboardingValidator : AbstractValidator<StartOffboardi
     public StartOffboardingValidator()
     {
         // A missing date binds to the default value.
-        RuleFor(request => request.OffboardingDate).NotEqual(default(DateOnly)).WithMessage("Offboarding date is required.");
+        RuleFor(request => request.OffboardingDate).NotEqual(default(DateOnly)).WithMessage("Last day is required.");
         RuleFor(request => request.Notes)
             .MaximumLength(Employee.OffboardingNotesMaxLength)
             .WithMessage($"Notes must be at most {Employee.OffboardingNotesMaxLength} characters.");
