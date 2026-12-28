@@ -11,6 +11,7 @@ import { harbour, servePlatform } from '@/test/platform'
 import { mockApi, mockUnansweredApi, renderApp } from '@/test/render-app'
 import { signInAs } from '@/test/roles'
 import { depot } from '@/test/sites'
+import { emptyBody } from '@/test/paged'
 
 vi.mock('@/auth/userManager')
 
@@ -76,7 +77,7 @@ describe('AC-47.18 browser tab titles', () => {
   })
 
   it('names a loaded record in the tab (page header)', async () => {
-    mockApi((_method, url) => ({ status: 200, body: url.pathname === `/api/admin/sites/${depot.id}` ? depot : [] }))
+    mockApi((_method, url) => ({ status: 200, body: url.pathname === `/api/admin/sites/${depot.id}` ? depot : emptyBody(url.pathname) }))
     renderApp(`/app/sites/${depot.id}`)
     await waitFor(() => expect(document.title).toBe(`${depot.name} · CoreSuite`))
   })

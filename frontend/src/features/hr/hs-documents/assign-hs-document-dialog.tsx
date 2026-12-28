@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { ApiFieldError, errorMessage } from '@/api/api-field-error'
-import { employeeListKey, listEmployees, type LifecycleStatus } from '@/api/employees-list-api'
+import { employeeChoicesKey, listEmployeeChoices, type LifecycleStatus } from '@/api/employees-list-api'
 import { hsDocumentDetailKey, hsDocumentsQueryKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -31,7 +31,7 @@ export function AssignHsDocumentDialog({ hsDocumentId, title, onClose }: Props) 
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string>()
   const [result, setResult] = useState<AssignmentResult>()
-  const employees = useQuery({ queryKey: employeeListKey(), queryFn: () => listEmployees() })
+  const employees = useQuery({ queryKey: employeeChoicesKey, queryFn: listEmployeeChoices })
   const eligible = useMemo(() => employees.data?.filter((e) => ELIGIBLE_STATUSES.includes(e.lifecycleStatus)), [employees.data])
   const tooMany = mode === 'selected' && exceedsLimit(selected.size)
   const canSubmit = !saving && !tooMany && (mode === 'all' || selected.size > 0)

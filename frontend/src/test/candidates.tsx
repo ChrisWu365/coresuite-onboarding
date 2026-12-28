@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import type { ContractTemplate } from '@/api/contract-templates-list-api'
 import type { Candidate, CandidateDetail, CandidateLink } from '@/features/hr/candidates/candidates-api'
 import { emptyAdminOnboarding } from './onboarding'
+import { candidatePage, emptyBody } from './paged'
 import { isShowCall, sensitiveReply } from './sensitive'
 import { mockApi } from './render-app'
 
@@ -52,7 +53,7 @@ export const retiredTemplate: ContractTemplate = { ...standardTemplate, id: '777
 type Call = { method: string; path: string; query: string; body: unknown }
 type Reply = { status: number; body?: unknown }
 
-/** Serves the list like the real API (`?status=` filters on the server); `write` answers POST. */
+/** Serves the list like the real API (a page object, filtered and counted on the server); `write` answers POST. */
 export function serve(
   candidates: Candidate[],
   write: (call: Call) => Reply = () => ({ status: 201, body: issuedLink }),
@@ -70,10 +71,11 @@ export function serve(
     if (url.pathname === '/api/admin/contract-templates') return { status: 200, body: templates }
     const requestedId = /^\/api\/admin\/candidates\/([^/]+)$/.exec(url.pathname)?.[1]
     if (requestedId && detailFor) return { status: 200, body: detailFor(requestedId) }
-    const status = url.searchParams.get('status')
-    return { status: 200, body: candidates.filter((c) => !status || c.status === status) }
+    return { status: 200, body: candidatePage(candidates, url) }
   })
-  return { calls, writes: () => calls.filter((call) => call.method !== 'GET') }
+  /** The query strings of the list requests, oldest first. */
+  const lists = () => calls.filter((call) => call.method === 'GET' && call.path === '/api/admin/candidates').map((call) => call.query)
+  return { calls, lists, writes: () => calls.filter((call) => call.method !== 'GET') }
 }
 
 export async function openNewCandidate() {
@@ -133,7 +135,7 @@ export function serveDetail(initial: CandidateDetail, write: (call: Call) => Rep
     }
     return url.pathname.startsWith('/api/admin/candidates/')
       ? { status: 200, body: detail }
-      : { status: 200, body: [] }
+      : { status: 200, body: emptyBody(url.pathname) }
   })
   return {
     calls,

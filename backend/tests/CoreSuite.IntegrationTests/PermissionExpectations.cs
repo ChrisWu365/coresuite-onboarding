@@ -81,6 +81,7 @@ internal static class PermissionExpectations
         ["POST api/admin/email-templates/{key}/test-email"] = ["emails.manage"],
         ["POST api/admin/email-templates/{key}/reset"] = ["emails.manage"],
         ["GET api/admin/employees"] = ["employees.read"],
+        ["GET api/admin/employees/choices"] = ["employees.read"],
         ["GET api/admin/employees/{id:guid}"] = ["employees.read"],
         ["PUT api/admin/employees/{id:guid}"] = ["employees.manage"],
         ["POST api/admin/employees/{id:guid}/offboarding"] = ["employees.manage"],

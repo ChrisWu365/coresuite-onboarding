@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
-import { employeeListKey, listEmployees } from '@/api/employees-list-api'
+import { employeeChoicesKey, listEmployeeChoices } from '@/api/employees-list-api'
 import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
@@ -27,8 +27,8 @@ export function SiteAssignments({ siteId, isActive }: Props) {
   const canManage = useCan('employees.manage')
   // Employee choices are fetched only while the dialog is open.
   const employees = useQuery({
-    queryKey: employeeListKey(),
-    queryFn: () => listEmployees(),
+    queryKey: employeeChoicesKey,
+    queryFn: listEmployeeChoices,
     enabled: assigning,
   })
   const assignments = useSiteAssignments(siteId)

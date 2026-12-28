@@ -96,7 +96,7 @@ public class CandidateInviteTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains($"\"{field}\"", await response.Content.ReadAsStringAsync());
         Assert.DoesNotContain(factory.EmailSender.Sent, message => message.To == email);
-        var list = (await admin.GetFromJsonAsync<List<CandidateSummary>>(CandidatesUrl))!;
+        var list = (await admin.AllCandidatesAsync());
         Assert.DoesNotContain(list, candidate => candidate.Email == email);
     }
 
@@ -113,7 +113,7 @@ public class CandidateInviteTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var email = System.Text.Json.Nodes.JsonNode.Parse(body)!["email"]!.GetValue<string>();
-        var list = (await admin.GetFromJsonAsync<List<CandidateSummary>>(CandidatesUrl))!;
+        var list = (await admin.AllCandidatesAsync());
         Assert.DoesNotContain(list, candidate => candidate.Email == email);
     }
 
@@ -133,7 +133,7 @@ public class CandidateInviteTests(ApiFactory factory)
         var id = candidate.Id;
         await factory.StripWizardDetailsAsync(id);
 
-        var list = (await admin.GetFromJsonAsync<List<CandidateSummary>>(CandidatesUrl))!;
+        var list = (await admin.AllCandidatesAsync());
         var detail = (await admin.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{id}"))!;
         await ContractTemplateKit.EnsureActiveTemplateAsync(admin);
         // Invited before the agreement flow: no pay rate, no start date and no locked template, so the review supplies them.

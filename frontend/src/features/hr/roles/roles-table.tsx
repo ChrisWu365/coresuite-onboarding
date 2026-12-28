@@ -15,7 +15,8 @@ function use(role: Role) {
   const members = Number(role.memberCount)
   const invited = Number(role.pendingInvitationCount)
   if (!members && !invited) return 'Not in use'
-  return `${members} ${members === 1 ? 'member' : 'members'}${invited ? `, ${invited} invited` : ''}`
+  const held = `${members} ${members === 1 ? 'member' : 'members'}`
+  return invited ? `${held}, ${invited} invited` : held
 }
 
 /** AC-35.1: each role with its permissions and use. A system role is only viewed; a custom one is changed by who holds all of it (AC-35.19). */

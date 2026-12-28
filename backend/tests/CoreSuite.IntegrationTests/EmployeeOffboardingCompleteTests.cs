@@ -1,13 +1,10 @@
 using System.Net;
-using System.Net.Http.Json;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Employees;
-using CoreSuite.Modules.Hr.Features.Employees;
 using static CoreSuite.IntegrationTests.ContractKit;
 using static CoreSuite.IntegrationTests.EmployeeOffboardingKit;
 using static CoreSuite.IntegrationTests.EmployeeSiteKit;
-using static CoreSuite.IntegrationTests.EmployeeTestKit;
 using static CoreSuite.IntegrationTests.HsDocumentKit;
 using static CoreSuite.IntegrationTests.PortalTestKit;
 
@@ -102,9 +99,9 @@ public class EmployeeOffboardingCompleteTests(ApiFactory factory)
         Assert.Single(await factory.AssignmentsOfAsync(employee.Id));
         Assert.Contains(detail.History, entry => entry.Action == EmployeeAuditActions.Activated);
         Assert.Contains(detail.History, entry => entry.Action == EmployeeAuditActions.OffboardingCompleted);
-        var inactive = await admin.GetFromJsonAsync<List<EmployeeSummary>>($"{EmployeesUrl}?lifecycleStatus=Inactive");
+        var inactive = await admin.AllEmployeesAsync("?lifecycleStatus=Inactive");
         Assert.Contains(inactive!, row => row.Id == employee.Id);
-        var active = await admin.GetFromJsonAsync<List<EmployeeSummary>>($"{EmployeesUrl}?lifecycleStatus=Active");
+        var active = await admin.AllEmployeesAsync("?lifecycleStatus=Active");
         Assert.DoesNotContain(active!, row => row.Id == employee.Id);
         await factory.DrainOutboxAsync();
     }

@@ -4,6 +4,7 @@ import { getAccessToken } from '@/auth/userManager'
 import { mockApi, renderApp } from '@/test/render-app'
 import { signInAs } from '@/test/roles'
 import { depot } from '@/test/sites'
+import { emptyBody } from '@/test/paged'
 
 vi.mock('@/auth/userManager')
 
@@ -27,7 +28,7 @@ function serveSite({ people = 2, puts = [{ status: 200 }] as Put[], assignmentsF
     }
     if (url.pathname.endsWith('/assignments')) return assignmentsFail ? { status: 500 } : { status: 200, body: Array.from({ length: people }, (_, i) => assignment(String(i))) }
     if (url.pathname === `/api/admin/sites/${depot.id}`) return { status: 200, body: { ...depot, isActive: active } }
-    return { status: 200, body: [] }
+    return { status: 200, body: emptyBody(url.pathname) }
   })
   return sent
 }

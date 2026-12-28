@@ -1,51 +1,70 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Plus, Users } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { candidatesQueryKey } from '@/api/query-keys'
+import { useState } from 'react'
 import { PageHeader } from '@/components/layout/page-header'
 import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FocusBar } from '@/components/ui/focus-bar'
-import { Input } from '@/components/ui/input'
-import { LoadError } from '@/components/ui/load-error'
-import { Loading } from '@/components/ui/loading'
 import { StatusTabs, type StatusTab } from '@/components/ui/status-tabs'
+import { asked } from '@/features/hr/shared/list-counts'
+import { ListToolbar } from '@/features/hr/shared/list-toolbar'
+import { PagedList } from '@/features/hr/shared/paged-list'
 import { useSearchText } from '@/features/hr/shared/use-search-text'
 import { CandidateFormSheet } from './candidate-form-sheet'
-import { candidateTabs, filterCandidates, focusName, type CandidateTab, type CandidateView } from './candidate-filter'
-import { listCandidates, type Candidate } from './candidates-api'
+import { candidateTabs, focusName, tabApi, viewQuery, type CandidateTab, type CandidateView } from './candidate-filter'
+import { candidateListKey, listCandidates, type CandidateSort } from './candidates-api'
 import { CandidatesTable } from './candidates-table'
 
-const noCandidates: Candidate[] = []
-const messageClass = 'p-12 text-center text-sm text-muted-foreground'
 const tabLabels: Record<CandidateTab, string> = { 'in-progress': 'In progress', 'needs-you': 'Needs you', waiting: 'Waiting on candidate', finished: 'Finished' }
+const sortOptions = [
+  ['', 'Newest first'],
+  ['Oldest', 'Oldest first'],
+  ['Name', 'Name'],
+] as const
 
 type Props = Readonly<{
   /** From the URL; empty = the "In progress" tab. */
   view: CandidateView
   onViewChange: (view: CandidateView) => void
+  /** undefined = newest first. */
+  sort: Exclude<CandidateSort, 'Newest'> | undefined
+  onSortChange: (sort: Exclude<CandidateSort, 'Newest'> | undefined) => void
+  page: number
+  onPageChange: (page: number) => void
 }>
 
-export function CandidatesPage({ view, onViewChange }: Props) {
+export function CandidatesPage({ view, onViewChange, sort, onSortChange, page, onPageChange }: Props) {
   const search = useSearchText()
+  const term = search.committed.trim()
   const [creating, setCreating] = useState(false)
   const canManage = useCan('candidates.manage')
 
-  // One unfiltered query: the tab and the search are applied below, so switching never refetches.
-  const candidates = useQuery({ queryKey: [...candidatesQueryKey, 'all'], queryFn: () => listCandidates() })
-  const all = candidates.data ?? noCandidates
-  const { task, status, tab } = view
-  const { rows, counts } = useMemo(() => filterCandidates(all, { task, status, tab }, search.text), [all, task, status, tab, search.text])
+  const query = { ...viewQuery(view), search: term || undefined, sort, page: page > 1 ? page : undefined }
+  const filter = viewQuery(view)
+  const countsFor = JSON.stringify([term, filter.linkExpired ?? false])
+  const totalFor = JSON.stringify([term, filter])
+  const candidates = useQuery({
+    queryKey: candidateListKey(query),
+    queryFn: () => asked(listCandidates(query), { countsFor, totalFor }),
+    placeholderData: keepPreviousData,
+  })
+  const { data } = candidates
+  const stale = data?.countsFor !== countsFor
   const focus = focusName(view)
-  const shown = candidates.data ? rows.length : undefined
+  const tab = view.tab ?? 'in-progress'
+  // The selected tab's count; under a named filter, everything it lists.
+  let shown: number | undefined
+  if (focus) shown = data?.totalFor === totalFor ? Number(data.totalCount) : undefined
+  else if (data && !stale) shown = Number(data.counts[tabApi[tab].count])
   const removeFilter = () => onViewChange({})
 
   const tabs: StatusTab[] = candidateTabs.map((key) => ({
     key,
     label: tabLabels[key],
-    count: candidates.data ? counts[key] : undefined,
+    count: data && Number(data.counts[tabApi[key].count]),
+    stale,
     // Work that waits for the admin shows its count in the warning tone.
     tone: key === 'needs-you' ? 'warning' : undefined,
   }))
@@ -70,27 +89,29 @@ export function CandidatesPage({ view, onViewChange }: Props) {
           {focus ? (
             <FocusBar label={focus} count={shown} onRemove={removeFilter} />
           ) : (
-            <StatusTabs tabs={tabs} value={tab ?? 'in-progress'} onChange={(key) => onViewChange({ tab: key === 'in-progress' ? undefined : (key as CandidateView['tab']) })} />
+            <StatusTabs tabs={tabs} value={tab} onChange={(key) => onViewChange({ tab: key === 'in-progress' ? undefined : (key as CandidateView['tab']) })} />
           )}
-          <Input
-            type="search"
-            aria-label="Search candidates"
-            placeholder="Search name, email or position"
-            className="my-2 ml-auto w-64 max-w-full"
-            {...search.inputProps}
-          />
+          <ListToolbar searchLabel="Search candidates" inputProps={search.inputProps} sort={sort} sortOptions={sortOptions} onSortChange={onSortChange} />
         </div>
 
-        <CandidatesContent
-          loading={candidates.isPending}
-          failed={candidates.isError}
-          onRetry={() => void candidates.refetch()}
-          total={all.length}
-          visible={rows}
+        <PagedList
+          noun="candidates"
+          icon={Users}
+          query={candidates}
+          typing={search.text.trim() !== term}
+          onPageChange={onPageChange}
+          searching={term !== ''}
           onRemoveFilter={focus ? removeFilter : undefined}
-          searching={search.text.trim() !== ''}
-          onCreate={canManage ? () => setCreating(true) : undefined}
-        />
+          empty={
+            <NoCandidates
+              // Every candidate is either in progress or finished.
+              none={Number(candidates.data?.counts.inProgress) + Number(candidates.data?.counts.finished) === 0}
+              onCreate={canManage ? () => setCreating(true) : undefined}
+            />
+          }
+        >
+          {(items) => <CandidatesTable candidates={items} />}
+        </PagedList>
       </Card>
 
       <CandidateFormSheet open={creating} onClose={() => setCreating(false)} />
@@ -98,59 +119,26 @@ export function CandidatesPage({ view, onViewChange }: Props) {
   )
 }
 
-type ContentProps = Readonly<{
-  loading: boolean
-  failed: boolean
-  onRetry: () => void
-  total: number
-  visible: Candidate[]
-  /** Set while a named filter is on. */
-  onRemoveFilter: (() => void) | undefined
-  searching: boolean
-  onCreate: (() => void) | undefined
-}>
-
-function CandidatesContent({ loading, failed, onRetry, total, visible, onRemoveFilter, searching, onCreate }: ContentProps) {
-  if (loading) return <Loading>Loading candidates…</Loading>
-  if (failed) {
-    return <LoadError message="Could not load the candidates. Reload the page to try again." onRetry={onRetry} />
-  }
-  // A named filter says that nobody is on its list, also in a company without candidates (AC-47.7).
-  if (total === 0 && !onRemoveFilter) {
-    return (
-      <EmptyState
-        icon={Users}
-        title="No candidates yet"
-        description={
-          onCreate
-            ? 'Candidates fill in their own details through a link you send them. Add the first one to get started.'
-            : 'Candidates fill in their own details through a link a colleague sends them.'
-        }
-        action={
-          onCreate && (
-            <Button onClick={onCreate}>
-              <Plus className="size-4" />
-              Add a candidate
-            </Button>
-          )
-        }
-      />
-    )
-  }
-  if (visible.length > 0) return <CandidatesTable candidates={visible} />
-  if (searching && total > 0) return <p className={messageClass}>No candidates match your search.</p>
-  if (onRemoveFilter) {
-    return (
-      <EmptyState
-        icon={Users}
-        title="Nobody is on this list any more."
-        action={
-          <Button variant="secondary" onClick={onRemoveFilter}>
-            Remove filter
+/** Nothing to list and no search or named filter: an empty company, or an empty tab. */
+function NoCandidates({ none, onCreate }: Readonly<{ none: boolean; onCreate: (() => void) | undefined }>) {
+  if (!none) return <EmptyState icon={Users} title="Nobody here." description="Choose another tab to see more candidates." />
+  return (
+    <EmptyState
+      icon={Users}
+      title="No candidates yet"
+      description={
+        onCreate
+          ? 'Candidates fill in their own details through a link you send them. Add the first one to get started.'
+          : 'Candidates fill in their own details through a link a colleague sends them.'
+      }
+      action={
+        onCreate && (
+          <Button onClick={onCreate}>
+            <Plus className="size-4" />
+            Add a candidate
           </Button>
-        }
-      />
-    )
-  }
-  return <EmptyState icon={Users} title="Nobody here." description="Choose another tab to see more candidates." />
+        )
+      }
+    />
+  )
 }

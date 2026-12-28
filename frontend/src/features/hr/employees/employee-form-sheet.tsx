@@ -149,6 +149,8 @@ function EmployeeFormBody({ guard, employee, defaults, personalWithheld, onDone,
     }
   })
 
+  const emailReasonId = (name: string) => (name === 'email' && !mayChangeEmail ? 'employee-email-reason' : undefined)
+
   return (
     <form onSubmit={(event) => void onSubmit(event)} noValidate className="flex flex-1 flex-col overflow-y-auto">
       <div className="flex flex-col gap-5 px-4">
@@ -167,7 +169,7 @@ function EmployeeFormBody({ guard, employee, defaults, personalWithheld, onDone,
                   type={type}
                   maxLength={maxLength}
                   aria-invalid={!!errors[name]}
-                  aria-describedby={errors[name] ? `employee-${name}-error` : name === 'email' && !mayChangeEmail ? 'employee-email-reason' : undefined}
+                  aria-describedby={errors[name] ? `employee-${name}-error` : emailReasonId(name)}
                   readOnly={name === 'email' && !mayChangeEmail}
                   className="read-only:bg-subtle"
                   {...form.register(name)}

@@ -44,7 +44,8 @@ This folder holds the approved UI redesign (PRD §11). Implementation slices rea
 | `prototype/Corrections.dc.html` | Close candidate, close after signing with one of three outcomes, correct an invited candidate, request changes by email, the three email results, cancel an offboarding or change its last day, the dashboard task, the email as received and the link of a closed candidate (State tweak, click-through, prototype strip for screen, status, access and a failing save) | 46, 49 |
 | `prototype/Navigation.dc.html` | The new menu, dashboard tasks and tiles that open exactly the people they count, candidate tabs, row clicks, browser tab titles, confirmations for deactivating and for the H&S link (State tweak, click-through, prototype strip with the address, Browser Back, access and the next change) | 47 |
 | `prototype/Setup.dc.html` | Set-up checklist, H&S warning on an invitation, message after an activation, "Discard changes?", declaration without documents (State tweak, click-through, prototype strip for member, loading, sign-out, reload and session end) | 48 |
-| `prototype/canvas.json` | Board layout of the canvas, in thirteen pages (one per slice area) | n/a |
+| `prototype/PagedLists.dc.html` | Employees and candidates in pages: search, order, site filter and counts together, whole email address, page past the end, loading, failed and empty states (State tweak, prototype strip with the address and the next load) | 52 |
+| `prototype/canvas.json` | Board layout of the canvas, in fourteen pages (one per slice area) | n/a |
 | `generator/build.mjs` | Tokens and component helpers every prototype is built from | n/a |
 | `generator/pages.mjs` | Design system, employees and dashboard screens with their mock data | n/a |
 | `generator/screens-*.mjs` | The other screens, by slice | n/a |
@@ -140,7 +141,7 @@ No form gets a bespoke layout: each is built from one of the patterns above. The
 
 ## Screen decisions
 
-- **Employees list**: status tabs with counts (Current, Active, Onboarding, Offboarding, Inactive), search and site filter in the same bar, one compact page with every worker. No pagination at this size (human, 2026-12-13).
+- **Employees list**: status tabs with counts (Current, Active, Onboarding, Offboarding, Inactive), search, site filter and order in the same bar. Pages of 50 with Previous / Next; the server searches, filters, counts and orders (slice 52, PRD §17; replaces "one page with every worker", human, 2026-12-13). Candidates work the same way (`PagedLists`).
 - **Employee detail**: no tabs. Header with identity, status, phone, email and sites, and the actions; a warning alert when something is outstanding; operational records (assignments, contracts, H&S, documents) in the main column; personal, emergency, payroll and history in the side column, history showing the latest three with "Show all".
 - **Candidates**: status tabs as today plus a "Next step" column derived from the status (admin work in the accent colour). Candidate detail: header with the actions allowed in the current status and a seven-step progress bar; follow-up health answers highlighted; signature and induction evidence only once they exist (the board has a State tweak).
 - **Email outbox**: keeps its existing server-side pagination; failed emails get an alert and their last error under the status.

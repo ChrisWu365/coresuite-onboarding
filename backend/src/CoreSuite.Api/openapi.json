@@ -10,12 +10,53 @@
         "tags": [
           "Candidates"
         ],
+        "summary": "One page of candidates (50 per page), newest first by default, optionally narrowed by status, tab, expired link and search,\nwith the number each tab would list. `400` for a `page` outside 1 to 1,000,000, a `search` over 254\ncharacters or an unknown enum name.",
         "parameters": [
           {
             "name": "status",
             "in": "query",
             "schema": {
               "$ref": "#/components/schemas/CandidateStatus"
+            }
+          },
+          {
+            "name": "tab",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CandidateTab"
+            }
+          },
+          {
+            "name": "linkExpired",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CandidateSort"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
             }
           }
         ],
@@ -65,26 +106,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/CandidateSummary"
-                  }
+                  "$ref": "#/components/schemas/CandidatePage"
                 }
               },
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/CandidateSummary"
-                  }
+                  "$ref": "#/components/schemas/CandidatePage"
                 }
               },
               "text/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/CandidateSummary"
-                  }
+                  "$ref": "#/components/schemas/CandidatePage"
                 }
               }
             }
@@ -4811,7 +4843,7 @@
         "tags": [
           "Employees"
         ],
-        "summary": "All employees, newest first, optionally filtered by lifecycle status, site and dashboard task. `task` lists the people\nthat task counts and also needs the task's own permission: `VisaExpired` needs `sensitive_data.read`,\n`ContractsAwaitingSignature` needs `contracts.read`, `HsOutstanding` needs `hs.read`, `LastDayPassed` needs nothing beyond\n`employees.read`. Without it the answer is `403` (`permission_denied`, as for any missing permission).",
+        "summary": "One page of employees (50 per page), newest first by default, optionally narrowed by lifecycle status, site, dashboard task\nand search, with the number each tab would list. `task` lists the people that task counts and also needs the task's own\npermission: `VisaExpired` needs `sensitive_data.read`, `ContractsAwaitingSignature` needs `contracts.read`,\n`HsOutstanding` needs `hs.read`, `LastDayPassed` needs nothing beyond `employees.read`. Without it the answer\nis `403` (`permission_denied`, as for any missing permission). `400` for a `page` outside 1 to 1,000,000, a\n`search` over 254 characters or an unknown enum name.",
         "parameters": [
           {
             "name": "lifecycleStatus",
@@ -4833,6 +4865,46 @@
             "in": "query",
             "schema": {
               "$ref": "#/components/schemas/EmployeeTask"
+            }
+          },
+          {
+            "name": "currentOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "withoutSite",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/EmployeeSort"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
             }
           }
         ],
@@ -4882,26 +4954,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/EmployeeSummary"
-                  }
+                  "$ref": "#/components/schemas/EmployeePage"
                 }
               },
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/EmployeeSummary"
-                  }
+                  "$ref": "#/components/schemas/EmployeePage"
                 }
               },
               "text/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/EmployeeSummary"
-                  }
+                  "$ref": "#/components/schemas/EmployeePage"
                 }
               }
             }
@@ -4922,6 +4985,85 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/employees/choices": {
+      "get": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "Everyone who can be chosen in a dialog: every employee who is not `Inactive`, by name. Holds no email or other\npersonal detail.",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EmployeeChoice"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EmployeeChoice"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EmployeeChoice"
+                  }
                 }
               }
             }
@@ -14588,6 +14730,54 @@
         },
         "description": "What happened to a candidate closed after signing the agreement. The agreement itself is not changed."
       },
+      "CandidateCounts": {
+        "required": [
+          "inProgress",
+          "needsYou",
+          "waitingOnCandidate",
+          "finished"
+        ],
+        "type": "object",
+        "properties": {
+          "inProgress": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "`NeedsYou` plus `WaitingOnCandidate`.",
+            "format": "int32"
+          },
+          "needsYou": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "HR has something to do.",
+            "format": "int32"
+          },
+          "waitingOnCandidate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The next step is the candidate's.",
+            "format": "int32"
+          },
+          "finished": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "`Active` or `Closed`.",
+            "format": "int32"
+          }
+        },
+        "description": "The number of candidates per tab under the same search and `linkExpired`; `status`, `tab` and `page`\ndo not change them."
+      },
       "CandidateDetail": {
         "required": [
           "id",
@@ -15171,6 +15361,57 @@
         },
         "description": "What the wizard collected, as the administrator's candidate detail shows it before \"Show\" (slice 41): no full value of the\ngroups `Personal` or `Health`. Everything is `null` until its step is saved. A value of a withheld group (see\n`withheld` on the detail) is also `null`. `Personal` covers `visaExpiryMasked` (the year only),\n`visaExpired` (true when the expiry is before today in New Zealand), `irdNumberMasked` (last 3 digits),\n`taxCodeProvided`, `kiwiSaverProvided` and `bankAccountMasked` (last 4 digits); `Health` covers\n`healthProvided` and `healthFollowUpCount` (answers HR should follow up). The full values come from\n`POST api/admin/candidates/{id}/personal-details` and `health-details`. The legal names and the work rights status\nare always shown. The candidate's own form uses `OnboardingDetails`, which never withholds."
       },
+      "CandidatePage": {
+        "required": [
+          "items",
+          "totalCount",
+          "page",
+          "pageSize",
+          "counts"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateSummary"
+            },
+            "description": "The candidates of this page; empty for a page past the end."
+          },
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Candidates that match every filter and the search, on all pages.",
+            "format": "int32"
+          },
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The page asked for, from 1.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The most candidates a page holds.",
+            "format": "int32"
+          },
+          "counts": {
+            "description": "How many each tab would list.",
+            "$ref": "#/components/schemas/CandidateCounts"
+          }
+        },
+        "description": "One page of the candidate list."
+      },
       "CandidatePayRateResponse": {
         "required": [
           "payRate"
@@ -15322,6 +15563,13 @@
           }
         },
         "description": "The evidence of the candidate's electronic signature; download the sealed PDF through the document content endpoint."
+      },
+      "CandidateSort": {
+        "enum": [
+          "Newest",
+          "Oldest",
+          "Name"
+        ]
       },
       "CandidateStage": {
         "enum": [
@@ -15604,6 +15852,14 @@
           }
         },
         "description": "The read-only view of a finished candidate. It is built field by field, never from the form response, so a full\nIRD number, bank account or health detail cannot reach the wire: only string? CandidateSummaryResponse.IrdNumberLast3 and\nstring? CandidateSummaryResponse.BankAccountLast4 exist. A `null` member means the candidate never provided it.\n`HasSignedAgreement` tells the page to offer the signed agreement download (`agreement/signed`),\n`HasSignedHsAcknowledgement` the signed H&amp;S acknowledgement download (`hs-acknowledgement/signed`)."
+      },
+      "CandidateTab": {
+        "enum": [
+          "InProgress",
+          "NeedsYou",
+          "WaitingOnCandidate",
+          "Finished"
+        ]
       },
       "ChangeLastDayRequest": {
         "required": [
@@ -16615,6 +16871,93 @@
         },
         "description": "One email template as the admin sees it."
       },
+      "EmployeeChoice": {
+        "required": [
+          "id",
+          "fullName",
+          "positionTitle",
+          "lifecycleStatus"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The employee.",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string",
+            "description": "Full name."
+          },
+          "positionTitle": {
+            "type": "string",
+            "description": "Position."
+          },
+          "lifecycleStatus": {
+            "description": "Lifecycle status; never `Inactive`.",
+            "$ref": "#/components/schemas/LifecycleStatus"
+          }
+        },
+        "description": "An employee who can be chosen in a dialog."
+      },
+      "EmployeeCounts": {
+        "required": [
+          "current",
+          "onboardingInProgress",
+          "active",
+          "offboardingInProgress",
+          "inactive"
+        ],
+        "type": "object",
+        "properties": {
+          "current": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Everyone who is not `Inactive`.",
+            "format": "int32"
+          },
+          "onboardingInProgress": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Employees in `OnboardingInProgress`.",
+            "format": "int32"
+          },
+          "active": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Employees in `Active`.",
+            "format": "int32"
+          },
+          "offboardingInProgress": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Employees in `OffboardingInProgress`.",
+            "format": "int32"
+          },
+          "inactive": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Employees in `Inactive`.",
+            "format": "int32"
+          }
+        },
+        "description": "The number of employees per tab under the same search, `siteId`, `withoutSite` and `task`;\n`lifecycleStatus`, `currentOnly` and `page` do not change them."
+      },
       "EmployeeDetail": {
         "required": [
           "id",
@@ -16927,6 +17270,57 @@
         },
         "description": "A link to another employment record of the same person. `StartDate` and `EndDate` are the dates of that\nrecord, `null` while not set."
       },
+      "EmployeePage": {
+        "required": [
+          "items",
+          "totalCount",
+          "page",
+          "pageSize",
+          "counts"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmployeeSummary"
+            },
+            "description": "The employees of this page; empty for a page past the end."
+          },
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Employees that match every filter and the search, on all pages.",
+            "format": "int32"
+          },
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The page asked for, from 1.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The most employees a page holds.",
+            "format": "int32"
+          },
+          "counts": {
+            "description": "How many each tab would list.",
+            "$ref": "#/components/schemas/EmployeeCounts"
+          }
+        },
+        "description": "One page of the employee list."
+      },
       "EmployeePayrollResponse": {
         "required": [
           "irdNumberMasked",
@@ -17121,6 +17515,13 @@
             "type": "boolean"
           }
         }
+      },
+      "EmployeeSort": {
+        "enum": [
+          "Newest",
+          "Name",
+          "StartDate"
+        ]
       },
       "EmployeeSummary": {
         "required": [

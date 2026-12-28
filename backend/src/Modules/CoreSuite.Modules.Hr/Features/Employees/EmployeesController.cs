@@ -1,8 +1,8 @@
-using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Features.Documents;
 using CoreSuite.Modules.Hr.Features.Employees.AssignSite;
 using CoreSuite.Modules.Hr.Features.Employees.EndAssignment;
 using CoreSuite.Modules.Hr.Features.Employees.GetEmployee;
+using CoreSuite.Modules.Hr.Features.Employees.ListEmployeeChoices;
 using CoreSuite.Modules.Hr.Features.Employees.ListEmployees;
 using CoreSuite.Modules.Hr.Features.Employees.ListSensitiveViews;
 using CoreSuite.Modules.Hr.Features.Employees.Offboarding;
@@ -21,23 +21,31 @@ namespace CoreSuite.Modules.Hr.Features.Employees;
 public sealed class EmployeesController : AdminControllerBase
 {
     /// <summary>
-    /// All employees, newest first, optionally filtered by lifecycle status, site and dashboard task. <c>task</c> lists the people
-    /// that task counts and also needs the task's own permission: <c>VisaExpired</c> needs <c>sensitive_data.read</c>,
-    /// <c>ContractsAwaitingSignature</c> needs <c>contracts.read</c>, <c>HsOutstanding</c> needs <c>hs.read</c>, <c>LastDayPassed</c> needs nothing beyond
-    /// <c>employees.read</c>. Without it the answer is <c>403</c> (<c>permission_denied</c>, as for any missing permission).
+    /// One page of employees (50 per page), newest first by default, optionally narrowed by lifecycle status, site, dashboard task
+    /// and search, with the number each tab would list. <c>task</c> lists the people that task counts and also needs the task's own
+    /// permission: <c>VisaExpired</c> needs <c>sensitive_data.read</c>, <c>ContractsAwaitingSignature</c> needs <c>contracts.read</c>,
+    /// <c>HsOutstanding</c> needs <c>hs.read</c>, <c>LastDayPassed</c> needs nothing beyond <c>employees.read</c>. Without it the answer
+    /// is <c>403</c> (<c>permission_denied</c>, as for any missing permission). <c>400</c> for a <c>page</c> outside 1 to 1,000,000, a
+    /// <c>search</c> over 254 characters or an unknown enum name.
     /// </summary>
     [RequirePermission(PermissionKey.EmployeesRead)]
     [HttpGet]
-    [ProducesResponseType<IReadOnlyList<EmployeeSummary>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<EmployeePage>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<IReadOnlyList<EmployeeSummary>>> List(
-        [FromServices] ListEmployeesHandler handler,
-        CancellationToken ct,
-        // Status names only: the default enum binding would also take numbers, defined or not.
-        [FromQuery, ModelBinder<EnumNameModelBinder<LifecycleStatus>>] LifecycleStatus? lifecycleStatus = null,
-        [FromQuery] Guid? siteId = null,
-        [FromQuery, ModelBinder<EnumNameModelBinder<EmployeeTask>>] EmployeeTask? task = null) =>
-        ToActionResult(await handler.HandleAsync(lifecycleStatus, siteId, task, ct));
+    public async Task<ActionResult<EmployeePage>> List(
+        [FromQuery] EmployeeListQuery query, [FromServices] ListEmployeesHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(query, ct));
+
+    /// <summary>
+    /// Everyone who can be chosen in a dialog: every employee who is not <c>Inactive</c>, by name. Holds no email or other
+    /// personal detail.
+    /// </summary>
+    [RequirePermission(PermissionKey.EmployeesRead)]
+    [HttpGet("choices")]
+    [ProducesResponseType<IReadOnlyList<EmployeeChoice>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<EmployeeChoice>>> ListChoices(
+        [FromServices] ListEmployeeChoicesHandler handler, CancellationToken ct) =>
+        Ok(await handler.HandleAsync(ct));
 
     [RequirePermission(PermissionKey.EmployeesRead)]
     [HttpGet("{id:guid}")]

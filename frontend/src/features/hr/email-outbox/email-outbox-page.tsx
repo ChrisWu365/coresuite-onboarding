@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadError } from '@/components/ui/load-error'
+import { Pager } from '@/components/ui/pager'
 import { StatusTabs } from '@/components/ui/status-tabs'
 import { emailOutboxKey, emailOutboxPrefix, listEmailOutbox, retryEmail, type EmailOutboxStatus } from './email-outbox-api'
 import { EmailOutboxTable } from './email-outbox-table'
@@ -65,10 +66,7 @@ export function EmailOutboxPage({ status, page, onChange }: Props) {
     ...(key === 'Failed' && failedEmails > 0 ? { count: failedEmails, tone: 'danger' as const } : {}),
   }))
   const data = outbox.data
-  const pageSize = Number(data?.pageSize)
   const total = Number(data?.totalCount)
-  const from = (page - 1) * pageSize + 1
-  const to = Math.min(page * pageSize, total)
 
   return (
     <div className="flex flex-col gap-6">
@@ -126,19 +124,7 @@ export function EmailOutboxPage({ status, page, onChange }: Props) {
               retryingId={retry.isPending ? retry.variables : undefined}
               onRetry={canManage ? (id) => retry.mutate(id) : undefined}
             />
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-[13px] text-body">
-              <span className="tabular-nums">
-                Showing {from}–{to} of {total}
-              </span>
-              <div className="flex gap-2">
-                <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => change({ status, page: page - 1 })}>
-                  Previous
-                </Button>
-                <Button variant="secondary" size="sm" disabled={to >= total} onClick={() => change({ status, page: page + 1 })}>
-                  Next
-                </Button>
-              </div>
-            </div>
+            <Pager page={page} pageSize={Number(data.pageSize)} total={total} onPage={(next) => change({ status, page: next })} />
           </>
         )}
       </Card>

@@ -1,6 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
-using CoreSuite.Modules.Hr.Features.Employees;
 using CoreSuite.Modules.Identity.Tenants;
 using CoreSuite.SharedKernel;
 using static CoreSuite.IntegrationTests.DashboardSeed;
@@ -104,9 +102,9 @@ public class EmployeeTaskApiTests(ApiFactory factory)
 
         foreach (var (task, id) in ids)
         {
-            var own = (await admin.GetFromJsonAsync<List<EmployeeSummary>>($"{Url}?task={task}"))!;
+            var own = (await admin.AllEmployeesAsync($"?task={task}"));
             Assert.Contains(own, row => row.Id == id);
-            Assert.Empty((await other.GetFromJsonAsync<List<EmployeeSummary>>($"{Url}?task={task}"))!);
+            Assert.Empty((await other.AllEmployeesAsync($"?task={task}")));
         }
     }
 }

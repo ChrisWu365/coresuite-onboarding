@@ -1,8 +1,6 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using CoreSuite.Modules.Hr.Candidates;
-using CoreSuite.Modules.Hr.Features.Candidates;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 
 namespace CoreSuite.IntegrationTests;
@@ -44,7 +42,7 @@ public class CandidatesStatusFilterTests(ApiFactory factory)
         var submitted = (await CreateAsync(client)).Candidate;
         await ChangeAsync(factory, submitted.Id, candidate => candidate.FillAndSubmit(DateTimeOffset.UtcNow));
 
-        var rows = (await client.GetFromJsonAsync<List<CandidateSummary>>($"{CandidatesUrl}?status={status}"))!;
+        var rows = (await client.AllCandidatesAsync($"?status={status}"));
 
         Assert.Contains(rows, row => row.Id == submitted.Id);
         Assert.DoesNotContain(rows, row => row.Id == draft.Id);
@@ -61,7 +59,7 @@ public class CandidatesStatusFilterTests(ApiFactory factory)
         var submitted = (await CreateAsync(client)).Candidate;
         await ChangeAsync(factory, submitted.Id, candidate => candidate.FillAndSubmit(DateTimeOffset.UtcNow));
 
-        var rows = (await client.GetFromJsonAsync<List<CandidateSummary>>($"{CandidatesUrl}{query}"))!;
+        var rows = (await client.AllCandidatesAsync(query));
 
         Assert.Contains(rows, row => row.Id == draft.Id);
         Assert.Contains(rows, row => row.Id == submitted.Id);

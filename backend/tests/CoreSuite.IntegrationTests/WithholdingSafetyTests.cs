@@ -60,6 +60,7 @@ public class WithholdingSafetyTests(ApiFactory factory)
             "/api/admin/employees", "/api/admin/employees?task=LastDayPassed",
             "/api/admin/employees?task=ContractsAwaitingSignature", "/api/admin/employees?task=HsOutstanding",
         ],
+        ["api/admin/employees/choices"] = ["/api/admin/employees/choices"],
         ["api/admin/employees/{id:guid}"] = [$"/api/admin/employees/{worker.EmployeeId}"],
         ["api/admin/hs-documents"] = ["/api/admin/hs-documents"],
         ["api/admin/hs-documents/sample"] = ["/api/admin/hs-documents/sample"],

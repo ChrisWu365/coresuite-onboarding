@@ -19,7 +19,7 @@ public class SiteAssignmentsListTests(ApiFactory factory)
         (await client.GetFromJsonAsync<List<SiteAssignmentResponse>>(AssignmentsUrl(siteId)))!;
 
     private static async Task<List<EmployeeSummary>> EmployeesAsync(HttpClient client, string query) =>
-        (await client.GetFromJsonAsync<List<EmployeeSummary>>($"{EmployeesUrl}{query}"))!;
+        (await client.AllEmployeesAsync(query));
 
     [Fact]
     public async Task Unauthenticated_requests_return_401()
