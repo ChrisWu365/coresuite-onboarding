@@ -1,21 +1,33 @@
 import { api } from '@/api/client'
 import { EmployeeApiError } from '@/api/employee-api-error'
 import { employeesQueryKey } from '@/api/query-keys'
-import type { components } from '@/api/schema'
+import type { components, paths } from '@/api/schema'
 
 export type Employee = components['schemas']['EmployeeSummary']
 export type LifecycleStatus = components['schemas']['LifecycleStatus']
 export type EmployeeTask = components['schemas']['EmployeeTask']
 
-/** The one key of an employee list query, so the page and the assignment dialog cache the same data. */
-export const employeeListKey = () => [...employeesQueryKey, 'list'] as const
+export type EmployeePage = components['schemas']['EmployeePage']
+export type EmployeeListQuery = NonNullable<paths['/api/admin/employees']['get']['parameters']['query']>
+export type EmployeeSort = components['schemas']['EmployeeSort']
+export type EmployeeChoice = components['schemas']['EmployeeChoice']
 
-/** The people of one dashboard task; under the employees key, so what refreshes the list refreshes these too. */
-export const employeeTaskKey = (task: EmployeeTask) => [...employeesQueryKey, 'task', task] as const
+/** Under the employees key, like the choices, so what refreshes an employee refreshes these too. */
+export const employeeListKey = (query: EmployeeListQuery) => [...employeesQueryKey, 'list', query] as const
 
-/** Newest first, as the server returns it. `task` lists exactly the people that dashboard task counts. */
-export async function listEmployees(task?: EmployeeTask): Promise<Employee[]> {
-  const { data, error, response } = await api.GET('/api/admin/employees', { params: { query: { task } } })
+/** The one key of the dialogs' choices, so they cache the same data. */
+export const employeeChoicesKey = [...employeesQueryKey, 'choices'] as const
+
+/** One page. `task` lists exactly the people that dashboard task counts. */
+export async function listEmployees(query: EmployeeListQuery = {}): Promise<EmployeePage> {
+  const { data, error, response } = await api.GET('/api/admin/employees', { params: { query } })
+  if (data) return data
+  throw new EmployeeApiError(error, response.status)
+}
+
+/** Everyone who is not Inactive, by name: what a dialog offers to choose from. */
+export async function listEmployeeChoices(): Promise<EmployeeChoice[]> {
+  const { data, error, response } = await api.GET('/api/admin/employees/choices')
   if (data) return data
   throw new EmployeeApiError(error, response.status)
 }

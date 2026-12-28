@@ -11,10 +11,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * One page of candidates (50 per page), newest first by default, optionally narrowed by status, tab, expired link and search,
+         *     with the number each tab would list. `400` for a `page` outside 1 to 1,000,000, a `search` over 254
+         *     characters or an unknown enum name.
+         */
         get: {
             parameters: {
                 query?: {
                     status?: components["schemas"]["CandidateStatus"];
+                    tab?: components["schemas"]["CandidateTab"];
+                    linkExpired?: boolean;
+                    search?: string;
+                    sort?: components["schemas"]["CandidateSort"];
+                    page?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -28,9 +38,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["CandidateSummary"][];
-                        "application/json": components["schemas"]["CandidateSummary"][];
-                        "text/json": components["schemas"]["CandidateSummary"][];
+                        "text/plain": components["schemas"]["CandidatePage"];
+                        "application/json": components["schemas"]["CandidatePage"];
+                        "text/json": components["schemas"]["CandidatePage"];
                     };
                 };
                 /** @description Bad Request */
@@ -3294,10 +3304,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * All employees, newest first, optionally filtered by lifecycle status, site and dashboard task. `task` lists the people
-         *     that task counts and also needs the task's own permission: `VisaExpired` needs `sensitive_data.read`,
-         *     `ContractsAwaitingSignature` needs `contracts.read`, `HsOutstanding` needs `hs.read`, `LastDayPassed` needs nothing beyond
-         *     `employees.read`. Without it the answer is `403` (`permission_denied`, as for any missing permission).
+         * One page of employees (50 per page), newest first by default, optionally narrowed by lifecycle status, site, dashboard task
+         *     and search, with the number each tab would list. `task` lists the people that task counts and also needs the task's own
+         *     permission: `VisaExpired` needs `sensitive_data.read`, `ContractsAwaitingSignature` needs `contracts.read`,
+         *     `HsOutstanding` needs `hs.read`, `LastDayPassed` needs nothing beyond `employees.read`. Without it the answer
+         *     is `403` (`permission_denied`, as for any missing permission). `400` for a `page` outside 1 to 1,000,000, a
+         *     `search` over 254 characters or an unknown enum name.
          */
         get: {
             parameters: {
@@ -3305,6 +3317,11 @@ export interface paths {
                     lifecycleStatus?: components["schemas"]["LifecycleStatus"];
                     siteId?: string;
                     task?: components["schemas"]["EmployeeTask"];
+                    currentOnly?: boolean;
+                    withoutSite?: boolean;
+                    search?: string;
+                    sort?: components["schemas"]["EmployeeSort"];
+                    page?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -3318,9 +3335,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["EmployeeSummary"][];
-                        "application/json": components["schemas"]["EmployeeSummary"][];
-                        "text/json": components["schemas"]["EmployeeSummary"][];
+                        "text/plain": components["schemas"]["EmployeePage"];
+                        "application/json": components["schemas"]["EmployeePage"];
+                        "text/json": components["schemas"]["EmployeePage"];
                     };
                 };
                 /** @description Bad Request */
@@ -3332,6 +3349,69 @@ export interface paths {
                         "text/plain": components["schemas"]["ValidationProblemDetails"];
                         "application/json": components["schemas"]["ValidationProblemDetails"];
                         "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/employees/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everyone who can be chosen in a dialog: every employee who is not `Inactive`, by name. Holds no email or other
+         *     personal detail.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EmployeeChoice"][];
+                        "application/json": components["schemas"]["EmployeeChoice"][];
+                        "text/json": components["schemas"]["EmployeeChoice"][];
                     };
                 };
                 /** @description Unauthorized */
@@ -9455,6 +9535,32 @@ export interface components {
             condition: null | components["schemas"]["OfferCondition"];
         };
         /**
+         * @description The number of candidates per tab under the same search and `linkExpired`; `status`, `tab` and `page`
+         *     do not change them.
+         */
+        CandidateCounts: {
+            /**
+             * Format: int32
+             * @description `NeedsYou` plus `WaitingOnCandidate`.
+             */
+            inProgress: number | string;
+            /**
+             * Format: int32
+             * @description HR has something to do.
+             */
+            needsYou: number | string;
+            /**
+             * Format: int32
+             * @description The next step is the candidate's.
+             */
+            waitingOnCandidate: number | string;
+            /**
+             * Format: int32
+             * @description `Active` or `Closed`.
+             */
+            finished: number | string;
+        };
+        /**
          * @description A candidate detail. It holds no full value of the groups `Personal`, `Health` or `Pay` (slice 41): only
          *     partly hidden text (`dateOfBirthMasked`, `addressMasked`), flags and counts. The full values come from the show
          *     endpoints (`personal-details`, `health-details`, `pay-rate`), each of which writes a log entry.
@@ -9616,6 +9722,28 @@ export interface components {
             /** Format: int32 */
             healthFollowUpCount: null | number | string;
         };
+        /** @description One page of the candidate list. */
+        CandidatePage: {
+            /** @description The candidates of this page; empty for a page past the end. */
+            items: components["schemas"]["CandidateSummary"][];
+            /**
+             * Format: int32
+             * @description Candidates that match every filter and the search, on all pages.
+             */
+            totalCount: number | string;
+            /**
+             * Format: int32
+             * @description The page asked for, from 1.
+             */
+            page: number | string;
+            /**
+             * Format: int32
+             * @description The most candidates a page holds.
+             */
+            pageSize: number | string;
+            /** @description How many each tab would list. */
+            counts: components["schemas"]["CandidateCounts"];
+        };
         /** @description The candidate's pay rate; `null` while none is set. */
         CandidatePayRateResponse: {
             /** Format: double */
@@ -9661,6 +9789,8 @@ export interface components {
              */
             signedDocumentId: string;
         };
+        /** @enum {unknown} */
+        CandidateSort: "Newest" | "Oldest" | "Name";
         /**
          * @description Whose move it is on a candidate. Decided by the server.
          * @enum {unknown}
@@ -9749,6 +9879,8 @@ export interface components {
             hasSignedAgreement: boolean;
             hasSignedHsAcknowledgement: boolean;
         };
+        /** @enum {unknown} */
+        CandidateTab: "InProgress" | "NeedsYou" | "WaitingOnCandidate" | "Finished";
         /** @description The new last day of a running offboarding; the notes stay. */
         ChangeLastDayRequest: {
             /** Format: date */
@@ -10165,6 +10297,51 @@ export interface components {
              */
             version: number | string;
         };
+        /** @description An employee who can be chosen in a dialog. */
+        EmployeeChoice: {
+            /**
+             * Format: uuid
+             * @description The employee.
+             */
+            id: string;
+            /** @description Full name. */
+            fullName: string;
+            /** @description Position. */
+            positionTitle: string;
+            /** @description Lifecycle status; never `Inactive`. */
+            lifecycleStatus: components["schemas"]["LifecycleStatus"];
+        };
+        /**
+         * @description The number of employees per tab under the same search, `siteId`, `withoutSite` and `task`;
+         *     `lifecycleStatus`, `currentOnly` and `page` do not change them.
+         */
+        EmployeeCounts: {
+            /**
+             * Format: int32
+             * @description Everyone who is not `Inactive`.
+             */
+            current: number | string;
+            /**
+             * Format: int32
+             * @description Employees in `OnboardingInProgress`.
+             */
+            onboardingInProgress: number | string;
+            /**
+             * Format: int32
+             * @description Employees in `Active`.
+             */
+            active: number | string;
+            /**
+             * Format: int32
+             * @description Employees in `OffboardingInProgress`.
+             */
+            offboardingInProgress: number | string;
+            /**
+             * Format: int32
+             * @description Employees in `Inactive`.
+             */
+            inactive: number | string;
+        };
         /**
          * @description An employee detail. It holds no full value of the group `Personal` (slice 41): only partly hidden text
          *     (`dateOfBirthMasked`, `addressMasked` and the masked fields of `payroll`) and flags. The full values come from
@@ -10266,6 +10443,28 @@ export interface components {
             /** Format: date */
             endDate: null | string;
         };
+        /** @description One page of the employee list. */
+        EmployeePage: {
+            /** @description The employees of this page; empty for a page past the end. */
+            items: components["schemas"]["EmployeeSummary"][];
+            /**
+             * Format: int32
+             * @description Employees that match every filter and the search, on all pages.
+             */
+            totalCount: number | string;
+            /**
+             * Format: int32
+             * @description The page asked for, from 1.
+             */
+            page: number | string;
+            /**
+             * Format: int32
+             * @description The most employees a page holds.
+             */
+            pageSize: number | string;
+            /** @description How many each tab would list. */
+            counts: components["schemas"]["EmployeeCounts"];
+        };
         /**
          * @description The payroll and right-to-work details copied from the candidate when the worker was activated; read-only, and partly hidden
          *     like the candidate's: `irdNumberMasked` keeps the last 3 digits, `bankAccountMasked` the last 4,
@@ -10321,6 +10520,8 @@ export interface components {
             endDate: null | string;
             isActive: boolean;
         };
+        /** @enum {unknown} */
+        EmployeeSort: "Newest" | "Name" | "StartDate";
         EmployeeSummary: {
             /** Format: uuid */
             id: string;

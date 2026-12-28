@@ -21,11 +21,13 @@ const active = { ...omar, id: '88888888-8888-4888-8888-888888888888', fullName: 
 
 function setup(reply: Reply = { status: 200, body: { version: 2, assignedCount: 2, alreadyAssignedCount: 1 } }, employees = [noor, omar, inactive]) {
   const posts: { path: string; body: unknown }[] = []
+  const gets: string[] = []
   mockApi((method, url, body) => {
     if (method === 'POST') {
       posts.push({ path: url.pathname, body })
       return reply
     }
+    gets.push(url.pathname + url.search)
     return { status: 200, body: employees }
   })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -36,13 +38,19 @@ function setup(reply: Reply = { status: 200, body: { version: 2, assignedCount: 
       <AssignHsDocumentDialog hsDocumentId="h-1" title="Fire safety" onClose={onClose} />
     </QueryClientProvider>,
   )
-  return { posts, invalidate, onClose }
+  return { posts, gets, invalidate, onClose }
 }
 
 const dialog = () => within(screen.getByRole('dialog', { name: 'Assign H&S document' }))
 const assign = () => fireEvent.click(dialog().getByRole('button', { name: 'Assign' }))
 
 describe('AC-05.6 assign to selected employees', () => {
+  it('AC-52.12 offers the choices, not a page of the employee list', async () => {
+    const { gets } = setup()
+    expect(await dialog().findByRole('list', { name: 'Eligible employees' })).toBeTruthy()
+    expect(gets).toEqual(['/api/admin/employees/choices'])
+  })
+
   it('lists only eligible employees, posts the ticked ids and shows the summary', async () => {
     const { posts, invalidate } = setup()
     fireEvent.click(await dialog().findByLabelText(/Noor Khan/))

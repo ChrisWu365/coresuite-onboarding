@@ -7,6 +7,7 @@ import { hsDocumentOf } from '@/features/hr/hs-documents/hs-document-fixtures'
 import { ada, grace } from '@/test/candidates'
 import { templateOf as emailTemplateOf } from '@/test/email-templates'
 import { noor, omar } from '@/test/employees'
+import { candidatePage, employeePage } from '@/test/paged'
 import { harbour, servePlatform } from '@/test/platform'
 import { mockApi, renderApp } from '@/test/render-app'
 import { signInAs } from '@/test/roles'
@@ -25,8 +26,8 @@ function serveLists(candidates: Candidate[] = [ada, grace, lapsed, done]) {
   const asked: string[] = []
   mockApi((_method, url) => {
     asked.push(url.pathname + url.search)
-    if (url.pathname === '/api/admin/candidates') return { status: 200, body: candidates }
-    if (url.pathname === '/api/admin/employees') return { status: 200, body: url.searchParams.has('task') ? [omar] : [noor, omar] }
+    if (url.pathname === '/api/admin/candidates') return { status: 200, body: candidatePage(candidates, url) }
+    if (url.pathname === '/api/admin/employees') return { status: 200, body: employeePage(url.searchParams.has('task') ? [omar] : [noor, omar], url) }
     if (url.pathname === '/api/admin/sites') return { status: 200, body: [] }
     if (url.pathname.endsWith('/attention-counts')) return { status: 200, body: { candidatesNeedingYou: 2, failedEmails: 0 } }
     return { status: 404 }
@@ -52,7 +53,7 @@ describe('candidates list', () => {
     expect(heading('Candidates')).toBe('Candidates3')
     fireEvent.click(tabs().getByRole('button', { name: /^Finished/ }))
     await waitFor(() => expect(router.state.location.search).toEqual({ tab: 'finished' }))
-    expect(bodyNames()).toEqual(['Done Person'])
+    await waitFor(() => expect(bodyNames()).toEqual(['Done Person']))
     expect(heading('Candidates')).toBe('Candidates1')
   })
 
@@ -70,17 +71,17 @@ describe('candidates list', () => {
     await screen.findByRole('link', { name: 'Lapsed Link' })
     expect(bodyNames()).toEqual(['Lapsed Link'])
     expect(screen.queryByRole('navigation', { name: 'Status filter' })).toBeNull()
-    expect(screen.getByRole('status').textContent).toBe('Onboarding link expired · 1')
+    expect(screen.getByText('Onboarding link expired · 1').getAttribute('role')).toBe('status')
     fireEvent.click(screen.getByRole('button', { name: 'Remove filter' }))
     await waitFor(() => expect(router.state.location.search).toEqual({}))
-    expect(bodyNames()).toHaveLength(3)
+    await waitFor(() => expect(bodyNames()).toHaveLength(3))
   })
 
   it('AC-47.14 keeps an old status link working as a named filter', async () => {
     serveLists()
     renderApp('/app/candidates?status=PendingReview')
     await screen.findByRole('link', { name: 'Ada Lovelace' })
-    expect(screen.getByRole('status').textContent).toBe('Pending review · 1')
+    expect(screen.getByText('Pending review · 1').getAttribute('role')).toBe('status')
   })
 
   it('AC-47.7 says when nobody matches any more and offers to remove the filter', async () => {
@@ -132,7 +133,7 @@ describe('AC-47.16 search text', () => {
     act(() => router.history.back())
     await waitFor(() => expect(box().value).toBe('ada'))
     expect(router.state.location.href).toBe('/app/candidates')
-    expect(bodyNames()).toEqual(['Ada Lovelace'])
+    await waitFor(() => expect(bodyNames()).toEqual(['Ada Lovelace']))
   })
 
   it('is written at once when the page is unloaded within the pause, and never into the URL', async () => {
@@ -160,7 +161,7 @@ describe('AC-47.16 search text', () => {
     await waitFor(() => expect(router.state.location.search).toEqual({ tab: 'waiting' }))
     expect(box().value).toBe('grace')
     expect(router.history.location.state).toMatchObject({ search: 'grace' })
-    expect(heading('Candidates')).toBe('Candidates1')
+    await waitFor(() => expect(heading('Candidates')).toBe('Candidates1'))
   })
 })
 
@@ -177,7 +178,7 @@ describe('employees list', () => {
     await screen.findByRole('link', { name: 'Omar Said' })
     expect(asked).toContain(`/api/admin/employees?task=${task}`)
     expect(bodyNames()).toEqual(['Omar Said'])
-    expect(screen.getByRole('status').textContent).toBe(`${name} · 1`)
+    expect(screen.getByText(`${name} · 1`).getAttribute('role')).toBe('status')
     expect(screen.queryByRole('combobox', { name: 'Filter by site' })).toBeNull()
     expect(heading('Employees')).toBe('Employees1')
     fireEvent.click(screen.getByRole('button', { name: 'Remove filter' }))
@@ -192,7 +193,7 @@ describe('employees list', () => {
     renderApp(`/app/employees?task=${slug}`)
 
     await screen.findByRole('link', { name: 'Noor Khan' })
-    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove filter' })).toBeNull()
     expect(asked.filter((url) => url.includes('task='))).toEqual([])
   })
 
@@ -202,7 +203,7 @@ describe('employees list', () => {
     await screen.findByRole('link', { name: 'Noor Khan' })
     expect(heading('Employees')).toBe('Employees2')
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search employees' }), { target: { value: 'omar' } })
-    expect(heading('Employees')).toBe('Employees1')
+    await waitFor(() => expect(heading('Employees')).toBe('Employees1'))
   })
 })
 

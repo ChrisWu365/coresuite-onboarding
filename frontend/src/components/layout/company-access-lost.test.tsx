@@ -4,6 +4,7 @@ import { setActiveTenant, type TenantSummary } from '@/api/me-api'
 import { alpha, beta, meCalls, paths, refused, requests, resetScene, scene, serve } from '@/test/company-access'
 import { renderApp } from '@/test/render-app'
 import { loadHome } from './page-load'
+import { emptyBody } from '@/test/paged'
 
 vi.mock('@/auth/userManager')
 vi.mock('./page-load')
@@ -21,7 +22,7 @@ describe('access lost while a page is open', () => {
     renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
     scene.tenants = [afterwards]
-    scene.other = (path) => (path === '/api/admin/employees' ? refused(reason) : { status: 200, body: [] })
+    scene.other = (path) => (path === '/api/admin/employees' ? refused(reason) : { status: 200, body: emptyBody(path) })
     fireEvent.click(screen.getByRole('link', { name: /^Employees/ }))
   }
 
@@ -58,7 +59,7 @@ describe('access lost while a page is open', () => {
     renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
     scene.meReply = () => ({ status: 500, body: { title: 'Boom' } })
-    scene.other = (path) => (path === '/api/admin/employees' ? refused('tenant_suspended') : { status: 200, body: [] })
+    scene.other = (path) => (path === '/api/admin/employees' ? refused('tenant_suspended') : { status: 200, body: emptyBody(path) })
     fireEvent.click(screen.getByRole('link', { name: /^Employees/ }))
 
     expect(await screen.findByRole('heading', { name: 'Access for Alpha Ltd is suspended' })).toBeTruthy()
@@ -69,7 +70,7 @@ describe('access lost while a page is open', () => {
     serve()
     renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
-    scene.other = (path) => (path === '/api/admin/employees' || path === '/api/admin/candidates' ? refused('tenant_suspended') : { status: 200, body: [] })
+    scene.other = (path) => (path === '/api/admin/employees' || path === '/api/admin/candidates' ? refused('tenant_suspended') : { status: 200, body: emptyBody(path) })
     fireEvent.click(screen.getByRole('link', { name: /^Employees/ }))
     await waitFor(() => expect(meCalls()).toBe(2))
     fireEvent.click(screen.getByRole('link', { name: /^Candidates/ }))
@@ -117,7 +118,7 @@ describe('a company that disappears from the list while its page is open', () =>
     renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
     scene.tenants = [beta]
-    scene.other = (path) => (path === '/api/admin/employees' ? refused('tenant_suspended') : { status: 200, body: [] })
+    scene.other = (path) => (path === '/api/admin/employees' ? refused('tenant_suspended') : { status: 200, body: emptyBody(path) })
     fireEvent.click(screen.getByRole('link', { name: /^Employees/ }))
 
     await waitFor(() => expect(loadHome).toHaveBeenCalledOnce())

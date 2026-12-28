@@ -70,6 +70,10 @@ test('the admin assigns an employee to two sites, ends one and sees both site pa
   // The employee list filters by each site.
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Employees' }).click()
 
+  // The list is paged and the database shared: search for the worker instead of expecting them on page 1.
+  const search = page.getByRole('searchbox', { name: 'Search employees' })
+  await search.fill(candidateName)
+
   // AC-22.1: the worker is Active, so it is listed under Current (the default tab) and not under Inactive; every tab carries its count.
   const tabs = page.getByRole('navigation', { name: 'Status filter' })
   await expect(tabs.getByRole('button', { name: /^Current \d+$/ })).toHaveAttribute('aria-pressed', 'true')
@@ -79,6 +83,8 @@ test('the admin assigns an employee to two sites, ends one and sees both site pa
   await expect(page).toHaveURL(/status=Inactive/)
   await expect(page.getByRole('link', { name: candidateName, exact: true })).toBeHidden()
   await tabs.getByRole('button', { name: /^Current/ }).click()
+  // Each site is new in this run, so the site filter alone narrows the list to the worker.
+  await search.fill('')
 
   for (const site of [siteA, siteB]) {
     await page.getByLabel('Filter by site').selectOption({ label: site })

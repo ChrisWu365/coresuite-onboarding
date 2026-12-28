@@ -1,3 +1,4 @@
+using CoreSuite.SharedKernel;
 using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Features.Candidates;
@@ -6,6 +7,7 @@ using CoreSuite.Modules.Hr.Features.Dashboard;
 using CoreSuite.Modules.Hr.Features.Dashboard.AttentionCounts;
 using CoreSuite.Modules.Hr.Features.Dashboard.Overview;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.DashboardSeed;
 
 namespace CoreSuite.IntegrationTests;
@@ -16,6 +18,8 @@ public class CandidateStageTests(ApiFactory factory)
 {
     private static readonly CandidateStatus[] Stored = [.. Enum.GetValues<CandidateStatus>().Except([CandidateStatus.Draft])];
 
+    private IFieldProtector Protector => factory.Services.GetRequiredService<IFieldProtector>();
+
     private sealed record Seen(IReadOnlyList<CandidateSummary> List, int? Badge, DashboardOverviewResponse Overview);
 
     private Task<Seen> RunAsync(Func<HrDbContext, Task> seed) =>
@@ -24,7 +28,7 @@ public class CandidateStageTests(ApiFactory factory)
             await seed(db);
             await db.SaveChangesAsync();
             return new Seen(
-                await new ListCandidatesHandler(db).HandleAsync(null, CancellationToken.None),
+                (await new ListCandidatesHandler(db, Protector).HandleAsync(new CandidateListQuery(), CancellationToken.None)).Value.Items,
                 (await new AttentionCountsHandler(db, FakeMember.All).HandleAsync(CancellationToken.None)).CandidatesNeedingYou,
                 await new DashboardOverviewHandler(db, FakeMember.All).HandleAsync(CancellationToken.None));
         });

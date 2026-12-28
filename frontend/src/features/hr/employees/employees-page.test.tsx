@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Employee } from '@/api/employees-list-api'
 import { getAccessToken } from '@/auth/userManager'
 import { employeeDetailOf, noor, omar, serveEmployees } from '@/test/employees'
+import { employeePage } from '@/test/paged'
 import { mockApi, renderApp } from '@/test/render-app'
 
 vi.mock('@/auth/userManager')
@@ -42,7 +43,7 @@ describe('employee list', () => {
     // An employee without a start date shows a dash.
     expect(within(screen.getByRole('row', { name: /Omar Said/ })).getByText('—')).toBeTruthy()
     expect(listed()).toEqual(['Noor Khan', 'Omar Said'])
-    expect(api.calls[0]).toMatchObject({ path: '/api/admin/employees', query: '' })
+    expect(api.calls[0]).toMatchObject({ path: '/api/admin/employees', query: '?currentOnly=true' })
     expect(screen.queryByRole('button', { name: /new|add/i })).toBeNull()
   })
 
@@ -56,13 +57,13 @@ describe('employee list', () => {
     expect(within(screen.getByRole('row', { name: /Ben Busy/ })).queryByText('Auckland Depot')).toBeNull()
   })
 
-  it('AC-22.1 loads the list once, without a filter, and shows each tab with its count; Current is the default', async () => {
+  it('AC-22.1 loads one page of Current, the default, and shows each tab with its count', async () => {
     const api = serveEmployees(everyone)
     renderApp('/app/employees')
     await screen.findByText('Noor Khan')
 
     expect(api.calls.filter((call) => call.path === '/api/admin/employees')).toHaveLength(1)
-    expect(api.calls[0]!.query).toBe('')
+    expect(api.calls[0]!.query).toBe('?currentOnly=true')
     expect(['Current', 'Active', 'Onboarding', 'Offboarding', 'Inactive'].map((label) => tab(label).textContent)).toEqual([
       'Current 5',
       'Active 2',
@@ -80,18 +81,17 @@ describe('employee list', () => {
     ['Onboarding', 'OnboardingInProgress', ['Noor Khan', 'Omar Said']],
     ['Offboarding', 'OffboardingInProgress', ['Olive Leaving']],
     ['Inactive', 'Inactive', ['Gone Away']],
-  ])('AC-22.1 the %s tab filters the loaded list without a new request and puts %s in the URL', async (label, status, names) => {
+  ])('AC-22.1 the %s tab asks the server for %s and puts it in the URL', async (label, status, names) => {
     const api = serveEmployees(everyone)
     const router = renderApp('/app/employees')
     await screen.findByText('Noor Khan')
-    const requests = api.calls.length
 
     fireEvent.click(tab(label))
 
     await vi.waitFor(() => expect(listed()).toEqual(names))
     expect(tab(label).getAttribute('aria-pressed')).toBe('true')
     expect(router.state.location.search).toEqual({ status })
-    expect(api.calls).toHaveLength(requests)
+    expect(api.lists().at(-1)).toBe(`?lifecycleStatus=${status}`)
 
     // Current is the default: it leaves no status in the URL.
     fireEvent.click(tab('Current'))
@@ -114,24 +114,23 @@ describe('employee list', () => {
     expect(tab('Current').getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('filters by name, email or position as the user types, without a new request', async () => {
+  it('AC-52.4 AC-52.5 searches on the server by name, position or whole email address', async () => {
     const api = serveEmployees([noor, omar])
     renderApp('/app/employees')
     await screen.findByText('Noor Khan')
     const search = screen.getByRole('searchbox', { name: 'Search employees' })
-    const requests = api.calls.length
 
     fireEvent.change(search, { target: { value: ' CLEANER ' } })
-    expect(screen.getByText('Omar Said')).toBeTruthy()
-    expect(screen.queryByText('Noor Khan')).toBeNull()
+    await vi.waitFor(() => expect(listed()).toEqual(['Omar Said']))
+    expect(api.lists().at(-1)).toBe('?currentOnly=true&search=CLEANER')
 
+    fireEvent.change(search, { target: { value: 'noor@example.com' } })
+    await vi.waitFor(() => expect(listed()).toEqual(['Noor Khan']))
+
+    // A part of an address finds nobody by email, and the message says what is needed.
     fireEvent.change(search, { target: { value: 'noor@' } })
-    expect(await screen.findByText('Noor Khan')).toBeTruthy()
-    expect(screen.queryByText('Omar Said')).toBeNull()
-
-    fireEvent.change(search, { target: { value: 'nothing like this' } })
-    expect(screen.getByText('No employees match your search.')).toBeTruthy()
-    expect(api.calls).toHaveLength(requests)
+    expect(await screen.findByText('No employees match your search.')).toBeTruthy()
+    expect(screen.getByText('To find someone by email, enter the whole address.')).toBeTruthy()
   })
 
   it('opens the employee on a row click and on the name link', async () => {
@@ -186,7 +185,7 @@ describe('employee list', () => {
     let failing = true
     mockApi((_method, url) => {
       if (url.pathname !== '/api/admin/employees') return { status: 200, body: [] }
-      return failing ? { status: 500, body: { title: 'Server error' } } : { status: 200, body: [noor] }
+      return failing ? { status: 500, body: { title: 'Server error' } } : { status: 200, body: employeePage([noor], url) }
     })
     renderApp('/app/employees')
 

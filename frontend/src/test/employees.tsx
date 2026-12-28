@@ -1,6 +1,7 @@
 import type { Employee } from '@/api/employees-list-api'
 import type { Site } from '@/api/sites-list-api'
 import type { EmployeeDetail } from '@/features/hr/employees/employees-api'
+import { emptyBody, employeePage } from './paged'
 import { mockApi } from './render-app'
 import { isShowCall, sensitiveReply } from './sensitive'
 
@@ -28,7 +29,7 @@ export const omar: Employee = {
 type Call = { method: string; path: string; query: string }
 
 /**
- * Serves the employee list like the real API (`?lifecycleStatus=` and `?siteId=` filter on the server), details
+ * Serves the employee list like the real API (a page object, filtered and counted on the server), the choices, details
  * by id and the site list for the site selects (not recorded in `calls`).
  */
 export function serveEmployees(employees: Employee[], detailFor?: (id: string) => EmployeeDetail, sites: Site[] = []) {
@@ -37,18 +38,17 @@ export function serveEmployees(employees: Employee[], detailFor?: (id: string) =
     if (url.pathname === '/api/admin/sites') return { status: 200, body: sites }
     calls.push({ method, path: url.pathname, query: url.search })
     const requestedId = /^\/api\/admin\/employees\/([^/]+)$/.exec(url.pathname)?.[1]
+    if (requestedId === 'choices') return { status: 200, body: employees.filter((e) => e.lifecycleStatus !== 'Inactive') }
     if (requestedId && detailFor) return { status: 200, body: detailFor(requestedId) }
     // What the detail page loads beside the employee; the list of employees would crash it.
     const sensitive = sensitiveReply(method, url, body)
     if (sensitive) return sensitive
     if (/^\/api\/admin\/employees\/[^/]+\//.test(url.pathname)) return { status: 200, body: [] }
-    const status = url.searchParams.get('lifecycleStatus')
-    const siteId = url.searchParams.get('siteId')
-    const matches = (e: Employee) =>
-      (!status || e.lifecycleStatus === status) && (!siteId || e.activeSites.some((s) => s.siteId === siteId))
-    return { status: 200, body: employees.filter(matches) }
+    return { status: 200, body: employeePage(employees, url) }
   })
-  return { calls }
+  /** The query strings of the list requests, oldest first (the shell's own requests are in `calls` too). */
+  const lists = () => calls.filter((call) => call.path === '/api/admin/employees').map((call) => call.query)
+  return { calls, lists }
 }
 
 export const detailId = noor.id
@@ -99,7 +99,7 @@ export function serveEmployeeDetail(initial: EmployeeDetail, write: (call: Write
       return reply.status === 200 && reply.body === undefined ? { status: 200, body: detail } : reply
     }
     // Only the employee itself is the detail; its nested lists (contracts, H&S acknowledgements) are empty arrays.
-    return /^\/api\/admin\/employees\/[^/]+$/.test(url.pathname) ? { status: 200, body: detail } : { status: 200, body: [] }
+    return /^\/api\/admin\/employees\/[^/]+$/.test(url.pathname) ? { status: 200, body: detail } : { status: 200, body: emptyBody(url.pathname) }
   })
   return {
     calls,

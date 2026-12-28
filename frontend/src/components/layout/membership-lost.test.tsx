@@ -5,6 +5,7 @@ import { signOut } from '@/auth/userManager'
 import { alpha, beta, openMenu, paths, refused, requests, resetScene, scene, serve } from '@/test/company-access'
 import { renderApp } from '@/test/render-app'
 import { loadHome } from './page-load'
+import { emptyBody } from '@/test/paged'
 
 vi.mock('@/auth/userManager')
 vi.mock('./page-load')
@@ -22,7 +23,7 @@ async function loseMembership(afterwards: typeof scene.tenants) {
   renderApp('/app/sites')
   await screen.findByRole('heading', { name: 'Sites' })
   scene.tenants = afterwards
-  scene.other = (path) => (path === '/api/admin/employees' ? refused('tenant_forbidden') : { status: 200, body: [] })
+  scene.other = (path) => (path === '/api/admin/employees' ? refused('tenant_forbidden') : { status: 200, body: emptyBody(path) })
   fireEvent.click(screen.getByRole('link', { name: /^Employees/ }))
 }
 
@@ -78,7 +79,7 @@ describe('a member whose access to the open company was removed', () => {
     serve()
     renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
-    scene.other = (path) => (path === '/api/admin/employees' ? refused('tenant_forbidden') : { status: 200, body: [] })
+    scene.other = (path) => (path === '/api/admin/employees' ? refused('tenant_forbidden') : { status: 200, body: emptyBody(path) })
     fireEvent.click(screen.getByRole('link', { name: /^Employees/ }))
     await waitFor(() => expect(paths()).toContain('/api/admin/employees'))
 

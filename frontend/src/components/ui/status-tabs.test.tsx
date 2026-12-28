@@ -70,3 +70,13 @@ it('AC-24.8 colours a count above zero in the danger tone', () => {
   expect(screen.getByText('2').className).toContain('text-danger')
   expect(screen.getByText('0').className).toContain('text-muted-foreground')
 })
+
+it('AC-52.10 keeps the place of an out-of-date count without showing or naming it', () => {
+  render(<StatusTabs tabs={[{ key: 'a', label: 'Current', count: 120, stale: true }]} value="a" onChange={() => {}} />)
+
+  expect(screen.getByRole('button', { name: 'Current' })).toBeTruthy()
+  const place = screen.getByText('120')
+  expect(place.getAttribute('aria-hidden')).toBe('true')
+  expect(place.className).toContain('invisible')
+})
+

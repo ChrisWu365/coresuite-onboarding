@@ -1,8 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using CoreSuite.Modules.Hr.Features.Candidates;
 using CoreSuite.Modules.Hr.Features.ContractTemplates;
-using CoreSuite.Modules.Hr.Features.Employees;
 using CoreSuite.Modules.Hr.Features.HsDocuments;
 using CoreSuite.Modules.Hr.Features.Sites;
 using Microsoft.EntityFrameworkCore;
@@ -21,8 +19,8 @@ public class TenantIsolationReadTests(ApiFactory factory)
         var (a, b) = await factory.TwoTenantsAsync();
 
         var sitesB = (await b.Admin.GetFromJsonAsync<List<SiteResponse>>("/api/admin/sites"))!;
-        var employeesB = (await b.Admin.GetFromJsonAsync<List<EmployeeSummary>>("/api/admin/employees"))!;
-        var candidatesB = (await b.Admin.GetFromJsonAsync<List<CandidateSummary>>("/api/admin/candidates"))!;
+        var employeesB = (await b.Admin.AllEmployeesAsync());
+        var candidatesB = (await b.Admin.AllCandidatesAsync());
         var templatesB = (await b.Admin.GetFromJsonAsync<List<ContractTemplateResponse>>("/api/admin/contract-templates"))!;
         var hsB = (await b.Admin.GetFromJsonAsync<List<HsDocumentResponse>>("/api/admin/hs-documents"))!;
         // B is a new tenant: nothing of A's (A's lists hold every other test's rows).
@@ -45,7 +43,7 @@ public class TenantIsolationReadTests(ApiFactory factory)
         Assert.DoesNotContain(hsB, document => document.Id == a.HsDocumentId);
 
         var sitesA = (await a.Admin.GetFromJsonAsync<List<SiteResponse>>("/api/admin/sites"))!;
-        var employeesA = (await a.Admin.GetFromJsonAsync<List<EmployeeSummary>>("/api/admin/employees"))!;
+        var employeesA = (await a.Admin.AllEmployeesAsync());
         Assert.DoesNotContain(sitesA, site => site.Id == b.SiteId);
         Assert.DoesNotContain(employeesA, employee => employee.Id == b.EmployeeId);
     }

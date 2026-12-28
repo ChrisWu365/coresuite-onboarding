@@ -108,7 +108,7 @@ public class InductionAfterTests(ApiFactory factory) : IAsyncLifetime
 
         var detail = (await admin.GetFromJsonAsync<CandidateDetail>($"{CandidatesUrl}/{id}"))!;
         using var pdf = await admin.GetAsync(AdminPdfUrl(id));
-        var list = (await admin.GetFromJsonAsync<List<CandidateSummary>>($"{CandidatesUrl}?status=ReadyForActivation"))!;
+        var list = (await admin.AllCandidatesAsync("?status=ReadyForActivation"));
 
         Assert.Equal(CandidateStatus.ReadyForActivation, detail.Status);
         var induction = detail.Induction!;

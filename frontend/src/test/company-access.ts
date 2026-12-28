@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, vi } from 'vitest'
 import type { TenantSummary } from '@/api/me-api'
 import { getAccessToken, signOut } from '@/auth/userManager'
+import { emptyBody } from '@/test/paged'
 import { adminUser } from '@/test/render-app'
 import { inRole, type SystemRole } from '@/test/roles'
 
@@ -20,7 +21,7 @@ type Reply = { status: number; body?: unknown }
 export const scene: { tenants: TenantSummary[]; meReply: (() => Reply) | undefined; other: (path: string) => Reply } = {
   tenants: [],
   meReply: undefined,
-  other: () => ({ status: 200, body: [] }),
+  other: (path) => ({ status: 200, body: emptyBody(path) }),
 }
 
 export function resetScene() {
@@ -28,7 +29,7 @@ export function resetScene() {
   vi.mocked(signOut).mockResolvedValue()
   scene.tenants = [alpha]
   scene.meReply = undefined
-  scene.other = () => ({ status: 200, body: [] })
+  scene.other = (path) => ({ status: 200, body: emptyBody(path) })
 }
 
 export function serve() {

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { fill, submit } from '@/test/candidate-form'
 import { casualTemplate, issuedLink, openNewCandidate, retiredTemplate, serve, standardTemplate } from '@/test/candidates'
+import { emptyBody } from '@/test/paged'
 import { mockApi, renderApp } from '@/test/render-app'
 
 vi.mock('@/auth/userManager')
@@ -89,7 +90,7 @@ describe('AC-13.1 the contract agreement settings', () => {
     let healthy = false
     mockApi((method, url) => {
       if (url.pathname === '/api/admin/contract-templates') return healthy ? { status: 200, body: [standardTemplate] } : { status: 500 }
-      return { status: 200, body: method === 'GET' ? [] : issuedLink }
+      return { status: 200, body: method === 'GET' ? emptyBody(url.pathname) : issuedLink }
     })
     renderApp('/app/candidates')
     const sheet = await openNewCandidate()
