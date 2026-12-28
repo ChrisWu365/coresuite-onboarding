@@ -500,7 +500,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Closes the candidate with a reason; final. The candidate is not emailed. `409` once signed, active or closed. */
+        /**
+         * Closes the candidate; final, and the candidate is not emailed. Before the agreement is signed send `reason`; for a
+         *     `ContractSigned` or `ReadyForActivation` candidate send `outcome` with its fields. Closing records what
+         *     happened and does not end a signed agreement. `400` for a missing or unexpected outcome or field, under its name;
+         *     `409` once active or closed.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -9437,6 +9442,18 @@ export interface components {
              */
             generatedAt: string;
         };
+        /** @description What happened to a candidate closed after signing the agreement. The agreement itself is not changed. */
+        CandidateClosing: {
+            /** @description What happened. */
+            outcome: components["schemas"]["ClosingOutcome"];
+            /**
+             * Format: date
+             * @description For `Withdrew`: the day the candidate told HR; otherwise `null`.
+             */
+            withdrewOn: null | string;
+            withdrewBy: null | components["schemas"]["WithdrawalNotice"];
+            condition: null | components["schemas"]["OfferCondition"];
+        };
         /**
          * @description A candidate detail. It holds no full value of the groups `Personal`, `Health` or `Pay` (slice 41): only
          *     partly hidden text (`dateOfBirthMasked`, `addressMasked`), flags and counts. The full values come from the show
@@ -9448,6 +9465,8 @@ export interface components {
          *     `HasEnteredDetails` is true once the candidate has saved details or uploaded a document: changing the email always
          *     needs `pay.read`, and for such a candidate `sensitive_data.read` and `health.read` as well.
          *     Names, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown.
+         *     `Closing` is what happened to a candidate closed after signing (its note is `reviewNote`); `null` otherwise,
+         *     also for a candidate closed before signing.
          */
         CandidateDetail: {
             /** Format: uuid */
@@ -9488,6 +9507,7 @@ export interface components {
             previousEmployment: null | components["schemas"]["PreviousEmploymentInfo"];
             withheld: components["schemas"]["WithheldGroup"][];
             hasEnteredDetails: boolean;
+            closing: null | components["schemas"]["CandidateClosing"];
         };
         /**
          * @description What the candidate sees when opening the link: who the form is for, what they entered before, the reviewer's
@@ -9777,10 +9797,29 @@ export interface components {
              */
             version: number | string;
         };
-        /** @description Why the application is closed (1 to 1000 characters). Everyone who may open the candidate can read it. */
+        /**
+         * @description How a candidate is closed. Before the agreement is signed: `reason` only. After it: `outcome` with its own fields,
+         *     and no `reason`. Everyone who may open the candidate can read what is sent here.
+         */
         CloseCandidateRequest: {
-            reason: string;
+            /** @description Why the application is closed (1 to 1000 characters); only without `outcome`. */
+            reason?: null | string;
+            outcome?: null | components["schemas"]["ClosingOutcome"];
+            /**
+             * Format: date
+             * @description For `Withdrew`: the day the candidate told HR (a New Zealand date).
+             */
+            toldOn?: null | string;
+            toldBy?: null | components["schemas"]["WithdrawalNotice"];
+            condition?: null | components["schemas"]["OfferCondition"];
+            /** @description With `outcome`, at most 500 characters; required for `EnteredInError` and for the condition `Other`. */
+            note?: null | string;
         };
+        /**
+         * @description What happened to a candidate who was closed after signing the agreement.
+         * @enum {unknown}
+         */
+        ClosingOutcome: "Withdrew" | "ConditionNotMet" | "EnteredInError";
         /** @description An employment contract with its two PDFs (download through the document content endpoint). */
         ContractResponse: {
             /**
@@ -10747,6 +10786,8 @@ export interface components {
              */
             visaExpired: number | string;
         };
+        /** @enum {unknown} */
+        OfferCondition: "RightToWork" | "HsInduction" | "Other";
         /**
          * @description What the wizard collected beyond the personal details that were always there (date of birth, address, mobile phone
          *     and emergency contact stay on the parent record). Everything is null until its step is saved. Shared by the
@@ -11286,6 +11327,8 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /** @enum {unknown} */
+        WithdrawalNotice: "Email" | "TextMessage" | "Phone" | "InPerson" | "Letter";
         /**
          * @description A group of sensitive details that an administrator's detail response leaves out because the caller's role lacks the
          *     permission that guards it. Each value is the name the response lists in `withheld`.

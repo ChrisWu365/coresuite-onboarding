@@ -45,6 +45,7 @@ public sealed partial class Candidate : AuditableEntity
         new("emergency_contact_relationship", Required: false,
             candidate => candidate.EmergencyContactRelationship, (candidate, value) => candidate.EmergencyContactRelationship = value),
         .. OnboardingFields(),
+        .. ClosingFields(),
     ];
 
     private const string IsoDate = "yyyy-MM-dd";
@@ -156,8 +157,6 @@ public sealed partial class Candidate : AuditableEntity
         FireWithReason(CandidateTrigger.RequestChanges, reason);
         return IssueToken(now);
     }
-
-    public void Close(string reason) => FireWithReason(CandidateTrigger.Close, reason);
 
     private void FireWithReason(CandidateTrigger trigger, string reason)
     {

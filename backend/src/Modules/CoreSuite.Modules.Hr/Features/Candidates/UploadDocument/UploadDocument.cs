@@ -62,6 +62,15 @@ public sealed class AdminUploadDocumentHandler(
             return Result.Failure<DocumentResponse>(CandidateErrors.AgreementDocumentLocked);
         }
 
+        // What a signature points to never changes, in any status (AC-49.9). Signing holds the candidate row too, so this cannot race it.
+        if (await db.ContractSignatures.AnyAsync(
+            signature => signature.CandidateId == id
+                && db.Documents.Any(document => document.Id == signature.SignedDocumentId && document.DocumentTypeId == documentTypeId),
+            ct))
+        {
+            return Result.Failure<DocumentResponse>(CandidateErrors.SignedDocumentLocked);
+        }
+
         return Result.Success(await _store.StoreAsync(
             transaction, candidate, request.File, documentTypeId, currentUser.RequireUserId(), DateTimeOffset.UtcNow, ct));
     }

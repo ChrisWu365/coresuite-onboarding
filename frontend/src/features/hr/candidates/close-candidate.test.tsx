@@ -84,8 +84,8 @@ describe('close candidate', () => {
 
   it('AC-46.14 on a 409 closes the dialog, shows the message and refreshes', async () => {
     const api = serveDetail(detailOf({ status: 'Invited' }), () => {
-      api.set(detailOf({ status: 'ContractSigned' }))
-      return { status: 409, body: { title: 'Conflict', errors: { status: ['The candidate has signed.'] } } }
+      api.set(detailOf({ status: 'Active' }))
+      return { status: 409, body: { title: 'Conflict', errors: { status: ['The candidate was activated.'] } } }
     })
     renderApp(`/app/candidates/${detailId}`)
     await screen.findByRole('heading', { name: 'Ada Lovelace' })
@@ -95,7 +95,7 @@ describe('close candidate', () => {
     reason(dialog, 'x')
     confirm(dialog)
 
-    expect((await screen.findByRole('alert')).textContent).toBe('The candidate has signed.')
+    expect((await screen.findByRole('alert')).textContent).toBe('The candidate was activated.')
     expect(screen.queryByRole('dialog')).toBeNull()
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Close candidate' })).toBeNull())
   })
@@ -109,7 +109,7 @@ describe('close candidate', () => {
     expect(api.writes()).toHaveLength(0)
   })
 
-  it.each<CandidateStatus>(['ContractSigned', 'ReadyForActivation', 'Active', 'Closed'])('AC-46.14 is not offered for %s', async (status) => {
+  it.each<CandidateStatus>(['Active', 'Closed'])('AC-46.14 is not offered for %s', async (status) => {
     await open(status)
 
     expect(screen.queryByRole('button', { name: 'Close candidate' })).toBeNull()

@@ -10,7 +10,12 @@ namespace CoreSuite.Modules.Hr.Features.Candidates;
 /// <summary>What HR does to a candidate who is still on the way in: close, correct, ask for changes.</summary>
 public sealed partial class CandidatesController
 {
-    /// <summary>Closes the candidate with a reason; final. The candidate is not emailed. <c>409</c> once signed, active or closed.</summary>
+    /// <summary>
+    /// Closes the candidate; final, and the candidate is not emailed. Before the agreement is signed send <c>reason</c>; for a
+    /// <c>ContractSigned</c> or <c>ReadyForActivation</c> candidate send <c>outcome</c> with its fields. Closing records what
+    /// happened and does not end a signed agreement. <c>400</c> for a missing or unexpected outcome or field, under its name;
+    /// <c>409</c> once active or closed.
+    /// </summary>
     [RequirePermission(PermissionKey.CandidatesManage)]
     [HttpPost("{id:guid}/close")]
     [ProducesResponseType<CandidateDetail>(StatusCodes.Status200OK)]

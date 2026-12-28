@@ -112,12 +112,12 @@ public class CandidateCloseTests(ApiFactory factory)
     }
 
     [Theory]
-    [InlineData(CandidateStatus.ContractSigned)]
-    [InlineData(CandidateStatus.ReadyForActivation)]
-    [InlineData(CandidateStatus.Active)]
-    [InlineData(CandidateStatus.Closed)]
+    [InlineData(CandidateStatus.ContractSigned, HttpStatusCode.BadRequest)]
+    [InlineData(CandidateStatus.ReadyForActivation, HttpStatusCode.BadRequest)]
+    [InlineData(CandidateStatus.Active, HttpStatusCode.Conflict)]
+    [InlineData(CandidateStatus.Closed, HttpStatusCode.Conflict)]
     [Trait("AC", "AC-46.14")]
-    public async Task A_signed_active_or_closed_candidate_cannot_be_closed_or_corrected(CandidateStatus status)
+    public async Task A_reason_alone_does_not_close_a_signed_active_or_closed_candidate_and_none_is_corrected(CandidateStatus status, HttpStatusCode closing)
     {
         using var admin = await AdminAsync();
         var (id, _) = await factory.NewCandidateInAsync(admin, status);
@@ -127,7 +127,7 @@ public class CandidateCloseTests(ApiFactory factory)
         using var close = await CloseAsync(admin, id);
         using var correct = await CorrectAsync(admin, id, new { fullName = "New Name", email = candidate.Email, positionTitle = "Cook" });
 
-        Assert.Equal(HttpStatusCode.Conflict, close.StatusCode);
+        Assert.Equal(closing, close.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, correct.StatusCode);
         Assert.Equal(status, (await factory.CandidateAsync(id)).Status);
         Assert.Equal(rows, (await factory.AuditLogsAsync(id)).Count);

@@ -1,6 +1,16 @@
 # Gate decisions: what is decided without the human
 
-Status: **on trial in slice 48** (human, 2026-12-28). Until the human makes it permanent, every other slice uses Human Gates 1a and 1b as `AGENTS.md` §4 describes them. Gate 2, the merge and every deploy always belong to the human.
+Status: **autonomous mode is on** (human, 2026-12-29), so section 0 applies and wins over the rest of this file. Sections 1 to 3 apply alone again when the human ends it or the product gets its first real client.
+
+## 0. Autonomous mode
+1. The agent decides everything, also the topics of section 1. It never waits for the human.
+2. **Only limit: real money.** Do not buy, subscribe, start a cloud resource or do anything else that adds a cost. Choose a free option. If none exists, build the part that is free and note the rest.
+3. Choose the root-cause fix, or the option that is easy to change later. For law and privacy, look up the official source, choose the cautious option, and note it as "not checked by a lawyer".
+4. The procedure of section 3 still runs. An answer of `HUMAN`, or a disagreement that stays open, is decided by the agent and goes into the notes. Prototypes are still made and committed; nobody has to approve them.
+5. Gate 2: when every quality gate and the audit pass, commit, merge and push without waiting. Then watch the pipeline and fix a failure. An audit finding is fixed or scheduled, never accepted (`AGENTS.md` §3.4).
+6. What only the human can supply (a password, an account, an administrator right) is noted. Finish the slice without it where possible. If it cannot be finished, mark it `BLOCKED` in the plan with the reason and end the session; the next one takes the next `TODO` slice.
+7. A tool call that is denied is not done another way: note it. Deploys are not part of a slice and stay a manual step.
+8. **Notes**: add to `docs/human-notes.md`, newest slice first, only what the human should know: the decision, why, and how to undo it. Mark legal, privacy and data-loss items. At most ten short lines per slice, in plain English; routine decisions stay in the slice doc. No secrets or personal details.
 
 ## 1. Always the human
 Ask, with a recommendation, when a decision touches any of these. When in doubt, it does.

@@ -14,7 +14,18 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
 
     public void Configure(EntityTypeBuilder<Candidate> builder)
     {
-        builder.ToTable(Table);
+        // Each closing outcome has exactly its own fields (slice 49). CASE, because a comparison with NULL would let a row pass.
+        builder.ToTable(Table, table => table.HasCheckConstraint(
+            "ck_candidates_closing_fields",
+            """
+            CASE COALESCE(closing_outcome, '')
+                WHEN '' THEN withdrew_on IS NULL AND withdrew_by IS NULL AND unmet_condition IS NULL
+                WHEN 'Withdrew' THEN withdrew_on IS NOT NULL AND withdrew_by IS NOT NULL AND unmet_condition IS NULL
+                WHEN 'ConditionNotMet' THEN withdrew_on IS NULL AND withdrew_by IS NULL AND unmet_condition IS NOT NULL
+                WHEN 'EnteredInError' THEN withdrew_on IS NULL AND withdrew_by IS NULL AND unmet_condition IS NULL
+                ELSE FALSE
+            END
+            """));
         builder.HasKey(candidate => candidate.Id);
         builder.IsTenantOwned();
         builder.IsReferencedWithinTenant("candidates");
@@ -50,6 +61,7 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         builder.Ignore(candidate => candidate.KiwiSaverRate);
         builder.Ignore(candidate => candidate.BankAccount);
         builder.Ignore(candidate => candidate.HealthDeclarations);
+        builder.Ignore(candidate => candidate.UnmetCondition);
         foreach (var field in Candidate.ProtectedFields)
         {
             // Ciphertext is longer than the plain text and its length varies, so the column is unbounded text.
@@ -64,6 +76,10 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         builder.HasIndex(PersonEmails.IndexColumn).HasDatabaseName("ix_candidates_email_fingerprint");
 
         builder.Property(candidate => candidate.ReviewNote).HasColumnName("review_note").HasMaxLength(Candidate.ReviewNoteMaxLength);
+        // What happened when a signed candidate was closed: process facts. The unmet condition is personal and is one of the protected fields.
+        builder.Property(candidate => candidate.ClosingOutcome).HasColumnName("closing_outcome").HasConversion<string>().HasMaxLength(20);
+        builder.Property(candidate => candidate.WithdrewOn).HasColumnName("withdrew_on").HasColumnType("date");
+        builder.Property(candidate => candidate.WithdrewBy).HasColumnName("withdrew_by").HasConversion<string>().HasMaxLength(20);
         builder.Property(candidate => candidate.SubmittedAt).HasColumnName("submitted_at");
         // The employee a candidate became cannot be deleted from under it, and belongs to this candidate only.
         builder.Property(candidate => candidate.ConvertedEmployeeId).HasColumnName("converted_employee_id");

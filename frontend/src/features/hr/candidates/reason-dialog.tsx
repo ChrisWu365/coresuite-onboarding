@@ -31,11 +31,13 @@ type Props = Readonly<{
   send: (reason: string) => Promise<void>
   /** A 409 for the status: the record changed meanwhile, so the parent shows the message. */
   onConflict: (message: string) => void
+  /** A 400 under `outcome`: the record changed so that a reason is no longer enough. Handled like a conflict. */
+  onOutcomeRequired?: () => void
   onClose: () => void
 }>
 
 /** A dialog that asks for the required reason of "close" and "request changes". Mounted only while open. */
-export function ReasonDialog({ hint, send, onConflict, onClose, children, ...dialog }: Props) {
+export function ReasonDialog({ hint, send, onConflict, onOutcomeRequired, onClose, children, ...dialog }: Props) {
   const refresh = useRefreshAfterAction()
   const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { reason: '' } })
   const { errors, isSubmitting, isDirty } = form.formState
@@ -46,6 +48,7 @@ export function ReasonDialog({ hint, send, onConflict, onClose, children, ...dia
       await send(reason)
     } catch (error) {
       if (error instanceof ApiFieldError && error.status === 409 && error.fieldErrors.status) onConflict(errorMessage(error))
+      else if (onOutcomeRequired && error instanceof ApiFieldError && error.status === 400 && error.fieldErrors.outcome) onOutcomeRequired()
       else showServerErrors(form, error, ['reason'])
     } finally {
       refresh()

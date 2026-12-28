@@ -8,10 +8,12 @@ const uploadStatuses = new Set(['DetailsSubmitted', 'PendingReview', 'ContractRe
 // A signed candidate who lost the link can still reach the H&S induction, so the link can be regenerated until activation.
 const regenerateStatuses = new Set<CandidateStatus>(['Invited', 'ContractReady', 'ContractSigned'])
 
-// AC-46.1 / AC-46.14: before the agreement is signed.
-const closeStatuses = new Set<CandidateStatus>(['Invited', 'PendingReview', 'ContractReady'])
+// AC-46.14: before the agreement is signed a reason closes; after it (AC-46.7) an outcome is recorded.
+const signedStatuses = new Set<CandidateStatus>(['ContractSigned', 'ReadyForActivation'])
+const closeStatuses = new Set<CandidateStatus>(['Invited', 'PendingReview', 'ContractReady', ...signedStatuses])
 
 export const canClose = (c: Subject) => closeStatuses.has(c.status)
+export const closesWithOutcome = (c: Subject) => signedStatuses.has(c.status)
 export const canCorrect = (c: Subject) => c.status === 'Invited'
 export const canDecide = (c: Subject) => c.status === 'PendingReview'
 export const canRegenerate = (c: Subject) => regenerateStatuses.has(c.status)

@@ -40,7 +40,7 @@ This folder holds the approved UI redesign (PRD §11). Implementation slices rea
 | `prototype/PlatformRecovery.dc.html` | Platform company page with recovery: invite a replacement owner (with reason, pending, expired, errors), member list with two-factor reset, reply-to address (State tweak, click-through, prototype strip for the next attempt) | 42 |
 | `prototype/CompanyName.dc.html` | Company name in the email as received (sender, Reply-To, sign-off), at the top of the candidate and H&S portals, and in the template editor placeholders (State tweak, strip for reply-to, layout and link) | 42 |
 | `prototype/Workspaces.dc.html` | The three areas and the ways between them: company workspace, platform console, candidate portal; workspace menu, account menu, pages without a company, sign-in return, old links (State tweak, click-through, prototype strip with the address, companies and platform right) | 45 |
-| `prototype/Corrections.dc.html` | Close candidate, correct an invited candidate, request changes by email, the three email results, cancel an offboarding or change its last day, the dashboard task, the email as received and the link of a closed candidate (State tweak, click-through, prototype strip for screen, status, access and a failing save) | 46 |
+| `prototype/Corrections.dc.html` | Close candidate, close after signing with one of three outcomes, correct an invited candidate, request changes by email, the three email results, cancel an offboarding or change its last day, the dashboard task, the email as received and the link of a closed candidate (State tweak, click-through, prototype strip for screen, status, access and a failing save) | 46, 49 |
 | `prototype/Navigation.dc.html` | The new menu, dashboard tasks and tiles that open exactly the people they count, candidate tabs, row clicks, browser tab titles, confirmations for deactivating and for the H&S link (State tweak, click-through, prototype strip with the address, Browser Back, access and the next change) | 47 |
 | `prototype/Setup.dc.html` | Set-up checklist, H&S warning on an invitation, message after an activation, "Discard changes?", declaration without documents (State tweak, click-through, prototype strip for member, loading, sign-out, reload and session end) | 48 |
 | `prototype/canvas.json` | Board layout of the canvas, in thirteen pages (one per slice area) | n/a |
@@ -122,7 +122,8 @@ No form gets a bespoke layout: each is built from one of the patterns above. The
 | Approve & Generate Contract, Agreement generated (`candidates/approve-dialog`) | Dialog, then result | `ActionResult` |
 | Regenerate link, New submission link (`candidates/regenerate-link-dialog`) | Dialog, then result | `ActionResult` |
 | Copy a new link (`hs-documents/hs-link-panel`) | Dialog, then result | `ActionResult` |
-| Request changes, Reject (`candidates/reason-dialog`) | Dialog with one text field | `Forms` |
+| Request changes, Close candidate before signing (`candidates/reason-dialog`) | Dialog with one text field | `Forms` |
+| Close candidate after signing (`candidates/close-signed-dialog`) | Dialog with a choice that shows its own fields | `Corrections` |
 | Activate worker and other confirmations (`shared/confirm-dialog`) | Dialog | `Forms` |
 | Assign to a site (`assignments/assign-site-dialog`) | Dialog with fields | `Forms` |
 | End assignment (`assignments/end-assignment-dialog`) | Dialog with one field | `Forms` |

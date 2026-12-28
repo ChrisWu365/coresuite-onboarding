@@ -737,7 +737,7 @@
         "tags": [
           "Candidates"
         ],
-        "summary": "Closes the candidate with a reason; final. The candidate is not emailed. `409` once signed, active or closed.",
+        "summary": "Closes the candidate; final, and the candidate is not emailed. Before the agreement is signed send `reason`; for a\n`ContractSigned` or `ReadyForActivation` candidate send `outcome` with its fields. Closing records what\nhappened and does not end a signed agreement. `400` for a missing or unexpected outcome or field, under its name;\n`409` once active or closed.",
         "parameters": [
           {
             "name": "id",
@@ -14079,6 +14079,52 @@
         },
         "description": "What step 2 shows of the agreement: its terms, not the personal details merged into the PDF."
       },
+      "CandidateClosing": {
+        "required": [
+          "outcome",
+          "withdrewOn",
+          "withdrewBy",
+          "condition"
+        ],
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "description": "What happened.",
+            "$ref": "#/components/schemas/ClosingOutcome"
+          },
+          "withdrewOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "For `Withdrew`: the day the candidate told HR; otherwise `null`.",
+            "format": "date"
+          },
+          "withdrewBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "For `Withdrew`: how the candidate told HR; otherwise `null`.",
+                "$ref": "#/components/schemas/WithdrawalNotice"
+              }
+            ]
+          },
+          "condition": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "For `ConditionNotMet`: the condition that was not met; otherwise `null`.",
+                "$ref": "#/components/schemas/OfferCondition"
+              }
+            ]
+          }
+        },
+        "description": "What happened to a candidate closed after signing the agreement. The agreement itself is not changed."
+      },
       "CandidateDetail": {
         "required": [
           "id",
@@ -14111,7 +14157,8 @@
           "induction",
           "previousEmployment",
           "withheld",
-          "hasEnteredDetails"
+          "hasEnteredDetails",
+          "closing"
         ],
         "type": "object",
         "properties": {
@@ -14294,9 +14341,19 @@
           },
           "hasEnteredDetails": {
             "type": "boolean"
+          },
+          "closing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CandidateClosing"
+              }
+            ]
           }
         },
-        "description": "A candidate detail. It holds no full value of the groups `Personal`, `Health` or `Pay` (slice 41): only\npartly hidden text (`dateOfBirthMasked`, `addressMasked`), flags and counts. The full values come from the show\nendpoints (`personal-details`, `health-details`, `pay-rate`), each of which writes a log entry.\n`Withheld` lists every group of details the caller's role may not read (empty for full access); what belongs to those\ngroups is `null`: `Personal` (no `sensitive_data.read`) the masked date of birth, address, visa, IRD, tax,\nKiwiSaver and bank details and the signer IP addresses, `Health` (no `health.read`) the health summary,\n`Pay` (no `pay.read`) `payRateSet`. The amounts in the history reason of an approval read \"Pay rate changed.\".\n`HasEnteredDetails` is true once the candidate has saved details or uploaded a document: changing the email always\nneeds `pay.read`, and for such a candidate `sensitive_data.read` and `health.read` as well.\nNames, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown."
+        "description": "A candidate detail. It holds no full value of the groups `Personal`, `Health` or `Pay` (slice 41): only\npartly hidden text (`dateOfBirthMasked`, `addressMasked`), flags and counts. The full values come from the show\nendpoints (`personal-details`, `health-details`, `pay-rate`), each of which writes a log entry.\n`Withheld` lists every group of details the caller's role may not read (empty for full access); what belongs to those\ngroups is `null`: `Personal` (no `sensitive_data.read`) the masked date of birth, address, visa, IRD, tax,\nKiwiSaver and bank details and the signer IP addresses, `Health` (no `health.read`) the health summary,\n`Pay` (no `pay.read`) `payRateSet`. The amounts in the history reason of an approval read \"Pay rate changed.\".\n`HasEnteredDetails` is true once the candidate has saved details or uploaded a document: changing the email always\nneeds `pay.read`, and for such a candidate `sensitive_data.read` and `health.read` as well.\nNames, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown.\n`Closing` is what happened to a candidate closed after signing (its note is `reviewNote`); `null` otherwise,\nalso for a candidate closed before signing."
       },
       "CandidateFormResponse": {
         "required": [
@@ -15197,16 +15254,73 @@
         "description": "Move a company to another status."
       },
       "CloseCandidateRequest": {
-        "required": [
-          "reason"
-        ],
         "type": "object",
         "properties": {
           "reason": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why the application is closed (1 to 1000 characters); only without `outcome`."
+          },
+          "outcome": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What happened to a candidate who has signed the agreement.",
+                "$ref": "#/components/schemas/ClosingOutcome"
+              }
+            ]
+          },
+          "toldOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "For `Withdrew`: the day the candidate told HR (a New Zealand date).",
+            "format": "date"
+          },
+          "toldBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "For `Withdrew`: how the candidate told HR.",
+                "$ref": "#/components/schemas/WithdrawalNotice"
+              }
+            ]
+          },
+          "condition": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "For `ConditionNotMet`: the condition of the offer that was not met.",
+                "$ref": "#/components/schemas/OfferCondition"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "With `outcome`, at most 500 characters; required for `EnteredInError` and for the condition `Other`."
           }
         },
-        "description": "Why the application is closed (1 to 1000 characters). Everyone who may open the candidate can read it."
+        "description": "How a candidate is closed. Before the agreement is signed: `reason` only. After it: `outcome` with its own fields,\nand no `reason`. Everyone who may open the candidate can read what is sent here."
+      },
+      "ClosingOutcome": {
+        "enum": [
+          "Withdrew",
+          "ConditionNotMet",
+          "EnteredInError"
+        ],
+        "description": "What happened to a candidate who was closed after signing the agreement."
       },
       "ContractResponse": {
         "required": [
@@ -17618,6 +17732,13 @@
         },
         "description": "Who HR can activate next, and how many are waiting."
       },
+      "OfferCondition": {
+        "enum": [
+          "RightToWork",
+          "HsInduction",
+          "Other"
+        ]
+      },
       "OnboardingDetails": {
         "required": [
           "legalFirstName",
@@ -19202,6 +19323,15 @@
             }
           }
         }
+      },
+      "WithdrawalNotice": {
+        "enum": [
+          "Email",
+          "TextMessage",
+          "Phone",
+          "InPerson",
+          "Letter"
+        ]
       },
       "WithheldGroup": {
         "enum": [

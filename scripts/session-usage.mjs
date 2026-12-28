@@ -6,7 +6,7 @@
 //
 // Usage: node scripts/session-usage.mjs [session-id-prefix ...] [--dir <transcript dir>]
 // Without a prefix, every session in the directory is listed (oldest first).
-// Default dir: ~/.claude/projects/<working directory with ':', '\', '/' and '_' replaced by '-'>.
+// Default dir: ~/.claude/projects/<working directory with ':', '\', '/', '_' and '.' replaced by '-'>.
 //
 // Figures (Main Session only; sub-agent transcripts are separate files and not included):
 // - Requests: API calls (one assistant message id each; a reply split over several lines counts once).
@@ -35,7 +35,7 @@ function parseArgs(argv) {
     if (argv[i] === '--dir') dir = argv[++i]
     else prefixes.push(argv[i])
   }
-  dir ??= join(homedir(), '.claude', 'projects', process.cwd().replace(/[:\\/_]/g, '-'))
+  dir ??= join(homedir(), '.claude', 'projects', process.cwd().replace(/[:\\/_.]/g, '-'))
   return { prefixes, dir }
 }
 

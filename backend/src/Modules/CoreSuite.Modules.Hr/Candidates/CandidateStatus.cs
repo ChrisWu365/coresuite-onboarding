@@ -35,4 +35,5 @@ public enum CandidateTrigger
     Activate,
     SignAgreement,
     CompleteInduction,
+    CloseSigned,
 }

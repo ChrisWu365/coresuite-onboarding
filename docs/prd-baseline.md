@@ -163,6 +163,8 @@ To be delivered as slices 45-48 (`docs/slices/`), in this order: 45 separate wor
 
 Change (human, 2026-12-28): closing a candidate after signing moves from slice 46 to its own slice 49, because only that part waits for the lawyer's check. Slice 46 is designed without it; slice 49 comes once the check is done.
 
+Change (human, 2026-12-29): slice 49 no longer waits for the lawyer. It is built with cautious wording, and a lawyer checks it before the first real client (`docs/human-notes.md`).
+
 ## 17. Product Direction: 10 to 200 Workers (added 2026-12-28)
 CoreSuite becomes an easy-to-use SaaS product for New Zealand companies with 10 to 200 workers. This replaces the size of about 20 workers assumed in §11. Slice 47 continues unchanged.
 

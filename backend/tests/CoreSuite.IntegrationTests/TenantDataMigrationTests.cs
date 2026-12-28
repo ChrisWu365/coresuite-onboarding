@@ -52,6 +52,9 @@ public class TenantDataMigrationTests(ApiFactory factory)
             }
         }
 
+        // The comparison above leaves the closing columns of slice 49 out: an upgraded candidate has nothing in them.
+        Assert.Equal(0L, await ScalarAsync(connection,
+            "SELECT count(*) FROM hr.candidates WHERE num_nonnulls(closing_outcome, withdrew_on, withdrew_by, unmet_condition) > 0"));
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
         // The upgraded database is the one a new installation gets, and the model matches the snapshot.
         Assert.False(db.Database.HasPendingModelChanges());

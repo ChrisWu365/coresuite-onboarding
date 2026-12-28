@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { employeesQueryKey } from '@/api/query-keys'
 import { useCan } from '@/components/layout/use-can'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { useDetailAccess } from '@/features/hr/shared/use-detail-access'
 import { useCandidateAction } from '@/features/hr/shared/use-candidate-action'
@@ -9,9 +10,10 @@ import { ConfirmDialog } from '@/features/hr/shared/confirm-dialog'
 import { useBypassUnsaved } from '@/components/unsaved/use-unsaved'
 import { ApproveDialog } from './approve-dialog'
 import { CloseCandidateDialog } from './close-candidate-dialog'
+import { CloseSignedDialog } from './close-signed-dialog'
 import { CorrectDetailsSheet } from './correct-details-sheet'
 import { RequestChangesDialog } from './request-changes-dialog'
-import { canActivate, canClose, canCorrect, canDecide, canRegenerate } from './candidate-rules'
+import { canActivate, canClose, canCorrect, canDecide, canRegenerate, closesWithOutcome } from './candidate-rules'
 import {
   activateCandidate,
   approveCandidate,
@@ -23,7 +25,7 @@ import {
 } from './candidates-api'
 import { RegenerateLinkDialog } from './regenerate-link-dialog'
 
-type DialogName = 'approve' | 'request-changes' | 'close' | 'correct' | 'regenerate' | 'activate'
+type DialogName = 'approve' | 'request-changes' | 'close' | 'close-signed' | 'correct' | 'regenerate' | 'activate'
 
 /** Only the actions that are legal for the candidate's current state are rendered, as the buttons of the page header. */
 export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateDetail }>) {
@@ -33,6 +35,8 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
   const [approved, setApproved] = useState<ApproveResult>()
   // The record changed while a form was open (409): the dialog is gone and the page shows the current state.
   const [conflict, setConflict] = useState<string>()
+  // AC-49.3: the reason was sent for a candidate who had signed meanwhile.
+  const [signedMeanwhile, setSignedMeanwhile] = useState(false)
   const navigate = useNavigate()
   const bypass = useBypassUnsaved()
   const id = candidate.id
@@ -46,7 +50,7 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
 
   // AC-22.16: the destructive action first, the page's one primary action last.
   const actions = [
-    canManage && canClose(candidate) && { label: 'Close candidate', variant: 'danger' as const, onClick: () => open('close') },
+    canManage && canClose(candidate) && { label: 'Close candidate', variant: 'danger' as const, onClick: () => open(closesWithOutcome(candidate) ? 'close-signed' : 'close') },
     canManage && canCorrect(candidate) && { label: 'Correct details', variant: 'secondary' as const, onClick: () => open('correct') },
     canManage && canRegenerate(candidate) && { label: 'Regenerate link', variant: 'secondary' as const, onClick: () => open('regenerate') },
     canManage && canDecide(candidate) && { label: 'Request changes', variant: 'secondary' as const, onClick: () => open('request-changes') },
@@ -57,6 +61,7 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
   function open(name: DialogName) {
     clearError()
     setConflict(undefined)
+    setSignedMeanwhile(false)
     setDialog(name)
   }
 
@@ -70,6 +75,11 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
   function refused(message: string) {
     close()
     setConflict(message)
+  }
+
+  function refusedAsSigned() {
+    close()
+    setSignedMeanwhile(true)
   }
 
   async function approve(body: ApproveBody) {
@@ -112,6 +122,11 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
           {error ?? conflict}
         </p>
       )}
+      {signedMeanwhile && (
+        <Alert tone="danger" title="The candidate has signed the agreement" className="w-full text-left">
+          Nothing was closed. Choose “Close candidate” again and say what happened.
+        </Alert>
+      )}
       {dialog === 'approve' && (
         <ApproveDialog
           candidate={candidate}
@@ -123,7 +138,8 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
         />
       )}
       {dialog === 'request-changes' && <RequestChangesDialog candidate={candidate} onConflict={refused} onClose={close} />}
-      {dialog === 'close' && <CloseCandidateDialog candidate={candidate} onConflict={refused} onClose={close} />}
+      {dialog === 'close' && <CloseCandidateDialog candidate={candidate} onConflict={refused} onSigned={refusedAsSigned} onClose={close} />}
+      {dialog === 'close-signed' && <CloseSignedDialog candidate={candidate} onConflict={refused} onClose={close} />}
       {dialog === 'correct' && <CorrectDetailsSheet candidate={candidate} onConflict={refused} onClose={close} />}
       {dialog === 'regenerate' && (
         <RegenerateLinkDialog link={link} pending={pending} error={error} onClose={close} onConfirm={(send) => void regenerate(send)} />

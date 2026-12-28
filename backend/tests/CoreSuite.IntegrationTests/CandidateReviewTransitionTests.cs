@@ -28,8 +28,10 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
         {
             // Draft is only the entity's starting point and is never stored, so no candidate can be put there.
             foreach (var status in Enum.GetValues<CandidateStatus>().Where(status => status != rule.From && status != CandidateStatus.Draft
-                // Closing is also legal from these two (AC-46.1, CandidateCloseTests).
-                && !(transition == Close && status is CandidateStatus.Invited or CandidateStatus.ContractReady)))
+                // Closing is also legal from these two (AC-46.1, CandidateCloseTests); a signed candidate is closed with an outcome, and
+                // a reason alone is 400 there (AC-46.7, CandidateSignedCloseTests).
+                && !(transition == Close && status is CandidateStatus.Invited or CandidateStatus.ContractReady
+                    or CandidateStatus.ContractSigned or CandidateStatus.ReadyForActivation)))
             {
                 data.Add(transition, status);
             }
@@ -99,8 +101,13 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
 
         using var response = await PostReviewAsync(admin, id, transition, BodyFor(transition, "A new reason."));
 
-        await AssertFieldErrorAsync(
-            response, HttpStatusCode.Conflict, "status", $"'{Rules[transition].Trigger}' is not allowed while the candidate is {from}.");
+        var message = (transition, from) switch
+        {
+            (Close, CandidateStatus.Active) => "This candidate was already activated and can no longer be closed.",
+            (Close, CandidateStatus.Closed) => "This candidate is already closed.",
+            _ => $"'{Rules[transition].Trigger}' is not allowed while the candidate is {from}.",
+        };
+        await AssertFieldErrorAsync(response, HttpStatusCode.Conflict, "status", message);
         var row = await factory.CandidateAsync(id);
         Assert.Equal(from, row.Status);
         Assert.Equal(noteBefore, row.ReviewNote);

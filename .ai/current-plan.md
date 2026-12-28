@@ -60,9 +60,9 @@ Slices 26-27 deliver PRD §12 (split at Gate 1b, human 2026-12-14): 26 rehire an
 - [x] 46 Candidate and offboarding corrections — `DONE` ([doc](../docs/slices/46-candidate-and-offboarding-corrections.md), [retro](../docs/retrospectives/46-candidate-and-offboarding-corrections.md))
 - [x] 47 Navigation and dashboard links — `DONE` ([doc](../docs/slices/47-navigation-and-dashboard-links.md), [retro](../docs/retrospectives/47-navigation-and-dashboard-links.md))
 - [x] 48 First-run set-up and work flow — `DONE`, Gate 2 decided by the agent under the human's delegation ([doc](../docs/slices/48-first-run-setup-and-work-flow.md), [retro](../docs/retrospectives/48-first-run-setup-and-work-flow.md))
-- [ ] 49 Closing a candidate after signing — `TODO`, blocked until the lawyer's check ([doc](../docs/slices/49-closing-after-signing.md))
+- [x] 49 Closing a candidate after signing — `DONE`, Gate 2 decided by the agent in autonomous mode ([doc](../docs/slices/49-closing-after-signing.md), [retro](../docs/retrospectives/49-closing-after-signing.md))
 - [ ] 50 Alerts and outside check — `TODO` ([doc](../docs/slices/50-alerts-and-outside-check.md))
-- [ ] 51 Customer data export and deletion — `TODO`, needs a lawyer's answer on retention ([doc](../docs/slices/51-customer-data-export-and-deletion.md))
+- [ ] 51 Customer data export and deletion — `TODO`, the agent decides retention from official sources and notes it ([doc](../docs/slices/51-customer-data-export-and-deletion.md))
 - [ ] 52 Paged lists and global search — `TODO` ([doc](../docs/slices/52-paged-lists-and-global-search.md))
 - [ ] 53 Bulk actions — `TODO` ([doc](../docs/slices/53-bulk-actions.md))
 - [ ] 54 Spreadsheet import — `TODO` ([doc](../docs/slices/54-spreadsheet-import.md))
@@ -95,9 +95,11 @@ None.
 
 ## Improvement on trial
 
-Gate policy trial (slice 48): judged in its retrospective §4; the human decides whether it goes on. Until then the normal Gates 1a and 1b apply (`docs/rules/06-gate-decisions.md`).
+Autonomous mode is on (human, 2026-12-29): agents decide everything except real money (`AGENTS.md` §4, `docs/rules/06-gate-decisions.md` §0). It replaces the gate policy trial of slice 48.
 
-From slice 48 (agent, under the human's delegation, 2026-12-29): when code depends on what the browser itself does (history, file fields, focus), `frontend-dev` checks it in the installed Chromium first, and tests operate the app's own control (`.claude/agents/frontend-dev.md` item 6). Judge it by defects of this kind found in the audit or at gate 4 (slice 48: 3).
+From slice 49 (agent, 2026-12-29): when a slice adds a column to an existing table, `backend-dev` also runs `FieldEncryptionBindingTests` and `TenantDataMigrationTests`, already in the contract freeze (`.claude/agents/backend-dev.md` item 6). Judge it by gate 2 failures caused by a new column (slice 49: 2). Also from slice 49: Gates 1a and 1b go to `gate-reviewer` in one round when the criteria are mostly settled (168,807 tokens against 791,834).
+
+From slice 48, one more slice (slice 49 had almost no such code) (agent, under the human's delegation, 2026-12-29): when code depends on what the browser itself does (history, file fields, focus), `frontend-dev` checks it in the installed Chromium first, and tests operate the app's own control (`.claude/agents/frontend-dev.md` item 6). Judge it by defects of this kind found in the audit or at gate 4 (slice 48: 3).
 
 Kept from slice 47 (judged in slice 48: no gate 2 failure from an outdated expectation, slice 47: 1): when a rule behind an existing field changes, `backend-dev` works out the expected values again (`.claude/agents/backend-dev.md` item 6).
 
@@ -118,19 +120,22 @@ The human was away and told the agent to make the open decisions and keep notes.
 
 Still for the human:
 - Read "Gate decisions" in the slice 48 doc: 13 of 22 passed under the policy without them.
-- Does the gate policy go on for the next slice? Recommended: one more slice.
 - Declaration PDFs signed without documents before slice 48 keep the old sentence "I have read ... the documents above". Mention it to the lawyer together with slice 49.
-- Slice 49 waits for the lawyer's check; slice 50 is the next one that can start.
+- Slice 49: the notes are in `docs/human-notes.md`.
 
 ### CI and human steps
 
+- Main after the slice 48 fixes (774ce67, 2026-12-29): run 52351026194 green. Two fixes came after the merge: port 443 in the CI `e2e` job (GitHub's proxy held 127.0.0.2:443; cause and fix in `docs/rules/reference/operations.md`, also closes the slice 46 item below) and wrong fake-server answers in the frontend tests.
+- Slice 49, at its **deploy**: migration `Slice49ClosingAfterSigning` (four nullable columns and a check constraint on `hr.candidates`); backend and frontend go out together (the close request and `closing`).
+- Work in a git worktree (background sessions): `scripts/e2e.mjs` finds the main checkout's `.env` and stack by itself. The harness may stop background commands when memory is low: run the gates one at a time in the foreground.
+- Notes (`review_note`, `audit_logs.reason`) are plain text: decide in slice 51 whether they stay so.
 - Main after the slice 47 merge (2851a6f, 2026-12-28): run 52252599439 green on attempt 1, every job including `sonar`.
 - Main after the slice 46 merge (10b472b, 2026-12-28): run 52228462791 green on attempt 2. Attempt 1 failed in `e2e` before any test ran: host port 443 was already in use on the GitHub runner when `web` started; cause unknown, no CI or Compose file had changed. If it happens again, print `sudo ss -ltnp` in that step and fix the cause.
 - Slice 47, at its **deploy**: backend and frontend go out together (`candidatesToReview` became `candidatesNeedingYou`); no migration.
 - Slice 46, at its **deploy**: migration `Slice46Corrections`; backend and frontend go out together (`reject` became `close`, `emailSent` became `email`).
 - Main after the slice 45 merge (2026-12-28): run 52207381923 green, every job including `sonar`.
 - Slice 45, at its **deploy**: backend and frontend go out together, because new candidate emails link to `/onboard/`; an old frontend does not know that address.
-- Slice 49, human step before its design: a lawyer checks the rule for closing a candidate who has already signed (PRD §16).
+- Before the first real client: a lawyer checks the legal points marked in `docs/human-notes.md`, including the slice 49 rule (PRD §16).
 - The live design canvas lacks the boards Platform, PlatformRecovery and CompanyName, and its other boards except Navigation show the menu from before slice 47; the repo is complete (`docs/design/prototype/`).
 - `docs/screenshots/` shows the sidebar from before slice 45: retake now that slice 47 is done.
 - Main after the slice 44 merge (2026-12-24): run 51317140999 green on attempt 2. Every job passed at once except `sonar`, whose only new finding, `terraform:S6378` at `deploy/terraform/base/ci.tf:17` (the state storage account has no managed identity and needs none), the human accepted in SonarCloud. Infracost run 51317141178 green on attempt 4 (2026-12-24), after the key was set as a **repository** secret: an environment secret (`test`, `production`) is invisible to the Infracost job, which declares no environment. Both breakdowns found the project as "main" with `infracost.tfvars`, so before and after were matched (AC-44.15 for a push). The pull-request comment path is still unexercised.

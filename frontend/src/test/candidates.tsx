@@ -110,6 +110,7 @@ export function detailOf(over: Partial<CandidateDetail> = {}): CandidateDetail {
     previousEmployment: null,
     withheld: [],
     hasEnteredDetails: false,
+    closing: null,
     ...over,
   }
 }

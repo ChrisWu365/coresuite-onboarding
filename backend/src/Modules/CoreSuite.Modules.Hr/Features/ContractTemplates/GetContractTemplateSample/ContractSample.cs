@@ -27,6 +27,8 @@ internal static class ContractSample
             "[Explain how a problem is raised and resolved, and the employee's right to personal grievance and mediation services.]"),
         new("Employee protection provision",
             "[State what happens to the employee if the business is sold or contracted out, as the law requires.]"),
+        new("Conditions of the offer",
+            "[State each condition of the offer, such as the right to work and the H&S induction, and what happens when one is not met.]"),
         new("Termination",
             "[State the notice period, and the grounds and process for ending the employment.]"),
         new("Signatures",

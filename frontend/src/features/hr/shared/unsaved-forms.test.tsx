@@ -11,6 +11,7 @@ import { AssignSiteDialog } from '../assignments/assign-site-dialog'
 import { EndAssignmentDialog } from '../assignments/end-assignment-dialog'
 import { CandidateFormSheet } from '../candidates/candidate-form-sheet'
 import { CloseCandidateDialog } from '../candidates/close-candidate-dialog'
+import { CloseSignedDialog } from '../candidates/close-signed-dialog'
 import { CorrectDetailsSheet } from '../candidates/correct-details-sheet'
 import { RequestChangesDialog } from '../candidates/request-changes-dialog'
 import { UploadTemplateSheet } from '../contract-templates/upload-template-sheet'
@@ -46,6 +47,7 @@ const employee = employeeDetailOf({ withheld: ['Personal'], offboardingDate: '20
 /** Every form of the design that takes typed input: what renders it, and one field to change. */
 const forms: [name: string, render: (onClose: () => void) => ReactNode, field: string, value: string, cancel?: string][] = [
   ['close candidate', (close) => <CloseCandidateDialog candidate={candidate} onConflict={none} onClose={close} />, 'Reason', 'No show', 'Keep open'],
+  ['close signed candidate', (close) => <CloseSignedDialog candidate={detailOf({ status: 'ContractSigned' })} onConflict={none} onClose={close} />, 'The candidate withdrew', 'click', 'Keep open'],
   ['request changes', (close) => <RequestChangesDialog candidate={candidate} onConflict={none} onClose={close} />, 'Reason', 'Fix the address'],
   ['new candidate', (close) => <CandidateFormSheet open onClose={close} />, 'Preferred name', 'Ada'],
   ['correct details', (close) => <CorrectDetailsSheet candidate={candidate} onConflict={none} onClose={close} />, 'Preferred name', 'Ada K'],

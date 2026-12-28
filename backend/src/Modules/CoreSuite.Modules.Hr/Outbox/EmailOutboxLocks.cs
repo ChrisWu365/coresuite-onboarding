@@ -43,4 +43,27 @@ internal static class EmailOutboxLocks
             WHERE tenant_id = {db.RequiredTenantId()} AND kind = 'HsLink' AND employee_id = {employeeId} AND status IN ('Pending', 'Failed')
             ORDER BY id FOR UPDATE
             """).ToListAsync(ct);
+
+    /// <summary>
+    /// Loads and locks (<c>FOR UPDATE</c>, id order) the candidate's <c>Pending</c> and <c>Failed</c> completion email jobs so a
+    /// closing can cancel them. It waits for a sender or a retry that holds one, and a job just marked <c>Sent</c> then drops out.
+    /// Call <b>before</b> locking the candidate: the sender locks the job first and then takes the candidate <c>FOR SHARE</c>.
+    /// </summary>
+    public static async Task<List<EmailOutboxItem>> LockCompletionJobsToCancelAsync(this HrDbContext db, Guid candidateId, CancellationToken ct) =>
+        await db.EmailOutbox.FromSql($"""
+            SELECT * FROM hr.email_outbox
+            WHERE tenant_id = {db.RequiredTenantId()} AND kind = 'OnboardingComplete' AND candidate_id = {candidateId} AND status IN ('Pending', 'Failed')
+            ORDER BY id FOR UPDATE
+            """).ToListAsync(ct);
+
+    /// <summary>
+    /// The same jobs, for a caller that already holds the candidate: <c>SKIP LOCKED</c>, never waiting. A job it skips is held by
+    /// the sender, who waits for the candidate and cancels the job when it sees <c>Closed</c>.
+    /// </summary>
+    public static async Task<List<EmailOutboxItem>> LockQueuedCompletionJobsAsync(this HrDbContext db, Guid candidateId, CancellationToken ct) =>
+        await db.EmailOutbox.FromSql($"""
+            SELECT * FROM hr.email_outbox
+            WHERE tenant_id = {db.RequiredTenantId()} AND kind = 'OnboardingComplete' AND candidate_id = {candidateId} AND status IN ('Pending', 'Failed')
+            ORDER BY id FOR UPDATE SKIP LOCKED
+            """).ToListAsync(ct);
 }

@@ -19,6 +19,10 @@ internal static partial class CorrectionKit
     public static Task<HttpResponseMessage> CloseAsync(HttpClient client, Guid id, string reason = "Position filled.") =>
         client.PostAsJsonAsync($"{CandidatesUrl}/{id}/close", new { reason });
 
+    /// <summary>The close request with any of its fields, as a signed candidate needs.</summary>
+    public static Task<HttpResponseMessage> CloseWithAsync(HttpClient client, Guid id, object body) =>
+        client.PostAsJsonAsync($"{CandidatesUrl}/{id}/close", body);
+
     public static Task<HttpResponseMessage> CorrectAsync(HttpClient client, Guid id, object body) =>
         client.PutAsJsonAsync($"{CandidatesUrl}/{id}/invitation", body);
 

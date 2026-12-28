@@ -45,7 +45,8 @@ public class CorrectionLockTests(ApiFactory factory)
 
         using var response = await factory.SendWhileRowIsLockedAsync(id, candidate => candidate.SignAgreement(), () => CloseAsync(admin, id));
 
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        // Judged by the status the signing left: a reason alone no longer fits (AC-46.7, slice 49).
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(CandidateStatus.ContractSigned, (await factory.CandidateAsync(id)).Status);
     }
 

@@ -5,14 +5,14 @@ import { when, click } from './members-parts.mjs'
 import { off, either } from './platform-parts.mjs'
 
 export const text = (t) => `<p style="margin: 0; color: ${T.text2}">${t}</p>`
-const note = (t) => `<p style="margin: 0; font-size: 13px; color: ${T.muted}">${t}</p>`
+export const note = (t) => `<p style="margin: 0; font-size: 13px; color: ${T.muted}">${t}</p>`
 // Fields the logic reads: the value comes from the state and every keystroke goes back to it.
-const live = (label, hole, opts = {}) => opts.textarea
+export const live = (label, hole, opts = {}) => opts.textarea
   ? input(label, '', opts).replace('<textarea', `<textarea value="{{${hole}}}" onChange="{{on.${hole}}}"`)
   : input(label, `{{${hole}}}`, opts).replace('<input', `<input onChange="{{on.${hole}}}"`)
-const field = (label, hole, err, opts) => either(err, live(label, hole, opts), live(label, hole, { ...opts, error: `{{${err}Text}}` }))
-const foot = (kind, label, go, busy, cancel = 'Cancel') => `${when('idle', `${click('secondary', cancel, 'close')}${click(kind, label, go)}`, true)}${when('busy', `${off(btn('secondary', cancel))}${off(btn(kind, busy))}`)}`
-const dialog = (hole, id, title, body, footer) => when(hole, `<div style="position: fixed; inset: 0; z-index: 20; background: rgba(28, 36, 51, 0.32); display: flex; align-items: center; justify-content: center">
+export const field = (label, hole, err, opts) => either(err, live(label, hole, opts), live(label, hole, { ...opts, error: `{{${err}Text}}` }))
+export const foot = (kind, label, go, busy, cancel = 'Cancel') => `${when('idle', `${click('secondary', cancel, 'close')}${click(kind, label, go)}`, true)}${when('busy', `${off(btn('secondary', cancel))}${off(btn(kind, busy))}`)}`
+export const dialog = (hole, id, title, body, footer) => when(hole, `<div style="position: fixed; inset: 0; z-index: 20; background: rgba(28, 36, 51, 0.32); display: flex; align-items: center; justify-content: center">
 <div role="dialog" aria-modal="true" aria-labelledby="${id}" style="width: 480px; max-width: calc(100% - 32px); max-height: calc(100% - 32px); overflow: auto; box-sizing: border-box; background: ${T.surface}; border-radius: 12px; box-shadow: 0 16px 40px rgba(28, 36, 51, 0.18); padding: 24px; display: flex; flex-direction: column; gap: 16px">
 <h2 id="${id}" style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600">${title}</h2>${body}
 <div style="display: flex; justify-content: flex-end; gap: 8px">${footer}</div></div></div>`)
@@ -67,4 +67,4 @@ export const strip = `<div style="display: flex; flex-wrap: wrap; align-items: c
 // ---------- what the candidate gets ----------
 export const mail = `<div style="max-width: 640px; background: ${T.surface}; border: 1px solid ${T.border}; border-radius: ${T.r.card}; overflow: hidden"><dl style="margin: 0; padding: 16px 20px; border-bottom: 1px solid ${T.border}; display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; font-size: 13px"><dt style="color: ${T.muted}">From</dt><dd style="margin: 0">Harbour Crew</dd><dt style="color: ${T.muted}">To</dt><dd style="margin: 0">{{email}}</dd><dt style="color: ${T.muted}">Subject</dt><dd style="margin: 0; font-weight: 600">Please update your details</dd></dl>
 <div style="padding: 20px; display: flex; flex-direction: column; gap: 14px; line-height: 22px"><span>Hello Ella,</span><span>We checked your details and need you to change something:</span><span style="white-space: pre-wrap">{{mailReason}}</span><span>Please correct your details and submit them again using this personal link:</span><span style="color: ${T.accent}; overflow-wrap: anywhere">https://hr.example.co.nz/onboard/7Kq2xV9mT4pLw8Rz</span><span>The link expires on 4 January 2027 01:15 UTC. Do not share it with anyone.</span><span>Kind regards,<br>Harbour Crew</span></div></div>`
-export const closedPortal = `<div style="width: 390px; max-width: 100%; box-sizing: border-box; background: ${T.surface}; border: 1px solid ${T.border}; border-radius: ${T.r.card}; padding: 32px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center"><span style="color: ${T.muted}">${icon(I.infoI, 28)}</span><h2 style="margin: 0; font-size: 17px; line-height: 24px">This application is closed</h2>${text('There is nothing more to do here. Please contact HR if you have a question.')}</div>`
+export const closedPortal = `<div style="width: 390px; max-width: 100%; box-sizing: border-box; background: ${T.surface}; border: 1px solid ${T.border}; border-radius: ${T.r.card}; padding: 32px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center"><span style="color: ${T.muted}">${icon(I.infoI, 28)}</span><h2 style="margin: 0; font-size: 17px; line-height: 24px">This application is closed</h2>${text('You can no longer use this link. Please contact HR if you have a question.')}</div>`

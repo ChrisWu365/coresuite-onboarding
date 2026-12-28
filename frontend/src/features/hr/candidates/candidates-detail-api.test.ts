@@ -74,7 +74,7 @@ describe('approveCandidate', () => {
 
 describe('closeCandidate and requestChanges', () => {
   it.each([
-    ['close', closeCandidate],
+    ['close', (id: string, reason: string) => closeCandidate(id, { reason })],
     ['request-changes', requestChanges],
   ] as const)('posts the reason to %s', async (action, call) => {
     mockApiResponse(200, detailOf())
@@ -88,7 +88,7 @@ describe('closeCandidate and requestChanges', () => {
   it('carries the validation message for the reason', async () => {
     mockApiResponse(400, { status: 400, title: 'Validation failed', errors: { reason: ['Reason is required.'] } })
 
-    expect((await failure(closeCandidate(detailId, ''))).fieldErrors).toEqual({ reason: ['Reason is required.'] })
+    expect((await failure(closeCandidate(detailId, { reason: '' }))).fieldErrors).toEqual({ reason: ['Reason is required.'] })
   })
 })
 
