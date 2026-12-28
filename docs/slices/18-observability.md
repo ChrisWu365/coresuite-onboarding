@@ -35,7 +35,7 @@ Status: **CONFIRMED** (Human Gate 1a, 2026-12-11, all recommended defaults: Graf
 ### Grafana
 - **AC-18.11** Grafana starts ready to use, with nothing set up by hand: Prometheus and Loki data sources, a "CoreSuite API" dashboard (request rate, 5xx ratio, p95 latency by route, runtime memory, emails sent / failed) and log search, all provisioned from files in the repository. The 5xx ratio axis starts at 0 % and shows at least up to 5 %; runtime memory is one line across API restarts (`max` over the instance series) (human, 2026-12-14, `fix/18-dashboard-panels`).
 - **AC-18.12** Grafana's admin password comes from a new secret `GRAFANA_ADMIN_PASSWORD`; anonymous access and sign-up are off.
-- **AC-18.13** Provisioned alert rules, shown in Grafana only (no email or other notification): the API sent no metrics for 5 minutes; the 5xx ratio is above 5 % over 10 minutes (at least 20 requests); an email failed in the last 15 minutes; p95 latency is above 2 s over 10 minutes.
+- **AC-18.13** (changed by slice 50: alerts are emailed, a disk rule was added, and the p95 rule also needs 20 requests) Provisioned alert rules, shown in Grafana only (no email or other notification): the API sent no metrics for 5 minutes; the 5xx ratio is above 5 % over 10 minutes (at least 20 requests); an email failed in the last 15 minutes; p95 latency is above 2 s over 10 minutes.
 - **AC-18.14** Grafana is reachable only through an SSH tunnel: its port is published on the server's loopback address (`127.0.0.1`) only, and Caddy does not route to it. Prometheus and Loki publish no port and are reachable only from the API and Grafana.
 
 ### Containers, deployment and CI

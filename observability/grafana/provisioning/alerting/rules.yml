@@ -1,6 +1,7 @@
-# Alert rules of AC-18.13, provisioned at startup and shown in Grafana only (no notification channel).
+# Alert rules of AC-18.13 and AC-50.5, provisioned at startup; notifications.yml emails them (Slice 50).
 # Each rule: A = PromQL, B = last value, C = threshold. "No data" counts as OK: a quiet api with no
-# requests must not fire the 5xx or latency rules (the "no metrics" rule covers a dead api).
+# requests must not fire the 5xx or latency rules (the "no metrics" rule covers a dead api). The disk rule is the
+# exception: its metric always exists, so no data means that nobody is watching the disk (AC-50.4).
 apiVersion: 1
 
 groups:
@@ -45,11 +46,22 @@ groups:
       - uid: coresuite-api-slow
         title: "p95 latency above 2 s over 10 minutes"
         condition: C
-        data: [{"refId": "A", "relativeTimeRange": {"from": 600, "to": 0}, "datasourceUid": "prometheus", "model": {"refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job=\"coresuite-api\"}[10m])))", "instant": true, "range": false}}, {"refId": "B", "relativeTimeRange": {"from": 0, "to": 0}, "datasourceUid": "__expr__", "model": {"refId": "B", "type": "reduce", "expression": "A", "reducer": "last"}}, {"refId": "C", "relativeTimeRange": {"from": 0, "to": 0}, "datasourceUid": "__expr__", "model": {"refId": "C", "type": "threshold", "expression": "B", "conditions": [{"evaluator": {"type": "gt", "params": [2]}}]}}]
+        data: [{"refId": "A", "relativeTimeRange": {"from": 600, "to": 0}, "datasourceUid": "prometheus", "model": {"refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job=\"coresuite-api\"}[10m]))) and on() sum(increase(http_server_request_duration_seconds_count{job=\"coresuite-api\"}[10m])) >= 20", "instant": true, "range": false}}, {"refId": "B", "relativeTimeRange": {"from": 0, "to": 0}, "datasourceUid": "__expr__", "model": {"refId": "B", "type": "reduce", "expression": "A", "reducer": "last"}}, {"refId": "C", "relativeTimeRange": {"from": 0, "to": 0}, "datasourceUid": "__expr__", "model": {"refId": "C", "type": "threshold", "expression": "B", "conditions": [{"evaluator": {"type": "gt", "params": [2]}}]}}]
         noDataState: OK
         execErrState: Error
         for: 0s
         annotations:
-          description: "The slowest 5% of requests took longer than 2 seconds over the last 10 minutes."
+          description: "The slowest 5% of at least 20 requests in the last 10 minutes took longer than 2 seconds."
         labels:
           service: coresuite-api
+      - uid: coresuite-disk-full
+        title: "Disk more than 80% full"
+        condition: C
+        data: [{"refId": "A", "relativeTimeRange": {"from": 300, "to": 0}, "datasourceUid": "prometheus", "model": {"refId": "A", "expr": "1 - node_filesystem_avail_bytes{job=\"disk\",mountpoint=\"/disk\"} / node_filesystem_size_bytes{job=\"disk\",mountpoint=\"/disk\"}", "instant": true, "range": false}}, {"refId": "B", "relativeTimeRange": {"from": 0, "to": 0}, "datasourceUid": "__expr__", "model": {"refId": "B", "type": "reduce", "expression": "A", "reducer": "last"}}, {"refId": "C", "relativeTimeRange": {"from": 0, "to": 0}, "datasourceUid": "__expr__", "model": {"refId": "C", "type": "threshold", "expression": "B", "conditions": [{"evaluator": {"type": "gt", "params": [0.8]}}]}}]
+        noDataState: Alerting
+        execErrState: Error
+        for: 10m
+        annotations:
+          description: "The disk of the server is more than 80% full, or its metric has stopped. At 90% Loki drops every log, and a full disk stops the database. See deploy/README.md, 'Metrics, logs and alerts'."
+        labels:
+          service: disk

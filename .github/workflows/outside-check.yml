@@ -1,0 +1,50 @@
+# Checks the server from outside (Slice 50): the site answers, and there is a recent backup. SWITCHED OFF until the
+# repository variable OUTSIDE_CHECK is 'on' (deploy/README.md, "Check from outside"): no server runs permanently.
+# A failed run is the message: GitHub emails it, which needs neither the server nor Resend. This repository is public, so
+# the log is too; the values below are secrets to keep them out of it.
+name: Outside check
+
+on:
+  schedule:
+    # About every 30 minutes. Not on the hour or half hour, when GitHub delays or drops the most scheduled runs.
+    - cron: '7,37 * * * *'
+  # By hand it also runs while the switch is off, to try the set-up first.
+  workflow_dispatch:
+
+concurrency:
+  group: outside-check
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: vars.OUTSIDE_CHECK == 'on' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Its own environment: the check sees none of the production secrets, and the deploy sees none of these.
+    environment:
+      name: monitoring
+      deployment: false # a check is not a deployment, so it leaves no entry in the deployment history
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+      - name: Check the site and the backups
+        env:
+          DOMAIN: ${{ secrets.DOMAIN }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          BACKUP_LIST_SSH_KEY: ${{ secrets.BACKUP_LIST_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$BACKUP_LIST_SSH_KEY" > ~/.ssh/backup-list
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host coresuite-backup\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/backup-list\n' "$VPS_HOST" "$VPS_USER" > ~/.ssh/config
+          node scripts/outside-check.mjs

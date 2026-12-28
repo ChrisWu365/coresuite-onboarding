@@ -328,7 +328,8 @@ jobs:
           mkdir -m 700 "$keys"
           age-keygen -o "$keys/age.txt"
           ssh-keygen -q -t ed25519 -N '' -f "$keys/fetch"
-          sudo bash deploy/bootstrap-vps.sh "$USER" "$(age-keygen -y "$keys/age.txt")" "$keys/fetch.pub"
+          ssh-keygen -q -t ed25519 -N '' -f "$keys/list"
+          sudo bash deploy/bootstrap-vps.sh "$USER" "$(age-keygen -y "$keys/age.txt")" "$keys/fetch.pub" "$keys/list.pub"
           systemctl list-timers coresuite-backup.timer --no-pager
           cp deploy/backup.sh deploy/backup-serve.sh ~/coresuite/
           sudo systemctl start coresuite-backup.service || {
@@ -348,6 +349,29 @@ jobs:
           mkdir "$RUNNER_TEMP/fetched"
           script="$PWD/scripts/fetch-backup.mjs"
           (cd "$RUNNER_TEMP/fetched" && node "$script")
+      # The outside check (AC-50.12) as outside-check.yml runs it, against this stack: Caddy's own CA stands in for the public
+      # ones, and the key can only list (AC-50.10).
+      - name: Run the outside check
+        run: |
+          keys="$RUNNER_TEMP/backup-keys"
+          as_list_key() { ssh -i "$keys/list" -o IdentitiesOnly=yes -o BatchMode=yes "$USER@localhost" "$@"; }
+          backup=$(cd ~/coresuite-backup && ls coresuite-*.tar.age)
+          listing=$(as_list_key list)
+          rm ~/coresuite-backup/last-fetched
+          for request in "get $backup" "fetched $backup" 'cat ~/coresuite-backup/recipient.txt'; do
+            if [ "$(as_list_key "$request")" != "$listing" ]; then
+              echo "::error::The list key got something other than the list for: $request"
+              exit 1
+            fi
+          done
+          if [ -e ~/coresuite-backup/last-fetched ]; then
+            echo "::error::The list key can mark a backup as fetched."
+            exit 1
+          fi
+          docker compose cp web:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/caddy-root.crt"
+          printf 'Host coresuite-backup\n  HostName localhost\n  User %s\n  IdentityFile %s\n' "$USER" "$keys/list" > ~/.ssh/config
+          DOMAIN=localhost VPS_HOST=localhost VPS_USER="$USER" BACKUP_LIST_SSH_KEY=set VPS_KNOWN_HOSTS=set \
+            NODE_EXTRA_CA_CERTS="$RUNNER_TEMP/caddy-root.crt" node scripts/outside-check.mjs
       - name: Delete everything and restore
         run: |
           docker compose down -v
