@@ -5,6 +5,8 @@ export type StatusTab = Readonly<{
   label: string
   /** Shown beside the label when present. */
   count?: number
+  /** The count is out of date: it is neither shown nor named, but keeps its width so that the tabs do not move. */
+  stale?: boolean
   /** "warning" colours a count above zero (work that waits for the admin), "danger" one that is failing. */
   tone?: 'warning' | 'danger'
 }>
@@ -43,7 +45,7 @@ export function StatusTabs({ tabs, value, onChange, label = 'Status filter' }: P
             {tab.label}
             {tab.count !== undefined && ' '}
             {tab.count !== undefined && (
-              <span className={cn('text-xs font-medium tabular-nums', countTone(tab))}>
+              <span aria-hidden={tab.stale || undefined} className={cn('text-xs font-medium tabular-nums', countTone(tab), tab.stale && 'invisible')}>
                 {tab.count}
               </span>
             )}

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EmployeeApiError } from '@/api/employee-api-error'
-import { listEmployees } from '@/api/employees-list-api'
+import { listEmployeeChoices, listEmployees } from '@/api/employees-list-api'
 import { getAccessToken } from '@/auth/userManager'
 import { employeeDetailOf, noor } from '@/test/employees'
 import { mockApiResponse } from '@/test/render-app'
@@ -27,10 +27,10 @@ function lastRequest() {
 }
 
 describe('listEmployees', () => {
-  it('returns the employees and sends no filter by default', async () => {
-    mockApiResponse(200, [noor])
+  it('returns the page and sends no filter by default', async () => {
+    mockApiResponse(200, { items: [noor] })
 
-    expect(await listEmployees()).toEqual([noor])
+    expect(await listEmployees()).toEqual({ items: [noor] })
     expect(new URL(lastRequest().url).search).toBe('')
     expect(lastRequest().headers.get('Authorization')).toBe('Bearer token-123')
   })
@@ -43,6 +43,17 @@ describe('listEmployees', () => {
     expect(error.message).toBe('Server error')
     expect(error.status).toBe(500)
     expect(error.fieldErrors).toEqual({})
+  })
+})
+
+describe('listEmployeeChoices', () => {
+  it('AC-52.13 asks the choices address and reports a failed call', async () => {
+    mockApiResponse(200, [])
+    expect(await listEmployeeChoices()).toEqual([])
+    expect(new URL(lastRequest().url).pathname).toBe('/api/admin/employees/choices')
+
+    mockApiResponse(403, { status: 403, title: 'Forbidden' })
+    expect((await failure(listEmployeeChoices())).status).toBe(403)
   })
 })
 

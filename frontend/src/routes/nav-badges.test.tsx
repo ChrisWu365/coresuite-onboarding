@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { mockApi, renderApp } from '@/test/render-app'
+import { emptyBody } from '@/test/paged'
 
 vi.mock('@/auth/userManager')
 
@@ -20,7 +21,7 @@ function serve(counts: () => { status: number; body?: unknown }) {
       calls.push(url.pathname)
       return counts()
     }
-    return { status: 200, body: [] }
+    return { status: 200, body: emptyBody(url.pathname) }
   })
   return calls
 }

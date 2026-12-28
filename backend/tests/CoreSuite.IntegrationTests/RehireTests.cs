@@ -76,13 +76,13 @@ public class RehireTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var employee = offboarding ? await factory.NewOffboardingEmployeeAsync(admin) : await factory.NewEmployeeAsync(admin);
         var email = (await factory.EmployeeAsync(employee.Id)).Email;
-        var before = (await admin.GetFromJsonAsync<List<CandidateSummary>>(CandidatesUrl))!.Count;
+        var before = (await admin.AllCandidatesAsync()).Count;
         var auditBefore = await factory.QueryAsync(db => db.AuditLogs.CountAsync());
 
         using var response = await PostCreateAsync(admin, email);
 
         await AssertFieldErrorAsync(response, HttpStatusCode.Conflict, "email", EmployedMessage);
-        Assert.Equal(before, (await admin.GetFromJsonAsync<List<CandidateSummary>>(CandidatesUrl))!.Count);
+        Assert.Equal(before, (await admin.AllCandidatesAsync()).Count);
         Assert.Equal(auditBefore, await factory.QueryAsync(db => db.AuditLogs.CountAsync()));
     }
 
@@ -244,6 +244,6 @@ public class RehireTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, unknownEmployee.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, unknownActivation.StatusCode);
         Assert.DoesNotContain(
-            (await admin.GetFromJsonAsync<List<CandidateSummary>>(CandidatesUrl))!, candidate => candidate.Email == email);
+            (await admin.AllCandidatesAsync()), candidate => candidate.Email == email);
     }
 }

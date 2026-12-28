@@ -15,6 +15,9 @@ const writeDelay = 300
  * The search text of a list, kept in its history entry so reload and Back bring it back. The entry is replaced, never pushed.
  * The write waits for a pause in typing, and happens at once when the field loses focus, which is before a click elsewhere
  * navigates. A filter change on the same page must keep the entry's state (`state: true`).
+ *
+ * `text` is what is typed; `committed` is what has been written after the pause, for a list the server searches. Writing a
+ * changed text also drops the URL's `page`: a new search starts at page 1.
  */
 export function useSearchText() {
   const router = useRouter()
@@ -51,10 +54,18 @@ export function useSearchText() {
       // Never write into another entry than the one typed in (Back pressed while the write waited).
       // Same page, so nothing to guard: going through the unsaved-input blocker would make the write late for a reload.
       if (router.history.location.pathname !== pathname || router.history.location.state.__TSR_index !== index) return
-      void router.navigate({ to: '.', search: true, state: (state) => ({ ...state, search: text }), replace: true, resetScroll: false, ignoreBlocker: true })
+      const changed = text.trim() !== (router.history.location.state.search ?? '').trim()
+      void router.navigate({
+        to: '.',
+        search: changed ? (current) => ({ ...current, page: undefined }) : true,
+        state: (state) => ({ ...state, search: text }),
+        replace: true,
+        resetScroll: false,
+        ignoreBlocker: true,
+      })
     }
     pending.current = { write, timer: window.setTimeout(flush, writeDelay) }
   }
 
-  return { text: entry.text, inputProps: { value: entry.text, onChange: (event: { target: { value: string } }) => change(event.target.value), onBlur: flush } }
+  return { text: entry.text, committed: stored, inputProps: { value: entry.text, onChange: (event: { target: { value: string } }) => change(event.target.value), onBlur: flush } }
 }

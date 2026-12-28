@@ -19,7 +19,7 @@ public class PlatformJourneyTests(ApiFactory factory)
 {
     private static readonly string[] FirstCompanyLists =
     [
-        "/api/admin/sites", "/api/admin/candidates", "/api/admin/employees", "/api/admin/email-templates",
+        "/api/admin/sites", "/api/admin/candidates", "/api/admin/employees", "/api/admin/employees/choices", "/api/admin/email-templates",
         "/api/admin/email-outbox", "/api/admin/members", "/api/admin/hs-documents", "/api/admin/contract-templates",
     ];
 

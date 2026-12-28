@@ -32,8 +32,10 @@ test('AC-47.25 HR opens a task with several people, finds exactly them, removes 
   await task.click()
   await expect(page).toHaveURL(/\/app\/candidates\?status=PendingReview$/)
   const rows = page.getByRole('row').filter({ has: page.getByRole('cell') })
-  await expect(rows).toHaveCount(count)
-  await expect(rows.filter({ hasText: 'Pending review' })).toHaveCount(count)
+  // One page holds at most 50; the filter's name carries the whole count.
+  const onPage = Math.min(count, 50)
+  await expect(rows).toHaveCount(onPage)
+  await expect(rows.filter({ hasText: 'Pending review' })).toHaveCount(onPage)
   for (const name of names) await expect(page.getByRole('link', { name })).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: `Pending review · ${count}` })).toBeVisible()
 

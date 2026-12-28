@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { ada, detailOf, grace, serve } from '@/test/candidates'
+import { candidatePage } from '@/test/paged'
 import { mockApi, renderApp } from '@/test/render-app'
 
 vi.mock('@/auth/userManager')
@@ -35,10 +36,10 @@ describe('candidate list', () => {
     expect(rowOf('Grace Hopper').getByText('—')).toBeTruthy()
     const names = screen.getAllByRole('link', { name: /Lovelace|Hopper/ }).map((link) => link.textContent)
     expect(names).toEqual(['Ada Lovelace', 'Grace Hopper'])
-    expect(api.calls[0]).toMatchObject({ path: '/api/admin/candidates', query: '' })
+    expect(api.calls[0]).toMatchObject({ path: '/api/admin/candidates', query: '?tab=InProgress' })
   })
 
-  it('AC-47.11 loads the list once and shows four tabs with counts, Needs you warning-toned', async () => {
+  it('AC-47.11 loads one page and shows four tabs with counts, Needs you warning-toned', async () => {
     const api = serve([ada, grace, { ...grace, id: 'g-2', fullName: 'Grace Two', status: 'Active', stage: 'Finished' }])
     renderApp('/app/candidates')
     await screen.findByText('Ada Lovelace')
@@ -50,17 +51,17 @@ describe('candidate list', () => {
     expect(tabs.getByRole('button', { name: /^In progress/ }).querySelector('span')!.className).toContain('text-muted-foreground')
   })
 
-  it('AC-47.11 AC-47.16 a tab filters the loaded list without a new request and keeps itself in the URL', async () => {
+  it('AC-47.11 AC-47.16 a tab asks the server and keeps itself in the URL', async () => {
     const api = serve([ada, grace])
     const router = renderApp('/app/candidates')
     await screen.findByText('Ada Lovelace')
-    const requests = api.calls.length
 
     fireEvent.click(screen.getByRole('button', { name: /^Waiting on candidate/ }))
 
     await vi.waitFor(() => expect(screen.queryByText('Ada Lovelace')).toBeNull())
     expect(screen.getByText('Grace Hopper')).toBeTruthy()
     expect(router.state.location.search).toEqual({ tab: 'waiting' })
+    expect(api.lists().at(-1)).toBe('?tab=WaitingOnCandidate')
 
     fireEvent.click(screen.getByRole('button', { name: /^Finished/ }))
     expect(await screen.findByText('Nobody here.')).toBeTruthy()
@@ -70,7 +71,6 @@ describe('candidate list', () => {
     fireEvent.click(screen.getByRole('button', { name: /^In progress/ }))
     await screen.findByText('Ada Lovelace')
     expect(router.state.location.search).toEqual({})
-    expect(api.calls).toHaveLength(requests)
   })
 
   it('AC-47.15 the counts follow the search', async () => {
@@ -100,28 +100,26 @@ describe('candidate list', () => {
     expect(await screen.findByRole('heading', { name: 'Grace Hopper' })).toBeTruthy()
   })
 
-  it('filters by name, email or position as the user types, without a new request', async () => {
+  it('AC-52.4 AC-52.5 searches on the server by name, position or whole email address', async () => {
     const api = serve([ada, grace])
     renderApp('/app/candidates')
     await screen.findByText('Ada Lovelace')
     const search = screen.getByRole('searchbox', { name: 'Search candidates' })
-    const requests = api.calls.length
 
     fireEvent.change(search, { target: { value: ' ADMIRAL ' } })
+    await vi.waitFor(() => expect(screen.queryByText('Ada Lovelace')).toBeNull())
     expect(screen.getByText('Grace Hopper')).toBeTruthy()
-    expect(screen.queryByText('Ada Lovelace')).toBeNull()
+    expect(api.lists().at(-1)).toBe('?tab=InProgress&search=ADMIRAL')
 
-    fireEvent.change(search, { target: { value: 'ada@' } })
+    fireEvent.change(search, { target: { value: 'ada@example.com' } })
+    await vi.waitFor(() => expect(screen.queryByText('Grace Hopper')).toBeNull())
     expect(screen.getByText('Ada Lovelace')).toBeTruthy()
-    expect(screen.queryByText('Grace Hopper')).toBeNull()
 
     fireEvent.change(search, { target: { value: 'nothing like this' } })
-    expect(screen.getByText('No candidates match your search.')).toBeTruthy()
-    expect(api.calls).toHaveLength(requests)
+    expect(await screen.findByText('No candidates match your search.')).toBeTruthy()
   })
 
-
-  it('shows an empty state whose button opens the create form', async () => {
+  it('AC-52.15 shows an empty state whose button opens the create form', async () => {
     serve([])
     renderApp('/app/candidates')
 
@@ -142,7 +140,7 @@ describe('candidate list', () => {
     let failing = true
     mockApi((_method, url) => {
       if (url.pathname !== '/api/admin/candidates') return { status: 200, body: [] }
-      return failing ? { status: 500, body: { title: 'Server error' } } : { status: 200, body: [ada] }
+      return failing ? { status: 500, body: { title: 'Server error' } } : { status: 200, body: candidatePage([ada], url) }
     })
     renderApp('/app/candidates')
 

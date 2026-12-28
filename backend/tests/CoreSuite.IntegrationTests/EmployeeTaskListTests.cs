@@ -1,3 +1,4 @@
+using CoreSuite.SharedKernel;
 using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Features.Dashboard;
@@ -5,6 +6,7 @@ using CoreSuite.Modules.Hr.Features.Dashboard.Overview;
 using CoreSuite.Modules.Hr.Features.Employees;
 using CoreSuite.Modules.Hr.Features.Employees.ListEmployees;
 using static CoreSuite.IntegrationTests.DashboardSeed;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -16,6 +18,8 @@ public class EmployeeTaskListTests(ApiFactory factory)
 
     private static DateTimeOffset Ago(int days) => Now.AddDays(-days);
 
+    private IFieldProtector Protector => factory.Services.GetRequiredService<IFieldProtector>();
+
     private sealed record Seen(DashboardTask? Task, IReadOnlyList<EmployeeSummary> List);
 
     private Task<Seen> RunAsync(EmployeeTask task, DashboardTaskKind kind, Func<HrDbContext, Task> seed) =>
@@ -24,8 +28,8 @@ public class EmployeeTaskListTests(ApiFactory factory)
             await seed(db);
             await db.SaveChangesAsync();
             var overview = await new DashboardOverviewHandler(db, FakeMember.All).HandleAsync(CancellationToken.None);
-            var list = await new ListEmployeesHandler(db, FakeMember.All).HandleAsync(null, null, task, CancellationToken.None);
-            return new Seen(overview.Compliance.SingleOrDefault(row => row.Kind == kind), list.Value);
+            var list = await new ListEmployeesHandler(db, FakeMember.All, Protector).HandleAsync(new EmployeeListQuery { Task = task }, CancellationToken.None);
+            return new Seen(overview.Compliance.SingleOrDefault(row => row.Kind == kind), list.Value.Items);
         });
 
     private static string[] Names(Seen seen) => [.. seen.List.Select(row => row.FullName)];
@@ -138,9 +142,11 @@ public class EmployeeTaskListTests(ApiFactory factory)
             await db.SaveChangesAsync();
             Assign(db, stays, site);
             await db.SaveChangesAsync();
-            var handler = new ListEmployeesHandler(db, FakeMember.All);
+            var handler = new ListEmployeesHandler(db, FakeMember.All, Protector);
             async Task<string[]> List(LifecycleStatus? status, Guid? siteId) =>
-                [.. (await handler.HandleAsync(status, siteId, EmployeeTask.VisaExpired, CancellationToken.None)).Value.Select(row => row.FullName)];
+                [.. (await handler.HandleAsync(
+                    new EmployeeListQuery { LifecycleStatus = status, SiteId = siteId, Task = EmployeeTask.VisaExpired },
+                    CancellationToken.None)).Value.Items.Select(row => row.FullName)];
             return (await List(null, null), await List(LifecycleStatus.OffboardingInProgress, null), await List(null, site.Id));
         });
 

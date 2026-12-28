@@ -31,6 +31,7 @@ using CoreSuite.Modules.Hr.Features.Employees.ListSensitiveViews;
 using CoreSuite.Modules.Hr.Features.Employees.ShowPersonalDetails;
 using CoreSuite.Modules.Hr.Features.Employees.EndAssignment;
 using CoreSuite.Modules.Hr.Features.Employees.GetEmployee;
+using CoreSuite.Modules.Hr.Features.Employees.ListEmployeeChoices;
 using CoreSuite.Modules.Hr.Features.Employees.ListEmployees;
 using CoreSuite.Modules.Hr.Features.Employees.UpdateEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.UploadEmployeeDocument;
@@ -103,6 +104,7 @@ public static partial class DependencyInjection
         // Employee slices.
         services.AddSingleton<IValidator<UpdateEmployeeRequest>, UpdateEmployeeValidator>();
         services.AddScoped<ListEmployeesHandler>();
+        services.AddScoped<ListEmployeeChoicesHandler>();
         services.AddScoped<GetEmployeeHandler>();
         services.AddScoped<UpdateEmployeeHandler>();
         services.AddScoped<ShowEmployeePersonalDetailsHandler>();

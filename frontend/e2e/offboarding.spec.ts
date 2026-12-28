@@ -37,6 +37,9 @@ test('the admin starts and completes the offboarding of an employee', async ({ p
   await expect(page.getByRole('button', { name: /offboarding/ })).toBeHidden()
 
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Employees' }).click()
+  await page.getByRole('searchbox', { name: 'Search employees' }).fill(candidateName)
+  // Wait for the answer: on the "Current" tab the search finds nobody.
+  await expect(page.getByText('No employees match your search.')).toBeVisible()
   await page.getByRole('button', { name: /^Inactive/ }).click()
   await expect(page.getByRole('link', { name: candidateName })).toBeVisible()
 })

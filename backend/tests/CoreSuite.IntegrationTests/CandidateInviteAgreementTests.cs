@@ -128,7 +128,7 @@ public class CandidateInviteAgreementTests(ApiFactory factory)
 
         await AssertFieldErrorAsync(unknown, HttpStatusCode.BadRequest, "contractTemplateId", "The contract template does not exist.");
         await AssertFieldErrorAsync(off, HttpStatusCode.Conflict, "contractTemplateId", "The contract template is inactive.");
-        var list = (await admin.GetFromJsonAsync<List<CandidateSummary>>(CandidatesUrl))!;
+        var list = (await admin.AllCandidatesAsync());
         Assert.DoesNotContain(list, candidate => candidate.Email == unknownEmail || candidate.Email == inactiveEmail);
     }
 
@@ -144,7 +144,7 @@ public class CandidateInviteAgreementTests(ApiFactory factory)
 
         await AssertFieldErrorAsync(
             response, HttpStatusCode.Conflict, "contractTemplateId", "There is no active contract template. Upload or reactivate one first.");
-        Assert.DoesNotContain((await admin.GetFromJsonAsync<List<CandidateSummary>>(CandidatesUrl))!, candidate => candidate.Email == email);
+        Assert.DoesNotContain((await admin.AllCandidatesAsync()), candidate => candidate.Email == email);
     }
 
     [Theory]
@@ -165,7 +165,7 @@ public class CandidateInviteAgreementTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("startDate", await response.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain((await admin.GetFromJsonAsync<List<CandidateSummary>>(CandidatesUrl))!, candidate => candidate.Email == email);
+        Assert.DoesNotContain((await admin.AllCandidatesAsync()), candidate => candidate.Email == email);
     }
 
     [Fact]
