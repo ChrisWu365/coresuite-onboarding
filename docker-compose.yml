@@ -105,9 +105,10 @@ services:
     environment:
       DOMAIN: ${DOMAIN:-localhost}
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      # WEB_HOST_IP is empty by default: every address of the host, IPv4 and IPv6. CI sets it to 127.0.0.1 (ci.yml, e2e).
+      - "${WEB_HOST_IP:-}:80:80"
+      - "${WEB_HOST_IP:-}:443:443"
+      - "${WEB_HOST_IP:-}:443:443/udp"
     volumes:
       - caddy_data:/data
       - caddy_config:/config

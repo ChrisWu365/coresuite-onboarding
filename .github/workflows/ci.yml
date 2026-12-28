@@ -212,6 +212,9 @@ jobs:
       COMPOSE_FILE: docker-compose.yml:docker-compose.e2e.yml
       # The name the stack has on the server (its folder is ~/coresuite): backup.sh finds the stack by it.
       COMPOSE_PROJECT_NAME: coresuite
+      # Some GitHub runners run GitHub's own outbound proxy on 127.0.0.2:443 (seen on 1 of 20, 2026-12-29). Publishing on
+      # every address then fails with "address already in use" (runs 52228462791 and 52335857383); this one is free.
+      WEB_HOST_IP: 127.0.0.1
       # With IMAGE_REPO (next step) the names docker-compose.yml gives the api and web images, so `compose up --no-build`
       # runs the images built here.
       IMAGE_TAG: ${{ github.sha }}
