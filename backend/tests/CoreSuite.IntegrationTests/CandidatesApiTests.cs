@@ -98,7 +98,7 @@ public class CandidatesApiTests(ApiFactory factory)
         // The status travels as the enum name, not as a number.
         Assert.Contains("\"status\":\"Invited\"", json);
         Assert.Null(link.Candidate.SubmittedAt);
-        Assert.False(link.EmailSent);
+        Assert.Equal(LinkEmailResult.NotRequested, link.Email);
         Assert.EndsWith($"{CandidatesUrl}/{link.Candidate.Id}", response.Headers.Location!.AbsolutePath);
 
         // Expiry is seven days from now, in UTC, and the same in both places it is reported.

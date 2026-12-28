@@ -31,27 +31,10 @@ public sealed class CreateCandidateValidator : AbstractValidator<CreateCandidate
 {
     public CreateCandidateValidator()
     {
-        RuleFor(request => request.FullName)
-            .NotEmpty().WithMessage("Preferred name is required.")
-            .MaximumLength(Candidate.PreferredNameMaxLength).WithMessage($"Preferred name must be at most {Candidate.PreferredNameMaxLength} characters.");
-        RuleFor(request => request.Email)
-            .Cascade(CascadeMode.Stop)
-            .NotEmpty().WithMessage("Email is required.")
-            .MaximumLength(Candidate.EmailMaxLength).WithMessage($"Email must be at most {Candidate.EmailMaxLength} characters.")
-            .EmailAddress().WithMessage("Email must be a valid email address.");
-        RuleFor(request => request.PositionTitle)
-            .NotEmpty().WithMessage("Job role is required.")
-            .MaximumLength(Candidate.PositionTitleMaxLength)
-            .WithMessage($"Job role must be at most {Candidate.PositionTitleMaxLength} characters.");
-        RuleFor(request => request.PayRate)
-            .Custom((payRate, context) =>
-            {
-                // Whether a pay rate is required depends on the caller (pay.read), so the handler decides that; only the range is checked here.
-                if (payRate is { } rate && Candidate.CheckPayRate(rate) is { } error)
-                {
-                    context.AddFailure(error.Message);
-                }
-            });
+        RuleFor(request => request.FullName).PreferredName();
+        RuleFor(request => request.Email).CandidateEmail();
+        RuleFor(request => request.PositionTitle).JobRole();
+        RuleFor(request => request.PayRate).PayRateInRange();
         RuleFor(request => request.StartDate)
             .Must(startDate => startDate >= WorkCalendar.Today(DateTimeOffset.UtcNow)).WithMessage(Candidate.StartDateInPast.Message);
         RuleFor(request => request.MobilePhone)

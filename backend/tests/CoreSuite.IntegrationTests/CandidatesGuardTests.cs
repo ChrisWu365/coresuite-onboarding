@@ -108,7 +108,7 @@ public class CandidatesGuardTests(ApiFactory factory)
     [InlineData(CandidateStatus.DetailsSubmitted)]
     [InlineData(CandidateStatus.PendingReview)]
     [InlineData(CandidateStatus.ReadyForActivation)]
-    [InlineData(CandidateStatus.Rejected)]
+    [InlineData(CandidateStatus.Closed)]
     public async Task Regenerate_returns_409_when_the_candidate_can_no_longer_edit(CandidateStatus status)
     {
         using var client = await AdminAsync();
@@ -158,7 +158,7 @@ public class CandidatesGuardTests(ApiFactory factory)
         using var response = await client.PostAsync($"{CandidatesUrl}/{created.Candidate.Id}/link", Json("{}"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.False((await response.Content.ReadFromJsonAsync<CandidateLinkResponse>())!.EmailSent);
+        Assert.Equal(LinkEmailResult.NotRequested, (await response.Content.ReadFromJsonAsync<CandidateLinkResponse>())!.Email);
         Assert.DoesNotContain(factory.EmailSender.Sent, message => message.To == email);
     }
 

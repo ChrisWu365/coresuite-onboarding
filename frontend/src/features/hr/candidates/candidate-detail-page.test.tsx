@@ -40,7 +40,7 @@ describe('candidate detail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show all 6 events' }))
     // The progress bar also names its "Invited" step, so look outside it.
     expect(screen.getAllByText('Invited').filter((el) => !el.closest('[aria-label="Onboarding progress"]'))).toHaveLength(1)
-    expect(screen.getByText('Changes requested')).toBeTruthy()
+    expect(screen.getAllByText('Changes requested')).toHaveLength(2) // the history row and the alert (AC-46.22)
     expect(screen.getByText('ada@example.com')).toBeTruthy()
     expect(screen.getByText('Engineer')).toBeTruthy()
     expect(screen.getByText('•• ••• 1990')).toBeTruthy() // AC-28.2
@@ -52,7 +52,7 @@ describe('candidate detail', () => {
     expect(screen.getByText('Charles Babbage')).toBeTruthy()
     expect(screen.getByText('021 555 0199')).toBeTruthy()
     expect(screen.getByText('Friend')).toBeTruthy()
-    expect(screen.getByRole('note').textContent).toBe('Review note: Please add your phone number')
+    expect(screen.getByText('Reason: Please add your phone number')).toBeTruthy()
 
     const items = within(screen.getByRole('list', { name: 'History' })).getAllByRole('listitem')
     const texts = items.map((item) => item.textContent ?? '')
@@ -62,6 +62,23 @@ describe('candidate detail', () => {
     expect(texts[3]).toMatch(/^Converted to employeeEmployee ID: emp-1233 Dec 2026, 1:00\spm$/)
     expect(texts[4]).toMatch(/^Review started3 Dec 2026, 3:00\spm$/)
     expect(texts[5]).toMatch(/^Onboarding step saved by the candidateStep: Tax and bank3 Dec 2026, 2:00\spm$/)
+  })
+
+  it('AC-46.1 AC-46.20 words the history of closing and correcting, and keeps the old rejections', async () => {
+    const row = (action: string, reason: string, day: number) => ({ action, fromStatus: null, toStatus: null, reason, actor: 'admin', occurredAt: `2026-12-0${day}T00:00:00Z` })
+    serveDetail(
+      detailOf({
+        status: 'Closed',
+        history: [row('Rejected', 'Old reason', 1), row('InvitationCorrected', 'email, positionTitle', 2), row('Closed', 'Took another job.', 3)],
+      }),
+    )
+    renderApp(`/app/candidates/${detailId}`)
+    await screen.findByRole('heading', { name: 'Ada Lovelace' })
+
+    const texts = within(screen.getByRole('list', { name: 'History' })).getAllByRole('listitem').map((item) => item.textContent ?? '')
+    expect(texts[0]).toContain('RejectedReason: Old reason')
+    expect(texts[1]).toContain('Details correctedChanged: email, job role')
+    expect(texts[2]).toContain('Candidate closedReason: Took another job.')
   })
 
   it('AC-17.6 labels the Activated history row and names the employee', async () => {
@@ -101,14 +118,14 @@ describe('candidate detail', () => {
   })
 
   it.each<[CandidateStatus, string[]]>([
-    ['Invited', ['Regenerate link']],
+    ['Invited', ['Close candidate', 'Correct details', 'Regenerate link']],
     ['DetailsSubmitted', ['Upload']],
-    ['PendingReview', ['Reject', 'Request changes', 'Approve & Generate Contract', 'Upload']],
-    ['ContractReady', ['Regenerate link', 'Upload']],
+    ['PendingReview', ['Close candidate', 'Request changes', 'Approve & Generate Contract', 'Upload']],
+    ['ContractReady', ['Close candidate', 'Regenerate link', 'Upload']],
     // AC-22.16: a signed candidate who lost the link can still reach the H&S induction.
     ['ContractSigned', ['Regenerate link']],
     ['ReadyForActivation', ['Activate worker', 'Upload']],
-    ['Rejected', ['Upload']],
+    ['Closed', ['Upload']],
   ])('AC-13.5 AC-17.2 AC-22.16 offers only the legal actions for %s', async (status, expected) => {
     serveDetail(detailOf({ status }))
     renderApp(`/app/candidates/${detailId}`)

@@ -1,3 +1,4 @@
+import { lastDayDetail } from '@/features/hr/shared/correction-details'
 import { documentTypeLabelByCode } from '@/features/hr/shared/document-types'
 import { HistoryList } from '@/features/hr/shared/history-list'
 import type { EmployeeHistoryEntry } from './employees-api'
@@ -7,6 +8,17 @@ const actionLabels: Record<string, string> = {
   DocumentUploaded: 'Document uploaded',
   SiteAssigned: 'Assigned to a site',
   SiteAssignmentEnded: 'Site assignment ended',
+  EmployeeActivated: 'Activated as an employee',
+  OffboardingStarted: 'Offboarding started',
+  OffboardingCancelled: 'Offboarding cancelled',
+  OffboardingDateChanged: 'Last day changed',
+  OffboardingCompleted: 'Offboarding completed',
+  HsAssigned: 'H&S document assigned',
+  HsAcknowledged: 'H&S document acknowledged',
+  HsLinkRegenerated: 'New H&S link made',
+  HsLinkEmailQueued: 'H&S link email queued',
+  HsLinkEmailRetried: 'H&S link email retried',
+  HsLinkEmailCancelled: 'H&S link email cancelled',
 }
 
 // `reason` holds the document type code for uploads and the site name for assignments.
@@ -15,6 +27,10 @@ function detail(entry: EmployeeHistoryEntry): string | null {
   switch (entry.action) {
     case 'DocumentUploaded':
       return `Document type: ${documentTypeLabelByCode(entry.reason)}`
+    case 'OffboardingStarted':
+    case 'OffboardingCancelled':
+    case 'OffboardingDateChanged':
+      return lastDayDetail(entry.action, entry.reason)
     case 'SiteAssigned':
     case 'SiteAssignmentEnded':
       return `Site: ${entry.reason}`

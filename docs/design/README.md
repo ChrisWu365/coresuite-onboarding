@@ -40,7 +40,8 @@ This folder holds the approved UI redesign (PRD §11). Implementation slices rea
 | `prototype/PlatformRecovery.dc.html` | Platform company page with recovery: invite a replacement owner (with reason, pending, expired, errors), member list with two-factor reset, reply-to address (State tweak, click-through, prototype strip for the next attempt) | 42 |
 | `prototype/CompanyName.dc.html` | Company name in the email as received (sender, Reply-To, sign-off), at the top of the candidate and H&S portals, and in the template editor placeholders (State tweak, strip for reply-to, layout and link) | 42 |
 | `prototype/Workspaces.dc.html` | The three areas and the ways between them: company workspace, platform console, candidate portal; workspace menu, account menu, pages without a company, sign-in return, old links (State tweak, click-through, prototype strip with the address, companies and platform right) | 45 |
-| `prototype/canvas.json` | Board layout of the canvas, in ten pages (one per slice area) | n/a |
+| `prototype/Corrections.dc.html` | Close candidate, correct an invited candidate, request changes by email, the three email results, cancel an offboarding or change its last day, the dashboard task, the email as received and the link of a closed candidate (State tweak, click-through, prototype strip for screen, status, access and a failing save) | 46 |
+| `prototype/canvas.json` | Board layout of the canvas, in eleven pages (one per slice area) | n/a |
 | `generator/build.mjs` | Tokens and component helpers every prototype is built from | n/a |
 | `generator/pages.mjs` | Design system, employees and dashboard screens with their mock data | n/a |
 | `generator/screens-*.mjs` | The other screens, by slice | n/a |

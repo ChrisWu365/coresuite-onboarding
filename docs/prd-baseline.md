@@ -160,3 +160,5 @@ Decisions (human, 2026-12-28):
 Not planned: global search, a notification centre, saved views, bulk actions.
 
 To be delivered as slices 45-48 (`docs/slices/`), in this order: 45 separate workspaces, 46 candidate and offboarding corrections, 47 navigation and dashboard links, 48 first-run set-up and work flow. 45 comes first so that later slices do not build on URLs that are about to move.
+
+Change (human, 2026-12-28): closing a candidate after signing moves from slice 46 to its own slice 49, because only that part waits for the lawyer's check. Slice 46 is designed without it; slice 49 comes once the check is done.

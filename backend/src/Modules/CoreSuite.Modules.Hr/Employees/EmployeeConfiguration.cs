@@ -33,6 +33,9 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(employee => employee.EndDate).HasColumnName("end_date").HasColumnType("date");
         builder.Property(employee => employee.LifecycleStatus).HasColumnName("lifecycle_status").HasConversion<string>().HasMaxLength(30);
 
+        builder.Property(employee => employee.StatusBeforeOffboarding).HasColumnName("status_before_offboarding")
+            .HasConversion<string>().HasMaxLength(30);
+
         // One employee per candidate. The unique index is what finally refuses a second activation of the same
         // candidate; an activated candidate cannot be deleted from under its employee.
         builder.Property(employee => employee.CandidateId).HasColumnName("candidate_id");

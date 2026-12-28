@@ -72,7 +72,7 @@ public class CandidatePortalAgreementTests(ApiFactory factory)
     [InlineData(CandidateStatus.Invited, "no_agreement")]
     [InlineData(CandidateStatus.PendingReview, "no_agreement")]
     [InlineData(CandidateStatus.ReadyForActivation, "no_agreement")]
-    [InlineData(CandidateStatus.Rejected, "closed")]
+    [InlineData(CandidateStatus.Closed, "closed")]
     public async Task A_candidate_without_a_generated_agreement_gets_403(CandidateStatus status, string reason)
     {
         using var admin = await AdminAsync();

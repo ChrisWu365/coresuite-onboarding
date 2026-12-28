@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using CoreSuite.Modules.Hr.EmailTemplates;
+using CoreSuite.Modules.Hr.Features.Candidates;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.ContractKit;
 using static CoreSuite.IntegrationTests.EmailTemplateKit;
@@ -158,7 +159,7 @@ public class EmailTemplateSenderTests(ApiFactory factory)
 
             var link = await CreateAsync(admin, email, sendEmail: true);
 
-            Assert.False(link.EmailSent);
+            Assert.Equal(LinkEmailResult.Failed, link.Email);
         }
         finally
         {

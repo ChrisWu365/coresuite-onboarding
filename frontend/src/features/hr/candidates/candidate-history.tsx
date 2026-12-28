@@ -1,3 +1,4 @@
+import { correctedFields } from '@/features/hr/shared/correction-details'
 import { documentTypeLabelByCode } from '@/features/hr/shared/document-types'
 import { HistoryList } from '@/features/hr/shared/history-list'
 import type { CandidateHistoryEntry } from './candidates-api'
@@ -18,7 +19,11 @@ const actionLabels: Record<string, string> = {
   ReviewStarted: 'Review started',
   ChangesRequested: 'Changes requested',
   Approved: 'Approved',
+  // History stored before closing replaced rejecting keeps the old action name.
   Rejected: 'Rejected',
+  Closed: 'Candidate closed',
+  InvitationCorrected: 'Details corrected',
+  ContractCancelled: 'Agreement cancelled',
   DocumentUploaded: 'Document uploaded',
   DocumentReplaced: 'Document replaced',
   Activated: 'Worker activated',
@@ -47,6 +52,8 @@ function detail(entry: CandidateHistoryEntry): string | null {
       return `Step: ${stepLabels[entry.reason] ?? entry.reason}`
     case 'EmailRetried':
       return `Job: ${entry.reason}`
+    case 'InvitationCorrected':
+      return correctedFields(entry.reason)
     case 'Activated':
     case 'ConvertedToEmployee':
       return `Employee ID: ${entry.reason}`

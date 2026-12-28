@@ -662,6 +662,167 @@
         }
       }
     },
+    "/api/admin/candidates/{id}/close": {
+      "post": {
+        "tags": [
+          "Candidates"
+        ],
+        "summary": "Closes the candidate with a reason; final. The candidate is not emailed. `409` once signed, active or closed.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseCandidateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseCandidateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseCandidateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDetail"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/candidates/{id}/documents": {
       "post": {
         "tags": [
@@ -1010,6 +1171,167 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/candidates/{id}/invitation": {
+      "put": {
+        "tags": [
+          "Candidates"
+        ],
+        "summary": "Corrects the invitation of an `Invited` candidate. A changed email replaces the link and emails it. `403` for a\n`payRate` or a changed email without `pay.read`, and for a changed email of a candidate who entered details\nwithout `sensitive_data.read` and `health.read` as well. `409` under `email` for a taken address, and in any other status.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectInvitationRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectInvitationRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectInvitationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectInvitationResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectInvitationResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectInvitationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
                 }
               }
             }
@@ -1459,171 +1781,12 @@
         }
       }
     },
-    "/api/admin/candidates/{id}/reject": {
-      "post": {
-        "tags": [
-          "Candidates"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RejectRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RejectRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/RejectRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/CandidateDetail"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CandidateDetail"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CandidateDetail"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/admin/candidates/{id}/request-changes": {
       "post": {
         "tags": [
           "Candidates"
         ],
+        "summary": "Sends a `PendingReview` candidate back to edit and emails them the reason and a new link.",
         "parameters": [
           {
             "name": "id",
@@ -1701,17 +1864,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/CandidateDetail"
+                  "$ref": "#/components/schemas/RequestChangesResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CandidateDetail"
+                  "$ref": "#/components/schemas/RequestChangesResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CandidateDetail"
+                  "$ref": "#/components/schemas/RequestChangesResponse"
                 }
               }
             }
@@ -5729,6 +5892,286 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "Changes the last day of a running offboarding. `409` in any other status.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLastDayRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLastDayRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLastDayRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeDetail"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/employees/{id}/offboarding/cancel": {
+      "post": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "Cancels a running offboarding: the employee returns to the earlier status. `409` in any other status.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeDetail"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeDetail"
                 }
               }
             }
@@ -13259,7 +13702,7 @@
           "candidate",
           "submissionUrl",
           "expiresAt",
-          "emailSent"
+          "email"
         ],
         "type": "object",
         "properties": {
@@ -13276,9 +13719,9 @@
             "description": "When the new link expires (UTC).",
             "format": "date-time"
           },
-          "emailSent": {
-            "type": "boolean",
-            "description": "False when the email did not go out; the admin copies the link instead."
+          "email": {
+            "description": "`Sent` or `Failed`; after a failure the admin copies the link instead.",
+            "$ref": "#/components/schemas/LinkEmailResult"
           }
         },
         "description": "The approval's answer: the candidate, and the new link the candidate continues with (shown once, like at the invite)."
@@ -13519,7 +13962,8 @@
           "signature",
           "induction",
           "previousEmployment",
-          "withheld"
+          "withheld",
+          "hasEnteredDetails"
         ],
         "type": "object",
         "properties": {
@@ -13699,9 +14143,12 @@
             "items": {
               "$ref": "#/components/schemas/WithheldGroup"
             }
+          },
+          "hasEnteredDetails": {
+            "type": "boolean"
           }
         },
-        "description": "A candidate detail. It holds no full value of the groups `Personal`, `Health` or `Pay` (slice 41): only\npartly hidden text (`dateOfBirthMasked`, `addressMasked`), flags and counts. The full values come from the show\nendpoints (`personal-details`, `health-details`, `pay-rate`), each of which writes a log entry.\n`Withheld` lists every group of details the caller's role may not read (empty for full access); what belongs to those\ngroups is `null`: `Personal` (no `sensitive_data.read`) the masked date of birth, address, visa, IRD, tax,\nKiwiSaver and bank details and the signer IP addresses, `Health` (no `health.read`) the health summary,\n`Pay` (no `pay.read`) `payRateSet`. The amounts in the history reason of an approval read \"Pay rate changed.\".\nNames, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown."
+        "description": "A candidate detail. It holds no full value of the groups `Personal`, `Health` or `Pay` (slice 41): only\npartly hidden text (`dateOfBirthMasked`, `addressMasked`), flags and counts. The full values come from the show\nendpoints (`personal-details`, `health-details`, `pay-rate`), each of which writes a log entry.\n`Withheld` lists every group of details the caller's role may not read (empty for full access); what belongs to those\ngroups is `null`: `Personal` (no `sensitive_data.read`) the masked date of birth, address, visa, IRD, tax,\nKiwiSaver and bank details and the signer IP addresses, `Health` (no `health.read`) the health summary,\n`Pay` (no `pay.read`) `payRateSet`. The amounts in the history reason of an approval read \"Pay rate changed.\".\n`HasEnteredDetails` is true once the candidate has saved details or uploaded a document: changing the email always\nneeds `pay.read`, and for such a candidate `sensitive_data.read` and `health.read` as well.\nNames, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown."
       },
       "CandidateFormResponse": {
         "required": [
@@ -13923,7 +14370,7 @@
           "candidate",
           "submissionUrl",
           "expiresAt",
-          "emailSent",
+          "email",
           "contractTemplate"
         ],
         "type": "object",
@@ -13941,8 +14388,8 @@
             "type": "string",
             "format": "date-time"
           },
-          "emailSent": {
-            "type": "boolean"
+          "email": {
+            "$ref": "#/components/schemas/LinkEmailResult"
           },
           "contractTemplate": {
             "oneOf": [
@@ -13955,7 +14402,7 @@
             ]
           }
         },
-        "description": "The only response that carries the submission link. The token in `SubmissionUrl` is not stored,\nso it cannot be shown again; a lost link is replaced by regenerating it. `SubmissionUrl` is `null` unless the\ncaller holds `sensitive_data.read`, `health.read` and `pay.read` (the link opens all three kinds of detail);\nthe link is then emailed to the candidate even when `sendEmail` was false. `ContractTemplate` is the template version\nthe candidate is locked to (empty for candidates from before versions were locked)."
+        "description": "The only response that carries the submission link. The token in `SubmissionUrl` is not stored,\nso it cannot be shown again; a lost link is replaced by regenerating it. `SubmissionUrl` is `null` unless the\ncaller holds `sensitive_data.read`, `health.read` and `pay.read` (the link opens all three kinds of detail);\nthe link is then emailed to the candidate even when `sendEmail` was false. `Email` says what happened to that email. `ContractTemplate` is the template version\nthe candidate is locked to (empty for candidates from before versions were locked)."
       },
       "CandidateOnboardingDetail": {
         "required": [
@@ -14218,7 +14665,7 @@
           "ContractSigned",
           "ReadyForActivation",
           "Active",
-          "Rejected"
+          "Closed"
         ],
         "description": "Lifecycle of an onboarding candidate. Serialized by name in JSON and stored by name in the database. The candidate\nenters `ContractSigned` by signing the agreement and `ReadyForActivation` by signing the H&amp;S declaration; `ReadyForActivation` becomes `Active` when HR activates the worker."
       },
@@ -14464,6 +14911,19 @@
         },
         "description": "The read-only view of a finished candidate. It is built field by field, never from the form response, so a full\nIRD number, bank account or health detail cannot reach the wire: only string? CandidateSummaryResponse.IrdNumberLast3 and\nstring? CandidateSummaryResponse.BankAccountLast4 exist. A `null` member means the candidate never provided it.\n`HasSignedAgreement` tells the page to offer the signed agreement download (`agreement/signed`),\n`HasSignedHsAcknowledgement` the signed H&amp;S acknowledgement download (`hs-acknowledgement/signed`)."
       },
+      "ChangeLastDayRequest": {
+        "required": [
+          "offboardingDate"
+        ],
+        "type": "object",
+        "properties": {
+          "offboardingDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "description": "The new last day of a running offboarding; the notes stay."
+      },
       "ChangeMemberRoleRequest": {
         "required": [
           "roleId"
@@ -14561,6 +15021,18 @@
           }
         },
         "description": "Move a company to another status."
+      },
+      "CloseCandidateRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "description": "Why the application is closed (1 to 1000 characters). Everyone who may open the candidate can read it."
       },
       "ContractResponse": {
         "required": [
@@ -14764,6 +15236,67 @@
           }
         },
         "description": "One published version and its original Word file."
+      },
+      "CorrectInvitationRequest": {
+        "required": [
+          "fullName",
+          "email",
+          "positionTitle"
+        ],
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "positionTitle": {
+            "type": "string"
+          },
+          "payRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "startDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        },
+        "description": "The corrected invitation of an `Invited` candidate. A missing `PayRate` or `StartDate` leaves the stored value;\na start date is checked against today only when it changes. `PayRate` and a changed `Email` need `pay.read` (403)."
+      },
+      "CorrectInvitationResponse": {
+        "required": [
+          "candidate",
+          "link"
+        ],
+        "type": "object",
+        "properties": {
+          "candidate": {
+            "description": "The candidate after the correction.",
+            "$ref": "#/components/schemas/CandidateDetail"
+          },
+          "link": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The new link when the email address changed; otherwise `null`: the old link stays and nothing is sent.",
+                "$ref": "#/components/schemas/IssuedCandidateLink"
+              }
+            ]
+          }
+        },
+        "description": "The answer to a correction of the invitation."
       },
       "CreateCandidateRequest": {
         "required": [
@@ -14978,7 +15511,8 @@
           "VisaExpired",
           "EmailFailed",
           "ContractsAwaitingSignature",
-          "HsOutstanding"
+          "HsOutstanding",
+          "LastDayPassed"
         ],
         "description": "The kinds of dashboard task."
       },
@@ -15209,6 +15743,7 @@
           "AgreementReady",
           "AgreementSigned",
           "OnboardingComplete",
+          "ChangesRequested",
           "Default"
         ],
         "description": "The predefined templates; only these exist because only these emails are sent. Stored as the name\n(`email_templates.key`)."
@@ -16530,6 +17065,33 @@
         },
         "description": "Invite the company's first Owner, or a replacement Owner while it still has Owners."
       },
+      "IssuedCandidateLink": {
+        "required": [
+          "submissionUrl",
+          "expiresAt",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "submissionUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The link; `null` unless the caller holds `sensitive_data.read`, `health.read` and `pay.read`."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "When the link expires (UTC).",
+            "format": "date-time"
+          },
+          "email": {
+            "description": "What happened to the email with the link.",
+            "$ref": "#/components/schemas/LinkEmailResult"
+          }
+        },
+        "description": "A newly issued candidate link, shown once. The previous link no longer works."
+      },
       "KiwiSaverStatus": {
         "enum": [
           "Enrolled",
@@ -16546,6 +17108,14 @@
           "Inactive"
         ],
         "description": "Lifecycle of an employee. Serialized by name in JSON and stored by name in the database. An employee starts in\n`OnboardingInProgress`; the state machine in `Employee.Lifecycle.cs` governs every move."
+      },
+      "LinkEmailResult": {
+        "enum": [
+          "Sent",
+          "NotRequested",
+          "Failed"
+        ],
+        "description": "What happened to the email that carries a candidate's link. A failed email never undoes the saved change."
       },
       "LockedHsVersion": {
         "required": [
@@ -17186,17 +17756,6 @@
           }
         }
       },
-      "RejectRequest": {
-        "required": [
-          "reason"
-        ],
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string"
-          }
-        }
-      },
       "RenameTenantRequest": {
         "required": [
           "name",
@@ -17230,6 +17789,24 @@
             "type": "string"
           }
         }
+      },
+      "RequestChangesResponse": {
+        "required": [
+          "candidate",
+          "link"
+        ],
+        "type": "object",
+        "properties": {
+          "candidate": {
+            "description": "The candidate, `Invited` again.",
+            "$ref": "#/components/schemas/CandidateDetail"
+          },
+          "link": {
+            "description": "The new link; the old one no longer works.",
+            "$ref": "#/components/schemas/IssuedCandidateLink"
+          }
+        },
+        "description": "The answer to a request for changes."
       },
       "ResetMemberTwoFactorRequest": {
         "required": [

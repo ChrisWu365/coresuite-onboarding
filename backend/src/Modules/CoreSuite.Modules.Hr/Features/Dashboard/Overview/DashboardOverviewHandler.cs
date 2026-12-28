@@ -11,7 +11,7 @@ namespace CoreSuite.Modules.Hr.Features.Dashboard.Overview;
 /// </summary>
 public sealed class DashboardOverviewHandler(HrDbContext db, ICurrentMember member)
 {
-    // Invited up to ReadyForActivation: every candidate still on the way in (Rejected and Active are finished).
+    // Invited up to ReadyForActivation: every candidate still on the way in (Closed and Active are finished).
     private static readonly CandidateStatus[] OnboardingStatuses =
     [
         CandidateStatus.Invited, CandidateStatus.DetailsSubmitted, CandidateStatus.PendingReview,

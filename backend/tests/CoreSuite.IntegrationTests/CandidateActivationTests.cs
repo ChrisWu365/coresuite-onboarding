@@ -147,7 +147,7 @@ public class CandidateActivationTests(ApiFactory factory)
     [InlineData(CandidateStatus.PendingReview)]
     [InlineData(CandidateStatus.ContractReady)]
     [InlineData(CandidateStatus.ContractSigned)]
-    [InlineData(CandidateStatus.Rejected)]
+    [InlineData(CandidateStatus.Closed)]
     [Trait("AC", "AC-17.8")]
     public async Task A_candidate_in_any_other_status_returns_409_and_changes_nothing(CandidateStatus status)
     {

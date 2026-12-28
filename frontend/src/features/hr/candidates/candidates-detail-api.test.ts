@@ -5,7 +5,8 @@ import { detailId, detailOf, issuedLink } from '@/test/candidates'
 import { mockApiResponse } from '@/test/render-app'
 import {
   activateCandidate,
-  decideCandidate,
+  closeCandidate,
+  requestChanges,
   getCandidate,
   regenerateLink,
   approveCandidate,
@@ -50,7 +51,7 @@ describe('getCandidate', () => {
 })
 
 describe('approveCandidate', () => {
-  const result = { candidate: detailOf(), submissionUrl: 'https://example.test/onboard/x', expiresAt: '2026-12-10T00:00:00Z', emailSent: true }
+  const result = { candidate: detailOf(), submissionUrl: 'https://example.test/onboard/x', expiresAt: '2026-12-10T00:00:00Z', email: 'Sent' }
 
   it('AC-13.12 posts the pay rate and returns the candidate with the new link', async () => {
     mockApiResponse(200, result)
@@ -71,11 +72,14 @@ describe('approveCandidate', () => {
   })
 })
 
-describe('decideCandidate', () => {
-  it.each(['request-changes', 'reject'] as const)('posts the reason to %s', async (action) => {
+describe('closeCandidate and requestChanges', () => {
+  it.each([
+    ['close', closeCandidate],
+    ['request-changes', requestChanges],
+  ] as const)('posts the reason to %s', async (action, call) => {
     mockApiResponse(200, detailOf())
 
-    await decideCandidate(detailId, action, 'Because')
+    await call(detailId, 'Because')
 
     expect(lastPath()).toBe(`/api/admin/candidates/${detailId}/${action}`)
     expect(await lastRequest().clone().json()).toEqual({ reason: 'Because' })
@@ -84,7 +88,7 @@ describe('decideCandidate', () => {
   it('carries the validation message for the reason', async () => {
     mockApiResponse(400, { status: 400, title: 'Validation failed', errors: { reason: ['Reason is required.'] } })
 
-    expect((await failure(decideCandidate(detailId, 'reject', ''))).fieldErrors).toEqual({ reason: ['Reason is required.'] })
+    expect((await failure(closeCandidate(detailId, ''))).fieldErrors).toEqual({ reason: ['Reason is required.'] })
   })
 })
 

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CoreSuite.SharedKernel;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
@@ -45,6 +46,8 @@ public sealed record CandidateHistoryEntry(
 /// groups is <c>null</c>: <c>Personal</c> (no <c>sensitive_data.read</c>) the masked date of birth, address, visa, IRD, tax,
 /// KiwiSaver and bank details and the signer IP addresses, <c>Health</c> (no <c>health.read</c>) the health summary,
 /// <c>Pay</c> (no <c>pay.read</c>) <c>payRateSet</c>. The amounts in the history reason of an approval read "Pay rate changed.".
+/// <c>HasEnteredDetails</c> is true once the candidate has saved details or uploaded a document: changing the email always
+/// needs <c>pay.read</c>, and for such a candidate <c>sensitive_data.read</c> and <c>health.read</c> as well.
 /// Names, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown.
 /// </summary>
 public sealed record CandidateDetail(
@@ -77,11 +80,12 @@ public sealed record CandidateDetail(
     CandidateSignatureResponse? Signature,
     CandidateInduction? Induction,
     PreviousEmploymentInfo? PreviousEmployment,
-    IReadOnlyList<WithheldGroup> Withheld)
+    IReadOnlyList<WithheldGroup> Withheld,
+    bool HasEnteredDetails)
 {
     internal static CandidateDetail From(
         Candidate candidate, IEnumerable<AuditLog> history, IReadOnlyList<DocumentResponse> documents, CandidateAgreementInfo agreement,
-        PreviousEmploymentInfo? previousEmployment, DetailAccess access) => new(
+        PreviousEmploymentInfo? previousEmployment, bool hasEnteredDetails, DetailAccess access) => new(
         candidate.Id,
         candidate.FullName,
         candidate.Email,
@@ -111,7 +115,8 @@ public sealed record CandidateDetail(
         agreement.Signature is { } signature && !access.Personal ? signature with { IpAddressMasked = null } : agreement.Signature,
         agreement.Induction is { } induction && !access.Personal ? induction with { IpAddressMasked = null } : agreement.Induction,
         previousEmployment,
-        access.Withheld());
+        access.Withheld(),
+        hasEnteredDetails);
 }
 
 /// <summary>
@@ -124,11 +129,41 @@ public sealed record PreviousEmploymentInfo(Guid Id, string FullName, DateOnly? 
 /// The only response that carries the submission link. The token in <c>SubmissionUrl</c> is not stored,
 /// so it cannot be shown again; a lost link is replaced by regenerating it. <c>SubmissionUrl</c> is <c>null</c> unless the
 /// caller holds <c>sensitive_data.read</c>, <c>health.read</c> and <c>pay.read</c> (the link opens all three kinds of detail);
-/// the link is then emailed to the candidate even when <c>sendEmail</c> was false. <c>ContractTemplate</c> is the template version
+/// the link is then emailed to the candidate even when <c>sendEmail</c> was false. <c>Email</c> says what happened to that email. <c>ContractTemplate</c> is the template version
 /// the candidate is locked to (empty for candidates from before versions were locked).
 /// </summary>
 public sealed record CandidateLinkResponse(
-    CandidateSummary Candidate, string? SubmissionUrl, DateTimeOffset ExpiresAt, bool EmailSent, LockedTemplate? ContractTemplate);
+    CandidateSummary Candidate, string? SubmissionUrl, DateTimeOffset ExpiresAt, LinkEmailResult Email, LockedTemplate? ContractTemplate);
+
+/// <summary>What happened to the email that carries a candidate's link. A failed email never undoes the saved change.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<LinkEmailResult>))]
+public enum LinkEmailResult
+{
+    /// <summary>The email went out.</summary>
+    Sent,
+
+    /// <summary>The caller chose not to send one.</summary>
+    NotRequested,
+
+    /// <summary>Sending failed; the link must be passed on another way.</summary>
+    Failed,
+}
+
+/// <summary>A newly issued candidate link, shown once. The previous link no longer works.</summary>
+/// <param name="SubmissionUrl">The link; <c>null</c> unless the caller holds <c>sensitive_data.read</c>, <c>health.read</c> and <c>pay.read</c>.</param>
+/// <param name="ExpiresAt">When the link expires (UTC).</param>
+/// <param name="Email">What happened to the email with the link.</param>
+public sealed record IssuedCandidateLink(string? SubmissionUrl, DateTimeOffset ExpiresAt, LinkEmailResult Email);
+
+/// <summary>The answer to a correction of the invitation.</summary>
+/// <param name="Candidate">The candidate after the correction.</param>
+/// <param name="Link">The new link when the email address changed; otherwise <c>null</c>: the old link stays and nothing is sent.</param>
+public sealed record CorrectInvitationResponse(CandidateDetail Candidate, IssuedCandidateLink? Link);
+
+/// <summary>The answer to a request for changes.</summary>
+/// <param name="Candidate">The candidate, <c>Invited</c> again.</param>
+/// <param name="Link">The new link; the old one no longer works.</param>
+public sealed record RequestChangesResponse(CandidateDetail Candidate, IssuedCandidateLink Link);
 
 /// <summary>Expected business failures of the candidate slices; the controller maps each to its HTTP status.</summary>
 internal static class CandidateErrors

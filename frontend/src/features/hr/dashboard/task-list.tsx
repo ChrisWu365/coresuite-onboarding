@@ -15,6 +15,7 @@ const titles: Record<DashboardTaskKind, string> = {
   EmailFailed: 'Email failed to send',
   ContractsAwaitingSignature: 'Contracts awaiting signature',
   HsOutstanding: 'H&S acknowledgements outstanding',
+  LastDayPassed: 'Last day has passed',
 }
 
 const rowClass = 'flex items-center gap-3 px-5 py-3 hover:bg-subtle'

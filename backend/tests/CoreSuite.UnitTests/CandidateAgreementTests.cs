@@ -116,8 +116,8 @@ public class CandidateAgreementTests
     [InlineData(CandidateStatus.ContractReady, true, "expired")]
     [InlineData(CandidateStatus.ReadyForActivation, false, "locked")]
     [InlineData(CandidateStatus.Active, true, "locked")]
-    [InlineData(CandidateStatus.Rejected, true, "closed")]
-    [InlineData(CandidateStatus.Rejected, false, "closed")]
+    [InlineData(CandidateStatus.Closed, true, "closed")]
+    [InlineData(CandidateStatus.Closed, false, "closed")]
     public void The_portal_denial_follows_the_status_then_the_expiry(CandidateStatus status, bool expired, string? reason)
     {
         var candidate = InStatus(status);
@@ -133,7 +133,7 @@ public class CandidateAgreementTests
     [InlineData(CandidateStatus.Invited, false, "no_agreement")]
     [InlineData(CandidateStatus.PendingReview, false, "no_agreement")]
     [InlineData(CandidateStatus.ReadyForActivation, false, "no_agreement")]
-    [InlineData(CandidateStatus.Rejected, false, "closed")]
+    [InlineData(CandidateStatus.Closed, false, "closed")]
     public void The_agreement_is_shown_only_in_contract_ready_with_a_working_link(CandidateStatus status, bool expired, string? reason)
     {
         var candidate = InStatus(status);

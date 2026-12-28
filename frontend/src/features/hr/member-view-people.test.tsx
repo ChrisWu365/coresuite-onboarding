@@ -68,12 +68,12 @@ describe('AC-31.17 read-only Member view: candidates', () => {
     expect(screen.getByRole('button', { name: 'Download passport.pdf' })).toBeTruthy()
   })
 
-  it('AC-31.15 a role that manages candidates but cannot read pay rates may reject, not approve', async () => {
+  it('AC-31.15 a role that manages candidates but cannot read pay rates may close, not approve', async () => {
     signInAs('Admin', permissionsOf.Admin.filter((permission) => permission !== 'pay.read'))
     serveDetail(detailOf({ status: 'PendingReview' }))
     renderApp(`/app/candidates/${candidateId}`)
 
-    expect(await screen.findByRole('button', { name: 'Reject' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Close candidate' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Approve & Generate Contract' })).toBeNull()
   })
 

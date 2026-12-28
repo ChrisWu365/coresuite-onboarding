@@ -34,7 +34,7 @@ describe('candidate header', () => {
     expect(header.queryByText(/per hour/)).toBeNull()
     const actions = within(header.getByRole('region', { name: 'Actions' }))
     expect(actions.getAllByRole('button').map((button) => [button.textContent, button.getAttribute('data-variant')])).toEqual([
-      ['Reject', 'danger'],
+      ['Close candidate', 'danger'],
       ['Request changes', 'secondary'],
       ['Approve & Generate Contract', 'primary'],
     ])
@@ -48,15 +48,15 @@ describe('candidate header', () => {
 
   it.each<[CandidateDetail['status'], string[]]>([
     ['ReadyForActivation', ['Activate worker']],
-    ['Invited', ['Regenerate link']],
-    ['ContractReady', ['Regenerate link']],
+    ['Invited', ['Close candidate', 'Correct details', 'Regenerate link']],
+    ['ContractReady', ['Close candidate', 'Regenerate link']],
     ['ContractSigned', ['Regenerate link']],
   ])('AC-22.16 %s offers its action as a header button', async (status, names) => {
     await open({ status })
 
     const buttons = within(headerOf().getByRole('region', { name: 'Actions' })).getAllByRole('button')
     expect(buttons.map((button) => button.textContent)).toEqual(names)
-    expect(buttons[0]!.getAttribute('data-variant')).toBe(status === 'ReadyForActivation' ? 'primary' : 'secondary')
+    expect(buttons.at(-1)!.getAttribute('data-variant')).toBe(status === 'ReadyForActivation' ? 'primary' : 'secondary')
   })
 
   it('AC-22.16 the header button opens the same dialog as before', async () => {
@@ -129,8 +129,8 @@ describe('onboarding progress', () => {
     expect(steps().some((item) => item.getAttribute('aria-current'))).toBe(false)
   })
 
-  it('AC-22.17 a Rejected candidate has no progress bar', async () => {
-    await open({ status: 'Rejected' })
+  it('AC-22.17 a Closed candidate has no progress bar', async () => {
+    await open({ status: 'Closed' })
 
     expect(progress()).toBeNull()
   })

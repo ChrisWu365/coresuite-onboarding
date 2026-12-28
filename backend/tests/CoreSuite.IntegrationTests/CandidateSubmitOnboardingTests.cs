@@ -116,17 +116,18 @@ public class CandidateSubmitOnboardingTests(ApiFactory factory)
         using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
         var created = await CreateAsync(admin, requireReview: true);
         var id = created.Candidate.Id;
+        var token = string.Empty;
         await ChangeAsync(factory, id, candidate =>
         {
             candidate.FillAndSubmit(DateTimeOffset.UtcNow);
-            candidate.RequestChanges("Please redo.", DateTimeOffset.UtcNow);
+            token = candidate.RequestChanges("Please redo.", DateTimeOffset.UtcNow);
         });
         await factory.StripWizardDetailsAsync(id);
         using var client = factory.CreateClient();
 
-        using var refused = await PostSubmitAsync(client, TokenOf(created));
-        await CompleteWizardAsync(client, TokenOf(created));
-        using var accepted = await PostSubmitAsync(client, TokenOf(created));
+        using var refused = await PostSubmitAsync(client, token);
+        await CompleteWizardAsync(client, token);
+        using var accepted = await PostSubmitAsync(client, token);
 
         await AssertFieldErrorAsync(refused, HttpStatusCode.BadRequest, "legalFirstName", "Legal first name is required.");
         Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);

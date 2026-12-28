@@ -8,15 +8,15 @@ public class CandidateReviewDecisionTests
 {
     [Theory]
     [InlineData(CandidateTrigger.RequestChanges)]
-    [InlineData(CandidateTrigger.Reject)]
+    [InlineData(CandidateTrigger.Close)]
     public void A_review_decision_stores_its_trimmed_reason(CandidateTrigger trigger)
     {
         var candidate = CandidateTransitionKit.InStatus(CandidateStatus.PendingReview);
         var reason = new string('r', Candidate.ReviewNoteMaxLength);
 
-        if (trigger == CandidateTrigger.Reject)
+        if (trigger == CandidateTrigger.Close)
         {
-            candidate.Reject($"  {reason}  ");
+            candidate.Close($"  {reason}  ");
         }
         else
         {
@@ -30,9 +30,9 @@ public class CandidateReviewDecisionTests
     [InlineData(CandidateTrigger.RequestChanges, null)]
     [InlineData(CandidateTrigger.RequestChanges, "")]
     [InlineData(CandidateTrigger.RequestChanges, "   ")]
-    [InlineData(CandidateTrigger.Reject, null)]
-    [InlineData(CandidateTrigger.Reject, "")]
-    [InlineData(CandidateTrigger.Reject, "   ")]
+    [InlineData(CandidateTrigger.Close, null)]
+    [InlineData(CandidateTrigger.Close, "")]
+    [InlineData(CandidateTrigger.Close, "   ")]
     public void A_review_decision_without_a_reason_is_refused(CandidateTrigger trigger, string? reason)
     {
         var candidate = CandidateTransitionKit.InStatus(CandidateStatus.PendingReview);
@@ -46,7 +46,7 @@ public class CandidateReviewDecisionTests
 
     [Theory]
     [InlineData(CandidateTrigger.RequestChanges)]
-    [InlineData(CandidateTrigger.Reject)]
+    [InlineData(CandidateTrigger.Close)]
     public void A_reason_longer_than_1000_characters_is_refused(CandidateTrigger trigger)
     {
         var candidate = CandidateTransitionKit.InStatus(CandidateStatus.PendingReview);
@@ -60,9 +60,9 @@ public class CandidateReviewDecisionTests
 
     private static void Decide(Candidate candidate, CandidateTrigger trigger, string reason)
     {
-        if (trigger == CandidateTrigger.Reject)
+        if (trigger == CandidateTrigger.Close)
         {
-            candidate.Reject(reason);
+            candidate.Close(reason);
         }
         else
         {

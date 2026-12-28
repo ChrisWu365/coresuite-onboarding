@@ -110,7 +110,7 @@ internal static partial class PortalTestKit
             }
 
             var now = DateTimeOffset.UtcNow;
-            if (status is CandidateStatus.PendingReview or CandidateStatus.Rejected)
+            if (status is CandidateStatus.PendingReview or CandidateStatus.Closed)
             {
                 typeof(Candidate).GetProperty(nameof(Candidate.RequireReviewBeforeContract))!.SetValue(candidate, true);
             }
@@ -121,8 +121,8 @@ internal static partial class PortalTestKit
                 case CandidateStatus.ContractReady:
                     candidate.AgreementGeneratedOnSubmit();
                     break;
-                case CandidateStatus.Rejected:
-                    candidate.Reject("Not suitable.");
+                case CandidateStatus.Closed:
+                    candidate.Close("Not suitable.");
                     break;
                 case CandidateStatus.ContractSigned:
                     candidate.AgreementGeneratedOnSubmit();

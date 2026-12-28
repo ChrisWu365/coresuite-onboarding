@@ -1,4 +1,3 @@
-import type { QueryKey } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { employeesQueryKey } from '@/api/query-keys'
@@ -8,34 +7,22 @@ import { useDetailAccess } from '@/features/hr/shared/use-detail-access'
 import { useCandidateAction } from '@/features/hr/shared/use-candidate-action'
 import { ConfirmDialog } from '@/features/hr/shared/confirm-dialog'
 import { ApproveDialog } from './approve-dialog'
-import { canActivate, canDecide, canRegenerate } from './candidate-rules'
+import { CloseCandidateDialog } from './close-candidate-dialog'
+import { CorrectDetailsSheet } from './correct-details-sheet'
+import { RequestChangesDialog } from './request-changes-dialog'
+import { canActivate, canClose, canCorrect, canDecide, canRegenerate } from './candidate-rules'
 import {
   activateCandidate,
   approveCandidate,
-  decideCandidate,
   regenerateLink,
   type ApproveBody,
   type ApproveResult,
   type CandidateDetail,
   type CandidateLink,
 } from './candidates-api'
-import { ReasonDialog } from './reason-dialog'
 import { RegenerateLinkDialog } from './regenerate-link-dialog'
 
-type DialogName = 'approve' | 'request-changes' | 'reject' | 'regenerate' | 'activate'
-
-const reasonDialogs = {
-  'request-changes': {
-    title: 'Request changes',
-    description: 'Tell the candidate what to correct. They can edit and submit again with a new link.',
-    confirmLabel: 'Request changes',
-  },
-  reject: {
-    title: 'Reject candidate',
-    description: 'The candidate is rejected. The reason is kept in the history.',
-    confirmLabel: 'Reject',
-  },
-} as const
+type DialogName = 'approve' | 'request-changes' | 'close' | 'correct' | 'regenerate' | 'activate'
 
 /** Only the actions that are legal for the candidate's current state are rendered, as the buttons of the page header. */
 export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateDetail }>) {
@@ -43,6 +30,8 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
   const [dialog, setDialog] = useState<DialogName>()
   const [link, setLink] = useState<CandidateLink>()
   const [approved, setApproved] = useState<ApproveResult>()
+  // The record changed while a form was open (409): the dialog is gone and the page shows the current state.
+  const [conflict, setConflict] = useState<string>()
   const navigate = useNavigate()
   const id = candidate.id
   const canManage = useCan('candidates.manage')
@@ -54,15 +43,17 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
 
   // AC-22.16: the destructive action first, the page's one primary action last.
   const actions = [
-    canManage && canDecide(candidate) && { label: 'Reject', variant: 'danger' as const, onClick: () => open('reject') },
+    canManage && canClose(candidate) && { label: 'Close candidate', variant: 'danger' as const, onClick: () => open('close') },
+    canManage && canCorrect(candidate) && { label: 'Correct details', variant: 'secondary' as const, onClick: () => open('correct') },
+    canManage && canRegenerate(candidate) && { label: 'Regenerate link', variant: 'secondary' as const, onClick: () => open('regenerate') },
     canManage && canDecide(candidate) && { label: 'Request changes', variant: 'secondary' as const, onClick: () => open('request-changes') },
     canApprove && canDecide(candidate) && { label: 'Approve & Generate Contract', variant: 'primary' as const, onClick: () => open('approve') },
-    canManage && canRegenerate(candidate) && { label: 'Regenerate link', variant: 'secondary' as const, onClick: () => open('regenerate') },
     canActivateWorker && canActivate(candidate) && { label: 'Activate worker', variant: 'primary' as const, onClick: () => open('activate') },
   ].filter((action) => action !== false)
 
   function open(name: DialogName) {
     clearError()
+    setConflict(undefined)
     setDialog(name)
   }
 
@@ -73,8 +64,9 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
     setApproved(undefined)
   }
 
-  async function finish<T>(action: () => Promise<T>, alsoRefresh?: readonly QueryKey[]) {
-    if ((await run(action, alsoRefresh)) !== undefined) close()
+  function refused(message: string) {
+    close()
+    setConflict(message)
   }
 
   async function approve(body: ApproveBody) {
@@ -106,9 +98,9 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
           Working…
         </p>
       )}
-      {error && !dialog && (
+      {(error || conflict) && !dialog && (
         <p role="alert" className="w-full text-right text-sm text-danger">
-          {error}
+          {error ?? conflict}
         </p>
       )}
       {dialog === 'approve' && (
@@ -121,15 +113,9 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
           onConfirm={(body) => void approve(body)}
         />
       )}
-      {(dialog === 'request-changes' || dialog === 'reject') && (
-        <ReasonDialog
-          {...reasonDialogs[dialog]}
-          pending={pending}
-          error={error}
-          onClose={close}
-          onConfirm={(reason) => void finish(() => decideCandidate(id, dialog, reason))}
-        />
-      )}
+      {dialog === 'request-changes' && <RequestChangesDialog candidate={candidate} onConflict={refused} onClose={close} />}
+      {dialog === 'close' && <CloseCandidateDialog candidate={candidate} onConflict={refused} onClose={close} />}
+      {dialog === 'correct' && <CorrectDetailsSheet candidate={candidate} onConflict={refused} onClose={close} />}
       {dialog === 'regenerate' && (
         <RegenerateLinkDialog link={link} pending={pending} error={error} onClose={close} onConfirm={(send) => void regenerate(send)} />
       )}

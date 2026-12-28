@@ -47,7 +47,7 @@ export function CandidateFormSheet({ open, onClose }: Props) {
         {created ? (
           <>
             <div className="px-4">
-              <SubmissionLinkPanel link={created} created />
+              <SubmissionLinkPanel link={created} to={created.candidate.email} created />
             </div>
             <SheetFooter>
               <Button type="button" onClick={close}>
@@ -76,7 +76,7 @@ function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
   const { pay: canSetPay, all: choosesEmail } = useDetailAccess()
   const form = useForm<CandidateFormValues>({
     resolver: zodResolver(canSetPay ? candidateSchema : candidateSchemaWithoutPay),
-    defaultValues: { fullName: '', email: '', mobilePhone: '', positionTitle: '', payRate: '', startDate: '', contractTemplateId: '', requireReviewBeforeContract: false, sendEmail: false },
+    defaultValues: { fullName: '', email: '', mobilePhone: '', positionTitle: '', payRate: '', startDate: '', contractTemplateId: '', requireReviewBeforeContract: false, sendEmail: true },
   })
   const { errors, isSubmitting } = form.formState
 

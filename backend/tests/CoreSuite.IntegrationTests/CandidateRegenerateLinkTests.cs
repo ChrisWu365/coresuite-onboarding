@@ -53,7 +53,7 @@ public class CandidateRegenerateLinkTests(ApiFactory factory)
         Assert.False(await QueryAsync(db => db.Candidates.AnyAsync(candidate => candidate.TokenHash == oldHash)));
 
         // The new link (not the old one) was emailed, and the regeneration is in the audit trail.
-        Assert.True(link.EmailSent);
+        Assert.Equal(LinkEmailResult.Sent, link.Email);
         var sent = Assert.Single(factory.EmailSender.Sent, message => message.To == email);
         Assert.Contains(link.SubmissionUrl!, sent.Body);
         Assert.DoesNotContain(oldToken, sent.Body);

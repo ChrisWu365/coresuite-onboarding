@@ -128,10 +128,10 @@ public class CandidatePortalFlowTests(ApiFactory factory)
         var firstSubmittedAt = (await factory.CandidateAsync(id)).SubmittedAt;
         await ChangeAsync(factory, id, candidate =>
         {
-            candidate.RequestChanges("Phone number is wrong.", DateTimeOffset.UtcNow);
+            token = candidate.RequestChanges("Phone number is wrong.", DateTimeOffset.UtcNow);
         });
 
-        // The same link works again and shows what was entered, the reviewer's note and the document.
+        // The new link works and shows what was entered, the reviewer's note and the document.
         var form = (await client.GetFromJsonAsync<CandidateFormResponse>($"{PortalUrl}/{token}"))!;
         Assert.Equal(CandidateStatus.Invited, form.Status);
         Assert.Equal("Phone number is wrong.", form.ReviewNote);

@@ -97,13 +97,13 @@ public class CandidatePortalSecurityTests(ApiFactory factory)
     [InlineData(CandidateStatus.PendingReview)]
     [InlineData(CandidateStatus.ReadyForActivation)]
     [InlineData(CandidateStatus.Active)]
-    [InlineData(CandidateStatus.Rejected)]
+    [InlineData(CandidateStatus.Closed)]
     [Trait("AC", "AC-11.6")]
     [Trait("AC", "AC-11.13")]
     public async Task A_candidate_that_can_no_longer_edit_gets_403_on_every_public_endpoint(CandidateStatus status)
     {
         // A rejected application is "closed" (neutral, nothing to show); every other finished status is "locked".
-        var reason = status == CandidateStatus.Rejected ? "closed" : "locked";
+        var reason = status == CandidateStatus.Closed ? "closed" : "locked";
         using var admin = await AdminAsync();
         var created = await CreateAsync(admin);
         var token = TokenOf(created);

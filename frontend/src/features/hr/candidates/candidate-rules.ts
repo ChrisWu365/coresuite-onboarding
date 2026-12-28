@@ -4,10 +4,15 @@ type Subject = Pick<CandidateDetail, 'status' | 'convertedEmployeeId'>
 
 // Mirrors the server state machine so the page offers only legal actions; the server stays the
 // authority and answers 409 when the candidate changed in the meantime.
-const uploadStatuses = new Set(['DetailsSubmitted', 'PendingReview', 'ContractReady', 'ReadyForActivation', 'Rejected'])
+const uploadStatuses = new Set(['DetailsSubmitted', 'PendingReview', 'ContractReady', 'ReadyForActivation', 'Closed'])
 // A signed candidate who lost the link can still reach the H&S induction, so the link can be regenerated until activation.
 const regenerateStatuses = new Set<CandidateStatus>(['Invited', 'ContractReady', 'ContractSigned'])
 
+// AC-46.1 / AC-46.14: before the agreement is signed.
+const closeStatuses = new Set<CandidateStatus>(['Invited', 'PendingReview', 'ContractReady'])
+
+export const canClose = (c: Subject) => closeStatuses.has(c.status)
+export const canCorrect = (c: Subject) => c.status === 'Invited'
 export const canDecide = (c: Subject) => c.status === 'PendingReview'
 export const canRegenerate = (c: Subject) => regenerateStatuses.has(c.status)
 export const canUpload = (c: Subject) => uploadStatuses.has(c.status) && !c.convertedEmployeeId
@@ -24,7 +29,7 @@ const nextSteps: Record<CandidateStatus, { label: string; accent: boolean }> = {
   ContractSigned: { label: 'Waiting for H&S induction', accent: false },
   ReadyForActivation: { label: 'Activate worker', accent: true },
   Active: { label: 'Done', accent: false },
-  Rejected: { label: 'Closed', accent: false },
+  Closed: { label: 'Closed', accent: false },
 }
 export const nextStep = (status: CandidateStatus) => nextSteps[status]
 
@@ -55,9 +60,9 @@ function currentStep(status: CandidateStatus, reviewRequired: boolean): number {
   }
 }
 
-/** AC-22.17: the seven-step bar of a candidate, or null for a Rejected one. A skipped review is never ticked. */
+/** AC-22.17: the seven-step bar of a candidate, or null for a Closed one. A skipped review is never ticked. */
 export function onboardingProgress(status: CandidateStatus, requireReviewBeforeContract: boolean): ProgressStep[] | null {
-  if (status === 'Rejected') return null
+  if (status === 'Closed') return null
   const current = currentStep(status, requireReviewBeforeContract)
   return stepLabels.map((label, index): ProgressStep => {
     if (index === reviewStep && !requireReviewBeforeContract) return { label: 'Review skipped', state: 'skipped' }

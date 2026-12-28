@@ -32,7 +32,7 @@ describe('New candidate sheet', () => {
   })
 
   it('AC-22.14 becomes "Candidate created" with the link, Copy link, the NZ expiry and Done as the only button', async () => {
-    serve([], () => ({ status: 201, body: { ...issuedLink, emailSent: false } }))
+    serve([], () => ({ status: 201, body: { ...issuedLink, email: 'NotRequested' } }))
     renderApp('/app/candidates')
     const sheet = await openNewCandidate()
     await sheet.findByLabelText('Contract template')
@@ -44,7 +44,7 @@ describe('New candidate sheet', () => {
     expect(created.getByLabelText<HTMLInputElement>('Submission link').value).toBe(issuedLink.submissionUrl)
     expect(created.getByRole('button', { name: 'Copy link' })).toBeTruthy()
     expect(created.getByText(/^Expires 10 Dec 2026, 1:00\spm \(NZ time\)\.$/)).toBeTruthy()
-    expect(created.getByText('No email was sent. Share the link with the candidate yourself.')).toBeTruthy()
+    expect(created.getByText('No email was sent, because you chose not to')).toBeTruthy()
     expect(created.getByRole('note').textContent).toContain('cannot be shown again')
     // Done is the only action of the footer: Cancel and Create are gone.
     expect(created.queryByRole('button', { name: 'Cancel' })).toBeNull()

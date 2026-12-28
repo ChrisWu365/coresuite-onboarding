@@ -23,6 +23,27 @@ public class DashboardComplianceSeededTests(ApiFactory factory)
         });
 
     [Fact]
+    [Trait("AC", "AC-46.30")]
+    public async Task One_passed_last_day_links_to_that_person()
+    {
+        var id = Guid.Empty;
+        var task = await TaskAsync(DashboardTaskKind.LastDayPassed, async db =>
+        {
+            var ann = await AddActiveEmployeeAsync(db, "Ann");
+            var today = EmployeeSiteKit.NzToday();
+            ann.StartOffboarding(today.AddDays(-1), null, today);
+            id = ann.Id;
+        });
+
+        Assert.NotNull(task);
+        Assert.True(task.Overdue);
+        Assert.Equal(1, task.Count);
+        Assert.Equal(id, task.SubjectId);
+        // Waiting since the last day itself (midnight UTC of that New Zealand calendar date).
+        Assert.Equal(new DateTimeOffset(EmployeeSiteKit.NzToday().AddDays(-1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), task.Since);
+    }
+
+    [Fact]
     [Trait("AC", "AC-23.4")]
     [Trait("AC", "AC-23.5")]
     [Trait("AC", "AC-23.6")]

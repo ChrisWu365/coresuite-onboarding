@@ -18,7 +18,7 @@ test('AC-26.19 a rehired worker gets a new record and both records link to each 
   const offboardingDate = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10)
   await page.getByRole('button', { name: 'Start offboarding' }).click()
   const start = page.getByRole('dialog', { name: 'Start offboarding' })
-  await start.getByLabel('Offboarding date').fill(offboardingDate)
+  await start.getByLabel('Last day').fill(offboardingDate)
   await start.getByRole('button', { name: 'Start offboarding' }).click()
   await expect(start).toBeHidden()
   await page.getByRole('button', { name: 'Complete offboarding' }).click()

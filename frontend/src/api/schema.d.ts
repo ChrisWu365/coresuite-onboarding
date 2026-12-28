@@ -428,6 +428,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/candidates/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Closes the candidate with a reason; final. The candidate is not emailed. `409` once signed, active or closed. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CloseCandidateRequest"];
+                    "text/json": components["schemas"]["CloseCandidateRequest"];
+                    "application/*+json": components["schemas"]["CloseCandidateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CandidateDetail"];
+                        "application/json": components["schemas"]["CandidateDetail"];
+                        "text/json": components["schemas"]["CandidateDetail"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/candidates/{id}/documents": {
         parameters: {
             query?: never;
@@ -670,6 +771,111 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/candidates/{id}/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Corrects the invitation of an `Invited` candidate. A changed email replaces the link and emails it. `403` for a
+         *     `payRate` or a changed email without `pay.read`, and for a changed email of a candidate who entered details
+         *     without `sensitive_data.read` and `health.read` as well. `409` under `email` for a taken address, and in any other status.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CorrectInvitationRequest"];
+                    "text/json": components["schemas"]["CorrectInvitationRequest"];
+                    "application/*+json": components["schemas"]["CorrectInvitationRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CorrectInvitationResponse"];
+                        "application/json": components["schemas"]["CorrectInvitationResponse"];
+                        "text/json": components["schemas"]["CorrectInvitationResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -964,106 +1170,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/candidates/{id}/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["RejectRequest"];
-                    "text/json": components["schemas"]["RejectRequest"];
-                    "application/*+json": components["schemas"]["RejectRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["CandidateDetail"];
-                        "application/json": components["schemas"]["CandidateDetail"];
-                        "text/json": components["schemas"]["CandidateDetail"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ValidationProblemDetails"];
-                        "application/json": components["schemas"]["ValidationProblemDetails"];
-                        "text/json": components["schemas"]["ValidationProblemDetails"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ValidationProblemDetails"];
-                        "application/json": components["schemas"]["ValidationProblemDetails"];
-                        "text/json": components["schemas"]["ValidationProblemDetails"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/candidates/{id}/request-changes": {
         parameters: {
             query?: never;
@@ -1073,6 +1179,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Sends a `PendingReview` candidate back to edit and emails them the reason and a new link. */
         post: {
             parameters: {
                 query?: never;
@@ -1096,9 +1203,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["CandidateDetail"];
-                        "application/json": components["schemas"]["CandidateDetail"];
-                        "text/json": components["schemas"]["CandidateDetail"];
+                        "text/plain": components["schemas"]["RequestChangesResponse"];
+                        "application/json": components["schemas"]["RequestChangesResponse"];
+                        "text/json": components["schemas"]["RequestChangesResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -3766,7 +3873,92 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /** Changes the last day of a running offboarding. `409` in any other status. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChangeLastDayRequest"];
+                    "text/json": components["schemas"]["ChangeLastDayRequest"];
+                    "application/*+json": components["schemas"]["ChangeLastDayRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EmployeeDetail"];
+                        "application/json": components["schemas"]["EmployeeDetail"];
+                        "text/json": components["schemas"]["EmployeeDetail"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
         post: {
             parameters: {
                 query?: never;
@@ -3804,6 +3996,90 @@ export interface paths {
                         "text/plain": components["schemas"]["ValidationProblemDetails"];
                         "application/json": components["schemas"]["ValidationProblemDetails"];
                         "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/employees/{id}/offboarding/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancels a running offboarding: the employee returns to the earlier status. `409` in any other status. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EmployeeDetail"];
+                        "application/json": components["schemas"]["EmployeeDetail"];
+                        "text/json": components["schemas"]["EmployeeDetail"];
                     };
                 };
                 /** @description Unauthorized */
@@ -8937,8 +9213,8 @@ export interface components {
              * @description When the new link expires (UTC).
              */
             expiresAt: string;
-            /** @description False when the email did not go out; the admin copies the link instead. */
-            emailSent: boolean;
+            /** @description `Sent` or `Failed`; after a failure the admin copies the link instead. */
+            email: components["schemas"]["LinkEmailResult"];
         };
         /** @description Who gets the current version: exactly one of `employeeIds` (1 to 500) or `all: true`. */
         AssignHsDocumentRequest: {
@@ -9039,6 +9315,8 @@ export interface components {
          *     groups is `null`: `Personal` (no `sensitive_data.read`) the masked date of birth, address, visa, IRD, tax,
          *     KiwiSaver and bank details and the signer IP addresses, `Health` (no `health.read`) the health summary,
          *     `Pay` (no `pay.read`) `payRateSet`. The amounts in the history reason of an approval read "Pay rate changed.".
+         *     `HasEnteredDetails` is true once the candidate has saved details or uploaded a document: changing the email always
+         *     needs `pay.read`, and for such a candidate `sensitive_data.read` and `health.read` as well.
          *     Names, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown.
          */
         CandidateDetail: {
@@ -9079,6 +9357,7 @@ export interface components {
             induction: null | components["schemas"]["CandidateInduction"];
             previousEmployment: null | components["schemas"]["PreviousEmploymentInfo"];
             withheld: components["schemas"]["WithheldGroup"][];
+            hasEnteredDetails: boolean;
         };
         /**
          * @description What the candidate sees when opening the link: who the form is for, what they entered before, the reviewer's
@@ -9151,7 +9430,7 @@ export interface components {
          * @description The only response that carries the submission link. The token in `SubmissionUrl` is not stored,
          *     so it cannot be shown again; a lost link is replaced by regenerating it. `SubmissionUrl` is `null` unless the
          *     caller holds `sensitive_data.read`, `health.read` and `pay.read` (the link opens all three kinds of detail);
-         *     the link is then emailed to the candidate even when `sendEmail` was false. `ContractTemplate` is the template version
+         *     the link is then emailed to the candidate even when `sendEmail` was false. `Email` says what happened to that email. `ContractTemplate` is the template version
          *     the candidate is locked to (empty for candidates from before versions were locked).
          */
         CandidateLinkResponse: {
@@ -9159,7 +9438,7 @@ export interface components {
             submissionUrl: null | string;
             /** Format: date-time */
             expiresAt: string;
-            emailSent: boolean;
+            email: components["schemas"]["LinkEmailResult"];
             contractTemplate: null | components["schemas"]["LockedTemplate"];
         };
         /**
@@ -9237,7 +9516,7 @@ export interface components {
          *     enters `ContractSigned` by signing the agreement and `ReadyForActivation` by signing the H&amp;S declaration; `ReadyForActivation` becomes `Active` when HR activates the worker.
          * @enum {unknown}
          */
-        CandidateStatus: "Draft" | "Invited" | "DetailsSubmitted" | "PendingReview" | "ContractReady" | "ContractSigned" | "ReadyForActivation" | "Active" | "Rejected";
+        CandidateStatus: "Draft" | "Invited" | "DetailsSubmitted" | "PendingReview" | "ContractReady" | "ContractSigned" | "ReadyForActivation" | "Active" | "Closed";
         /** @description The candidate after submitting: `ContractReady` when the agreement was generated, `PendingReview` when HR reviews first. */
         CandidateSubmittedResponse: {
             status: components["schemas"]["CandidateStatus"];
@@ -9295,6 +9574,11 @@ export interface components {
             hasSignedAgreement: boolean;
             hasSignedHsAcknowledgement: boolean;
         };
+        /** @description The new last day of a running offboarding; the notes stay. */
+        ChangeLastDayRequest: {
+            /** Format: date */
+            offboardingDate: string;
+        };
         /** @description Give a member another role of the tenant. */
         ChangeMemberRoleRequest: {
             /**
@@ -9337,6 +9621,10 @@ export interface components {
              * @description The `version` the page was loaded with.
              */
             version: number | string;
+        };
+        /** @description Why the application is closed (1 to 1000 characters). Everyone who may open the candidate can read it. */
+        CloseCandidateRequest: {
+            reason: string;
         };
         /** @description An employment contract with its two PDFs (download through the document content endpoint). */
         ContractResponse: {
@@ -9443,6 +9731,25 @@ export interface components {
             isLatest: boolean;
         };
         /**
+         * @description The corrected invitation of an `Invited` candidate. A missing `PayRate` or `StartDate` leaves the stored value;
+         *     a start date is checked against today only when it changes. `PayRate` and a changed `Email` need `pay.read` (403).
+         */
+        CorrectInvitationRequest: {
+            fullName: string;
+            email: string;
+            positionTitle: string;
+            /** Format: double */
+            payRate?: null | number | string;
+            /** Format: date */
+            startDate?: null | string;
+        };
+        /** @description The answer to a correction of the invitation. */
+        CorrectInvitationResponse: {
+            /** @description The candidate after the correction. */
+            candidate: components["schemas"]["CandidateDetail"];
+            link: null | components["schemas"]["IssuedCandidateLink"];
+        };
+        /**
          * @description The recruiter's invite. `FullName` is the candidate's preferred name (the candidate enters the legal names
          *     in the wizard) and `PositionTitle` the job role; `PayRate` is NZD per hour and `StartDate` the first
          *     working day (today or later, New Zealand date). `RequireReviewBeforeContract` sends the details to HR before the
@@ -9525,7 +9832,7 @@ export interface components {
          * @description The kinds of dashboard task.
          * @enum {unknown}
          */
-        DashboardTaskKind: "LinkExpired" | "ToReview" | "ReadyToActivate" | "VisaExpired" | "EmailFailed" | "ContractsAwaitingSignature" | "HsOutstanding";
+        DashboardTaskKind: "LinkExpired" | "ToReview" | "ReadyToActivate" | "VisaExpired" | "EmailFailed" | "ContractsAwaitingSignature" | "HsOutstanding" | "LastDayPassed";
         /** @description Metadata of a stored file. The content is served only by the admin download endpoint. */
         DocumentResponse: {
             /** Format: uuid */
@@ -9629,7 +9936,7 @@ export interface components {
          *     (`email_templates.key`).
          * @enum {unknown}
          */
-        EmailTemplateKey: "Invitation" | "ContractNotification" | "HsNotification" | "LinkResent" | "AgreementReady" | "AgreementSigned" | "OnboardingComplete" | "Default";
+        EmailTemplateKey: "Invitation" | "ContractNotification" | "HsNotification" | "LinkResent" | "AgreementReady" | "AgreementSigned" | "OnboardingComplete" | "ChangesRequested" | "Default";
         /** @description An unsaved template rendered with sample data inside the default layout. */
         EmailTemplatePreviewResponse: {
             /** @description The rendered subject; `null` for the default layout. */
@@ -10117,6 +10424,18 @@ export interface components {
             /** @description Why. Required while the company has Owners (a replacement); kept in the history; at most 500 characters. */
             reason?: null | string;
         };
+        /** @description A newly issued candidate link, shown once. The previous link no longer works. */
+        IssuedCandidateLink: {
+            /** @description The link; `null` unless the caller holds `sensitive_data.read`, `health.read` and `pay.read`. */
+            submissionUrl: null | string;
+            /**
+             * Format: date-time
+             * @description When the link expires (UTC).
+             */
+            expiresAt: string;
+            /** @description What happened to the email with the link. */
+            email: components["schemas"]["LinkEmailResult"];
+        };
         /** @enum {unknown} */
         KiwiSaverStatus: "Enrolled" | "OptOut" | "SavingsSuspension" | "NotEligible";
         /**
@@ -10125,6 +10444,11 @@ export interface components {
          * @enum {unknown}
          */
         LifecycleStatus: "OnboardingInProgress" | "Active" | "OffboardingInProgress" | "Inactive";
+        /**
+         * @description What happened to the email that carries a candidate's link. A failed email never undoes the saved change.
+         * @enum {unknown}
+         */
+        LinkEmailResult: "Sent" | "NotRequested" | "Failed";
         /** @description An H&amp;S document version a candidate is locked to at the invite. */
         LockedHsVersion: {
             /**
@@ -10366,9 +10690,6 @@ export interface components {
             /** @default false */
             sendEmail: boolean;
         };
-        RejectRequest: {
-            reason: string;
-        };
         /** @description Rename a company. */
         RenameTenantRequest: {
             /** @description The new name, 1 to 200 characters, not used by another company (ignoring case). */
@@ -10381,6 +10702,13 @@ export interface components {
         };
         RequestChangesRequest: {
             reason: string;
+        };
+        /** @description The answer to a request for changes. */
+        RequestChangesResponse: {
+            /** @description The candidate, `Invited` again. */
+            candidate: components["schemas"]["CandidateDetail"];
+            /** @description The new link; the old one no longer works. */
+            link: components["schemas"]["IssuedCandidateLink"];
         };
         /** @description Reset a member's second sign-in step. */
         ResetMemberTwoFactorRequest: {

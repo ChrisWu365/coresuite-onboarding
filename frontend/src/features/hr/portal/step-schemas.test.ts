@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { needsFollowUp } from './health'
-import { healthSchema, identitySchema, nzToday, rightToWorkSchema, taxAndBankSchema } from './step-schemas'
+import { nzToday } from '@/features/hr/shared/nz-today'
+import { healthSchema, identitySchema, rightToWorkSchema, taxAndBankSchema } from './step-schemas'
 import { kiwiSaverRates, taxCodes } from './tax-codes'
 
 const messages = (result: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>

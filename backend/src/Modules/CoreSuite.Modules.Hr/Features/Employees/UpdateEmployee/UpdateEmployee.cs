@@ -150,7 +150,7 @@ public sealed class UpdateEmployeeHandler(HrDbContext db, ICurrentUser currentUs
     }
 
     /// <summary>
-    /// Another employee, or a candidate that is not rejected and is not this employee's own source candidate
+    /// Another employee, or a candidate that is not closed and is not this employee's own source candidate
     /// (which still carries the old address), holds the email. Takes the email lock first so a concurrent change
     /// to the same address is seen.
     /// </summary>

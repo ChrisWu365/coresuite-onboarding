@@ -53,10 +53,10 @@ public class WithholdingCandidateTests(ApiFactory factory)
     [InlineData("request-changes", "no-personal")]
     [InlineData("request-changes", "no-health")]
     [InlineData("request-changes", "no-pay")]
-    [InlineData("reject", "no-personal")]
-    [InlineData("reject", "no-health")]
-    [InlineData("reject", "no-pay")]
-    [InlineData("reject", "nothing")]
+    [InlineData("close", "no-personal")]
+    [InlineData("close", "no-health")]
+    [InlineData("close", "no-pay")]
+    [InlineData("close", "nothing")]
     [Trait("AC", "AC-31.11")]
     [Trait("AC", "AC-31.24")]
     public async Task A_review_decision_answers_with_the_same_withholding_as_the_read_and_keeps_the_note_typed_by_hr(string transition, string name)
@@ -74,7 +74,10 @@ public class WithholdingCandidateTests(ApiFactory factory)
         var url = $"{CandidatesUrl}/{created.Candidate.Id}/{transition}";
         using var response = await admin.SendWithoutAsync(HttpMethod.Post, url, access.Without, new { reason = "Marker note typed by HR." });
         var body = await response.Content.ReadAsStringAsync();
-        var detail = System.Text.Json.JsonSerializer.Deserialize<CandidateDetail>(body, System.Text.Json.JsonSerializerOptions.Web)!;
+        // A request for changes answers with the detail and the new link; a closing with the detail alone.
+        var detail = transition == "request-changes"
+            ? System.Text.Json.JsonSerializer.Deserialize<RequestChangesResponse>(body, System.Text.Json.JsonSerializerOptions.Web)!.Candidate
+            : System.Text.Json.JsonSerializer.Deserialize<CandidateDetail>(body, System.Text.Json.JsonSerializerOptions.Web)!;
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         // The raw body too: no withheld value and no non-null guarded property, not only the fields the test knows to look at.

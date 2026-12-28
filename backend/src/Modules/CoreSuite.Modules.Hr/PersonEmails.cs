@@ -61,8 +61,8 @@ internal static class PersonEmails
             && employee.LifecycleStatus != LifecycleStatus.Inactive);
 
     /// <summary>
-    /// A candidate other than <paramref name="exceptCandidateId"/> that is not rejected and not yet activated has the
-    /// address. A rejected candidate does not block: the address may be invited again. An approved one does. An activated
+    /// A candidate other than <paramref name="exceptCandidateId"/> that is not closed and not yet activated has the
+    /// address. A closed candidate does not block: the address may be invited again. An approved one does. An activated
     /// one (it has an employee) does not: the employee is the person now, and the candidate keeps its stored address as
     /// history while the employee may have moved to another.
     /// </summary>
@@ -72,7 +72,7 @@ internal static class PersonEmails
         var fingerprint = protector.FingerprintOf(email);
         return db.Candidates.AnyAsync(
             candidate => EF.Property<string>(candidate, IndexColumn) == fingerprint
-                && candidate.Status != CandidateStatus.Rejected
+                && candidate.Status != CandidateStatus.Closed
                 && candidate.ConvertedEmployeeId == null
                 && candidate.Id != exceptCandidateId,
             ct);

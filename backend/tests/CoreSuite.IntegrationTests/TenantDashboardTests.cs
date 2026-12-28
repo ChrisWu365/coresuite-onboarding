@@ -38,7 +38,7 @@ public class TenantDashboardTests(ApiFactory factory)
             var (active, offboarding, onboarding, activeSiteIds, employeeIds, failedEmails, toReview, auditEntityIds) = await factory.OwnerQueryAsync(async db => (
                 await Tenant(db.Employees, own).CountAsync(employee => employee.LifecycleStatus == LifecycleStatus.Active),
                 await Tenant(db.Employees, own).CountAsync(employee => employee.LifecycleStatus == LifecycleStatus.OffboardingInProgress),
-                await Tenant(db.Candidates, own).CountAsync(candidate => candidate.Status != CandidateStatus.Rejected && candidate.Status != CandidateStatus.Active),
+                await Tenant(db.Candidates, own).CountAsync(candidate => candidate.Status != CandidateStatus.Closed && candidate.Status != CandidateStatus.Active),
                 await Tenant(db.Sites, own).Where(site => site.IsActive).Select(site => site.Id).ToListAsync(),
                 await Tenant(db.Employees, own).Select(employee => employee.Id).ToListAsync(),
                 await Tenant(db.EmailOutbox, own).CountAsync(job => job.Status == EmailOutboxStatus.Failed),

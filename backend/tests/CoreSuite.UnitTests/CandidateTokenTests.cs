@@ -63,7 +63,7 @@ public class CandidateTokenTests
     [InlineData(CandidateStatus.DetailsSubmitted)]
     [InlineData(CandidateStatus.PendingReview)]
     [InlineData(CandidateStatus.ReadyForActivation)]
-    [InlineData(CandidateStatus.Rejected)]
+    [InlineData(CandidateStatus.Closed)]
     public void The_link_cannot_be_regenerated_once_the_candidate_can_no_longer_edit(CandidateStatus status)
     {
         var candidate = InStatus(status);

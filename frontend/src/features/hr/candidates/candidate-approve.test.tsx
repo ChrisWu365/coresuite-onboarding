@@ -17,7 +17,7 @@ describe('approve & generate contract', () => {
     candidate: detailOf({ status: 'ContractReady' }),
     submissionUrl: 'https://example.test/onboard/continue-token',
     expiresAt: '2026-12-10T00:00:00Z',
-    emailSent: true,
+    email: 'Sent',
     ...over,
   })
   // The dialog loads the pay rate on open (AC-41.4); Approve is enabled once it is there.
@@ -29,7 +29,7 @@ describe('approve & generate contract', () => {
   const approveButton = () => screen.getByRole('button', { name: 'Approve & Generate Contract' })
 
   it('AC-13.12 prefills the current pay rate, sends a changed rate and shows the new link once', async () => {
-    const api = await open('PendingReview', () => ({ status: 200, body: approved({ emailSent: false }) }))
+    const api = await open('PendingReview', () => ({ status: 200, body: approved({ email: 'Failed' }) }))
 
     fireEvent.click(approveButton())
     const dialog = within(await screen.findByRole('dialog', { name: 'Approve & Generate Contract' }))
@@ -41,7 +41,7 @@ describe('approve & generate contract', () => {
 
     const shown = within(await screen.findByRole('dialog', { name: 'Agreement generated' }))
     expect(shown.getByLabelText<HTMLInputElement>('Submission link').value).toBe('https://example.test/onboard/continue-token')
-    expect(shown.getByText('No email was sent. Share the link with the candidate yourself.')).toBeTruthy()
+    expect(shown.getByText('The email could not be sent')).toBeTruthy()
     expect(api.writes()[0]!.path).toBe(`/api/admin/candidates/${detailId}/approve`)
     expect(api.writes()[0]!.body).toEqual({ payRate: 25.75 })
     fireEvent.click(shown.getByRole('button', { name: 'Done' }))
@@ -95,7 +95,7 @@ describe('approve & generate contract', () => {
     await waitFor(() => expect(approve.disabled).toBe(false))
     fireEvent.click(approve)
 
-    expect(await screen.findByText('The link was sent to the candidate by email.')).toBeTruthy()
+    expect(await screen.findByText('The link was sent to ada@example.com.')).toBeTruthy()
   })
 
   it('AC-13.12 asks for the start date and the pay rate of a legacy candidate that has neither', async () => {
@@ -152,7 +152,7 @@ describe('approve & generate contract', () => {
     await clickApproveInDialog()
 
     expect((await within(screen.getByRole('dialog')).findByRole('alert')).textContent).toBe('The candidate is not waiting for review.')
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Request changes' })).toBeNull())
   })
 
   it('AC-13.5 has no Start review action any more', async () => {

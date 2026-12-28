@@ -120,6 +120,20 @@ internal static class EmailTemplateCatalog
                 ["Name"] = "Alex Taylor",
             }),
         new EmailTemplateDefinition(
+            EmailTemplateKey.ChangesRequested,
+            "Changes requested",
+            "Please update your details",
+            "We checked your details and need you to change something:\n\n{{Reason}}\n\nPlease correct your details and submit them again using this personal link:\n\n" + LinkLines,
+            ["Name", "Reason", "Link", "ExpiresAt"],
+            ["Reason", "Link"],
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Alex Taylor",
+                ["Reason"] = "Please upload a clearer photo of your passport.",
+                ["Link"] = "https://example.com/onboard/sample-link",
+                ["ExpiresAt"] = "31 December 2026 12:00 UTC",
+            }),
+        new EmailTemplateDefinition(
             EmailTemplateKey.Default,
             "Default",
             null,

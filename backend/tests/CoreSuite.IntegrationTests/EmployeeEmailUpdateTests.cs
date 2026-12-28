@@ -54,7 +54,7 @@ public class EmployeeEmailUpdateTests(ApiFactory factory)
         var employee = await factory.NewEmployeeAsync(admin);
         var open = await CreateAsync(admin);
         var rejected = await CreateAsync(admin);
-        await factory.MoveToAsync(rejected.Candidate.Id, CandidateStatus.Rejected);
+        await factory.MoveToAsync(rejected.Candidate.Id, CandidateStatus.Closed);
 
         using var blocked = await PutEmailAsync(admin, employee.Id, open.Candidate.Email.ToUpperInvariant());
         using var free = await PutEmailAsync(admin, employee.Id, rejected.Candidate.Email);

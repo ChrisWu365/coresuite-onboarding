@@ -14,6 +14,7 @@ import { EmployeeFormSheet } from './employee-form-sheet'
 import { EmployeeHeader } from './employee-header'
 import { EmployeeHistory } from './employee-history'
 import { EmployeePayrollCard } from './employee-payroll-card'
+import { LastDayPassedAlert } from './last-day-passed-alert'
 import { getEmployee, type EmployeeDetail } from './employees-api'
 
 type Props = Readonly<{
@@ -56,6 +57,7 @@ export function EmployeeDetailPage({ employeeId, outstanding, assignments, contr
       {data && (
         <>
           <EmployeeHeader employee={data} breadcrumb={[listCrumb]} onEdit={() => setEditing(true)} />
+          <LastDayPassedAlert employee={data} />
           {outstanding(data)}
           <DetailColumns
             main={

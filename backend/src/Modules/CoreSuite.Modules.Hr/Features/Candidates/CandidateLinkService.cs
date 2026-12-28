@@ -23,11 +23,25 @@ public sealed partial class CandidateLinkService(
     {
         var submissionUrl = SubmissionUrl(token);
         var mayHoldLink = DetailAccess.Of(member).Full;
-        var emailSent = (sendEmail || !mayHoldLink) && await TrySendAsync(candidate, submissionUrl, EmailTemplateKey.Invitation, ct);
+        var email = !sendEmail && mayHoldLink
+            ? LinkEmailResult.NotRequested
+            : await TrySendAsync(candidate, submissionUrl, EmailTemplateKey.Invitation, ct) ? LinkEmailResult.Sent : LinkEmailResult.Failed;
 
         return new CandidateLinkResponse(
-            CandidateSummary.From(candidate), mayHoldLink ? submissionUrl : null, candidate.TokenExpiresAt, emailSent,
+            CandidateSummary.From(candidate), mayHoldLink ? submissionUrl : null, candidate.TokenExpiresAt, email,
             await db.LoadLockedTemplateAsync(candidate.ContractTemplateVersionId, ct));
+    }
+
+    /// <summary>
+    /// Emails a replaced link in the wording of <paramref name="key"/> and describes it for the caller, who gets the link itself only
+    /// with access to everything it opens (AC-31.23). The email is always sent: the old link is already dead.
+    /// </summary>
+    public async Task<IssuedCandidateLink> SendNewLinkAsync(
+        Candidate candidate, string token, EmailTemplateKey key, CancellationToken ct, string? reason = null)
+    {
+        var submissionUrl = SubmissionUrl(token);
+        var email = await TrySendAsync(candidate, submissionUrl, key, ct, reason) ? LinkEmailResult.Sent : LinkEmailResult.Failed;
+        return new IssuedCandidateLink(DetailAccess.Of(member).Full ? submissionUrl : null, candidate.TokenExpiresAt, email);
     }
 
     /// <summary>The link the candidate opens for <paramref name="token"/>; the one place it is built.</summary>
@@ -40,7 +54,8 @@ public sealed partial class CandidateLinkService(
     /// Emails the link in the wording of <paramref name="key"/>. False when it did not go out: email is a convenience, the
     /// candidate is already saved, and a caller with full access can copy the link from the response (any other caller gets none).
     /// </summary>
-    public async Task<bool> TrySendAsync(Candidate candidate, string submissionUrl, EmailTemplateKey key, CancellationToken ct)
+    public async Task<bool> TrySendAsync(
+        Candidate candidate, string submissionUrl, EmailTemplateKey key, CancellationToken ct, string? reason = null)
     {
         var expires = candidate.TokenExpiresAt.ToString(EmailTemplateCatalog.ExpiresAtFormat, CultureInfo.InvariantCulture);
 
@@ -54,6 +69,8 @@ public sealed partial class CandidateLinkService(
                     ["Position"] = candidate.PositionTitle,
                     ["Link"] = submissionUrl,
                     ["ExpiresAt"] = expires,
+                    // Only the request for changes has it. The renderer inserts a value once and never scans it for placeholders.
+                    ["Reason"] = reason ?? string.Empty,
                 },
                 ct);
             await emailSender.SendAsync(key.ToString(), candidate.Email, email.Subject!, email.Body, ct, identity: await tenantMail.IdentityAsync(ct));

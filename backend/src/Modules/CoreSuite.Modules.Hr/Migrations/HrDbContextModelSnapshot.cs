@@ -1025,6 +1025,11 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("date")
                         .HasColumnName("start_date");
 
+                    b.Property<string>("StatusBeforeOffboarding")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("status_before_offboarding");
+
                     b.Property<string>("TenantId")
                         .IsRequired()
                         .HasMaxLength(64)

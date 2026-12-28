@@ -70,36 +70,36 @@ describe('AC-31.20 AC-31.23 new candidate without full access', () => {
 
   it('AC-31.23 a null link with the email sent says so and shows no link', async () => {
     signInAs('Admin', without('health.read'))
-    serve([], () => ({ status: 201, body: { ...issuedLink, submissionUrl: null, emailSent: true } }))
+    serve([], () => ({ status: 201, body: { ...issuedLink, submissionUrl: null, email: 'Sent' } }))
     renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     fill(sheet, { pay: '31.25' })
     submit(sheet)
 
-    expect(await sheet.findByText('Link sent')).toBeTruthy()
-    expect(sheet.getByText(/The link went to the candidate by email\. It is not shown here/)).toBeTruthy()
+    expect(await sheet.findByText('Email sent')).toBeTruthy()
+    expect(sheet.getByText(/The link is not shown here/)).toBeTruthy()
     expect(sheet.queryByLabelText('Submission link')).toBeNull()
     expect(sheet.queryByRole('button', { name: 'Copy link' })).toBeNull()
   })
 
   it('AC-31.23 a null link with the email failed says a colleague with full access must make a new link', async () => {
     signInAs('Admin', without('health.read'))
-    serve([grace], () => ({ status: 201, body: { ...issuedLink, submissionUrl: null, emailSent: false } }))
+    serve([grace], () => ({ status: 201, body: { ...issuedLink, submissionUrl: null, email: 'Failed' } }))
     renderApp('/app/candidates')
     const sheet = await openNewCandidate()
 
     fill(sheet, { pay: '31.25' })
     submit(sheet)
 
-    expect(await sheet.findByText('The link could not be sent')).toBeTruthy()
+    expect(await sheet.findByText('The email could not be sent')).toBeTruthy()
     expect(sheet.getByText(/Ask a colleague with full access to make a new link\./)).toBeTruthy()
     expect(sheet.queryByText(/old link/)).toBeNull() // a new candidate has no old link
   })
 })
 
 describe('AC-31.23 a new link without full access', () => {
-  async function regenerate(permissions: readonly PermissionKey[], reply: { submissionUrl: string | null; emailSent: boolean }) {
+  async function regenerate(permissions: readonly PermissionKey[], reply: { submissionUrl: string | null; email: 'Sent' | 'NotRequested' | 'Failed' }) {
     signInAs('Admin', permissions)
     const api = serveDetail(detailOf({ status: 'Invited' }), () => ({ status: 200, body: { ...issuedLink, ...reply } }))
     renderApp(`/app/candidates/${candidateId}`)
@@ -109,33 +109,33 @@ describe('AC-31.23 a new link without full access', () => {
   }
 
   it('with full access the email choice stays and the link is shown', async () => {
-    const { api, dialog } = await regenerate(permissionsOf.Admin, { submissionUrl: 'https://example.test/onboard/new', emailSent: false })
+    const { api, dialog } = await regenerate(permissionsOf.Admin, { submissionUrl: 'https://example.test/onboard/new', email: 'NotRequested' })
 
-    expect(dialog.getByLabelText('Send the link by email')).toBeTruthy()
+    fireEvent.click(dialog.getByLabelText('Send the link by email')) // ticked by default (AC-46.25)
     fireEvent.click(dialog.getByRole('button', { name: 'Regenerate link' }))
 
     expect(await screen.findByLabelText<HTMLInputElement>('Submission link')).toBeTruthy()
     expect(api.writes()[0]!.body).toEqual({ sendEmail: false })
   })
 
-  it('without full access there is no email choice, the server is asked to email and "New link sent" is shown', async () => {
-    const { api, dialog } = await regenerate(without('pay.read'), { submissionUrl: null, emailSent: true })
+  it('without full access there is no email choice, the server is asked to email and "Email sent" is shown', async () => {
+    const { api, dialog } = await regenerate(without('pay.read'), { submissionUrl: null, email: 'Sent' })
 
     expect(dialog.queryByLabelText('Send the link by email')).toBeNull()
     fireEvent.click(dialog.getByRole('button', { name: 'Regenerate link' }))
 
-    expect(await screen.findByText('New link sent')).toBeTruthy()
-    expect(screen.getByText(/It is not shown here because it opens details you do not have access to/)).toBeTruthy()
+    expect(await screen.findByText('Email sent')).toBeTruthy()
+    expect(screen.getByText(/The link is not shown here because it opens details you do not have access to/)).toBeTruthy()
     expect(screen.queryByLabelText('Submission link')).toBeNull()
     expect(api.writes()[0]!.body).toEqual({ sendEmail: true })
   })
 
   it('without full access and a failed email it says the old link no longer works and a colleague must make a new one', async () => {
-    const { dialog } = await regenerate(without('sensitive_data.read'), { submissionUrl: null, emailSent: false })
+    const { dialog } = await regenerate(without('sensitive_data.read'), { submissionUrl: null, email: 'Failed' })
 
     fireEvent.click(dialog.getByRole('button', { name: 'Regenerate link' }))
 
-    expect(await screen.findByText('The link could not be sent')).toBeTruthy()
+    expect(await screen.findByText('The email could not be sent')).toBeTruthy()
     expect(screen.getByText(/the old link no longer works\. Ask a colleague with full access to make a new link\./)).toBeTruthy()
   })
 })

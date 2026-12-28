@@ -30,7 +30,7 @@ public class CandidatesStatusFilterTests(ApiFactory factory)
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType!.MediaType);
         using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var message = problem.RootElement.GetProperty("errors").GetProperty("status")[0].GetString();
-        Assert.Contains("Allowed values: Draft, Invited, DetailsSubmitted, PendingReview, ContractReady, ContractSigned, ReadyForActivation, Active, Rejected", message);
+        Assert.Contains("Allowed values: Draft, Invited, DetailsSubmitted, PendingReview, ContractReady, ContractSigned, ReadyForActivation, Active, Closed", message);
     }
 
     [Theory]

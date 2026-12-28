@@ -1,3 +1,4 @@
+import { formatNzDate } from '@/features/hr/shared/format-date-time'
 import type { DashboardTask, EmailOutboxKind } from './dashboard-api'
 
 // A Record keyed by the generated enum: a kind added to the backend is a type error until it is labelled here.
@@ -43,6 +44,8 @@ export function taskNote(task: DashboardTask, now = Date.now()): string | undefi
   }
   if (!task.since) return undefined
   switch (task.kind) {
+    case 'LastDayPassed':
+      return `since ${formatNzDate(task.since)}`
     case 'LinkExpired':
       return `expired ${ago(task.since, now)}`
     case 'ToReview': {

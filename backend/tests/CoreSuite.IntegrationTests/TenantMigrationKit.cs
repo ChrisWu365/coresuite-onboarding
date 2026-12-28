@@ -112,8 +112,9 @@ internal static class TenantMigrationKit
         return result;
     }
 
+    // status_before_offboarding is a column of a later migration (slice 46): it does not exist when the rows are first read.
     public static async Task<string[]> ReadRowsAsync(NpgsqlConnection connection, string table) =>
-        (await StringsAsync(connection, $"SELECT (to_jsonb(t) - 'tenant_id')::text FROM hr.{table} t")).Order(StringComparer.Ordinal).ToArray();
+        (await StringsAsync(connection, $"SELECT (to_jsonb(t) - 'tenant_id' - 'status_before_offboarding')::text FROM hr.{table} t")).Order(StringComparer.Ordinal).ToArray();
 
     public static async Task<List<string>> StringsAsync(NpgsqlConnection connection, string sql)
     {

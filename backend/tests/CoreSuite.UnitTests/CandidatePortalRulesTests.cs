@@ -18,7 +18,7 @@ public class CandidatePortalRulesTests
     [InlineData(CandidateStatus.ContractSigned, false)]
     [InlineData(CandidateStatus.ReadyForActivation, false)]
     [InlineData(CandidateStatus.Active, false)]
-    [InlineData(CandidateStatus.Rejected, false)]
+    [InlineData(CandidateStatus.Closed, false)]
     public void Only_an_invited_candidate_may_edit(CandidateStatus status, bool editable)
     {
         var candidate = InStatus(status);

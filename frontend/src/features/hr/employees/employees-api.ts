@@ -59,3 +59,20 @@ export async function completeOffboarding(id: string): Promise<EmployeeDetail> {
   if (data) return data
   throw new EmployeeApiError(error, response.status)
 }
+
+/** Cancels a running offboarding: back to the earlier status, date and notes cleared (AC-46.26). 409 = not offboarding. */
+export async function cancelOffboarding(id: string): Promise<EmployeeDetail> {
+  const { data, error, response } = await api.POST('/api/admin/employees/{id}/offboarding/cancel', { params: { path: { id } } })
+  if (data) return data
+  throw new EmployeeApiError(error, response.status)
+}
+
+/** 400 = the date breaks the offboarding rules; 409 = not offboarding (AC-46.28). */
+export async function changeLastDay(id: string, offboardingDate: string): Promise<EmployeeDetail> {
+  const { data, error, response } = await api.PUT('/api/admin/employees/{id}/offboarding', {
+    params: { path: { id } },
+    body: { offboardingDate },
+  })
+  if (data) return data
+  throw new EmployeeApiError(error, response.status)
+}

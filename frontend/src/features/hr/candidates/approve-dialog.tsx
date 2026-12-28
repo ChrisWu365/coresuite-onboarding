@@ -56,7 +56,7 @@ export function ApproveDialog({ candidate, result, pending, error, onConfirm, on
         </DialogHeader>
         {result ? (
           <>
-            <SubmissionLinkPanel link={result} />
+            <SubmissionLinkPanel link={result} to={result.candidate.email} />
             <DialogFooter>
               <Button type="button" onClick={onClose}>
                 Done

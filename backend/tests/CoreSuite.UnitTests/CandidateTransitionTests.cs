@@ -19,10 +19,13 @@ public class CandidateTransitionTests
         [(CandidateStatus.Invited, CandidateTrigger.Submit)] = CandidateStatus.DetailsSubmitted,
         [(CandidateStatus.Invited, CandidateTrigger.RegenerateLink)] = CandidateStatus.Invited,
         [(CandidateStatus.Invited, CandidateTrigger.ResendLink)] = CandidateStatus.Invited,
+        [(CandidateStatus.Invited, CandidateTrigger.CorrectInvitation)] = CandidateStatus.Invited,
+        [(CandidateStatus.Invited, CandidateTrigger.Close)] = CandidateStatus.Closed,
+        [(CandidateStatus.ContractReady, CandidateTrigger.Close)] = CandidateStatus.Closed,
         [(CandidateStatus.DetailsSubmitted, CandidateTrigger.GenerateAgreement)] = CandidateStatus.ContractReady,
         [(CandidateStatus.PendingReview, CandidateTrigger.GenerateAgreement)] = CandidateStatus.ContractReady,
         [(CandidateStatus.PendingReview, CandidateTrigger.RequestChanges)] = CandidateStatus.Invited,
-        [(CandidateStatus.PendingReview, CandidateTrigger.Reject)] = CandidateStatus.Rejected,
+        [(CandidateStatus.PendingReview, CandidateTrigger.Close)] = CandidateStatus.Closed,
         [(CandidateStatus.ContractReady, CandidateTrigger.RegenerateLink)] = CandidateStatus.ContractReady,
         [(CandidateStatus.ContractReady, CandidateTrigger.ResendLink)] = CandidateStatus.ContractReady,
         [(CandidateStatus.ContractReady, CandidateTrigger.SignAgreement)] = CandidateStatus.ContractSigned,
@@ -34,8 +37,8 @@ public class CandidateTransitionTests
 
     private static readonly CandidateTrigger[] FireableTriggers =
     [
-        CandidateTrigger.Submit, CandidateTrigger.GenerateAgreement, CandidateTrigger.RequestChanges, CandidateTrigger.Reject,
-        CandidateTrigger.RegenerateLink, CandidateTrigger.ResendLink, CandidateTrigger.Activate, CandidateTrigger.SignAgreement, CandidateTrigger.CompleteInduction,
+        CandidateTrigger.Submit, CandidateTrigger.GenerateAgreement, CandidateTrigger.RequestChanges, CandidateTrigger.Close,
+        CandidateTrigger.RegenerateLink, CandidateTrigger.ResendLink, CandidateTrigger.CorrectInvitation, CandidateTrigger.Activate, CandidateTrigger.SignAgreement, CandidateTrigger.CompleteInduction,
     ];
 
     public static TheoryData<CandidateStatus, CandidateTrigger, CandidateStatus> LegalTransitions()
@@ -91,11 +94,15 @@ public class CandidateTransitionTests
             case CandidateTrigger.RequestChanges:
                 candidate.RequestChanges("Please fix the address.", DateTimeOffset.UtcNow);
                 break;
-            case CandidateTrigger.Reject:
-                candidate.Reject("Not suitable.");
+            case CandidateTrigger.Close:
+                candidate.Close("Not suitable.");
                 break;
             case CandidateTrigger.RegenerateLink:
                 candidate.RegenerateToken(Now);
+                break;
+            case CandidateTrigger.CorrectInvitation:
+                candidate.CorrectInvitation(
+                    new InvitationCorrection("New Name", candidate.Email, candidate.PositionTitle, null, null), WorkCalendar.Today(Now));
                 break;
             case CandidateTrigger.ResendLink:
                 // Far enough ahead that the link has expired in every status the walk above can reach.
@@ -118,9 +125,9 @@ public class CandidateTransitionTests
     [Fact]
     public void The_table_covers_every_status_and_trigger()
     {
-        // 9 x 9 = 81 pairs: 14 legal, 66 refused here, and Active + Activate (refused as already converted) in CandidateActivationTests.
-        Assert.Equal(14, LegalTransitions().Count);
-        Assert.Equal(66, IllegalTransitions().Count);
+        // 9 x 10 = 90 pairs: 17 legal, 72 refused here, and Active + Activate (refused as already converted) in CandidateActivationTests.
+        Assert.Equal(17, LegalTransitions().Count);
+        Assert.Equal(72, IllegalTransitions().Count);
     }
 
     [Fact]
@@ -135,6 +142,8 @@ public class CandidateTransitionTests
         Assert.Equal(Now.AddDays(7), candidate.TokenExpiresAt);
     }
 
+    [Trait("AC", "AC-46.1")]
+    [Trait("AC", "AC-46.15")]
     [Trait("AC", "AC-13.23")]
     [Trait("AC", "AC-17.3")]
     [Trait("AC", "AC-17.8")]
@@ -174,11 +183,11 @@ public class CandidateTransitionTests
     }
 
     [Fact]
-    public void Rejected_is_final()
+    public void Closed_is_final()
     {
         foreach (var trigger in FireableTriggers)
         {
-            Assert.Throws<DomainException>(() => Fire(InStatus(CandidateStatus.Rejected), trigger));
+            Assert.Throws<DomainException>(() => Fire(InStatus(CandidateStatus.Closed), trigger));
         }
     }
 

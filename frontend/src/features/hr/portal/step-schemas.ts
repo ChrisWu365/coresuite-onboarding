@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { dateOfBirthProblem } from '@/features/hr/shared/date-of-birth'
 import { isIsoDate } from '@/features/hr/shared/iso-date'
+import { nzToday } from '@/features/hr/shared/nz-today'
 import { healthQuestions } from '@/features/hr/shared/onboarding-labels'
 import { invalidBankAccountMessage, normalizeBankAccount } from './bank-account'
 import { invalidIrdMessage, normalizeIrd } from './ird-number'
@@ -10,11 +11,6 @@ import { kiwiSaverRates, taxCodes } from './tax-codes'
 // Same required fields, limits and messages as the server validators; the server stays the authority.
 const required = (label: string, max: number) =>
   z.string().trim().min(1, `${label} is required.`).max(max, `${label} must be ${max} characters or fewer.`)
-
-/** Today's calendar date in New Zealand (the server's `WorkCalendar.Today`), as YYYY-MM-DD. */
-export function nzToday(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland' }).format(now)
-}
 
 export const identitySchema = z.object({
   legalFirstName: required('Legal first name', 100),
