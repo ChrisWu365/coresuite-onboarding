@@ -53,7 +53,8 @@ public sealed class InviteMemberHandler(
             return Result.Failure<InvitationResponse>(MembersErrors.RoleNotAllowed);
         }
 
-        var role = await db.RoleInTenantAsync(tenantId, request.RoleId, ct);
+        // Held until the commit, so the role cannot be deleted while the invitation that offers it is being made (AC-35.10).
+        var role = await db.LockRoleForUseAsync(tenantId, request.RoleId, ct);
         if (role is null)
         {
             return Result.Failure<InvitationResponse>(MembersErrors.RoleNotInTenant);
@@ -94,9 +95,10 @@ public sealed class InviteMemberHandler(
             return Result.Failure<InvitationResponse>(MembersErrors.EmailFailed);
         }
 
-        db.Record(actor, tenantId, AuditAction.MemberInvited, invitation.Id, now);
+        // The role's name, so the history can be read after the role is gone (AC-35.21).
+        db.Record(actor, tenantId, AuditAction.MemberInvited, invitation.Id, now, role.Name);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(CancellationToken.None);
-        return Result.Success(await db.ToResponseAsync(invitation, role.Name, now, ct));
+        return Result.Success(await db.ToResponseAsync(invitation, role, now, ct));
     }
 }

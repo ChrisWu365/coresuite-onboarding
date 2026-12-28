@@ -48,7 +48,8 @@ public sealed class ChangeMemberRoleHandler(IdentityDbContext db, CurrentMember 
             return Result.Failure<MemberResponse>(MembersErrors.MemberNotFound);
         }
 
-        var role = await db.RoleInTenantAsync(tenantId, request.RoleId, ct);
+        // After the tenant lock: the role cannot be deleted before this change is committed (AC-35.10).
+        var role = await db.LockRoleForUseAsync(tenantId, request.RoleId, ct);
         if (role is null)
         {
             return Result.Failure<MemberResponse>(MembersErrors.RoleNotInTenant);
@@ -68,11 +69,11 @@ public sealed class ChangeMemberRoleHandler(IdentityDbContext db, CurrentMember 
             }
 
             membership.RoleId = role.Id;
-            db.Record(actor, tenantId, AuditAction.MemberRoleChanged, userId, now);
+            db.Record(actor, tenantId, AuditAction.MemberRoleChanged, userId, now, $"{held.Name} → {role.Name}");
             await db.SaveChangesAsync(ct);
         }
 
         await transaction.CommitAsync(CancellationToken.None);
-        return Result.Success(MembersData.ToResponse(userId, email, role, membership.CreatedAt, actor));
+        return Result.Success(MembersData.ToResponse(userId, email, role, membership.CreatedAt, actor, userId == actor ? role : caller));
     }
 }

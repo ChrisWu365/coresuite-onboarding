@@ -22,8 +22,19 @@ public static class InvitationAccess
         }
 
         var caller = await db.RoleOfAsync(tenantId, actor, ct);
-        var role = await db.RoleInTenantAsync(tenantId, invitation.RoleId, ct);
-        return caller is null || role is null || !caller.Permissions.Contains(PermissionKey.MembersInvite) || !MemberRules.CanGive(caller, role)
+        if (caller is null || !caller.Permissions.Contains(PermissionKey.MembersInvite))
+        {
+            return Result.Failure<LockedInvitation>(MembersErrors.RoleNotAllowed);
+        }
+
+        // Only an accepted or revoked invitation loses its role, when the role is deleted (AC-35.20).
+        if (invitation.RoleId is not { } roleId)
+        {
+            return Result.Failure<LockedInvitation>(TenantInvitation.NotPending);
+        }
+
+        var role = await db.RoleInTenantAsync(tenantId, roleId, ct);
+        return role is null || !MemberRules.CanGive(caller, role)
             ? Result.Failure<LockedInvitation>(MembersErrors.RoleNotAllowed)
             : Result.Success(new LockedInvitation(invitation, role));
     }

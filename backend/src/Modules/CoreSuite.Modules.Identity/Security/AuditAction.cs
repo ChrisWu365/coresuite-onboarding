@@ -43,4 +43,13 @@ public enum AuditAction
 
     /// <summary>A platform administrator set or cleared the reply-to address; the note is the new address, empty when cleared.</summary>
     TenantReplyToChanged,
+
+    /// <summary>A custom role was created; the subject is the role (slice 35).</summary>
+    RoleCreated,
+
+    /// <summary>A custom role's name or permissions changed; the subject is the role.</summary>
+    RoleChanged,
+
+    /// <summary>A custom role was deleted; the subject is the role, the note keeps its name.</summary>
+    RoleDeleted,
 }

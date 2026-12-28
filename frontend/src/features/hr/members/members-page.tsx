@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Mail, Plus } from 'lucide-react'
 import { useState } from 'react'
+import { membersQueryKey } from '@/api/query-keys'
 import { meQueryOptions } from '@/api/me-api'
 import { PageHeader } from '@/components/layout/page-header'
 import { useTenants } from '@/components/layout/tenant-context'
@@ -12,7 +13,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { LoadError } from '@/components/ui/load-error'
 import { Loading } from '@/components/ui/loading'
 import { InvitationsTable } from './invitations-table'
-import { listMembers, membersQueryKey } from './members-api'
+import { listMembers } from './members-api'
 import { MembersDialogs, type OpenDialog } from './members-dialogs'
 import { MembersTable } from './members-table'
 
@@ -96,6 +97,7 @@ export function MembersPage() {
               <InvitationsTable
                 invitations={list.invitations}
                 roles={list.roles}
+                ownerRoleId={list.members.find((member) => member.isOwner)?.roleId}
                 onResend={canInvite ? (invitation) => setOpen({ kind: 'resend', invitation }) : undefined}
                 onRevoke={canInvite ? (invitation) => setOpen({ kind: 'revoke', invitation }) : undefined}
               />

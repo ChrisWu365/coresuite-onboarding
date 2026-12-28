@@ -15,7 +15,9 @@ namespace CoreSuite.Modules.Hr.Features.Employees.UpdateEmployee;
 /// refused with 403 <c>permission_denied</c>. <c>KeepPersonalDetails</c> is required: a request without it is 400, so a client
 /// that does not know the flag cannot erase the two values by leaving it out. True keeps both stored values whatever the caller
 /// may read: a form that did not offer the two fields sends true, so a permission granted while the form was open cannot turn
-/// "not offered" into "clear". True together with a non-null <c>dateOfBirth</c> or <c>address</c> is 400.
+/// "not offered" into "clear". True together with a non-null <c>dateOfBirth</c> or <c>address</c> is 400. A changed
+/// <c>email</c> (more than case or surrounding spaces) needs <c>pay.read</c> and <c>sensitive_data.read</c>, otherwise 403
+/// <c>permission_denied</c>, because contracts are sent to that address.
 /// </summary>
 public sealed record UpdateEmployeeRequest(
     string FullName,
@@ -96,10 +98,17 @@ public sealed class UpdateEmployeeHandler(HrDbContext db, ICurrentUser currentUs
             return Result.Failure<EmployeeDetail>(EmployeeErrors.NotFound);
         }
 
+        // Contracts go to this address and opening one needs pay.read and sensitive_data.read, so choosing where it goes needs
+        // both (AC-35.18). A change of case or surrounding spaces is the same address.
+        var emailChanged = PersonEmails.Normalize(request.Email) != PersonEmails.Normalize(employee.Email);
+        if (emailChanged && !(member.Has(PermissionKey.PayRead) && member.Has(PermissionKey.SensitiveDataRead)))
+        {
+            return Result.Failure<EmployeeDetail>(PermissionErrors.PermissionDenied);
+        }
+
         // Only a real change of address needs the cross-table check and its lock; saving the form with the same
         // email (the common case) stays lock-free. The lock comes after the employee row, as in the activation.
-        if (PersonEmails.Normalize(request.Email) != PersonEmails.Normalize(employee.Email)
-            && await EmailInUseAsync(employee, request.Email, ct))
+        if (emailChanged && await EmailInUseAsync(employee, request.Email, ct))
         {
             return Result.Failure<EmployeeDetail>(EmployeeErrors.EmailTaken);
         }

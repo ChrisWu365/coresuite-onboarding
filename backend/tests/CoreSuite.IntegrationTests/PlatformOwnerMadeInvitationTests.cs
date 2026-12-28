@@ -72,7 +72,7 @@ public class PlatformOwnerMadeInvitationTests(ApiFactory factory)
 
         var exception = await Assert.ThrowsAsync<DbUpdateException>(() => factory.InDbAsync(async db =>
         {
-            var second = TenantInvitation.Create(tenant.Id, NewEmail(), made.RoleId, Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"), made.InvitedBy, DateTimeOffset.UtcNow, byPlatform: true);
+            var second = TenantInvitation.Create(tenant.Id, NewEmail(), made.PendingRoleId, Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"), made.InvitedBy, DateTimeOffset.UtcNow, byPlatform: true);
             db.TenantInvitations.Add(second);
             await db.SaveChangesAsync();
             return 0;

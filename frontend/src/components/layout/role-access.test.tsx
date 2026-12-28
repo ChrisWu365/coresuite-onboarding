@@ -99,7 +99,8 @@ describe('the Members page follows members.read', () => {
     await screen.findByRole('heading', { name: 'Sites' })
 
     expect(linkNames()).toContain('Members')
-    expect(menu().getByText('Settings').parentElement?.textContent).toBe('SettingsMembersEmail log')
+    // AC-35.1: only who holds `roles.manage` sees Roles, directly under Members.
+    expect(menu().getByText('Settings').parentElement?.textContent).toBe(role === 'Owner' ? 'SettingsMembersRolesEmail log' : 'SettingsMembersEmail log')
   })
 
   it('AC-31.15 shows a Member neither the item nor the page', async () => {

@@ -26,17 +26,17 @@ public sealed class ListMembersHandler(IdentityDbContext db, CurrentMember curre
         var invitations = await (
             from invitation in db.TenantInvitations
             where invitation.TenantId == tenantId && invitation.Status == InvitationStatus.Pending
-            join role in db.TenantRoles on new { invitation.TenantId, invitation.RoleId } equals new { role.TenantId, RoleId = role.Id }
+            join role in db.TenantRoles on new { invitation.TenantId, invitation.RoleId } equals new { role.TenantId, RoleId = (Guid?)role.Id }
             join inviter in db.Users on invitation.InvitedBy equals inviter.Id into inviters
             from inviter in inviters.DefaultIfEmpty()
             orderby invitation.CreatedAt descending, invitation.Email
-            select new { Invitation = invitation, RoleName = role.Name, InvitedBy = inviter.Email }).AsNoTracking().ToListAsync(ct);
+            select new { Invitation = invitation, RoleId = role.Id, RoleName = role.Name, InvitedBy = inviter.Email }).AsNoTracking().ToListAsync(ct);
 
         return new MembersResponse(
-            [.. members.Select(row => MembersData.ToResponse(row.UserId, row.Email, row.Role, row.CreatedAt, caller))],
+            [.. members.Select(row => MembersData.ToResponse(row.UserId, row.Email, row.Role, row.CreatedAt, caller, callerRole))],
             [.. invitations.Select(row => new InvitationResponse(
-                row.Invitation.Id, row.Invitation.Email, row.Invitation.RoleId, row.RoleName, row.InvitedBy ?? string.Empty,
+                row.Invitation.Id, row.Invitation.Email, row.RoleId, row.RoleName, row.InvitedBy ?? string.Empty,
                 row.Invitation.ExpiresAt, row.Invitation.IsExpiredOn(now)))],
-            [.. roles.OrderBy(role => role.SystemKey).Select(role => new MemberRoleResponse(role.Id, role.Name, callerRole is not null && MemberRules.CanGive(callerRole, role)))]);
+            [.. roles.InDisplayOrder().Select(role => new MemberRoleResponse(role.Id, role.Name, callerRole is not null && MemberRules.CanGive(callerRole, role)))]);
     }
 }

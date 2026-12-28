@@ -7,6 +7,10 @@ using CoreSuite.Modules.Identity.Features.Members.ListMembers;
 using CoreSuite.Modules.Identity.Features.Members.RemoveMember;
 using CoreSuite.Modules.Identity.Features.Members.ResendInvitation;
 using CoreSuite.Modules.Identity.Features.Members.RevokeInvitation;
+using CoreSuite.Modules.Identity.Features.Roles.CreateRole;
+using CoreSuite.Modules.Identity.Features.Roles.DeleteRole;
+using CoreSuite.Modules.Identity.Features.Roles.ListRoles;
+using CoreSuite.Modules.Identity.Features.Roles.UpdateRole;
 using CoreSuite.Modules.Identity.Members;
 using CoreSuite.Modules.Identity.Features.Platform.ChangeTenantExpiry;
 using CoreSuite.Modules.Identity.Features.Platform.ChangeTenantReplyTo;
@@ -95,6 +99,13 @@ public static class DependencyInjection
         services.AddScoped<ChangeMemberRoleHandler>();
         services.AddScoped<RemoveMemberHandler>();
         services.AddScoped<LeaveTenantHandler>();
+        // Roles slices (slice 35).
+        services.AddScoped<ListRolesHandler>();
+        services.AddScoped<CreateRoleHandler>();
+        services.AddScoped<UpdateRoleHandler>();
+        services.AddScoped<DeleteRoleHandler>();
+        services.AddSingleton<IValidator<CreateRoleRequest>, CreateRoleValidator>();
+        services.AddSingleton<IValidator<UpdateRoleRequest>, UpdateRoleValidator>();
         // Platform slices (slice 34).
         services.AddSingleton<IValidator<CreateTenantRequest>, CreateTenantValidator>();
         services.AddSingleton<IValidator<RenameTenantRequest>, RenameTenantValidator>();

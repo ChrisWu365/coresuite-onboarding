@@ -122,7 +122,7 @@ public sealed class InvitationAcceptance(IdentityDbContext db, UserManager<Ident
         var now = time.GetUtcNow();
         if (addMembership)
         {
-            db.TenantMembers.Add(new TenantMember { TenantId = invitation.TenantId, UserId = userId, RoleId = invitation.RoleId, CreatedAt = now });
+            db.TenantMembers.Add(new TenantMember { TenantId = invitation.TenantId, UserId = userId, RoleId = invitation.PendingRoleId, CreatedAt = now });
         }
 
         invitation.Accept();
@@ -152,7 +152,13 @@ public sealed class InvitationAcceptance(IdentityDbContext db, UserManager<Ident
 
         var tenant = await db.Tenants.AsNoTracking().SingleAsync(row => row.Id == invitation.TenantId, ct);
         var state = tenant.IsOpenOn(now) ? InvitationState.Open : InvitationState.ClosedCompany;
-        var role = await db.TenantRoles.AsNoTracking().Where(row => row.TenantId == invitation.TenantId && row.Id == invitation.RoleId).Select(row => row.Name).SingleAsync(ct);
+        var role = await db.TenantRoles.AsNoTracking().Where(row => row.TenantId == invitation.TenantId && row.Id == invitation.RoleId).Select(row => row.Name).SingleOrDefaultAsync(ct);
+        // The invitation was read without a lock: revoked and its role deleted in between, it has none to show.
+        if (role is null)
+        {
+            return new InvitationView(InvitationState.Gone, GoneReason.Revoked);
+        }
+
         var accountExists = await db.Users.AsNoTracking().AnyAsync(user => user.NormalizedEmail == invitation.NormalizedEmail, ct);
         return new InvitationView(state, null, tenant.Id, tenant.Name, role, invitation.Email, accountExists);
     }
