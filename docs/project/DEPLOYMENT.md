@@ -30,10 +30,11 @@ cd frontend && npm ci && npx playwright install chromium
 | `postgres` | `postgres:16-alpine` | 1 GB | Internal only |
 | `gotenberg` | `gotenberg/gotenberg:8.30.0` | 512 MB | Internal `converter` network only |
 | `prometheus` | `prom/prometheus:v3.16.0` | 256 MB | Internal `observability` network only |
+| `node_exporter` | `prom/node-exporter:v1.13.1` | 64 MB | Internal `observability` network only |
 | `loki` | `grafana/loki:3.7.11` | 256 MB | Internal `observability` network only |
 | `grafana` | `grafana/grafana:13.3.3` | 512 MB | `127.0.0.1:3000` only |
 
-- **Memory:** the limits add up to about 3.75 GB, sized for a 2 vCPU / 4 GB VM. The VM has no swap, so a container held at its limit does not swap: the kernel evicts its cached program files and it re-reads them from disk, slowing every container. Size a limit above the service's measured peak.
+- **Memory:** the limits add up to about 3.8 GB, sized for a 2 vCPU / 4 GB VM. The VM has no swap, so a container held at its limit does not swap: the kernel evicts its cached program files and it re-reads them from disk, slowing every container. Size a limit above the service's measured peak.
 - **Container logs:** every container's Docker log is capped at 3 × 10 MB.
 - **Persistent volumes:** the database, the encrypted file storage, the signing and data-protection keys, Caddy's certificates, and the Prometheus, Loki and Grafana data.
 
@@ -92,8 +93,11 @@ Deployment was made manual in December 2026 to save cost. The demo instance runs
 - **Alert rules:**
   - 5xx ratio above 5% over 10 minutes;
   - p95 latency above 2 s over 10 minutes;
+  - disk more than 80% full for 10 minutes;
   - no metrics from the API for 5 minutes;
   - any failed email in the last 15 minutes.
+- **Notification:** Grafana emails alerts to the administrator's address through Resend, when a Resend key is set.
+- **Check from outside:** the workflow [`outside-check.yml`](../../.github/workflows/outside-check.yml) checks the site and the age of the newest backup from GitHub. It is switched off while no server runs permanently ([how to switch it on](../../deploy/README.md#check-from-outside)).
 - **Retention:** Prometheus keeps 15 days, Loki keeps 7 days.
 - **Access:** Grafana is reached through an SSH tunnel (`ssh -L 3000:127.0.0.1:3000 …`).
 - **Resilience:** if Prometheus or Loki is unavailable, requests are not slowed. Export runs on background threads with a bounded queue, and an integration test checks this.
@@ -105,14 +109,14 @@ Deployment was made manual in December 2026 to save cost. The demo instance runs
 | Build, test, analysis and image publishing | Starting a deploy |
 | Database migrations at API startup | Creating the VM and installing Docker (`deploy/bootstrap-vps.sh`, run once as root) |
 | TLS certificates (Caddy) | Setting GitHub Environment secrets |
-| Writing `.env` on the server from secrets | Looking at the dashboard; alerts notify nobody |
-| Restarting crashed containers (`restart: unless-stopped`) | Backups and restores |
+| Writing `.env` on the server from secrets | Looking at the dashboard; testing that alert emails arrive |
+| Restarting crashed containers (`restart: unless-stopped`) | Restoring a backup |
 
 ## Limitations
 
 - **Single host:** no redundancy. A VM failure is an outage until the VM is rebuilt and the data restored.
-- **No automated backups:** PostgreSQL, the file volume and the key volume are not backed up. Losing the encryption key or the key volume makes the data unreadable.
-- **Alerts:** shown in Grafana only, with no email or chat notification channel.
+- **Backups:** made every night and before each deploy, so up to one day of work can be lost. Losing the encryption key or the backup's private key makes them unreadable ([backups](../../deploy/README.md#backups)).
+- **Alerts:** one channel (email through Resend). If Grafana or Resend stops working, nothing reports it, and the health check does not cover the database.
 - **Startup log entry:** if Loki is still starting when the API starts, the single startup entry can be lost. Metrics are unaffected.
 - **Database migrations:** they run at startup with no separate migration step, so a long or failing migration delays or blocks the API.
 - **No traces:** distributed traces are not exported; only the trace id appears in logs.

@@ -50,6 +50,14 @@ export function toKeep(names, now) {
   return keep;
 }
 
+/** What is wrong with the newest of these backups, or null when it is recent enough (also used by outside-check.mjs). */
+export function newestBackupProblem(names, now) {
+  const newest = [...names].sort().at(-1);
+  if (!newest) return 'The server has no backups.';
+  const hours = Math.floor((now - backupTime(newest)) / HOUR);
+  return hours >= STALE_HOURS ? `The server's newest backup is ${hours} hours old. Its nightly backup has stopped working.` : null;
+}
+
 /** Parses the server's listing ("<name> <bytes> <sha256>" per line); any other line is an error. */
 export function parseList(text) {
   return text.split(/\r?\n/).filter(Boolean).map((line) => {
@@ -61,12 +69,15 @@ export function parseList(text) {
   });
 }
 
-/** Talks to backup-serve.sh over ssh. `get` writes to a stream; the others return the output as text. */
-export function sshServer(command = SSH) {
+/**
+ * Talks to backup-serve.sh over ssh. `get` writes to a stream; the others return the output as text. `timeout` (ms) ends a
+ * request that hangs on the server while the connection stays alive; none by default, because a download may take long.
+ */
+export function sshServer(command = SSH, { timeout } = {}) {
   const start = (request) => {
     // Never asks for anything: an unknown host key or a missing key fails instead of waiting for an answer.
     const args = ['-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=20', '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=4', 'coresuite-backup', request];
-    const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, timeout });
     let stderr = '';
     child.stderr.setEncoding('utf8').on('data', (text) => { stderr += text; });
     const done = new Promise((resolve, reject) => {
@@ -139,9 +150,8 @@ export async function fetchBackups({ server, dir, now = Date.now(), log = consol
     log(`Removed ${name}.`);
   }
 
-  if (!newest) throw new Error('The server has no backups.');
-  const hours = Math.floor((now - backupTime(newest)) / HOUR);
-  if (hours >= STALE_HOURS) throw new Error(`The server's newest backup is ${hours} hours old. Its nightly backup has stopped working.`);
+  const problem = newestBackupProblem(offered.map((b) => b.name), now);
+  if (problem) throw new Error(problem);
   log(`Up to date: ${local().length} backups in ${dir}.`);
 }
 

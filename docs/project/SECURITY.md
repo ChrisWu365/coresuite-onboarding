@@ -86,5 +86,5 @@ The sealed PDF has a footer on every page and a certificate page. The design fol
 - No HTTP security headers: HSTS, Content-Security-Policy and frame options are not set by the app or by Caddy.
 - No admin user management, no password reset or change, and no multi-factor authentication.
 - One `Admin` role; no least-privilege staff role.
-- No encryption key rotation, and no automated backups ([DEPLOYMENT.md](DEPLOYMENT.md#limitations)).
+- No encryption key rotation.
 - Dependency updates are manual. CI runs SonarCloud analysis, but no automated dependency-update bot.
