@@ -22,7 +22,7 @@ type Props = Readonly<{
 
 export function ChangeLastDayDialog({ employee, onDone, onConflict, onClose }: Props) {
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { offboardingDate: employee.offboardingDate ?? '' } })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
 
   const onSubmit = form.handleSubmit(async ({ offboardingDate }) => {
     try {
@@ -45,6 +45,7 @@ export function ChangeLastDayDialog({ employee, onDone, onConflict, onClose }: P
       busyLabel="Saving…"
       rootError={errors.root?.message}
       submitting={isSubmitting}
+      changed={isDirty}
       onClose={onClose}
       onSubmit={(event) => void onSubmit(event)}
     >

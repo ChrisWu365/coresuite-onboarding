@@ -8,12 +8,14 @@ import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { failureMessage } from '@/api/api-field-error'
 import { CandidateApiError } from '@/api/candidate-api-error'
-import { candidatesQueryKey } from '@/api/query-keys'
+import { candidatesQueryKey, setupStatusKey } from '@/api/query-keys'
 import { TextField } from '@/features/hr/shared/text-field'
 import { useDetailAccess } from '@/features/hr/shared/use-detail-access'
+import { useReportUnsaved, useUnsavedForm } from '@/components/unsaved/use-unsaved'
 import { candidateSchema, candidateSchemaWithoutPay, candidateTextFields, type CandidateFormValues } from './candidate-form-schema'
-import { ContractTemplateSelect } from './contract-template-select'
+import { ContractTemplateSelect, NoContractTemplate } from './contract-template-select'
 import { createCandidate, type CandidateLink } from './candidates-api'
+import { HsWarning } from './hs-warning'
 import { SubmissionLinkPanel } from './submission-link-panel'
 
 type Props = Readonly<{ open: boolean; onClose: () => void }>
@@ -29,10 +31,14 @@ export function CandidateFormSheet({ open, onClose }: Props) {
   const [created, setCreated] = useState<CandidateLink>()
   const [pending, setPending] = useState(false)
 
+  const form = useUnsavedForm()
+
   const close = () => {
     if (pending) return
-    setCreated(undefined)
-    onClose()
+    form.requestClose(() => {
+      setCreated(undefined)
+      onClose()
+    })
   }
 
   return (
@@ -56,7 +62,7 @@ export function CandidateFormSheet({ open, onClose }: Props) {
             </SheetFooter>
           </>
         ) : (
-          <CandidateForm onCreated={setCreated} onPending={setPending} onCancel={close} />
+          <CandidateForm guard={form} onCreated={setCreated} onPending={setPending} onCancel={close} />
         )}
       </SheetContent>
     </Sheet>
@@ -64,12 +70,13 @@ export function CandidateFormSheet({ open, onClose }: Props) {
 }
 
 type FormProps = Readonly<{
+  guard: Readonly<{ id: symbol }>
   onCreated: (link: CandidateLink) => void
   onPending: (pending: boolean) => void
   onCancel: () => void
 }>
 
-function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
+function CandidateForm({ guard, onCreated, onPending, onCancel }: FormProps) {
   const queryClient = useQueryClient()
   // AC-31.20: without `pay.read` the pay rate is not offered and null is sent. AC-31.23: the link opens everything the candidate entered, so only a caller
   // with all three permissions chooses whether to email it; for anyone else the server always does.
@@ -78,7 +85,8 @@ function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
     resolver: zodResolver(canSetPay ? candidateSchema : candidateSchemaWithoutPay),
     defaultValues: { fullName: '', email: '', mobilePhone: '', positionTitle: '', payRate: '', startDate: '', contractTemplateId: '', requireReviewBeforeContract: false, sendEmail: true },
   })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
+  useReportUnsaved(guard, isDirty)
 
   const onSubmit = form.handleSubmit(async (values) => {
     onPending(true)
@@ -92,6 +100,7 @@ function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
         contractTemplateId: contractTemplateId || undefined,
       })
       void queryClient.invalidateQueries({ queryKey: candidatesQueryKey })
+      void queryClient.invalidateQueries({ queryKey: setupStatusKey })
       onCreated(link)
     } catch (error) {
       const fieldErrors = error instanceof CandidateApiError ? error.fieldErrors : {}
@@ -110,6 +119,8 @@ function CandidateForm({ onCreated, onPending, onCancel }: FormProps) {
   return (
     <form onSubmit={(event) => void onSubmit(event)} noValidate className="flex flex-1 flex-col">
       <div className="flex flex-col gap-5 px-4">
+        <NoContractTemplate />
+        <HsWarning />
         <FormSection title="Candidate">
           <TextField id="candidate-full-name" label="Preferred name" error={errors.fullName?.message} maxLength={100} registration={form.register('fullName')} />
           <TextField id="candidate-email" label="Email" type="email" error={errors.email?.message} maxLength={320} registration={form.register('email')} />

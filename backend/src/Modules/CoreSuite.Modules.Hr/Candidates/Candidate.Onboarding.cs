@@ -192,7 +192,7 @@ public sealed partial class Candidate
         Need(OnboardingStep.Identity, "emergencyContactPhone", "Emergency contact phone", Has(EmergencyContactPhone));
         Need(OnboardingStep.RightToWork, "workRightsStatus", "Right to work status", WorkRightsStatus is not null);
         Need(OnboardingStep.RightToWork, "visaExpiryDate", "Visa expiry date", !visa || VisaExpiryDate is not null);
-        if (visa && VisaExpiryDate is { } expiry && expiry < today)
+        if (visa && WorkRights.VisaExpiredOn(VisaExpiryDate, today))
         {
             missing.Add((OnboardingStep.RightToWork, "visaExpiryDate", "Visa expiry date must be today or later."));
         }

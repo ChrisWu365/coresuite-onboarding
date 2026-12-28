@@ -8,6 +8,17 @@ import { Field } from '@/features/hr/shared/text-field'
 
 type Props = Readonly<{ id: string; registration: UseFormRegisterReturn }>
 
+/** AC-48.7: an invitation is refused without an active template, so the form says it first. Same query as the picker. */
+export function NoContractTemplate() {
+  const templates = useQuery({ queryKey: contractTemplatesQueryKey, queryFn: listContractTemplates })
+  if (!templates.data || templates.data.some((template) => template.isActive)) return null
+  return (
+    <p role="alert" className="text-sm text-danger">
+      There is no active contract template. Upload one under Contract templates before inviting a candidate.
+    </p>
+  )
+}
+
 /** AC-13.1: the active contract templates, newest change first; the empty choice means "the most recently changed". */
 export function ContractTemplateSelect({ id, registration }: Props) {
   const templates = useQuery({ queryKey: contractTemplatesQueryKey, queryFn: listContractTemplates })
@@ -30,13 +41,8 @@ export function ContractTemplateSelect({ id, registration }: Props) {
       </div>
     )
   }
-  if (active.length === 0) {
-    return (
-      <p role="alert" className="text-sm text-danger">
-        There is no active contract template. Upload one under Contract templates before inviting a candidate.
-      </p>
-    )
-  }
+  // The missing template is said at the top of the sheet (`NoContractTemplate`).
+  if (active.length === 0) return null
   return (
     <Field id={id} label="Contract template">
       <NativeSelect id={id} {...registration}>

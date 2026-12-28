@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { renderApp } from '@/test/render-app'
 import { depot, openNewSite, serve } from '@/test/sites'
+import { discard } from '@/test/unsaved'
 
 vi.mock('@/auth/userManager')
 
@@ -136,13 +137,14 @@ describe('create and edit', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
-  it('closes on Cancel without saving, and reopens empty', async () => {
+  it('AC-48.14 closes on Cancel without saving once the typed name is discarded, and reopens empty', async () => {
     const api = serve([depot])
     renderApp('/app/sites')
     const sheet = await openNewSite()
     fireEvent.change(sheet.getByLabelText('Name'), { target: { value: 'Abandoned' } })
 
     fireEvent.click(sheet.getByRole('button', { name: 'Cancel' }))
+    await discard()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     const reopened = await openNewSite()

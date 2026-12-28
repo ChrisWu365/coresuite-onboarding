@@ -38,7 +38,7 @@ type Props = Readonly<{
 export function ReasonDialog({ hint, send, onConflict, onClose, children, ...dialog }: Props) {
   const refresh = useRefreshAfterAction()
   const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { reason: '' } })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
   const reasonError = errors.reason?.message
 
   const onSubmit = form.handleSubmit(async ({ reason }) => {
@@ -53,7 +53,7 @@ export function ReasonDialog({ hint, send, onConflict, onClose, children, ...dia
   })
 
   return (
-    <FormDialog {...dialog} rootError={errors.root?.message} submitting={isSubmitting} onClose={onClose} onSubmit={(event) => void onSubmit(event)}>
+    <FormDialog {...dialog} rootError={errors.root?.message} submitting={isSubmitting} changed={isDirty} onClose={onClose} onSubmit={(event) => void onSubmit(event)}>
       {children}
       <Field id="review-reason" label="Reason" hint={hint} error={reasonError}>
         <Textarea

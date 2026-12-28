@@ -12,6 +12,9 @@ export function useQuizDraft(initial?: readonly QuizQuestion[] | null) {
   const [enabled, setEnabled] = useState(!!initial?.length)
   const [questions, setQuestions] = useState<QuizDraft[]>(() => draftFrom(initial))
   const [error, setError] = useState<string>()
+  // What the sheet opened with: the draft is compared by content, not by its generated ids (AC-48.15).
+  const [opened] = useState(() => ({ enabled, content: contentOf(questions) }))
+  const changed = enabled !== opened.enabled || contentOf(questions) !== opened.content
 
   /** The quiz to send (`null` = none), or undefined with the error set when it is invalid. */
   const resolve = (required: boolean): QuizQuestion[] | null | undefined => {
@@ -24,8 +27,11 @@ export function useQuizDraft(initial?: readonly QuizQuestion[] | null) {
     setQuestions(next)
     setError(undefined)
   }
-  return { enabled, setEnabled, questions, change, error, setError, resolve }
+  return { changed, enabled, setEnabled, questions, change, error, setError, resolve }
 }
+
+const contentOf = (quiz: readonly QuizDraft[]) =>
+  JSON.stringify(quiz.map((q) => [q.text, q.options.map((option) => option.text), q.correctOptionIndex]))
 
 type Props = Readonly<{ required: boolean; draft: ReturnType<typeof useQuizDraft>; disabled?: boolean }>
 

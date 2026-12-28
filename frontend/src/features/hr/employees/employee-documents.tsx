@@ -11,6 +11,7 @@ export function EmployeeDocuments({ employee }: Readonly<{ employee: EmployeeDet
   return (
     <DocumentsSection documents={employee.documents}>
       <DocumentUploadForm
+        askOnLeave
         permitted={canManage}
         types={employeeDocumentTypes}
         upload={(typeId, file) => uploadEmployeeDocument(employee.id, typeId, file)}

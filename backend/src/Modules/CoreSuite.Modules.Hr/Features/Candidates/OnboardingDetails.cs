@@ -55,7 +55,7 @@ public sealed record OnboardingDetails(
         candidate.LegalLastName,
         candidate.WorkRightsStatus,
         candidate.VisaExpiryDate,
-        candidate.VisaExpiryDate is { } expiry && expiry < WorkCalendar.Today(now),
+        WorkRights.VisaExpiredOn(candidate.VisaExpiryDate, WorkCalendar.Today(now)),
         candidate.IrdNumber,
         candidate.TaxCode,
         candidate.KiwiSaverStatus,

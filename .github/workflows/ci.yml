@@ -291,10 +291,12 @@ jobs:
           echo "::error::The stack did not become ready in time."
           exit 1
       - name: Run Playwright tests
+        # The database is new here, and only here: the `first-run` project (frontend/playwright.config.ts) needs an empty
+        # company. The two restore runs below meet the same stack with data in it and leave the flag out.
         working-directory: frontend
         run: |
           set -a; . ../.env; set +a
-          npm run e2e
+          E2E_FRESH_STACK=1 npm run e2e
       # After the specs the api has served requests and started once: both must have reached Prometheus and Loki,
       # queried through Grafana on the loopback address (AC-18.17).
       - name: Check that metrics and logs arrive

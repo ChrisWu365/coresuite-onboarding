@@ -1,5 +1,7 @@
+import { QueryClient } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setupStatusKey } from '@/api/query-keys'
 import { getAccessToken } from '@/auth/userManager'
 import * as saveBlob from '@/features/hr/shared/save-blob'
 import { mockApi, mockUnansweredApi, renderApp } from '@/test/render-app'
@@ -126,6 +128,8 @@ describe('AC-12.13 deactivate and reactivate', () => {
     renderApp('/app/contracts/ct-1')
     expect(await screen.findByRole('button', { name: 'Upload new version' })).toBeTruthy()
 
+    const invalidated = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
+
     fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Deactivate' }))
 
@@ -133,6 +137,8 @@ describe('AC-12.13 deactivate and reactivate', () => {
     expect(screen.queryByRole('button', { name: 'Upload new version' })).toBeNull()
     expect(screen.getByText('Inactive').className).toContain('bg-neutral-soft')
     expect(calls.find((c) => c.method === 'POST')).toMatchObject({ path: '/api/admin/contract-templates/ct-1/active', body: { isActive: false } })
+    // AC-48.4: the set-up card is worked out again.
+    expect(invalidated).toHaveBeenCalledWith({ queryKey: setupStatusKey })
   })
 
   it('AC-12.13 reactivates an inactive template', async () => {

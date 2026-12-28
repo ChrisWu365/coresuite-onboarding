@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using CoreSuite.SharedKernel;
 
 namespace CoreSuite.Modules.Hr.HsDocuments;
@@ -26,6 +27,14 @@ public sealed class HsDocument : AuditableEntity
     public static readonly Error Inactive = new(
         ErrorKind.Conflict, "hs_document_inactive", "The H&S document is inactive. Reactivate it first.");
 
+    /// <summary>
+    /// A document every new worker has to acknowledge now: what an invitation locks, what activation assigns when it was never
+    /// shown, and what completes the set-up step. One definition for the queries and, compiled, for a loaded row.
+    /// </summary>
+    public static readonly Expression<Func<HsDocument, bool>> IsActiveMandatory = document => document.IsActive && document.IsMandatory;
+
+    private static readonly Func<HsDocument, bool> ActiveMandatory = IsActiveMandatory.Compile();
+
     // Used by EF Core when it materializes a row.
     private HsDocument()
     {
@@ -41,6 +50,9 @@ public sealed class HsDocument : AuditableEntity
 
     /// <summary>An inactive document accepts no new version and no assignment; what already exists stays as it is.</summary>
     public bool IsActive { get; private set; } = true;
+
+    /// <summary>Whether <see cref="IsActiveMandatory"/> holds for this row.</summary>
+    public bool AppliesToNewWorkers => ActiveMandatory(this);
 
     public int CurrentVersion { get; private set; }
 

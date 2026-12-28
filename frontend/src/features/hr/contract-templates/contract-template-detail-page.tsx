@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { Upload } from 'lucide-react'
 import { useState } from 'react'
 import { ApiFieldError } from '@/api/api-field-error'
-import { contractTemplateDetailKey, contractTemplatesQueryKey } from '@/api/query-keys'
+import { contractTemplateDetailKey, contractTemplatesQueryKey, setupStatusKey } from '@/api/query-keys'
 import { PageHeader } from '@/components/layout/page-header'
 import { useCan } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
@@ -36,6 +36,7 @@ export function ContractTemplateDetailPage({ templateId }: Readonly<{ templateId
       Promise.all([
         queryClient.invalidateQueries({ queryKey: contractTemplateDetailKey(templateId) }),
         queryClient.invalidateQueries({ queryKey: contractTemplatesQueryKey }),
+        queryClient.invalidateQueries({ queryKey: setupStatusKey }),
       ]),
     reactivate: () => setContractTemplateActive(templateId, true),
     confirm: {

@@ -13,7 +13,7 @@ type Values = z.infer<typeof schema>
 /** AC-34.27: an empty name, or one another company uses (ignoring case), comes back from the server under `name`. */
 export function RenameDialog({ company, onClose, onDone, onStale }: DialogProps) {
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { name: company.name } })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -31,6 +31,7 @@ export function RenameDialog({ company, onClose, onDone, onStale }: DialogProps)
       busyLabel="Saving…"
       rootError={errors.root?.message}
       submitting={isSubmitting}
+      changed={isDirty}
       onClose={onClose}
       onSubmit={(event) => void onSubmit(event)}
     >

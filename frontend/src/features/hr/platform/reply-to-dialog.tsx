@@ -16,7 +16,7 @@ type Values = z.infer<typeof schema>
 /** AC-34.20: sets, changes or clears the address replies to the company's emails go to. */
 export function ReplyToDialog({ company, onClose, onDone, onStale }: DialogProps) {
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { replyTo: company.replyTo ?? '' } })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
   const [clearing, setClearing] = useState(false)
 
   async function save(replyTo: string | null) {
@@ -42,6 +42,7 @@ export function ReplyToDialog({ company, onClose, onDone, onStale }: DialogProps
       busyLabel="Saving…"
       rootError={errors.root?.message}
       submitting={busy}
+      changed={isDirty}
       onClose={onClose}
       onSubmit={(event) => void onSubmit(event)}
       extra={

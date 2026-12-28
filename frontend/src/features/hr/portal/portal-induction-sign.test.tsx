@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { readItem } from '@/test/induction'
 import { draw, open, setupInductionPage } from '@/test/induction-page'
-import { declarationText } from './portal-induction'
+import { declarationText, noDocumentsDeclarationText } from './portal-induction'
 
 vi.mock('@/auth/userManager')
 
@@ -19,6 +19,14 @@ describe('step 3, the declaration', () => {
 
     expect(screen.getByText('Complete every document above to unlock the declaration.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Sign declaration' })).toBeNull()
+  })
+
+  it('AC-48.23 declares that no documents were assigned when there are none', async () => {
+    await open({}, [])
+
+    expect(noDocumentsDeclarationText).toBe("No Health and Safety documents were assigned to me. I will follow the site's food safety and hygiene rules.")
+    expect(screen.getByLabelText(noDocumentsDeclarationText)).toBeTruthy()
+    expect(screen.queryByLabelText(declarationText)).toBeNull()
   })
 
   it('AC-16.6 shows the exact declaration text and signs only when it is ticked with a signature', async () => {
@@ -65,7 +73,8 @@ describe('step 3, the declaration', () => {
 
     expect(screen.getByText(/No Health and Safety documents were assigned to you/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Download document' })).toBeNull()
-    expect(declaration()).toBeTruthy()
+    // AC-48.23 changed the sentence for a candidate without documents.
+    expect(screen.getByLabelText(noDocumentsDeclarationText)).toBeTruthy()
     expect(screen.getByLabelText('Signature drawing area')).toBeTruthy()
   })
 

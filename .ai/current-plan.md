@@ -59,7 +59,7 @@ Slices 26-27 deliver PRD §12 (split at Gate 1b, human 2026-12-14): 26 rehire an
 - [x] 45 Separate workspaces — `DONE` ([doc](../docs/slices/45-separate-workspaces.md), [retro](../docs/retrospectives/45-separate-workspaces.md))
 - [x] 46 Candidate and offboarding corrections — `DONE` ([doc](../docs/slices/46-candidate-and-offboarding-corrections.md), [retro](../docs/retrospectives/46-candidate-and-offboarding-corrections.md))
 - [x] 47 Navigation and dashboard links — `DONE` ([doc](../docs/slices/47-navigation-and-dashboard-links.md), [retro](../docs/retrospectives/47-navigation-and-dashboard-links.md))
-- [ ] 48 First-run set-up and work flow — `TODO` ([doc](../docs/slices/48-first-run-setup-and-work-flow.md))
+- [x] 48 First-run set-up and work flow — `DONE`, Gate 2 decided by the agent under the human's delegation ([doc](../docs/slices/48-first-run-setup-and-work-flow.md), [retro](../docs/retrospectives/48-first-run-setup-and-work-flow.md))
 - [ ] 49 Closing a candidate after signing — `TODO`, blocked until the lawyer's check ([doc](../docs/slices/49-closing-after-signing.md))
 - [ ] 50 Alerts and outside check — `TODO` ([doc](../docs/slices/50-alerts-and-outside-check.md))
 - [ ] 51 Customer data export and deletion — `TODO`, needs a lawyer's answer on retention ([doc](../docs/slices/51-customer-data-export-and-deletion.md))
@@ -91,13 +91,15 @@ Facts from finished slices, read only when the work touches the area:
 
 ## Active design notes
 
-None. Slice 48 is next: its ACs are `DRAFT`, and Gates 1a and 1b follow the trial in `docs/rules/06-gate-decisions.md`.
+None.
 
 ## Improvement on trial
 
-Trial in slice 48 (human, 2026-12-28): Gates 1a and 1b follow `docs/rules/06-gate-decisions.md` with the `gate-reviewer` sub-agent. Slice 47 keeps the old gates. Judge it in the slice 48 retrospective by: decisions the human reversed at Gate 2, must-fix findings that go back to a gate decision, questions still asked, and the reviewer's tokens.
+Gate policy trial (slice 48): judged in its retrospective §4; the human decides whether it goes on. Until then the normal Gates 1a and 1b apply (`docs/rules/06-gate-decisions.md`).
 
-From slice 47 Gate 2 (human, 2026-12-28): when a rule behind an existing field changes, `backend-dev` searches the tests for that field, works out each expected value again and runs those classes (`.claude/agents/backend-dev.md` item 6). Judge it by gate 2 failures caused by an outdated expectation (slice 47: 1, which cost a second 25-minute run).
+From slice 48 (agent, under the human's delegation, 2026-12-29): when code depends on what the browser itself does (history, file fields, focus), `frontend-dev` checks it in the installed Chromium first, and tests operate the app's own control (`.claude/agents/frontend-dev.md` item 6). Judge it by defects of this kind found in the audit or at gate 4 (slice 48: 3).
+
+Kept from slice 47 (judged in slice 48: no gate 2 failure from an outdated expectation, slice 47: 1): when a rule behind an existing field changes, `backend-dev` works out the expected values again (`.claude/agents/backend-dev.md` item 6).
 
 Kept from slice 46 (judged in slice 47: no locator errors, against 4 lines in 3 specs): before hand-over, `frontend-dev` checks each `getByText` in its E2E specs against everything the page shows and scopes it when the text appears more than once (`.claude/agents/frontend-dev.md` item 3). Kept from slice 45 (judged in slice 46: fresh fix runs of 116,511 and 99,812 tokens, against 212,564 resumed): audit fixes go to a fresh dev sub-agent after a run of more than 100,000 tokens when they touch more than three files. The Sonar listing below did not apply in slices 45 and 46 and stays on trial; slice 47 had none either.
 
@@ -105,8 +107,24 @@ From slice 44 Gate 2 (human, 2026-12-24): at Gate 2 of a slice that adds Terrafo
 
 ## Open items
 
+### For the human to read first (2026-12-29, slice 48)
+
+The human was away and told the agent to make the open decisions and keep notes. Decided by the agent, not approved by the human; each can be reversed:
+1. **Gate 2, merge and push of slice 48.** To undo: revert the merge commit; there is no migration. Not deployed.
+2. **Grafana's host port can be moved** (`GRAFANA_PORT`, default 3000) and `scripts/e2e.mjs` takes a free one. No administrator command is needed any more.
+3. **Rule `AGENTS.md` §3 item 5**: fix an environment problem in the repository before asking the human to change their machine.
+4. **Fallback for "Discard changes?"**: when our dialog cannot load, the browser's own box asks and preselects "OK" (discard). Accepted, because losing the form would be worse.
+5. **Improvement for the next slice**: `frontend-dev` item 6 (see "Improvement on trial").
+
+Still for the human:
+- Read "Gate decisions" in the slice 48 doc: 13 of 22 passed under the policy without them.
+- Does the gate policy go on for the next slice? Recommended: one more slice.
+- Declaration PDFs signed without documents before slice 48 keep the old sentence "I have read ... the documents above". Mention it to the lawyer together with slice 49.
+- Slice 49 waits for the lawyer's check; slice 50 is the next one that can start.
+
 ### CI and human steps
 
+- Main after the slice 47 merge (2851a6f, 2026-12-28): run 52252599439 green on attempt 1, every job including `sonar`.
 - Main after the slice 46 merge (10b472b, 2026-12-28): run 52228462791 green on attempt 2. Attempt 1 failed in `e2e` before any test ran: host port 443 was already in use on the GitHub runner when `web` started; cause unknown, no CI or Compose file had changed. If it happens again, print `sudo ss -ltnp` in that step and fix the cause.
 - Slice 47, at its **deploy**: backend and frontend go out together (`candidatesToReview` became `candidatesNeedingYou`); no migration.
 - Slice 46, at its **deploy**: migration `Slice46Corrections`; backend and frontend go out together (`reject` became `close`, `emailSent` became `email`).
@@ -149,6 +167,7 @@ From slice 44 Gate 2 (human, 2026-12-24): at Gate 2 of a slice that adds Terrafo
 
 ### Facts the next slices depend on
 
+- Slice 48 facts (2026-12-29): every form reports to the one guard in `frontend/src/components/unsaved/` (`docs/rules/02-frontend-react.md` §3). `api/admin/dashboard/setup` feeds the checklist and the H&S warning: whatever creates or (de)activates a template, H&S document or site, or invites, invalidates `setupStatusKey`. "Visa expired" is only `WorkRights.VisaExpiredOn`; the activation queue is only `ReadyForActivationQueue`. `first-run.spec.ts` needs an empty company and runs only with `E2E_FRESH_STACK=1`. At its **deploy**: backend and frontend go out together; no migration.
 - Slice 46 facts for 47, 48, 49 and 35 (2026-12-28): the final candidate status is `Closed` (history rows from before keep `Rejected`); `Close` is allowed until the agreement is signed, and slice 49 extends it. The dashboard task `LastDayPassed` links to the employee, or to the employee list filtered to offboarding. A changed candidate email always needs `pay.read`, plus the other two sensitive permissions once details were entered (AC-46.18, AC-46.35). For slice 35: a role with `candidates.manage` but without all three could invite at its own address and keep the link; the human accepted this only until roles become configurable, so slice 35 must close it.
 - Slice 45 facts for 46, 47 and 48 (2026-12-28): HR pages live in `frontend/src/routes/app/`, the console in `platform/`, the portal in `_portal/` (`/onboard/$token`, `/hs/$token`). A page under `/app` declares its access in `staticData.access`; without it the page is refused. `areas.test.tsx` and `area-access.test.ts` hold the exact route lists. `me` never goes stale: whatever changes a company or membership must invalidate it. Moves between areas keep the query cache; `heldCompany` in `tenant-gate.tsx` separates companies.
 - Slice 42 facts (2026-12-23): `TenantInvitation.ByPlatform` marks invitations the platform made (first or replacement owner; at most one pending per tenant, `ux_tenant_invitations_platform`); the platform card, resend and revoke see only those (`OpenPlatformInvitationAsync`). Emails to candidates and employees go through `IEmailSender` with an `EmailSenderIdentity` from `TenantMail` (Hr, scoped: name and reply-to from `ITenantDirectory.GetMailProfileAsync`); account emails pass none. `{{CompanyName}}` is filled by `EmailTemplateSet` after the caller's values. `TokenRevoker` now lives in Identity `Security/`. Platform members list and reset: Identity `Features/Platform/ListTenantMembers`, `ResetMemberTwoFactor`; reply-to `ChangeTenantReplyTo`. Portal pages report the name through `usePortalCompany` (`components/layout/portal-company.tsx`).

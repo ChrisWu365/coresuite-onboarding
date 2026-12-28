@@ -25,7 +25,7 @@ export async function publishContractTemplate(page: Page): Promise<string> {
 }
 
 /** A start date two weeks ahead, always valid for the invite (it must be today or later in New Zealand). */
-const startDateInTwoWeeks = () => new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+export const startDateInTwoWeeks = () => new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
 
 /**
  * Fills the "New candidate" sheet: the invite needs a preferred name, email, job role, pay rate (NZD per hour) and a

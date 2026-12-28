@@ -4,6 +4,7 @@ using CoreSuite.Modules.Hr.Features.Candidates.CreateCandidate;
 using CoreSuite.Modules.Hr.Features.Candidates.DownloadHsAcknowledgement;
 using CoreSuite.Modules.Hr.Features.Candidates.GetCandidate;
 using CoreSuite.Modules.Hr.Features.Candidates.ListCandidates;
+using CoreSuite.Modules.Hr.Features.Candidates.NextToActivate;
 using CoreSuite.Modules.Hr.Features.Candidates.Approve;
 using CoreSuite.Modules.Hr.Features.Candidates.RegenerateLink;
 using CoreSuite.Modules.Hr.Features.Candidates.ListSensitiveViews;
@@ -32,6 +33,18 @@ public sealed partial class CandidatesController : AdminControllerBase
         // Status names only: the default enum binding would also take numbers, defined or not.
         [FromQuery, ModelBinder<EnumNameModelBinder<CandidateStatus>>] CandidateStatus? status = null) =>
         Ok(await handler.HandleAsync(status, ct));
+
+    /// <summary>
+    /// The next candidate to activate (the longest waiting whose work visa has not expired) and how many are waiting. Needs the
+    /// permissions of activating.
+    /// </summary>
+    [RequirePermission(PermissionKey.CandidatesManage)]
+    [RequirePermission(PermissionKey.SensitiveDataRead)]
+    [HttpGet("next-to-activate")]
+    [ProducesResponseType<NextToActivateResponse>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<NextToActivateResponse>> NextToActivate(
+        [FromServices] NextToActivateHandler handler, CancellationToken ct) =>
+        Ok(await handler.HandleAsync(ct));
 
     [RequirePermission(PermissionKey.CandidatesRead)]
     [HttpGet("{id:guid}")]

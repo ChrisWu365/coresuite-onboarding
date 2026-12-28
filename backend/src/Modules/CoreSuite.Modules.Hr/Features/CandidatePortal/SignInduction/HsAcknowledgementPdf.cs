@@ -32,6 +32,9 @@ internal static class HsAcknowledgementPdf
     public const string Heading = "Health and Safety Acknowledgement";
     public const string Declaration =
         "I have read and understood the Health and Safety documents above. I will follow them and the site's food safety and hygiene rules.";
+    /// <summary>With nothing assigned the signer cannot have read anything, and a signed statement has to be true (AC-48.23).</summary>
+    public const string DeclarationWithoutDocuments =
+        "No Health and Safety documents were assigned to me. I will follow the site's food safety and hygiene rules.";
     public const string NoDocuments = "No Health and Safety documents were assigned.";
 
     private const double Margin = 48;
@@ -64,7 +67,7 @@ internal static class HsAcknowledgementPdf
 
         page.Gap(8);
         page.Write("Declaration", label, Margin);
-        page.Write(Declaration, value, Margin);
+        page.Write(details.Versions.Count == 0 ? DeclarationWithoutDocuments : Declaration, value, Margin);
         page.Gap(8);
         page.Row("Signed at (UTC)", details.SignedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture), label, value);
         page.Row("Signed at (New Zealand)", WorkCalendar.FormatNz(details.SignedAt), label, value);

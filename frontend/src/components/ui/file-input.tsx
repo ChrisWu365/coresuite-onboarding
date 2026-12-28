@@ -46,7 +46,7 @@ export function FileInput({ label, hint, error, className, ref, onChange, 'aria-
     onChange?.(event)
   }
 
-  // Putting the dropped files on the input and firing its change event keeps one path for picker and drop.
+  // Putting a new file list on the input and firing its change event keeps one path for picker, drop and Remove.
   const put = (files: FileList | null) => {
     const input = inputRef.current
     if (!input || input.disabled) return
@@ -60,10 +60,10 @@ export function FileInput({ label, hint, error, className, ref, onChange, 'aria-
     if (event.dataTransfer.files.length > 0) put(event.dataTransfer.files)
   }
 
+  // Not `value = ''`: a browser empties the same FileList in place, so react-hook-form's watchers see the value they
+  // already hold and the form can stay rendered as if the file were still chosen. A new empty list is a new value.
   const remove = () => {
-    if (inputRef.current) inputRef.current.value = ''
-    // The change event lets react-hook-form see the empty input; the state is cleared after it.
-    inputRef.current?.dispatchEvent(new Event('change', { bubbles: true }))
+    put(new DataTransfer().files)
     setFile(undefined)
   }
 

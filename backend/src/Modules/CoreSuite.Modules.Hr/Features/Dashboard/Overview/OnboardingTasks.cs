@@ -34,21 +34,6 @@ internal sealed class OnboardingTasks(HrDbContext db)
         return [.. rows.Select(row => new TaskSubject(row.Id, row.FullName, row.SubmittedAt))];
     }
 
-    private async Task<IReadOnlyList<TaskSubject>> ReadyAsync(CancellationToken ct)
-    {
-        // Oldest first by COALESCE(signed_at, updated_at): the declaration signature, or for a candidate a data migration moved
-        // to ReadyForActivation (no induction row) its last change, only to place it in the list.
-        var rows = await db.Candidates.AsNoTracking()
-            .Where(candidate => candidate.Status == CandidateStatus.ReadyForActivation)
-            .GroupJoin(db.HsInductions, candidate => candidate.Id, induction => induction.CandidateId, (candidate, inductions) => new { candidate, inductions })
-            .SelectMany(pair => pair.inductions.DefaultIfEmpty(), (pair, induction) => new
-            {
-                pair.candidate.Id,
-                pair.candidate.FullName,
-                SortAt = induction == null ? pair.candidate.UpdatedAt : induction.SignedAt,
-            })
-            .OrderBy(row => row.SortAt).ThenBy(row => row.Id)
-            .ToListAsync(ct);
-        return [.. rows.Select(row => new TaskSubject(row.Id, row.FullName, row.SortAt))];
-    }
+    private async Task<IReadOnlyList<TaskSubject>> ReadyAsync(CancellationToken ct) =>
+        [.. (await db.LoadReadyForActivationAsync(ct)).Select(row => new TaskSubject(row.Id, row.FullName, row.Since))];
 }

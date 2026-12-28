@@ -27,3 +27,9 @@ export const dashboardQueryKey = ['dashboard'] as const
 /** The "Who viewed sensitive details" list of one person's page (candidate or employee). An action that writes an entry (a Show, a download) invalidates the prefix. */
 export const sensitiveViewsQueryKey = ['sensitive-views'] as const
 export const sensitiveViewsKey = (subject: 'candidates' | 'employees', id: string) => [...sensitiveViewsQueryKey, subject, id] as const
+
+/** The set-up status (AC-48.1): adding or (de)activating a template, H&S document or site, and inviting, invalidates it. */
+export const setupStatusKey = [...dashboardQueryKey, 'setup'] as const
+
+/** The next candidate to activate (AC-48.11), shown in the message after an activation. */
+export const nextToActivateKey = [...candidatesQueryKey, 'next-to-activate'] as const

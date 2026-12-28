@@ -64,11 +64,28 @@ public class HsAcknowledgementPdfTests
 
     [Fact]
     [Trait("AC", "AC-16.9")]
+    [Trait("AC", "AC-48.23")]
     public void With_no_versions_it_says_no_documents_were_assigned()
     {
         var text = AllText(HsAcknowledgementPdf.Build(Details([])));
 
         Assert.Contains("No Health and Safety documents were assigned.", text, StringComparison.Ordinal);
+        Assert.Contains("No Health and Safety documents were assigned to me. I will follow the site's food safety and hygiene rules.", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("I have read", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-48.23")]
+    public void With_a_version_the_declaration_is_unchanged()
+    {
+        var version = new AcknowledgedVersion("Fire safety", 1, new string('e', 64), HsCompletion.ReadConfirmed, Signed, 0);
+
+        var text = AllText(HsAcknowledgementPdf.Build(Details([version])));
+
+        Assert.Contains(
+            "I have read and understood the Health and Safety documents above. I will follow them and the site's food safety and hygiene rules.",
+            text, StringComparison.Ordinal);
+        Assert.DoesNotContain("assigned to me", text, StringComparison.Ordinal);
     }
 
     [Fact]

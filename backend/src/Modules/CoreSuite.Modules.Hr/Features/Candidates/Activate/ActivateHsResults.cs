@@ -62,13 +62,13 @@ internal static class ActivateHsResults
         this HrDbContext db, Employee employee, HashSet<(Guid DocumentId, int Version)> acknowledged, string actor, AuditClock clock, CancellationToken ct)
     {
         var candidates = await db.HsDocuments.AsNoTracking()
-            .Where(document => document.IsActive && document.IsMandatory)
+            .Where(HsDocument.IsActiveMandatory)
             .OrderBy(document => document.Id)
             .Select(document => document.Id)
             .ToListAsync(ct);
         foreach (var documentId in candidates)
         {
-            if (await db.LockHsDocumentByIdAsync(documentId, ct) is { IsActive: true, IsMandatory: true } document
+            if (await db.LockHsDocumentByIdAsync(documentId, ct) is { AppliesToNewWorkers: true } document
                 && !acknowledged.Contains((document.Id, document.CurrentVersion)))
             {
                 await db.AssignCurrentVersionAsync(document, [employee.Id], actor, clock.Next(), ct);

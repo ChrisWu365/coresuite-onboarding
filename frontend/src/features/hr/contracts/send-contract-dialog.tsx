@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { validIsoDate } from '@/features/hr/shared/iso-date'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
+import { useUnsaved } from '@/components/unsaved/use-unsaved'
 import { contractsKey, sendContract, type Contract } from './contracts-api'
 
 const schema = z.object({ expiresOn: z.string().refine(...validIsoDate('Enter a valid date.')) })
@@ -19,7 +20,8 @@ type Props = Readonly<{ contract: Contract; onClose: () => void }>
 export function SendContractDialog({ contract, onClose }: Props) {
   const queryClient = useQueryClient()
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { expiresOn: '' } })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
+  const requestClose = useUnsaved(isDirty)
   const refresh = () => queryClient.invalidateQueries({ queryKey: contractsKey(contract.employeeId) })
 
   const onSubmit = form.handleSubmit(async ({ expiresOn }) => {
@@ -35,7 +37,7 @@ export function SendContractDialog({ contract, onClose }: Props) {
   })
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !isSubmitting && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !isSubmitting && requestClose(onClose)}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Send contract</DialogTitle>
@@ -57,7 +59,7 @@ export function SendContractDialog({ contract, onClose }: Props) {
             </p>
           )}
           <DialogFooter>
-            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => requestClose(onClose)}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>

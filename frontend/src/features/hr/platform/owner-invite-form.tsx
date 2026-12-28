@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
 import { Field } from '@/features/hr/shared/text-field'
+import { useUnsaved } from '@/components/unsaved/use-unsaved'
 import { inviteOwner, type TenantDetail } from './platform-api'
 
 // 256 is the limit of the contract (`InviteOwnerRequest.email`).
@@ -31,12 +32,16 @@ type Props = Readonly<{ companyId: string; onDone: (company: TenantDetail) => vo
 export function OwnerInviteForm({ companyId, onDone, onConflict }: Props) {
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { email: '' } })
   const [mailFailed, setMailFailed] = useState(false)
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
+  // AC-48.18: a form on the page, so it is only asked about when the page is left.
+  useUnsaved(isDirty)
 
   const onSubmit = form.handleSubmit(async (values) => {
     setMailFailed(false)
     try {
-      onDone(await inviteOwner(companyId, values.email))
+      const company = await inviteOwner(companyId, values.email)
+      form.reset()
+      onDone(company)
     } catch (error) {
       if (error instanceof PlatformApiError && error.status === 502) setMailFailed(true)
       else {

@@ -14,6 +14,7 @@
 
 import { spawnSync, execFileSync } from 'node:child_process'
 import { request } from 'node:https'
+import { createServer } from 'node:net'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
@@ -78,6 +79,19 @@ function healthStatus() {
   })
 }
 
+// A loopback port the operating system says is free now. A fixed one can be taken by another program, or reserved by
+// Windows (Hyper-V and WSL reserve changing blocks of the dynamic port range), and then the stack does not start.
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = createServer()
+    server.on('error', reject)
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address()
+      server.close(() => resolve(port))
+    })
+  })
+}
+
 async function waitForHealth() {
   const deadline = Date.now() + HEALTH_TIMEOUT_SECONDS * 1000
   while (Date.now() < deadline && !interrupted) {
@@ -98,7 +112,9 @@ try {
   if (localWasRunning && run('docker', ['compose', 'stop']) !== 0) throw new Error('Could not stop the local stack.')
   // RESEND_API_KEY is forced empty (a shell variable beats .env in Compose): the E2E stack never sends real mail, so the
   // background sender cannot issue a fresh H&S link behind a test's back and the run stays deterministic.
-  const upEnv = { ...process.env, RESEND_API_KEY: '' }
+  // Grafana is only read by the check below, so its host port is whatever is free.
+  const grafanaPort = String(await freePort())
+  const upEnv = { ...process.env, RESEND_API_KEY: '', GRAFANA_PORT: grafanaPort }
   if (run('docker', [...E2E_COMPOSE, 'up', '-d', '--build'], { env: upEnv }) !== 0) throw new Error('Could not start the E2E stack.')
   console.log(`Waiting for ${HEALTH_URL} ...`)
   if (!(await waitForHealth())) {
@@ -106,7 +122,8 @@ try {
   }
   exitCode = run('npm', ['run', 'e2e'], {
     cwd: path.join(repoRoot, 'frontend'),
-    env: { ...process.env, ADMIN_EMAIL: admin.ADMIN_EMAIL, ADMIN_PASSWORD: admin.ADMIN_PASSWORD },
+    // The database is new, so the spec that needs an empty company can run (frontend/playwright.config.ts, `first-run`).
+    env: { ...process.env, ADMIN_EMAIL: admin.ADMIN_EMAIL, ADMIN_PASSWORD: admin.ADMIN_PASSWORD, E2E_FRESH_STACK: '1' },
   })
   if (exitCode === 0) {
     // The api writes its startup entry only when it starts, and its first start raced Loki's readiness (export never
@@ -117,7 +134,11 @@ try {
     }
     // The running node binary by its full path, so no PATH lookup is involved.
     exitCode = run(process.execPath, ['scripts/check-observability.mjs'], {
-      env: { ...process.env, GRAFANA_ADMIN_PASSWORD: admin.GRAFANA_ADMIN_PASSWORD },
+      env: {
+        ...process.env,
+        GRAFANA_ADMIN_PASSWORD: admin.GRAFANA_ADMIN_PASSWORD,
+        GRAFANA_URL: `http://127.0.0.1:${grafanaPort}`,
+      },
     })
   }
 } catch (error) {

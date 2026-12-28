@@ -42,7 +42,8 @@ This folder holds the approved UI redesign (PRD §11). Implementation slices rea
 | `prototype/Workspaces.dc.html` | The three areas and the ways between them: company workspace, platform console, candidate portal; workspace menu, account menu, pages without a company, sign-in return, old links (State tweak, click-through, prototype strip with the address, companies and platform right) | 45 |
 | `prototype/Corrections.dc.html` | Close candidate, correct an invited candidate, request changes by email, the three email results, cancel an offboarding or change its last day, the dashboard task, the email as received and the link of a closed candidate (State tweak, click-through, prototype strip for screen, status, access and a failing save) | 46 |
 | `prototype/Navigation.dc.html` | The new menu, dashboard tasks and tiles that open exactly the people they count, candidate tabs, row clicks, browser tab titles, confirmations for deactivating and for the H&S link (State tweak, click-through, prototype strip with the address, Browser Back, access and the next change) | 47 |
-| `prototype/canvas.json` | Board layout of the canvas, in twelve pages (one per slice area) | n/a |
+| `prototype/Setup.dc.html` | Set-up checklist, H&S warning on an invitation, message after an activation, "Discard changes?", declaration without documents (State tweak, click-through, prototype strip for member, loading, sign-out, reload and session end) | 48 |
+| `prototype/canvas.json` | Board layout of the canvas, in thirteen pages (one per slice area) | n/a |
 | `generator/build.mjs` | Tokens and component helpers every prototype is built from | n/a |
 | `generator/pages.mjs` | Design system, employees and dashboard screens with their mock data | n/a |
 | `generator/screens-*.mjs` | The other screens, by slice | n/a |

@@ -11,7 +11,7 @@ export function CandidateDocuments({ candidate }: Readonly<{ candidate: Candidat
   return (
     <DocumentsSection documents={candidate.documents}>
       {canUpload(candidate) && (
-        <DocumentUploadForm permitted={canManage} types={documentTypes} upload={(typeId, file) => uploadDocument(candidate.id, typeId, file)} />
+        <DocumentUploadForm askOnLeave permitted={canManage} types={documentTypes} upload={(typeId, file) => uploadDocument(candidate.id, typeId, file)} />
       )}
     </DocumentsSection>
   )

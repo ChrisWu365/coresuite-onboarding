@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -10,6 +10,7 @@ import { FileInput } from '@/components/ui/file-input'
 import { validatePdf } from '@/features/hr/shared/document-upload-form'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
 import { employeeDetailKey } from '@/api/query-keys'
+import { useUnsaved } from '@/components/unsaved/use-unsaved'
 import { contractsKey, uploadContract } from './contracts-api'
 
 const schema = z.object({
@@ -27,7 +28,10 @@ type Props = Readonly<{ employeeId: string; onClose: () => void }>
 export function UploadContractDialog({ employeeId, onClose }: Props) {
   const queryClient = useQueryClient()
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { title: '' } })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, dirtyFields } = form.formState
+  const chosen = useWatch({ control: form.control, name: 'file' })
+  // A file field stays "dirty" after the file is removed, so it is judged by what is chosen.
+  const requestClose = useUnsaved(!!dirtyFields.title || !!chosen?.length)
 
   // The upload adds a contract and an employee document, so both the list and the detail page are stale.
   const refreshAfterUpload = () =>
@@ -51,7 +55,7 @@ export function UploadContractDialog({ employeeId, onClose }: Props) {
   })
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !isSubmitting && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !isSubmitting && requestClose(onClose)}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Upload contract</DialogTitle>
@@ -74,7 +78,7 @@ export function UploadContractDialog({ employeeId, onClose }: Props) {
             </p>
           )}
           <DialogFooter>
-            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => requestClose(onClose)}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>

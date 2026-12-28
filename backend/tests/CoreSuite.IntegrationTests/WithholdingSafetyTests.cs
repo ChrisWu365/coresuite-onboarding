@@ -36,6 +36,7 @@ public class WithholdingSafetyTests(ApiFactory factory)
         ["api/admin/me"] = ["/api/admin/me"],
         ["api/admin/members"] = ["/api/admin/members"], // emails and role names only; no withheld value
         ["api/admin/candidates"] = ["/api/admin/candidates"],
+        ["api/admin/candidates/next-to-activate"] = ["/api/admin/candidates/next-to-activate"],
         ["api/admin/candidates/{id:guid}"] = [$"/api/admin/candidates/{worker.CandidateId}"],
         ["api/admin/candidates/{id:guid}/hs-acknowledgement"] = [$"/api/admin/candidates/{worker.CandidateId}/hs-acknowledgement"],
         ["api/admin/candidates/{id:guid}/sensitive-views"] = [$"/api/admin/candidates/{worker.CandidateId}/sensitive-views"],
@@ -47,6 +48,7 @@ public class WithholdingSafetyTests(ApiFactory factory)
         ["api/admin/dashboard/overview"] = ["/api/admin/dashboard/overview"],
         ["api/admin/dashboard/attention-counts"] = ["/api/admin/dashboard/attention-counts"],
         ["api/admin/dashboard/activity"] = ["/api/admin/dashboard/activity"],
+        ["api/admin/dashboard/setup"] = ["/api/admin/dashboard/setup"],
         ["api/admin/documents/{id:guid}/content"] = [.. documents.Select(id => $"/api/admin/documents/{id}/content")],
         ["api/admin/email-outbox"] = ["/api/admin/email-outbox"],
         ["api/admin/email-templates"] = ["/api/admin/email-templates"],
@@ -110,6 +112,13 @@ public class WithholdingSafetyTests(ApiFactory factory)
                 {
                     // A PDF's text may be compressed, so a search of its bytes proves nothing: the file's rule decides (AC-31.12).
                     Assert.True(ExpectedFileStatus(url, fileTypes, access) == response.StatusCode, $"{where} answered {(int)response.StatusCode}.");
+                    continue;
+                }
+
+                // Slice 48: the next candidate is refused as activating is, because it tells whose visa has expired.
+                if (url.EndsWith("/next-to-activate", StringComparison.Ordinal) && !access.Holds(WithheldGroup.Personal))
+                {
+                    Assert.True(response.StatusCode == HttpStatusCode.Forbidden, $"{where} answered {(int)response.StatusCode}.");
                     continue;
                 }
 

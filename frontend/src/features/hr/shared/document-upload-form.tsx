@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { FileInput } from '@/components/ui/file-input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
+import { useUnsaved } from '@/components/unsaved/use-unsaved'
 import { rightToWorkDocumentTypeId, type DocumentTypeOption } from './document-types'
 import { proofFileProblem } from './proof-file'
 import { useCandidateAction } from './use-candidate-action'
@@ -41,6 +42,8 @@ type Props = Readonly<{
    * and the form is no longer offered, but the refusal and the last result stay on screen.
    */
   permitted?: boolean
+  /** AC-48.18: the admin pages ask before a chosen file is left behind; the portal never does (AC-48.14). */
+  askOnLeave?: boolean
 }>
 
 export function DocumentUploadForm({
@@ -49,6 +52,7 @@ export function DocumentUploadForm({
   note = 'Uploading a type that already has a document replaces it.',
   queryKey,
   permitted = true,
+  askOnLeave = false,
 }: Props) {
   const { run, pending, error, clearError } = useCandidateAction(queryKey)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -57,6 +61,8 @@ export function DocumentUploadForm({
   const [uploaded, setUploaded] = useState<string>()
   // Remounting the file field after an upload clears the chosen file it shows.
   const [fileKey, setFileKey] = useState(0)
+  const [chosen, setChosen] = useState(false)
+  useUnsaved(askOnLeave && permitted && chosen)
   const isProof = typeId === rightToWorkDocumentTypeId
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -70,6 +76,7 @@ export function DocumentUploadForm({
     if ((await run(() => upload(typeId, file))) !== undefined) {
       setUploaded(file.name)
       setFileKey((key) => key + 1)
+      setChosen(false)
     }
   }
 
@@ -114,6 +121,7 @@ export function DocumentUploadForm({
           hint={isProof ? 'PDF, JPEG or PNG, up to 10 MB' : 'PDF, up to 10 MB'}
           accept={isProof ? proofAccept : 'application/pdf,.pdf'}
           error={fileError}
+          onChange={(event) => setChosen(!!event.target.files?.length)}
         />
         <div>
           <Button type="submit" disabled={pending}>

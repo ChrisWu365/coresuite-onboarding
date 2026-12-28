@@ -11,6 +11,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { isIsoDate } from '@/features/hr/shared/iso-date'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
 import { Field } from '@/features/hr/shared/text-field'
+import { useBypassUnsaved, useUnsaved } from '@/components/unsaved/use-unsaved'
 import { companiesKey, companyKey, createCompany } from './platform-api'
 
 // Mirrors the server (name 1 to 200 characters, trimmed). A day before today needs New Zealand's clock, so the server decides it.
@@ -26,21 +27,23 @@ export function NewCompanySheet({ onClose }: Readonly<{ onClose: () => void }>) 
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { name: '', status: 'Trial', expiresOn: '' } })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
+  const requestClose = useUnsaved(isDirty)
+  const bypass = useBypassUnsaved()
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
       const created = await createCompany(values.name, values.status, values.expiresOn || null)
       queryClient.setQueryData(companyKey(created.id), created)
       void queryClient.invalidateQueries({ queryKey: companiesKey })
-      await navigate({ to: '/platform/$tenantId', params: { tenantId: created.id }, search: { created: true } })
+      await bypass(() => navigate({ to: '/platform/$tenantId', params: { tenantId: created.id }, search: { created: true } }))
     } catch (error) {
       showServerErrors(form, error, ['name', 'expiresOn'])
     }
   })
 
   return (
-    <Sheet open onOpenChange={(open) => !open && !isSubmitting && onClose()}>
+    <Sheet open onOpenChange={(open) => !open && !isSubmitting && requestClose(onClose)}>
       <SheetContent showCloseButton={!isSubmitting}>
         <SheetHeader>
           <SheetTitle>New company</SheetTitle>
@@ -67,7 +70,7 @@ export function NewCompanySheet({ onClose }: Readonly<{ onClose: () => void }>) 
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? 'Creating…' : 'Create company'}
             </Button>
-            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => requestClose(onClose)}>
               Cancel
             </Button>
           </SheetFooter>

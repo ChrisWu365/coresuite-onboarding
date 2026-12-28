@@ -240,6 +240,76 @@
         }
       }
     },
+    "/api/admin/candidates/next-to-activate": {
+      "get": {
+        "tags": [
+          "Candidates"
+        ],
+        "summary": "The next candidate to activate (the longest waiting whose work visa has not expired) and how many are waiting. Needs the\npermissions of activating.",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextToActivateResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextToActivateResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextToActivateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/candidates/{id}": {
       "get": {
         "tags": [
@@ -3493,6 +3563,76 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DashboardOverviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/dashboard/setup": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Which steps of setting up the company are done, as far as the member may know them.",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupStatusResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupStatusResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupStatusResponse"
                 }
               }
             }
@@ -17433,6 +17573,51 @@
         },
         "description": "A tenant the user belongs to, with their role there."
       },
+      "NextToActivateResponse": {
+        "required": [
+          "candidateId",
+          "fullName",
+          "ready",
+          "visaExpired"
+        ],
+        "type": "object",
+        "properties": {
+          "candidateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The one among `ready` who has waited longest; `null` when `ready` is 0.",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "That candidate's name; `null` when `ready` is 0."
+          },
+          "ready": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Candidates who can be activated now.",
+            "format": "int32"
+          },
+          "visaExpired": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Candidates ready for activation but left out of `ready` because their work visa has expired.",
+            "format": "int32"
+          }
+        },
+        "description": "Who HR can activate next, and how many are waiting."
+      },
       "OnboardingDetails": {
         "required": [
           "legalFirstName",
@@ -18223,6 +18408,46 @@
             "format": "int32"
           }
         }
+      },
+      "SetupStatusResponse": {
+        "required": [
+          "contractTemplate",
+          "mandatoryHsDocument",
+          "site",
+          "firstCandidate"
+        ],
+        "type": "object",
+        "properties": {
+          "contractTemplate": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "An active contract template exists; `null` unless the member holds `contract_templates.manage` or `candidates.manage`."
+          },
+          "mandatoryHsDocument": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "An active mandatory H&amp;S document exists; `null` unless the member holds `hs.manage` or `candidates.manage`."
+          },
+          "site": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "An active site exists; `null` without `sites.manage`."
+          },
+          "firstCandidate": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "The company has had a candidate, open or closed; `null` without `candidates.manage`."
+          }
+        },
+        "description": "Which steps of setting up the company are done: `true` means done, `false` open. A step is `null` when the member may not know it."
       },
       "ShowCandidatePersonalDetailsRequest": {
         "required": [

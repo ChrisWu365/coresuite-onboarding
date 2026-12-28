@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { useShown } from '@/features/hr/shared/use-shown'
 import { isWithheld, NoAccess } from '@/features/hr/shared/withheld'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { useReportUnsaved, useUnsavedForm } from '@/components/unsaved/use-unsaved'
 import { employeeFields, employeeSchema, toDefaults, toRequest, type EmployeeValues } from './employee-schema'
 import { showEmployeePersonal } from './employee-show-api'
 import { updateEmployee, type EmployeeDetail } from './employees-api'
@@ -53,26 +54,35 @@ type Props = Readonly<{ employee: EmployeeDetail; open: boolean; onClose: () => 
 export function EmployeeFormSheet({ employee, open, onClose }: Props) {
   // Escape and the overlay must not close the sheet while the save is in flight.
   const [pending, setPending] = useState(false)
+  const form = useUnsavedForm()
+  const close = () => form.requestClose(onClose)
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && !pending && onClose()}>
+    <Sheet open={open} onOpenChange={(next) => !next && !pending && close()}>
       <SheetContent className="overflow-y-auto data-[side=right]:sm:max-w-[560px]">
         <SheetHeader>
           <SheetTitle>Edit profile</SheetTitle>
           <SheetDescription>Saving replaces the profile. Clear an optional field to remove its value.</SheetDescription>
         </SheetHeader>
-        <EmployeeForm employee={employee} onDone={onClose} onPending={setPending} />
+        <EmployeeForm guard={form} employee={employee} onDone={onClose} onCancel={close} onPending={setPending} />
       </SheetContent>
     </Sheet>
   )
 }
 
-type FormProps = Readonly<{ employee: EmployeeDetail; onDone: () => void; onPending: (pending: boolean) => void }>
+type FormProps = Readonly<{
+  guard: Readonly<{ id: symbol }>
+  employee: EmployeeDetail
+  /** After a save: closes without asking. */
+  onDone: () => void
+  onCancel: () => void
+  onPending: (pending: boolean) => void
+}>
 
 /**
  * AC-41.4: opening the form shows date of birth and address, so it asks the server for them (logged as "Edit profile") before it shows any field.
  * While they load, or when they could not be loaded, Save is off, so a missing value never erases a stored one.
  */
-function EmployeeForm({ employee, onDone, onPending }: FormProps) {
+function EmployeeForm({ guard, employee, onDone, onCancel, onPending }: FormProps) {
   // AC-31.19: without `sensitive_data.read` the server sends no date of birth or address; the form leaves them out and saving keeps the stored values.
   // Decided once, when the form opens, together with the defaults: a refetch while it is open must not turn "not offered" into empty values to save.
   const [personalWithheld] = useState(() => isWithheld(employee.withheld, 'Personal'))
@@ -103,20 +113,22 @@ function EmployeeForm({ employee, onDone, onPending }: FormProps) {
           <Button type="button" disabled>
             Save changes
           </Button>
-          <Button type="button" variant="secondary" onClick={onDone}>
+          <Button type="button" variant="secondary" onClick={onCancel}>
             Cancel
           </Button>
         </SheetFooter>
       </div>
     )
   }
-  return <EmployeeFormBody employee={employee} defaults={toDefaults(employee, personal.values)} personalWithheld={personalWithheld} onDone={onDone} onPending={onPending} />
+  const defaults = toDefaults(employee, personal.values)
+  return <EmployeeFormBody guard={guard} employee={employee} defaults={defaults} personalWithheld={personalWithheld} onDone={onDone} onCancel={onCancel} onPending={onPending} />
 }
 
-function EmployeeFormBody({ employee, defaults, personalWithheld, onDone, onPending }: FormProps & Readonly<{ defaults: EmployeeValues; personalWithheld: boolean }>) {
+function EmployeeFormBody({ guard, employee, defaults, personalWithheld, onDone, onCancel, onPending }: FormProps & Readonly<{ defaults: EmployeeValues; personalWithheld: boolean }>) {
   const queryClient = useQueryClient()
   const form = useForm<EmployeeValues>({ resolver: zodResolver(employeeSchema), defaultValues: defaults })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
+  useReportUnsaved(guard, isDirty)
   const onSubmit = form.handleSubmit(async (values) => {
     onPending(true)
     try {
@@ -174,7 +186,7 @@ function EmployeeFormBody({ employee, defaults, personalWithheld, onDone, onPend
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Saving…' : 'Save changes'}
         </Button>
-        <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onDone}>
+        <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onCancel}>
           Cancel
         </Button>
       </SheetFooter>

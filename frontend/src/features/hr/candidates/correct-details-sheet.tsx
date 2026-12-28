@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { useUnsavedForm } from '@/components/unsaved/use-unsaved'
 import type { CandidateDetail, IssuedLink } from './candidates-api'
 import { CorrectDetailsForm } from './correct-details-form'
 import { SubmissionLinkPanel } from './submission-link-panel'
@@ -15,8 +16,9 @@ type Props = Readonly<{
 export function CorrectDetailsSheet({ candidate, onConflict, onClose }: Props) {
   const [result, setResult] = useState<{ link: IssuedLink; to: string }>()
   const [pending, setPending] = useState(false)
+  const form = useUnsavedForm()
   const close = () => {
-    if (!pending) onClose()
+    if (!pending) form.requestClose(onClose)
   }
 
   return (
@@ -41,6 +43,7 @@ export function CorrectDetailsSheet({ candidate, onConflict, onClose }: Props) {
           </>
         ) : (
           <CorrectDetailsForm
+            guard={form}
             candidate={candidate}
             onSaved={(link, to) => (link ? setResult({ link, to }) : onClose())}
             onPending={setPending}

@@ -8,10 +8,13 @@ import { showServerErrors } from '@/features/hr/shared/show-server-errors'
 import { useRefreshAfterAction } from '@/features/hr/shared/use-candidate-action'
 import { TextField } from '@/features/hr/shared/text-field'
 import { useDetailAccess } from '@/features/hr/shared/use-detail-access'
+import { useReportUnsaved } from '@/components/unsaved/use-unsaved'
 import { correctInvitation, type CandidateDetail, type IssuedLink } from './candidates-api'
 import { correctDetailsSchema, type CorrectDetailsValues } from './correct-details-schema'
 
 type Props = Readonly<{
+  /** The sheet's place in the unsaved-input guard. */
+  guard: Readonly<{ id: symbol }>
   candidate: CandidateDetail
   /** `link` is null when the email stayed the same. */
   onSaved: (link: IssuedLink | null, to: string) => void
@@ -22,7 +25,7 @@ type Props = Readonly<{
 
 const fields = ['fullName', 'email', 'positionTitle', 'payRate', 'startDate'] as const
 
-export function CorrectDetailsForm({ candidate: c, onSaved, onPending, onConflict, onCancel }: Props) {
+export function CorrectDetailsForm({ guard, candidate: c, onSaved, onPending, onConflict, onCancel }: Props) {
   const refresh = useRefreshAfterAction()
   // AC-46.18 / AC-46.35: the new link opens the agreement with the pay rate and whatever the candidate entered, so changing
   // the email needs `pay.read`, and all three permissions once details exist. The server answers 403 either way.
@@ -34,7 +37,8 @@ export function CorrectDetailsForm({ candidate: c, onSaved, onPending, onConflic
     resolver: zodResolver(correctDetailsSchema),
     defaultValues: { fullName: c.fullName, email: c.email, positionTitle: c.positionTitle, payRate: '', startDate: c.startDate ?? '' },
   })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
+  useReportUnsaved(guard, isDirty)
   const email = useWatch({ control: form.control, name: 'email' })
   const emailChanged = email.trim().toLowerCase() !== c.email.toLowerCase()
 

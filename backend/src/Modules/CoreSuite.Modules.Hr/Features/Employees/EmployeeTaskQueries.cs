@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.HsDocuments;
@@ -21,7 +22,7 @@ internal static class EmployeeTaskQueries
             .Where(employee => employee.LifecycleStatus == LifecycleStatus.Active || employee.LifecycleStatus == LifecycleStatus.OffboardingInProgress)
             .ToListAsync(ct);
         return [.. employees
-            .Where(employee => employee.VisaExpiryDate is { } expiry && expiry < today)
+            .Where(employee => WorkRights.VisaExpiredOn(employee.VisaExpiryDate, today))
             .OrderBy(employee => employee.VisaExpiryDate).ThenBy(employee => employee.Id)];
     }
 

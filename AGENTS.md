@@ -40,7 +40,8 @@ To prevent scope creep and endless back-and-forth questions, strictly obey these
    - Fix root causes. No workaround that hides a symptom: swallowed exceptions, suppressed warnings or analyzer rules, loosened validation, `TODO`/`HACK` markers.
    - When the cheapest option and the established best practice differ, say so in the Phase 1 plan with the trade-off and a recommendation; never pick the cheaper one silently.
    - Whenever options are presented (a design, a CI or test fix, anything the human chooses between), first state the established practice, then label every option *root-cause fix* or *workaround*. A workaround is recommended only with its reason named, for the human to accept or reject.
-5. **Introducing Tools**: new linters, analyzers or architecture rules follow "ratchet, don't sweep" (`docs/rules/03-verification.md` §7): measure first, one tooling change per cycle, no suppressions without human approval.
+5. **Fix the environment problem in the repository** (human, 2026-12-29): when a port, a path, a missing tool or an operating-system difference stops the work, first look for a change that makes the project work on Windows, Linux and macOS without a manual step, make it, and report it at Human Gate 2. Ask the human to change their machine only when the repository cannot solve it (a secret, a login, administrator rights with no alternative). Scripts and test stacks take a free port from the operating system instead of a fixed one; a published host port that is not part of the product's address (80, 443) can be moved through a variable with a default.
+6. **Introducing Tools**: new linters, analyzers or architecture rules follow "ratchet, don't sweep" (`docs/rules/03-verification.md` §7): measure first, one tooling change per cycle, no suppressions without human approval.
 
 ---
 

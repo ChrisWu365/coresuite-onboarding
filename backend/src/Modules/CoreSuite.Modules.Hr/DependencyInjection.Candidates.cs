@@ -27,6 +27,7 @@ using CoreSuite.Modules.Hr.Features.Candidates.CreateCandidate;
 using CoreSuite.Modules.Hr.Features.Candidates.GetCandidate;
 using CoreSuite.Modules.Hr.Features.Candidates.ListCandidates;
 using CoreSuite.Modules.Hr.Features.Candidates.ListSensitiveViews;
+using CoreSuite.Modules.Hr.Features.Candidates.NextToActivate;
 using CoreSuite.Modules.Hr.Features.Candidates.ShowDetails;
 using CoreSuite.Modules.Hr.Features.Candidates.Approve;
 using CoreSuite.Modules.Hr.Features.Candidates.RegenerateLink;
@@ -68,6 +69,7 @@ public static partial class DependencyInjection
         services.AddScoped<CorrectInvitationHandler>();
         services.AddScoped<AdminUploadDocumentHandler>();
         services.AddScoped<ActivateCandidateHandler>();
+        services.AddScoped<NextToActivateHandler>();
 
         // Public candidate portal (secret link) and document slices.
         services.AddSingleton<IValidator<UploadCandidateDocumentRequest>, UploadCandidateDocumentValidator>();

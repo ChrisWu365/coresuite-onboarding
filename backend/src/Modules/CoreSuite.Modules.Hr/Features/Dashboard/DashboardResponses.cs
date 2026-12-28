@@ -86,3 +86,10 @@ public sealed record AttentionCountsResponse(int? CandidatesNeedingYou, int? Fai
 /// <param name="EntityId">The record it touched.</param>
 /// <param name="SubjectName">The candidate, employee or site the row is about, or <c>null</c> when there is none.</param>
 public sealed record ActivityItem(DateTimeOffset OccurredAt, string Actor, string Action, string EntityType, Guid EntityId, string? SubjectName);
+
+/// <summary>Which steps of setting up the company are done: <c>true</c> means done, <c>false</c> open. A step is <c>null</c> when the member may not know it.</summary>
+/// <param name="ContractTemplate">An active contract template exists; <c>null</c> unless the member holds <c>contract_templates.manage</c> or <c>candidates.manage</c>.</param>
+/// <param name="MandatoryHsDocument">An active mandatory H&amp;S document exists; <c>null</c> unless the member holds <c>hs.manage</c> or <c>candidates.manage</c>.</param>
+/// <param name="Site">An active site exists; <c>null</c> without <c>sites.manage</c>.</param>
+/// <param name="FirstCandidate">The company has had a candidate, open or closed; <c>null</c> without <c>candidates.manage</c>.</param>
+public sealed record SetupStatusResponse(bool? ContractTemplate, bool? MandatoryHsDocument, bool? Site, bool? FirstCandidate);

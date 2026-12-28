@@ -133,6 +133,7 @@ public class InductionSignTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-16.9")]
+    [Trait("AC", "AC-48.23")]
     public async Task With_no_locked_versions_the_candidate_signs_the_declaration_alone_and_the_pdf_says_so()
     {
         using var admin = await AdminAsync();
@@ -144,6 +145,9 @@ public class InductionSignTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(CandidateStatus.ReadyForActivation, (await factory.CandidateAsync(id)).Status);
-        Assert.Contains("No Health and Safety documents were assigned.", AllText(await DownloadAsync(AcknowledgementUrl("{token}"), token)), StringComparison.Ordinal);
+        var text = AllText(await DownloadAsync(AcknowledgementUrl("{token}"), token));
+        Assert.Contains("No Health and Safety documents were assigned.", text, StringComparison.Ordinal);
+        Assert.Contains("No Health and Safety documents were assigned to me. I will follow the site's food safety and hygiene rules.", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("I have read", text, StringComparison.Ordinal);
     }
 }

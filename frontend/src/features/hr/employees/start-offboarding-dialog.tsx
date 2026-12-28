@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { isIsoDate } from '@/features/hr/shared/iso-date'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
+import { useUnsaved } from '@/components/unsaved/use-unsaved'
 import { startOffboarding } from './employees-api'
 
 /** Mirrors the server: the date is required, the notes are optional and at most 2000 characters. */
@@ -31,7 +32,8 @@ type Props = Readonly<{
 
 export function StartOffboardingDialog({ employeeId, onDone, onConflict, onClose }: Props) {
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { offboardingDate: '', notes: '' } })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
+  const requestClose = useUnsaved(isDirty)
 
   const onSubmit = form.handleSubmit(async ({ offboardingDate, notes }) => {
     try {
@@ -47,7 +49,7 @@ export function StartOffboardingDialog({ employeeId, onDone, onConflict, onClose
   })
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !isSubmitting && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !isSubmitting && requestClose(onClose)}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Start offboarding</DialogTitle>
@@ -78,7 +80,7 @@ export function StartOffboardingDialog({ employeeId, onDone, onConflict, onClose
             </p>
           )}
           <DialogFooter>
-            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => requestClose(onClose)}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>

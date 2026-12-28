@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
-import { contractTemplateDetailKey, contractTemplatesQueryKey } from '@/api/query-keys'
+import { contractTemplateDetailKey, contractTemplatesQueryKey, setupStatusKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FileInput } from '@/components/ui/file-input'
@@ -12,6 +12,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { SampleDownload } from '@/features/hr/shared/sample-download'
 import { validateDocx } from '@/features/hr/shared/document-upload-form'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
+import { useUnsaved } from '@/components/unsaved/use-unsaved'
 import { ContractTemplatePreviewDialog } from './contract-template-preview-dialog'
 import { createContractTemplate, previewContractTemplate, publishContractVersion } from './contract-templates-api'
 
@@ -45,7 +46,10 @@ export function UploadTemplateSheet({ templateId, nextVersion, onClose }: Props)
     resolver: zodResolver(creating ? createSchema : versionSchema),
     defaultValues: { title: '' },
   })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, dirtyFields } = form.formState
+  const chosen = useWatch({ control: form.control, name: 'file' })
+  // A file field stays "dirty" after the file is removed, so it is judged by what is chosen.
+  const requestClose = useUnsaved(!!dirtyFields.title || !!chosen?.length)
   const [previewing, setPreviewing] = useState(false)
   const [previewUrl, setPreviewUrl] = useState<string>()
   // The URL is also kept in a ref so an unmount with the preview open still revokes it.
@@ -61,6 +65,7 @@ export function UploadTemplateSheet({ templateId, nextVersion, onClose }: Props)
   const refresh = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: contractTemplatesQueryKey }),
+      queryClient.invalidateQueries({ queryKey: setupStatusKey }),
       templateId ? queryClient.invalidateQueries({ queryKey: contractTemplateDetailKey(templateId) }) : undefined,
     ])
 
@@ -105,7 +110,7 @@ export function UploadTemplateSheet({ templateId, nextVersion, onClose }: Props)
   }
 
   return (
-    <Sheet open onOpenChange={(open) => !open && !busy && onClose()}>
+    <Sheet open onOpenChange={(open) => !open && !busy && requestClose(onClose)}>
       <SheetContent>
         <SheetHeader>
           <SheetTitle>{creating ? 'Upload template' : 'Upload new version'}</SheetTitle>
@@ -133,7 +138,7 @@ export function UploadTemplateSheet({ templateId, nextVersion, onClose }: Props)
           />
           {errors.root && <p role="alert" className="text-sm text-danger">{errors.root.message}</p>}
           <SheetFooter className="px-0">
-            <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => requestClose(onClose)}>
               Cancel
             </Button>
             <Button type="button" variant="secondary" disabled={busy} onClick={() => void onPreview()}>

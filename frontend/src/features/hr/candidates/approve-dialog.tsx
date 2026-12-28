@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Field } from '@/features/hr/shared/text-field'
 import { useShown } from '@/features/hr/shared/use-shown'
 import { isIsoDate } from '@/features/hr/shared/iso-date'
+import { useUnsaved } from '@/components/unsaved/use-unsaved'
 import { payRateProblem } from './candidate-form-schema'
 import { showCandidatePayRate } from './candidate-show-api'
 import type { ApproveBody, ApproveResult, CandidateDetail } from './candidates-api'
@@ -33,6 +34,10 @@ export function ApproveDialog({ candidate, result, pending, error, onConfirm, on
   const [startDate, setStartDate] = useState('')
   const [problem, setProblem] = useState<{ payRate?: string; startDate?: string }>({})
 
+  // Once the result shows there is nothing left to lose (AC-48.16).
+  const changed = !result && ((typed !== undefined && typed !== String(loaded.values ?? '')) || startDate !== '')
+  const requestClose = useUnsaved(changed)
+
   function submit() {
     const next = {
       payRate: payRateProblem(payRate),
@@ -44,7 +49,7 @@ export function ApproveDialog({ candidate, result, pending, error, onConfirm, on
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !pending && requestClose(onClose)}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>{result ? 'Agreement generated' : 'Approve & Generate Contract'}</DialogTitle>
@@ -111,7 +116,7 @@ export function ApproveDialog({ candidate, result, pending, error, onConfirm, on
               </p>
             )}
             <DialogFooter>
-              <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>
+              <Button type="button" variant="secondary" disabled={pending} onClick={() => requestClose(onClose)}>
                 Cancel
               </Button>
               <Button type="button" disabled={pending || loaded.status !== 'shown'} onClick={submit}>

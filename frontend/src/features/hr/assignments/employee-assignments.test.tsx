@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId, employeeDetailOf } from '@/test/employees'
 import { mockApi, renderApp } from '@/test/render-app'
+import { permissionsOf, signInAs } from '@/test/roles'
 import { sensitiveReply } from '@/test/sensitive'
 import { depot } from '@/test/sites'
 import type { Assignment } from '@/features/hr/assignments/assignments-api'
@@ -128,5 +129,42 @@ describe('employee site assignments', () => {
       body: { endDate: '2026-12-20' },
     })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+})
+
+describe('who may assign from the employee page', () => {
+  it('AC-48.10 offers no assignment without sites.read', async () => {
+    signInAs('Admin', permissionsOf.Admin.filter((key) => key !== 'sites.read'))
+    serve([ended])
+    const section = await open()
+
+    expect(section.getByRole('row', { name: /Quay Kitchen/ })).toBeTruthy()
+    expect(section.queryByRole('button', { name: 'Assign to a site' })).toBeNull()
+  })
+
+  it('AC-31.21 keeps the dialog and its message when the permission was lost and the button goes', async () => {
+    mockApi((method, url, body) => {
+      const sensitive = sensitiveReply(method, url, body)
+      if (sensitive) return sensitive
+      if (method === 'POST') {
+        signInAs('Admin', permissionsOf.Admin.filter((key) => key !== 'employees.manage'))
+        return { status: 403, body: { title: 'Forbidden', reason: 'permission_denied' } }
+      }
+      if (url.pathname === '/api/admin/sites') return { status: 200, body: [depot] }
+      if (/\/(contracts|hs-acknowledgements)$/.test(url.pathname)) return { status: 200, body: [] }
+      return { status: 200, body: employeeDetailOf({ assignments: [] }) }
+    })
+    const section = await open()
+    fireEvent.click(section.getByRole('button', { name: 'Assign to a site' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await dialog.findByRole('option', { name: depot.name })
+    fireEvent.change(dialog.getByLabelText('Site'), { target: { value: depot.id } })
+    fireEvent.change(dialog.getByLabelText('Start date'), { target: { value: '2027-01-04' } })
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Assign' }))
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Assign to a site', hidden: true })).toBeNull())
+    expect(dialog.getByRole('alert').textContent).toMatch(/permission/i)
+    expect(screen.getByRole('dialog')).toBeTruthy()
   })
 })

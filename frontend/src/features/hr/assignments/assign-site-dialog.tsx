@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { validIsoDate } from '@/features/hr/shared/iso-date'
+import { useUnsaved } from '@/components/unsaved/use-unsaved'
 import { assignSite } from './assignments-api'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
 import { refreshAssignments } from './assignment-form-support'
@@ -38,7 +39,8 @@ export function AssignSiteDialog({ employeeId, siteId, choices, onClose }: Props
     resolver: zodResolver(schema),
     defaultValues: { employeeId: employeeId ?? '', siteId: siteId ?? '', roleAtSite: '', startDate: '' },
   })
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, isDirty } = form.formState
+  const requestClose = useUnsaved(isDirty)
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -57,7 +59,7 @@ export function AssignSiteDialog({ employeeId, siteId, choices, onClose }: Props
   })
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !isSubmitting && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !isSubmitting && requestClose(onClose)}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Assign to a site</DialogTitle>
@@ -104,7 +106,7 @@ export function AssignSiteDialog({ employeeId, siteId, choices, onClose }: Props
             </p>
           )}
           <DialogFooter>
-            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose}>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => requestClose(onClose)}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting || choicesUnavailable(choices)}>

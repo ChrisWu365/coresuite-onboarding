@@ -1,7 +1,9 @@
 import { useNavigate } from '@tanstack/react-router'
 import { Check, Layers } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
+import { useRef } from 'react'
 import type { TenantSummary } from '@/api/me-api'
+import { useConfirmLeave } from '@/components/unsaved/use-unsaved'
 import { CompanyTrigger, type SwitcherVariant } from './company-trigger'
 import { menuContent, menuItem, menuSeparator } from './menu-styles'
 import { switchTenant } from './tenant-choice'
@@ -24,16 +26,20 @@ export type WorkspaceMenuProps = Readonly<{
  */
 export default function CompanyMenu({ tenants, current, name, variant, platform }: WorkspaceMenuProps) {
   const navigate = useNavigate()
+  const { confirmLeave } = useConfirmLeave()
+  // The menu's item is gone by the time the question closes, so the focus goes back to the menu's button.
+  const button = useRef<HTMLButtonElement>(null)
   function choose(value: string) {
     // Radix reports the ticked item too; choosing the open company must not reload the page and lose unsaved input.
     if (value === current) return
     if (value === consoleValue) void navigate({ to: '/platform' })
-    else switchTenant(value)
+    // Asked before the new company is stored: a switch is a page load (AC-48.17).
+    else confirmLeave(() => switchTenant(value), button.current)
   }
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <CompanyTrigger name={name} variant={variant} inConsole={current === consoleValue} />
+        <CompanyTrigger ref={button} name={name} variant={variant} inConsole={current === consoleValue} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content

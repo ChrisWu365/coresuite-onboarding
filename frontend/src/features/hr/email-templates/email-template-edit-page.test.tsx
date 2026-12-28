@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { defaultTemplate, mockTemplateApi as setup, problem, templateOf } from '@/test/email-templates'
 import { mockApi, renderApp } from '@/test/render-app'
+import { discard, keepEditing } from '@/test/unsaved'
 
 vi.mock('@/auth/userManager')
 
@@ -126,6 +127,11 @@ describe('AC-08.3 edit page', () => {
 
     stored = templateOf({ body: 'theirs {{Link}}', version: 9 })
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+    // AC-48.17: replacing the typed text asks first; Keep editing keeps it.
+    await keepEditing()
+    expect(bodyBox().value).toBe('mine {{Link}}')
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+    await discard()
     await waitFor(() => expect(bodyBox().value).toBe('theirs {{Link}}'))
     expect(screen.queryByText(/changed by someone else/)).toBeNull()
   })

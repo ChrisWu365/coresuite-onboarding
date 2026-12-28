@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useDetailAccess } from '@/features/hr/shared/use-detail-access'
 import { useCandidateAction } from '@/features/hr/shared/use-candidate-action'
 import { ConfirmDialog } from '@/features/hr/shared/confirm-dialog'
+import { useBypassUnsaved } from '@/components/unsaved/use-unsaved'
 import { ApproveDialog } from './approve-dialog'
 import { CloseCandidateDialog } from './close-candidate-dialog'
 import { CorrectDetailsSheet } from './correct-details-sheet'
@@ -33,8 +34,10 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
   // The record changed while a form was open (409): the dialog is gone and the page shows the current state.
   const [conflict, setConflict] = useState<string>()
   const navigate = useNavigate()
+  const bypass = useBypassUnsaved()
   const id = candidate.id
   const canManage = useCan('candidates.manage')
+  const canOpenEmployee = useCan('employees.read')
   const { all: seesAllDetails, personal } = useDetailAccess()
   // Approving means checking every detail and confirming the pay rate, so it needs the permissions for all three (AC-31.15).
   const canApprove = canManage && seesAllDetails
@@ -78,7 +81,13 @@ export function CandidateActions({ candidate }: Readonly<{ candidate: CandidateD
     const employee = await run(() => activateCandidate(id), [employeesQueryKey])
     if (!employee) return
     close()
-    await navigate({ to: '/app/employees/$employeeId', params: { employeeId: employee.id } })
+    // AC-48.9: without `employees.read` the message shows here, on this page's own history entry.
+    if (!canOpenEmployee) {
+      await navigate({ to: '.', replace: true, state: (state) => ({ ...state, activated: true }), resetScroll: false })
+      return
+    }
+    // The app's own move after activation: a file still chosen on this page is not asked about (AC-48.20).
+    await bypass(() => navigate({ to: '/app/employees/$employeeId', params: { employeeId: employee.id }, state: { activated: true } }))
   }
 
   async function regenerate(sendEmail: boolean) {

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ApiFieldError } from '@/api/api-field-error'
-import { employeesQueryKey, sitesQueryKey } from '@/api/query-keys'
+import { employeesQueryKey, setupStatusKey, sitesQueryKey } from '@/api/query-keys'
 import { SiteApiError } from '@/api/site-api-error'
 import type { Site } from '@/api/sites-list-api'
 import { useActivationToggle } from '@/features/hr/shared/use-activation-toggle'
@@ -25,7 +25,7 @@ export function useSiteDeactivation(site: Site | undefined, assignments: Current
   const unknown = assignments !== undefined && count === undefined
   const id = site?.id ?? ''
   // Ending assignments changes the site's assignment list and the employees' current sites too.
-  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: sitesQueryKey }), queryClient.invalidateQueries({ queryKey: employeesQueryKey })])
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: sitesQueryKey }), queryClient.invalidateQueries({ queryKey: employeesQueryKey }), queryClient.invalidateQueries({ queryKey: setupStatusKey })])
 
   async function deactivate() {
     try {

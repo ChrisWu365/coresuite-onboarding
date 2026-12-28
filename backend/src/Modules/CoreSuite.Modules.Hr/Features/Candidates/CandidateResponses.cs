@@ -217,3 +217,10 @@ internal static class CandidateErrors
     public static readonly Error EmployeeEmailTaken = new(
         ErrorKind.Conflict, "employee_email_taken", "An employee with this email already exists.");
 }
+
+/// <summary>Who HR can activate next, and how many are waiting.</summary>
+/// <param name="CandidateId">The one among <c>ready</c> who has waited longest; <c>null</c> when <c>ready</c> is 0.</param>
+/// <param name="FullName">That candidate's name; <c>null</c> when <c>ready</c> is 0.</param>
+/// <param name="Ready">Candidates who can be activated now.</param>
+/// <param name="VisaExpired">Candidates ready for activation but left out of <c>ready</c> because their work visa has expired.</param>
+public sealed record NextToActivateResponse(Guid? CandidateId, string? FullName, int Ready, int VisaExpired);
