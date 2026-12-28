@@ -1,3 +1,4 @@
+import { usePageTitle } from '@/components/layout/use-page-title'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { usePortalCompany } from '@/components/layout/portal-company'
@@ -17,6 +18,7 @@ const blockMessages: Record<HsPortalBlock, { tone: 'danger' | 'warning' | 'neutr
 
 /** The anonymous H&S page of an employee: their documents and the acknowledge action. */
 export function HsPortalPage({ token }: Readonly<{ token: string }>) {
+  usePageTitle('H&S documents')
   // A 403 / 404 on download or acknowledge replaces the page without another GET.
   const [blocked, setBlocked] = useState<HsPortalBlock>()
   const query = useQuery({ queryKey: hsPortalKey(token), queryFn: () => getHsPortal(token), refetchOnWindowFocus: false })

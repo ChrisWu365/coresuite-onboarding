@@ -18,7 +18,7 @@ const titles: Record<DashboardTaskKind, string> = {
   LastDayPassed: 'Last day has passed',
 }
 
-const rowClass = 'flex items-center gap-3 px-5 py-3 hover:bg-subtle'
+const rowClass = 'flex items-center gap-3 px-5 py-3 [a&]:hover:bg-subtle'
 
 /** One of the two dashboard lists: items in the order the server sent (overdue first), "N open" in the header. */
 export function TaskList({ title, tasks }: Readonly<{ title: string; tasks: readonly DashboardTask[] }>) {

@@ -1,3 +1,4 @@
+import { usePageTitle } from '@/components/layout/use-page-title'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { usePortalCompany } from '@/components/layout/portal-company'
@@ -10,6 +11,7 @@ import { PortalWizard } from './portal-wizard'
 import { PortalBlocked, PortalConfirmation } from './portal-states'
 
 export function PortalPage({ token }: Readonly<{ token: string }>) {
+  usePageTitle('Onboarding')
   // A 403 on a step save / submit / upload and a successful submit replace the form without another GET.
   const [blocked, setBlocked] = useState<PortalBlock>()
   const [submitted, setSubmitted] = useState<PortalSubmitted>()

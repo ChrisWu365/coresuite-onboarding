@@ -3,6 +3,7 @@ import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-tab
 import type { Employee } from '@/api/employees-list-api'
 import { Avatar } from '@/components/ui/avatar'
 import { Chip } from '@/components/ui/chip'
+import { ClickableRow } from '@/components/ui/clickable-row'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { EmptyCell } from '@/features/hr/shared/empty-cell'
 import { formatDate } from '@/features/hr/shared/format-date-time'
@@ -21,7 +22,6 @@ const columns = helper.columns([
           to="/app/employees/$employeeId"
           params={{ employeeId: info.row.original.id }}
           className="font-medium text-foreground hover:underline"
-          onClick={(event) => event.stopPropagation()}
         >
           {info.getValue()}
         </Link>
@@ -75,17 +75,13 @@ export function EmployeesTable({ employees }: Readonly<{ employees: Employee[] }
       </TableHeader>
       <TableBody>
         {table.getRowModel().rows.map((row) => (
-          <TableRow
-            key={row.id}
-            className="cursor-pointer"
-            onClick={() => void navigate({ to: '/app/employees/$employeeId', params: { employeeId: row.original.id } })}
-          >
+          <ClickableRow key={row.id} onOpen={() => void navigate({ to: '/app/employees/$employeeId', params: { employeeId: row.original.id } })}>
             {row.getAllCells().map((cell) => (
               <TableCell key={cell.id}>
                 <table.FlexRender cell={cell} />
               </TableCell>
             ))}
-          </TableRow>
+          </ClickableRow>
         ))}
       </TableBody>
     </Table>

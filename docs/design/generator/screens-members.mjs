@@ -41,7 +41,7 @@ const MAP = {
 }
 page({
   file: 'Members.dc.html', title: 'Members', active: 'members', main, h: 1100, role: '{{roleLine}}', company: co, outside: blocked,
-  navIf: { members: 'canRead' }, extra: { nav: ['Organisation', ['members', 'Members', 'Members.dc.html']], user: leave },
+  navIf: { members: 'canRead' }, extra: { nav: ['Settings', ['members', 'Members', 'Members.dc.html']], user: leave },
   state: "{ from: null }",
   props: { state: { editor: 'enum', options: Object.keys(MAP), default: 'Owner: members and invitations' } },
   vals: `const MAP = ${JSON.stringify(MAP)};

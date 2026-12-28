@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Upload, UserPlus } from 'lucide-react'
 import { useState } from 'react'
-import { ApiFieldError, errorMessage } from '@/api/api-field-error'
+import { ApiFieldError } from '@/api/api-field-error'
 import { hsDocumentDetailKey, hsDocumentsQueryKey } from '@/api/query-keys'
 import { PageHeader } from '@/components/layout/page-header'
 import { useCan } from '@/components/layout/use-can'
@@ -11,6 +11,7 @@ import { Card, CardHeader } from '@/components/ui/card'
 import { LoadError } from '@/components/ui/load-error'
 import { StatTile } from '@/components/ui/stat-tile'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
+import { useActivationToggle } from '@/features/hr/shared/use-activation-toggle'
 import { AssignHsDocumentDialog } from './assign-hs-document-dialog'
 import { HsDocumentSheet } from './hs-document-sheet'
 import { getHsDocument, setHsDocumentActive } from './hs-documents-api'
@@ -32,16 +33,22 @@ export function HsDocumentDetailPage({ hsDocumentId }: Readonly<{ hsDocumentId: 
   // The assign dialog also lists the employees to choose from.
   const canAssign = useCan('hs.manage', 'employees.read')
   const detail = useQuery({ queryKey: hsDocumentDetailKey(hsDocumentId), queryFn: () => getHsDocument(hsDocumentId) })
-  const toggle = useMutation({
-    mutationFn: (isActive: boolean) => setHsDocumentActive(hsDocumentId, isActive),
-    onSettled: () =>
+  const notFound = detail.error instanceof ApiFieldError && detail.error.status === 404
+  const document = detail.data?.document
+  const activation = useActivationToggle({
+    name: document?.title ?? '',
+    isActive: document?.isActive ?? false,
+    refresh: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: hsDocumentDetailKey(hsDocumentId) }),
         queryClient.invalidateQueries({ queryKey: hsDocumentsQueryKey }),
       ]),
+    reactivate: () => setHsDocumentActive(hsDocumentId, true),
+    confirm: {
+      description: 'It can no longer be assigned and accepts no new version. Existing acknowledgements stay.',
+      deactivate: () => setHsDocumentActive(hsDocumentId, false),
+    },
   })
-  const notFound = detail.error instanceof ApiFieldError && detail.error.status === 404
-  const document = detail.data?.document
   // The newest version is first; its quiz is the one shown and the one a new version starts from.
   const current = detail.data?.versions.find((v) => Number(v.version) === Number(document?.currentVersion)) ?? detail.data?.versions[0]
 
@@ -63,11 +70,7 @@ export function HsDocumentDetailPage({ hsDocumentId }: Readonly<{ hsDocumentId: 
             meta={<StatusBadge kind="activation" status={document.isActive ? 'Active' : 'Inactive'} />}
             actions={
               <>
-                {canManage && (
-                  <Button variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(!document.isActive)}>
-                    {document.isActive ? 'Deactivate' : 'Reactivate'}
-                  </Button>
-                )}
+                {canManage && activation.button}
                 {canAssign && (
                   <Button variant="secondary" disabled={!document.isActive} onClick={() => setAssigning(true)}>
                     <UserPlus className="size-4" />
@@ -83,11 +86,7 @@ export function HsDocumentDetailPage({ hsDocumentId }: Readonly<{ hsDocumentId: 
               </>
             }
           />
-          {toggle.isError && (
-            <p role="alert" className="text-sm text-danger">
-              {errorMessage(toggle.error)}
-            </p>
-          )}
+          {activation.extras}
           <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
             <StatTile label="Current version" value={`v${document.currentVersion}`} />
             <StatTile label="Mandatory" value={document.isMandatory ? 'Yes' : 'No'} />

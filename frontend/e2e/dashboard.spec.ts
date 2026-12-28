@@ -18,7 +18,7 @@ test('the dashboard shows the workforce, the task lists, the site allocation and
   for (const tile of ['Active', 'Onboarding', 'Offboarding', 'Not assigned to a site']) {
     await expect(workforce.getByRole('link', { name: new RegExp(`^${tile}\\s*\\d`) })).toBeVisible()
   }
-  await expect(workforce.getByRole('link', { name: /^Not assigned to a site/ })).toHaveAttribute('href', '/app/employees?site=none')
+  await expect(workforce.getByRole('link', { name: /^Not assigned to a site/ })).toHaveAttribute('href', '/app/employees?status=Active&site=none')
   await expect(page.getByRole('region', { name: 'Onboarding' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Contracts & compliance' })).toBeVisible()
 
@@ -52,9 +52,16 @@ test('the dashboard shows the workforce, the task lists, the site allocation and
   await expect(toReview).toBeVisible()
 
   // The item opens the candidates waiting for review; the candidate is approved from there.
+  // AC-47.4 / AC-47.5: with one person the item opens them; with more (left by other runs), the list of those people.
+  // The count is current: the new site's row above shows that the overview has been read again.
+  const count = Number(await toReview.locator('[data-slot="task-count"]').innerText())
   await toReview.click()
-  await expect(page).toHaveURL(/\/app\/candidates\?status=PendingReview/)
-  await page.getByRole('link', { name: candidateName }).click()
+  if (count === 1) {
+    await expect(page).toHaveURL(/\/app\/candidates\/[0-9a-f-]{36}$/)
+  } else {
+    await expect(page).toHaveURL(/\/app\/candidates\?status=PendingReview$/)
+    await page.getByRole('link', { name: candidateName }).click()
+  }
   await expect(page.getByRole('heading', { name: candidateName })).toBeVisible()
   await approveAndGenerate(page)
 

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { FileSignature, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { contractTemplatesQueryKey } from '@/api/query-keys'
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadError } from '@/components/ui/load-error'
+import { ClickableRow } from '@/components/ui/clickable-row'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { SampleDownload } from '@/features/hr/shared/sample-download'
@@ -72,6 +73,7 @@ export function ContractTemplatesPage() {
 }
 
 function TemplatesTable({ templates }: Readonly<{ templates: ContractTemplate[] }>) {
+  const navigate = useNavigate()
   return (
     <Table>
       <TableHeader>
@@ -84,7 +86,7 @@ function TemplatesTable({ templates }: Readonly<{ templates: ContractTemplate[] 
       </TableHeader>
       <TableBody>
         {templates.map((template) => (
-          <TableRow key={template.id}>
+          <ClickableRow key={template.id} onOpen={() => void navigate({ to: '/app/contracts/$templateId', params: { templateId: template.id } })}>
             <TableCell>
               <Link
                 to="/app/contracts/$templateId"
@@ -99,7 +101,7 @@ function TemplatesTable({ templates }: Readonly<{ templates: ContractTemplate[] 
             <TableCell>
               <StatusBadge kind="activation" status={template.isActive ? 'Active' : 'Inactive'} />
             </TableCell>
-          </TableRow>
+          </ClickableRow>
         ))}
       </TableBody>
     </Table>

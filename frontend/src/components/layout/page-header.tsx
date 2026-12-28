@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
+import { usePageTitle } from './use-page-title'
 
 type Props = Readonly<{
   title: ReactNode
@@ -25,8 +26,9 @@ export function Breadcrumb({ items }: Readonly<{ items?: readonly ReactNode[] }>
   )
 }
 
-/** The one page title (`h1`) with its optional breadcrumb, meta and actions. */
+/** The one page title (`h1`) with its optional breadcrumb, meta and actions. A text title also names the browser tab. */
 export function PageHeader({ title, meta, breadcrumb, actions }: Props) {
+  usePageTitle(typeof title === 'string' ? title : undefined)
   return (
     <div className="flex flex-col gap-1.5">
       <Breadcrumb items={breadcrumb} />

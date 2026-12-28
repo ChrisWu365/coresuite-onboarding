@@ -3,6 +3,7 @@ using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Sites;
 using CoreSuite.SharedKernel;
+using FluentValidation;
 
 namespace CoreSuite.Modules.Hr.Features.Sites.SetSiteActive;
 
@@ -10,7 +11,17 @@ namespace CoreSuite.Modules.Hr.Features.Sites.SetSiteActive;
 /// <param name="EndActiveAssignments">
 /// Confirms that deactivating also ends the site's active assignments. Optional: absent means false, the safe answer.
 /// </param>
-public sealed record SetSiteActiveRequest([property: JsonRequired] bool IsActive, bool EndActiveAssignments = false);
+/// <param name="ExpectedAssignmentCount">
+/// The number of assignments the caller was shown. When <c>EndActiveAssignments</c> is true and the number that would end differs,
+/// the answer is <c>409</c> with <c>activeAssignmentCount</c> and nothing changes. Optional: absent means no check. Not negative.
+/// </param>
+public sealed record SetSiteActiveRequest(
+    [property: JsonRequired] bool IsActive, bool EndActiveAssignments = false, int? ExpectedAssignmentCount = null);
+
+public sealed class SetSiteActiveValidator : AbstractValidator<SetSiteActiveRequest>
+{
+    public SetSiteActiveValidator() => RuleFor(request => request.ExpectedAssignmentCount).GreaterThanOrEqualTo(0);
+}
 
 public sealed class SetSiteActiveHandler(HrDbContext db, ICurrentUser currentUser)
 {
@@ -38,7 +49,10 @@ public sealed class SetSiteActiveHandler(HrDbContext db, ICurrentUser currentUse
             // for the confirmation nor "ended" again.
             var today = WorkCalendar.Today(DateTimeOffset.UtcNow);
             var assignments = (await db.LockActiveAssignmentsAsync(site.Id, ct)).Where(row => !row.CloseIfLapsed(today)).ToList();
-            if (assignments.Count > 0 && !request.EndActiveAssignments)
+            // AC-47.26: the confirmation named a number. If it no longer holds, nothing is ended and the caller is asked again.
+            var changedSinceShown = request.EndActiveAssignments
+                && request.ExpectedAssignmentCount is { } expected && expected != assignments.Count;
+            if (changedSinceShown || (assignments.Count > 0 && !request.EndActiveAssignments))
             {
                 return Result.Failure<SiteResponse>(SiteErrors.HasActiveAssignments(assignments.Count));
             }

@@ -13,6 +13,7 @@ import { LoadError } from '@/components/ui/load-error'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
 import { SiteDetailError, getSite, siteDetailKey } from './site-detail-api'
 import { SiteFormSheet } from './site-form-sheet'
+import { useSiteDeactivation, type CurrentAssignments } from './use-site-deactivation'
 import { Loading } from '@/components/ui/loading'
 
 const listCrumb = (
@@ -27,15 +28,18 @@ type Props = Readonly<{
   peopleAssigned?: ReactNode
   /** The assignments section: composed by the route, because it belongs to another feature. Renders nothing when the member cannot read employees. */
   assignments: (site: Site) => ReactNode
+  /** What the deactivation dialog states: composed by the route too. Absent when the member cannot read employees. */
+  currentAssignments?: CurrentAssignments
 }>
 
-export function SiteDetailPage({ siteId, peopleAssigned, assignments }: Props) {
+export function SiteDetailPage({ siteId, peopleAssigned, assignments, currentAssignments }: Props) {
   const [editing, setEditing] = useState(false)
   const canManage = useCan('sites.manage')
   const site = useQuery({
     queryKey: siteDetailKey(siteId),
     queryFn: () => getSite(siteId),
   })
+  const activation = useSiteDeactivation(site.data, currentAssignments)
   const notFound = site.error instanceof SiteDetailError && site.error.status === 404
 
   return (
@@ -56,13 +60,17 @@ export function SiteDetailPage({ siteId, peopleAssigned, assignments }: Props) {
             meta={<StatusBadge kind="activation" status={site.data.isActive ? 'Active' : 'Inactive'} />}
             actions={
               canManage && (
-                <Button variant="secondary" onClick={() => setEditing(true)}>
-                  <Pencil className="size-4" />
-                  Edit site
-                </Button>
+                <>
+                  {activation.button}
+                  <Button variant="secondary" onClick={() => setEditing(true)}>
+                    <Pencil className="size-4" />
+                    Edit site
+                  </Button>
+                </>
               )
             }
           />
+          {activation.extras}
           <Card>
             <CardHeader title="Details" />
             <CardContent>

@@ -32,9 +32,20 @@ test('AC-17.16 the candidate completes the portal, the admin finds them in the a
 
   // AC-17.1 / AC-23.3: the dashboard's "Ready to activate" item opens the candidates ready for activation (it names only the oldest three).
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard' }).click()
-  await page.getByRole('region', { name: 'Onboarding' }).getByRole('link', { name: /Ready to activate/ }).click()
-  await expect(page).toHaveURL(/\/app\/candidates\?status=ReadyForActivation/)
-  await page.getByRole('link', { name }).click()
+  // A fresh load, so the count read below is not a cached one from the first visit.
+  await page.reload()
+  const ready = page.getByRole('region', { name: 'Onboarding' }).getByRole('link', { name: /Ready to activate/ })
+  const count = Number(await ready.locator('[data-slot="task-count"]').innerText())
+  await ready.click()
+  // AC-47.4 / AC-47.5: with one person the item opens them; with more (left by other runs), the list of those people.
+  if (count === 1) {
+    await expect(page).toHaveURL(/\/app\/candidates\/[0-9a-f-]{36}$/)
+  } else {
+    await expect(page).toHaveURL(/\/app\/candidates\?status=ReadyForActivation$/)
+    await page.getByRole('link', { name }).click()
+  }
+  // Ours, before anything is done to them.
+  await expect(page.getByRole('heading', { name })).toBeVisible()
 
   // AC-17.2: what HR verifies is on the page, with the signed PDFs, and the confirmation names the action.
   await expect(page.locator('h1 + span')).toHaveText('Ready for activation')

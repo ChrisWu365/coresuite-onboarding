@@ -26,19 +26,19 @@ describe('menu and pages follow the role', () => {
     renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
 
-    expect(linkNames()).toEqual(['Dashboard', 'Candidates', 'Employees', 'Contracts', 'H&S documents', 'Email outbox', 'Email templates', 'Sites'])
+    expect(linkNames()).toEqual(['Dashboard', 'Candidates', 'Employees', 'Sites', 'Contract templates', 'H&S documents', 'Email templates', 'Email log'])
   })
 
   it('AC-31.15 drops the items a role cannot read, and the heading of a group with no item left', async () => {
-    scene.tenants = [customRole(['sites.read', 'emails.read'])]
+    scene.tenants = [customRole(['emails.read'])]
     serve()
-    renderApp('/app/sites')
-    await screen.findByRole('heading', { name: 'Sites' })
+    renderApp('/app/email-templates')
+    await screen.findByRole('heading', { name: 'Email templates' })
 
-    expect(linkNames()).toEqual(['Dashboard', 'Email outbox', 'Email templates', 'Sites'])
-    expect(menu().getByText('Overview')).toBeTruthy()
-    expect(menu().getByText('Compliance')).toBeTruthy()
-    expect(menu().getByText('Organisation')).toBeTruthy()
+    expect(linkNames()).toEqual(['Dashboard', 'Email templates', 'Email log'])
+    expect(menu().queryByText('Overview')).toBeNull()
+    expect(menu().getByText('Documents & templates')).toBeTruthy()
+    expect(menu().getByText('Settings')).toBeTruthy()
     expect(menu().queryByText('People')).toBeNull()
   })
 
@@ -49,7 +49,7 @@ describe('menu and pages follow the role', () => {
     await screen.findByRole('heading', { name: 'You do not have access to this page.' })
 
     expect(linkNames()).toEqual(['Dashboard'])
-    for (const heading of ['People', 'Compliance', 'Organisation']) expect(menu().queryByText(heading)).toBeNull()
+    for (const heading of ['People', 'Documents & templates', 'Settings']) expect(menu().queryByText(heading)).toBeNull()
   })
 
   it.each([
@@ -92,14 +92,14 @@ describe('menu and pages follow the role', () => {
 })
 
 describe('the Members page follows members.read', () => {
-  it.each(['Owner', 'Admin'] as const)('AC-33.15 shows %s a Members item under Organisation', async (role) => {
+  it.each(['Owner', 'Admin'] as const)('AC-33.15 shows %s a Members item under Settings', async (role) => {
     scene.tenants = [asRole(role)]
     serve()
     renderApp('/app/sites')
     await screen.findByRole('heading', { name: 'Sites' })
 
     expect(linkNames()).toContain('Members')
-    expect(menu().getByText('Organisation').parentElement?.textContent).toBe('OrganisationSitesMembers')
+    expect(menu().getByText('Settings').parentElement?.textContent).toBe('SettingsMembersEmail log')
   })
 
   it('AC-31.15 shows a Member neither the item nor the page', async () => {

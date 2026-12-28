@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { Plus, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { hsDocumentsQueryKey } from '@/api/query-keys'
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadError } from '@/components/ui/load-error'
+import { ClickableRow } from '@/components/ui/clickable-row'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { SampleDownload } from '@/features/hr/shared/sample-download'
 import { HsDocumentSheet } from './hs-document-sheet'
@@ -69,6 +70,7 @@ export function HsDocumentsPage() {
 }
 
 function DocumentsTable({ documents }: Readonly<{ documents: HsDocument[] }>) {
+  const navigate = useNavigate()
   return (
     <Table>
       <TableHeader>
@@ -83,7 +85,7 @@ function DocumentsTable({ documents }: Readonly<{ documents: HsDocument[] }>) {
       </TableHeader>
       <TableBody>
         {documents.map((document) => (
-          <TableRow key={document.id}>
+          <ClickableRow key={document.id} onOpen={() => void navigate({ to: '/app/hs-documents/$hsDocumentId', params: { hsDocumentId: document.id } })}>
             <TableCell>
               <Link to="/app/hs-documents/$hsDocumentId" params={{ hsDocumentId: document.id }} className="font-medium text-foreground hover:text-accent">
                 {document.title}
@@ -98,7 +100,7 @@ function DocumentsTable({ documents }: Readonly<{ documents: HsDocument[] }>) {
               {document.pendingCount}
             </TableCell>
             <TableCell className="text-right tabular-nums">{document.acknowledgedCount}</TableCell>
-          </TableRow>
+          </ClickableRow>
         ))}
       </TableBody>
     </Table>

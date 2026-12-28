@@ -5,7 +5,6 @@ import { EmployeeContracts, useEmployeeContracts } from '@/features/hr/contracts
 import { EmployeeDetailPage } from '@/features/hr/employees/employee-detail-page'
 import { EmployeeOutstandingAlert } from '@/features/hr/employees/employee-outstanding-alert'
 import { EmployeeHsAcknowledgements, useEmployeeHsAcknowledgements } from '@/features/hr/hs-documents/employee-hs-acknowledgements'
-import { HsLinkPanel } from '@/features/hr/hs-documents/hs-link-panel'
 
 export const Route = createFileRoute('/app/employees/$employeeId')({
   staticData: { access: 'employees.read' },
@@ -17,7 +16,7 @@ export const Route = createFileRoute('/app/employees/$employeeId')({
 function OutstandingAlert({ employeeId, canSeeHs, canSeeContracts }: Readonly<{ employeeId: string; canSeeHs: boolean; canSeeContracts: boolean }>) {
   const hsRows = useEmployeeHsAcknowledgements(employeeId, canSeeHs)
   const contracts = useEmployeeContracts(employeeId, canSeeContracts)
-  return <EmployeeOutstandingAlert hsRows={hsRows.data ?? []} contracts={contracts.data ?? []} hsAction={<HsLinkPanel employeeId={employeeId} />} />
+  return <EmployeeOutstandingAlert hsRows={hsRows.data ?? []} contracts={contracts.data ?? []} />
 }
 
 function RouteComponent() {

@@ -28,7 +28,7 @@ function Workspace() {
   return (
     <AppShell
       navCounts={{
-        '/app/candidates': Number(counts?.candidatesToReview) || 0,
+        '/app/candidates': Number(counts?.candidatesNeedingYou) || 0,
         '/app/email-outbox': Number(counts?.failedEmails) || 0,
       }}
     >

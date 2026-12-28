@@ -20,6 +20,12 @@ namespace CoreSuite.Modules.Hr.Features.Employees;
 [ProducesResponseType(StatusCodes.Status403Forbidden)]
 public sealed class EmployeesController : AdminControllerBase
 {
+    /// <summary>
+    /// All employees, newest first, optionally filtered by lifecycle status, site and dashboard task. <c>task</c> lists the people
+    /// that task counts and also needs the task's own permission: <c>VisaExpired</c> needs <c>sensitive_data.read</c>,
+    /// <c>ContractsAwaitingSignature</c> needs <c>contracts.read</c>, <c>HsOutstanding</c> needs <c>hs.read</c>, <c>LastDayPassed</c> needs nothing beyond
+    /// <c>employees.read</c>. Without it the answer is <c>403</c> (<c>permission_denied</c>, as for any missing permission).
+    /// </summary>
     [RequirePermission(PermissionKey.EmployeesRead)]
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<EmployeeSummary>>(StatusCodes.Status200OK)]
@@ -29,8 +35,9 @@ public sealed class EmployeesController : AdminControllerBase
         CancellationToken ct,
         // Status names only: the default enum binding would also take numbers, defined or not.
         [FromQuery, ModelBinder<EnumNameModelBinder<LifecycleStatus>>] LifecycleStatus? lifecycleStatus = null,
-        [FromQuery] Guid? siteId = null) =>
-        Ok(await handler.HandleAsync(lifecycleStatus, siteId, ct));
+        [FromQuery] Guid? siteId = null,
+        [FromQuery, ModelBinder<EnumNameModelBinder<EmployeeTask>>] EmployeeTask? task = null) =>
+        ToActionResult(await handler.HandleAsync(lifecycleStatus, siteId, task, ct));
 
     [RequirePermission(PermissionKey.EmployeesRead)]
     [HttpGet("{id:guid}")]

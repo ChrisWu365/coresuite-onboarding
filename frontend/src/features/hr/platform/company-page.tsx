@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { meQueryOptions } from '@/api/me-api'
 import { PageHeader } from '@/components/layout/page-header'
 import { PlatformRefused } from '@/components/layout/platform-refused'
+import { usePageTitle } from '@/components/layout/use-page-title'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
@@ -39,6 +40,9 @@ export function CompanyPage({ tenantId, created }: Readonly<{ tenantId: string; 
   const [open, setOpen] = useState<DialogKind>()
   // Kept in the page, which stays mounted, so the message outlives the dialog it came from.
   const [notice, setNotice] = useState<Notice | undefined>(created ? { kind: 'done', title: 'Company created', text: 'Invite its owner to get started.' } : undefined)
+
+  // Until the company has loaded (or if it cannot), the tab names the kind of page; then the header's title takes over.
+  usePageTitle(company.data ? undefined : 'Company')
 
   if (company.error instanceof PlatformApiError && company.error.refused) return <PlatformRefused />
   const current = company.data

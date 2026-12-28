@@ -28,7 +28,7 @@ public sealed partial class CandidateLinkService(
             : await TrySendAsync(candidate, submissionUrl, EmailTemplateKey.Invitation, ct) ? LinkEmailResult.Sent : LinkEmailResult.Failed;
 
         return new CandidateLinkResponse(
-            CandidateSummary.From(candidate), mayHoldLink ? submissionUrl : null, candidate.TokenExpiresAt, email,
+            CandidateStages.Summarise([candidate], DateTimeOffset.UtcNow)[0], mayHoldLink ? submissionUrl : null, candidate.TokenExpiresAt, email,
             await db.LoadLockedTemplateAsync(candidate.ContractTemplateVersionId, ct));
     }
 

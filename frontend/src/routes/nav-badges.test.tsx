@@ -26,21 +26,21 @@ function serve(counts: () => { status: number; body?: unknown }) {
 }
 
 describe('sidebar count badges', () => {
-  it('AC-23.10 shows the counts on Candidates and Email outbox, and none on other items', async () => {
-    serve(() => ({ status: 200, body: { candidatesToReview: 3, failedEmails: 12 } }))
+  it('AC-23.10 shows the counts on Candidates and Email log, and none on other items', async () => {
+    serve(() => ({ status: 200, body: { candidatesNeedingYou: 3, failedEmails: 12 } }))
     renderApp('/app/sites')
 
     await waitFor(() => expect(badge('Candidates')?.textContent).toBe('3 waiting'))
-    expect(badge('Email outbox')?.textContent).toBe('12 waiting')
+    expect(badge('Email log')?.textContent).toBe('12 waiting')
     expect(badge('Employees')).toBeNull()
     expect(badge('Sites')).toBeNull()
   })
 
   it('AC-23.10 shows no badge at 0', async () => {
-    const calls = serve(() => ({ status: 200, body: { candidatesToReview: 0, failedEmails: 1 } }))
+    const calls = serve(() => ({ status: 200, body: { candidatesNeedingYou: 0, failedEmails: 1 } }))
     renderApp('/app/sites')
 
-    await waitFor(() => expect(badge('Email outbox')).not.toBeNull())
+    await waitFor(() => expect(badge('Email log')).not.toBeNull())
     expect(calls).toHaveLength(1)
     expect(badge('Candidates')).toBeNull()
   })
@@ -52,12 +52,12 @@ describe('sidebar count badges', () => {
     await waitFor(() => expect(calls.length).toBeGreaterThan(0))
     await screen.findByRole('heading', { name: 'Sites' })
     expect(badge('Candidates')).toBeNull()
-    expect(badge('Email outbox')).toBeNull()
+    expect(badge('Email log')).toBeNull()
   })
 
   it('AC-23.10 refetches the counts on every navigation', async () => {
     let waiting = 3
-    const calls = serve(() => ({ status: 200, body: { candidatesToReview: waiting, failedEmails: 0 } }))
+    const calls = serve(() => ({ status: 200, body: { candidatesNeedingYou: waiting, failedEmails: 0 } }))
     renderApp('/app/sites')
     await waitFor(() => expect(badge('Candidates')?.textContent).toBe('3 waiting'))
 

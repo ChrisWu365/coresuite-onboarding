@@ -24,7 +24,7 @@ describe('AC-24.8 failed emails alert', () => {
   function serveWithCounts(failedEmails: number) {
     mockApi((_m, url) =>
       url.pathname.endsWith('/attention-counts')
-        ? { status: 200, body: { candidatesToReview: 0, failedEmails } }
+        ? { status: 200, body: { candidatesNeedingYou: 0, failedEmails } }
         : { status: 200, body: outboxPageOf([outboxItemOf(), failed]) },
     )
   }

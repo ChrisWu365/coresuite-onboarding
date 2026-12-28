@@ -6,7 +6,7 @@ function siteRow(page: Page, name: string) {
   return page.getByRole('row').filter({ has: page.getByRole('cell', { name, exact: true }) })
 }
 
-test('the admin creates, edits and deactivates a site, then finds it under "Show inactive"', async ({ page }) => {
+test('the admin creates, edits and deactivates a site (AC-47.25), then finds it under "Show inactive"', async ({ page }) => {
   // The database is shared and never reset, and site names are unique: every run needs its own names.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const name = `E2E Site ${suffix}`
@@ -50,13 +50,23 @@ test('the admin creates, edits and deactivates a site, then finds it under "Show
   await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Sites' }).click()
   await expect(renamedRow).toBeVisible()
 
-  // Deactivate: the site leaves the default list.
-  await page.getByRole('button', { name: `Deactivate ${renamed}`, exact: true }).click()
-  await expect(renamedRow).toHaveCount(0)
+  // AC-47.19 / AC-47.20: deactivating is on the site's page only, after a confirmation.
+  await expect(page.getByRole('button', { name: /^Deactivate/ })).toHaveCount(0)
+  await renamedRow.getByRole('link', { name: renamed }).click()
+  await page.getByRole('button', { name: 'Deactivate', exact: true }).click()
+  const confirm = page.getByRole('dialog', { name: `Deactivate ${renamed}` })
+  await expect(confirm).toContainText('Nobody is assigned to this site now.')
+  await confirm.getByRole('button', { name: 'Deactivate', exact: true }).click()
+  await expect(confirm).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Reactivate' })).toBeVisible()
 
-  // "Show inactive" brings it back, marked inactive and ready to be activated again.
+  // The site leaves the default list. "Show inactive" brings it back, marked inactive, and stays in the address.
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Sites' }).click()
+  await expect(page.getByRole('heading', { name: 'Sites' })).toBeVisible()
+  await expect(renamedRow).toHaveCount(0)
   await page.getByRole('switch', { name: 'Show inactive' }).click()
-  await expect(renamedRow).toBeVisible()
+  await expect(page).toHaveURL(/inactive=true/)
   await expect(renamedRow.getByText('Inactive', { exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: `Activate ${renamed}`, exact: true })).toBeVisible()
+  await page.reload()
+  await expect(renamedRow).toBeVisible()
 })

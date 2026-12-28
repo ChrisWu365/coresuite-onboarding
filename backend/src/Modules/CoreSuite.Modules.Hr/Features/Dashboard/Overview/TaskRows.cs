@@ -11,11 +11,11 @@ internal static class TaskRows
 
     /// <summary>
     /// The row for a task, or <c>null</c> when nothing is open (a zero count is never listed). <paramref name="linksToSubject"/> is
-    /// true for the kinds whose link goes to the one person when there is exactly one. <paramref name="total"/> is the count
+    /// false only for tasks about items rather than people; otherwise a single subject is carried. <paramref name="total"/> is the count
     /// when <paramref name="subjects"/> holds only the oldest few of a larger set.
     /// </summary>
     public static DashboardTask? Build(
-        DashboardTaskKind kind, bool overdue, IReadOnlyList<TaskSubject> subjects, bool linksToSubject = false, string? detail = null, int? total = null) =>
+        DashboardTaskKind kind, bool overdue, IReadOnlyList<TaskSubject> subjects, bool linksToSubject = true, string? detail = null, int? total = null) =>
         subjects.Count == 0
             ? null
             : new DashboardTask(

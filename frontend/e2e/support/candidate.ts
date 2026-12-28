@@ -13,7 +13,7 @@ const fixture = (name: string) => path.join(process.cwd(), 'e2e', 'fixtures', na
  */
 export async function publishContractTemplate(page: Page): Promise<string> {
   const title = `E2E Agreement ${Date.now()}-${Math.floor(Math.random() * 10_000)}`
-  await page.getByRole('complementary').getByRole('link', { name: 'Contracts' }).click()
+  await page.getByRole('complementary').getByRole('link', { name: 'Contract templates' }).click()
   await expect(page.getByRole('heading', { name: 'Contract templates' })).toBeVisible()
   await page.getByRole('button', { name: 'Upload template' }).click()
   const sheet = page.getByRole('dialog', { name: 'Upload template' })

@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Upload } from 'lucide-react'
 import { useState } from 'react'
-import { ApiFieldError, errorMessage } from '@/api/api-field-error'
+import { ApiFieldError } from '@/api/api-field-error'
 import { contractTemplateDetailKey, contractTemplatesQueryKey } from '@/api/query-keys'
 import { PageHeader } from '@/components/layout/page-header'
 import { useCan } from '@/components/layout/use-can'
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Alert } from '@/components/ui/alert'
 import { LoadError } from '@/components/ui/load-error'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
+import { useActivationToggle } from '@/features/hr/shared/use-activation-toggle'
 import { ContractTemplateVersions } from './contract-template-versions'
 import { getContractTemplate, setContractTemplateActive } from './contract-templates-api'
 import { UploadTemplateSheet } from './upload-template-sheet'
@@ -26,16 +27,22 @@ export function ContractTemplateDetailPage({ templateId }: Readonly<{ templateId
   const [uploading, setUploading] = useState(false)
   const canManage = useCan('contract_templates.manage')
   const detail = useQuery({ queryKey: contractTemplateDetailKey(templateId), queryFn: () => getContractTemplate(templateId) })
-  const toggle = useMutation({
-    mutationFn: (isActive: boolean) => setContractTemplateActive(templateId, isActive),
-    onSettled: () =>
+  const notFound = detail.error instanceof ApiFieldError && detail.error.status === 404
+  const template = detail.data?.template
+  const activation = useActivationToggle({
+    name: template?.title ?? '',
+    isActive: template?.isActive ?? false,
+    refresh: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: contractTemplateDetailKey(templateId) }),
         queryClient.invalidateQueries({ queryKey: contractTemplatesQueryKey }),
       ]),
+    reactivate: () => setContractTemplateActive(templateId, true),
+    confirm: {
+      description: 'It can no longer be chosen for new candidates and accepts no new version. Candidates already invited keep their agreement.',
+      deactivate: () => setContractTemplateActive(templateId, false),
+    },
   })
-  const notFound = detail.error instanceof ApiFieldError && detail.error.status === 404
-  const template = detail.data?.template
 
   return (
     <div className="flex flex-col gap-6">
@@ -56,9 +63,7 @@ export function ContractTemplateDetailPage({ templateId }: Readonly<{ templateId
             actions={
               canManage && (
                 <>
-                  <Button variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(!template.isActive)}>
-                    {template.isActive ? 'Deactivate' : 'Reactivate'}
-                  </Button>
+                  {activation.button}
                   {template.isActive && (
                     <Button onClick={() => setUploading(true)}>
                       <Upload className="size-4" />
@@ -69,11 +74,7 @@ export function ContractTemplateDetailPage({ templateId }: Readonly<{ templateId
               )
             }
           />
-          {toggle.isError && (
-            <p role="alert" className="text-sm text-danger">
-              {errorMessage(toggle.error)}
-            </p>
-          )}
+          {activation.extras}
           {!canManage ? null : template.isActive ? (
             <Alert tone="info" title="Uploading a new version">
               A .docx of up to 10 MB with merge tags such as {'{{legal_full_name}}'}. Preview it with sample data before you publish.

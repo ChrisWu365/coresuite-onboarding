@@ -20,6 +20,16 @@ afterEach(() => {
 const message = 'You do not have permission to do this.'
 const denied = () => refused('permission_denied')
 
+// The same for the page of one (inactive) site, where the status is changed since slice 47 (AC-47.19).
+async function openSiteAs(afterwards: typeof scene.tenants[number]) {
+  scene.tenants = [asRole('Admin')]
+  scene.other = (path) => (path.endsWith('/active') ? denied() : { status: 200, body: path === `/api/admin/sites/${depot.id}` ? { ...depot, isActive: false } : [] })
+  serve()
+  renderApp(`/app/sites/${depot.id}`)
+  await screen.findByRole('heading', { name: depot.name })
+  scene.tenants = [afterwards]
+}
+
 // An Admin opens the Sites page; by the time an action is sent the role was changed to `afterwards`.
 async function openSitesAs(afterwards: typeof scene.tenants[number], refuse: (path: string) => boolean = (path) => path.startsWith('/api/admin/sites/') || path === '/api/admin/sites') {
   scene.tenants = [asRole('Admin')]
@@ -32,19 +42,19 @@ async function openSitesAs(afterwards: typeof scene.tenants[number], refuse: (pa
 
 describe('AC-31.21 an action refused because the role changed', () => {
   it('says so where the action shows its errors, asks me again once, and the buttons follow the new role', async () => {
-    await openSitesAs(asRole('Member'), (path) => path.endsWith('/active'))
+    await openSiteAs(asRole('Member'))
     const before = meCalls()
 
-    fireEvent.click(screen.getByRole('button', { name: `Deactivate ${depot.name}` }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reactivate' }))
 
     expect((await screen.findByRole('alert')).textContent).toBe(message)
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'New site' })).toBeNull())
-    expect(screen.queryByRole('button', { name: `Edit ${depot.name}` })).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Edit site' })).toBeNull())
+    expect(screen.queryByRole('button', { name: 'Reactivate' })).toBeNull()
     expect(screen.getByRole('alert').textContent).toBe(message)
     expect(within(screen.getByRole('complementary')).getByText('Member')).toBeTruthy()
     expect(meCalls() - before).toBe(1)
     // Nothing else on the page is lost.
-    expect(screen.getByRole('link', { name: depot.name })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: depot.name })).toBeTruthy()
   })
 
   it('says so inside the open form, which stays open with what was typed', async () => {
@@ -67,9 +77,9 @@ describe('AC-31.21 an action refused because the role changed', () => {
 
   it('shows the page without access when the new role no longer reads the area, and the menu follows', async () => {
     const rostering = { ...asRole('Member'), ...inRole('Member', ['employees.read']), role: 'Rostering' }
-    await openSitesAs(rostering, (path) => path.endsWith('/active'))
+    await openSiteAs(rostering)
 
-    fireEvent.click(screen.getByRole('button', { name: `Deactivate ${depot.name}` }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reactivate' }))
 
     expect(await screen.findByRole('heading', { name: 'You do not have access to this page.' })).toBeTruthy()
     const menu = within(screen.getByRole('navigation', { name: 'Main' }))
@@ -138,13 +148,13 @@ describe('AC-31.21 an action refused because the role changed', () => {
   })
 
   it('does not ask me again for a refusal that comes right after the first answer', async () => {
-    await openSitesAs(asRole('Admin'), (path) => path.endsWith('/active'))
+    await openSiteAs(asRole('Admin'))
     const before = meCalls()
 
-    fireEvent.click(screen.getByRole('button', { name: `Deactivate ${depot.name}` }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reactivate' }))
     await screen.findByRole('alert')
     await waitFor(() => expect(meCalls() - before).toBe(1))
-    fireEvent.click(screen.getByRole('button', { name: `Deactivate ${depot.name}` }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reactivate' }))
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(message))
     await new Promise((resolve) => setTimeout(resolve, 50))
 

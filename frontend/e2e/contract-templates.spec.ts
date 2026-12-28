@@ -12,7 +12,7 @@ test('the admin previews and publishes a contract template, then uploads a secon
   await signIn(page)
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
 
-  await page.getByRole('complementary').getByRole('link', { name: 'Contracts' }).click()
+  await page.getByRole('complementary').getByRole('link', { name: 'Contract templates' }).click()
   await expect(page.getByRole('heading', { name: 'Contract templates' })).toBeVisible()
   await page.getByRole('button', { name: 'Upload template' }).click()
 
@@ -49,7 +49,7 @@ test('the admin downloads the sample contract template from the upload dialog (A
   await signIn(page)
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
 
-  await page.getByRole('complementary').getByRole('link', { name: 'Contracts' }).click()
+  await page.getByRole('complementary').getByRole('link', { name: 'Contract templates' }).click()
   await expect(page.getByRole('heading', { name: 'Contract templates' })).toBeVisible()
   await page.getByRole('button', { name: 'Upload template' }).click()
 

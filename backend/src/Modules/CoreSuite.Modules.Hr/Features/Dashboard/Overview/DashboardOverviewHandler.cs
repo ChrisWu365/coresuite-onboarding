@@ -1,5 +1,5 @@
-using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
+using CoreSuite.Modules.Hr.Features.Candidates;
 using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,13 +11,6 @@ namespace CoreSuite.Modules.Hr.Features.Dashboard.Overview;
 /// </summary>
 public sealed class DashboardOverviewHandler(HrDbContext db, ICurrentMember member)
 {
-    // Invited up to ReadyForActivation: every candidate still on the way in (Closed and Active are finished).
-    private static readonly CandidateStatus[] OnboardingStatuses =
-    [
-        CandidateStatus.Invited, CandidateStatus.DetailsSubmitted, CandidateStatus.PendingReview,
-        CandidateStatus.ContractReady, CandidateStatus.ContractSigned, CandidateStatus.ReadyForActivation,
-    ];
-
     public async Task<DashboardOverviewResponse> HandleAsync(CancellationToken ct)
     {
         var now = DateTimeOffset.UtcNow;
@@ -72,7 +65,7 @@ public sealed class DashboardOverviewHandler(HrDbContext db, ICurrentMember memb
         .ToList();
 
     private async Task<List<DateOnly?>> OnboardingStartsAsync(CancellationToken ct) =>
-        await db.Candidates.AsNoTracking().Where(candidate => OnboardingStatuses.Contains(candidate.Status))
+        await db.Candidates.AsNoTracking().Where(candidate => CandidateStages.InProgress.Contains(candidate.Status))
             .Select(candidate => candidate.StartDate).ToListAsync(ct);
 
     private async Task<List<LeavingEmployee>> LeavingAsync(CancellationToken ct) =>

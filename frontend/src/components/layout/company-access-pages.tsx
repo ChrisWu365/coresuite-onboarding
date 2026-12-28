@@ -6,10 +6,12 @@ import { Button } from '@/components/ui/button'
 import { CheckAgain } from './check-again'
 import { CompanySwitcher, SwitchFromLost } from './company-switcher'
 import { PlatformAdminButton } from './platform-admin-button'
+import { usePageTitle } from './use-page-title'
 
 /** The page of a user who cannot work right now: its own header (no sidebar, nothing of the app loads) and one card. */
 function AccessPage({ title, focusTitle = false, switcher = <CompanySwitcher variant="header" />, children }: Readonly<{ title: string; focusTitle?: boolean; switcher?: ReactNode; children: ReactNode }>) {
   // When this page replaces an open page, focus would fall to <body> and nothing would be announced: the title takes it.
+  usePageTitle(title)
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (focusTitle) heading.current?.focus()

@@ -25,7 +25,7 @@ public class DashboardAttentionCountsTests(ApiFactory factory)
         await factory.AddJobAsync(employee.Id, EmailOutboxStatus.Cancelled, DateTimeOffset.UtcNow);
         var after = await AttentionCountsAsync(admin);
 
-        Assert.Equal(before.CandidatesToReview + 1, after.CandidatesToReview);
+        Assert.Equal(before.CandidatesNeedingYou + 1, after.CandidatesNeedingYou);
         Assert.Equal(before.FailedEmails + 1, after.FailedEmails);
     }
 
@@ -36,6 +36,6 @@ public class DashboardAttentionCountsTests(ApiFactory factory)
     {
         var counts = await factory.InEmptyDatabaseAsync(db => new AttentionCountsHandler(db, FakeMember.All).HandleAsync(CancellationToken.None));
 
-        Assert.Equal((0, 0), (counts.CandidatesToReview, counts.FailedEmails));
+        Assert.Equal((0, 0), (counts.CandidatesNeedingYou, counts.FailedEmails));
     }
 }

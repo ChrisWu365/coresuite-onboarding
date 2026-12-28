@@ -17,7 +17,7 @@ const overviewOf = (over: Partial<DashboardOverview> = {}): DashboardOverview =>
 function serve(overview: DashboardOverview) {
   mockApi((_method, url) => {
     if (url.pathname.endsWith('/overview')) return { status: 200, body: overview }
-    if (url.pathname.endsWith('/attention-counts')) return { status: 200, body: { candidatesToReview: null, failedEmails: null } }
+    if (url.pathname.endsWith('/attention-counts')) return { status: 200, body: { candidatesNeedingYou: null, failedEmails: null } }
     return { status: 200, body: [] }
   })
 }

@@ -97,9 +97,10 @@ const dim = (text) => `<span style="color: ${T.muted}; font-weight: 400">${esc(t
 // ---------- shell ----------
 const groups = [
   [null, [['dashboard', 'Dashboard', 'Dashboard.dc.html']]],
-  ['People', [['candidates', 'Candidates', 'Candidates.dc.html', ['3', 'warn']], ['employees', 'Employees', 'Main.dc.html']]],
-  ['Compliance', [['contracts', 'Contracts', 'ContractTemplates.dc.html'], ['hs', 'H&S documents', 'HsDocuments.dc.html'], ['outbox', 'Email outbox', 'EmailOutbox.dc.html', ['1', 'bad']], ['templates', 'Email templates', 'EmailTemplates.dc.html']]],
-  ['Organisation', [['sites', 'Sites', 'Sites.dc.html']]],
+  // Slice 47: grouped by the daily work.
+  ['People', [['candidates', 'Candidates', 'Candidates.dc.html', ['3', 'warn']], ['employees', 'Employees', 'Main.dc.html'], ['sites', 'Sites', 'Sites.dc.html']]],
+  ['Documents & templates', [['contracts', 'Contract templates', 'ContractTemplates.dc.html'], ['hs', 'H&S documents', 'HsDocuments.dc.html'], ['templates', 'Email templates', 'EmailTemplates.dc.html']]],
+  ['Settings', [['outbox', 'Email log', 'EmailOutbox.dc.html', ['1', 'bad']]]],
 ]
 // `company` (slice 37): the company switcher under the brand row; empty for a user with one company.
 // `navIf` (slice 31): item key -> hole; the item shows only while the hole is true. `role`: the line under the user's email.

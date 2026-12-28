@@ -58,16 +58,27 @@ Slices 26-27 deliver PRD §12 (split at Gate 1b, human 2026-12-14): 26 rehire an
 - [x] 44 Test server automation — `DONE`, human steps open before its first run ([doc](../docs/slices/44-test-server-automation.md), [retro](../docs/retrospectives/44-test-server-automation.md))
 - [x] 45 Separate workspaces — `DONE` ([doc](../docs/slices/45-separate-workspaces.md), [retro](../docs/retrospectives/45-separate-workspaces.md))
 - [x] 46 Candidate and offboarding corrections — `DONE` ([doc](../docs/slices/46-candidate-and-offboarding-corrections.md), [retro](../docs/retrospectives/46-candidate-and-offboarding-corrections.md))
-- [ ] 47 Navigation and dashboard links — `TODO` ([doc](../docs/slices/47-navigation-and-dashboard-links.md))
+- [x] 47 Navigation and dashboard links — `DONE` ([doc](../docs/slices/47-navigation-and-dashboard-links.md), [retro](../docs/retrospectives/47-navigation-and-dashboard-links.md))
 - [ ] 48 First-run set-up and work flow — `TODO` ([doc](../docs/slices/48-first-run-setup-and-work-flow.md))
 - [ ] 49 Closing a candidate after signing — `TODO`, blocked until the lawyer's check ([doc](../docs/slices/49-closing-after-signing.md))
-- [ ] 35 Custom roles — `TODO`, after the first customer, only when one needs it ([doc](../docs/slices/35-custom-roles.md))
+- [ ] 50 Alerts and outside check — `TODO` ([doc](../docs/slices/50-alerts-and-outside-check.md))
+- [ ] 51 Customer data export and deletion — `TODO`, needs a lawyer's answer on retention ([doc](../docs/slices/51-customer-data-export-and-deletion.md))
+- [ ] 52 Paged lists and global search — `TODO` ([doc](../docs/slices/52-paged-lists-and-global-search.md))
+- [ ] 53 Bulk actions — `TODO` ([doc](../docs/slices/53-bulk-actions.md))
+- [ ] 54 Spreadsheet import — `TODO` ([doc](../docs/slices/54-spreadsheet-import.md))
+- [ ] 35 Custom roles — `TODO` ([doc](../docs/slices/35-custom-roles.md))
+- [ ] 55 Site supervisors — `TODO` ([doc](../docs/slices/55-site-supervisors.md))
+- [ ] 56 Expiry warnings — `TODO` ([doc](../docs/slices/56-expiry-warnings.md))
+- [ ] 57 Sign-up and trial — `TODO`, after a few customers set up by hand ([doc](../docs/slices/57-sign-up-and-trial.md))
+- [ ] 58 Subscriptions and billing — `TODO`, after a few customers set up by hand ([doc](../docs/slices/58-subscriptions-and-billing.md))
 
 Slices 29-42 deliver PRD §14 (multi-tenancy; approved by the human, 2026-12-16). **The list order above is the delivery order, not the numbers.** On 2026-12-18 the human merged 38 into 32 and split 42 from 34; ACs keep their IDs. No second tenant can be created before 34, so each slice can ship alone. After 42 comes the launch checklist in PRD §14. Each slice's ACs are `DRAFT` until its own Gate 1a.
 
 Slices 43-44 deliver PRD §15 (on-demand test servers with Terraform; human, 2026-12-23): 43 by hand, then 44 in GitHub Actions. Terraform, the `azurerm` provider and Infracost are approved tools (PRD §15.5).
 
 Slices 45-49 deliver PRD §16 (workspaces, navigation and user flows; human, 2026-12-28), in number order.
+
+Slices 50-58 and 35 deliver PRD §17 (companies with 10 to 200 workers; human, 2026-12-28), in the list order above. Their docs are drafts for the human to review.
 
 ## Reference facts
 
@@ -80,11 +91,15 @@ Facts from finished slices, read only when the work touches the area:
 
 ## Active design notes
 
-None: no slice is in progress. Next is slice 47, starting at Human Gate 1a (its ACs are `DRAFT`).
+None. Slice 48 is next: its ACs are `DRAFT`, and Gates 1a and 1b follow the trial in `docs/rules/06-gate-decisions.md`.
 
 ## Improvement on trial
 
-From slice 46 Gate 2 (human, 2026-12-28): before hand-over, `frontend-dev` checks each `getByText` in its E2E specs against everything the page shows and scopes it when the text appears more than once (`.claude/agents/frontend-dev.md` item 3). Judge it by the locator errors found in the audit or at gate 4 (slice 46: 4 lines in 3 specs). Kept from slice 45 (judged in slice 46: fresh fix runs of 116,511 and 99,812 tokens, against 212,564 resumed): audit fixes go to a fresh dev sub-agent after a run of more than 100,000 tokens when they touch more than three files. The Sonar listing below did not apply in slices 45 and 46 and stays on trial.
+Trial in slice 48 (human, 2026-12-28): Gates 1a and 1b follow `docs/rules/06-gate-decisions.md` with the `gate-reviewer` sub-agent. Slice 47 keeps the old gates. Judge it in the slice 48 retrospective by: decisions the human reversed at Gate 2, must-fix findings that go back to a gate decision, questions still asked, and the reviewer's tokens.
+
+From slice 47 Gate 2 (human, 2026-12-28): when a rule behind an existing field changes, `backend-dev` searches the tests for that field, works out each expected value again and runs those classes (`.claude/agents/backend-dev.md` item 6). Judge it by gate 2 failures caused by an outdated expectation (slice 47: 1, which cost a second 25-minute run).
+
+Kept from slice 46 (judged in slice 47: no locator errors, against 4 lines in 3 specs): before hand-over, `frontend-dev` checks each `getByText` in its E2E specs against everything the page shows and scopes it when the text appears more than once (`.claude/agents/frontend-dev.md` item 3). Kept from slice 45 (judged in slice 46: fresh fix runs of 116,511 and 99,812 tokens, against 212,564 resumed): audit fixes go to a fresh dev sub-agent after a run of more than 100,000 tokens when they touch more than three files. The Sonar listing below did not apply in slices 45 and 46 and stays on trial; slice 47 had none either.
 
 From slice 44 Gate 2 (human, 2026-12-24): at Gate 2 of a slice that adds Terraform or a script running a command through `PATH`, list the Sonar rules SonarCloud reports as vulnerabilities that the new code raises, so the human accepts them right after the push (`docs/rules/reference/tests-and-briefs.md`, last item). Judge it in the next such retrospective §4: the merge run's `sonar` job passes without a re-run. Still on trial from slice 43: `git-committer` copies the brief's trailer lines verbatim and stops to report if it disagrees (`.claude/agents/git-committer.md` step 5); slice 44's commit is its first test, judge it in the next retrospective. Kept from slice 42 (judged in slice 44: largest run 24 tool calls): every sub-agent run has a budget of 45 minutes or 60 tool calls (item 8 of `.claude/agents/backend-dev.md` and `frontend-dev.md`); at the budget it stops and reports. Kept from slice 42: gate 2/4 full output to a scratchpad file; a fresh `code-auditor` for second-round audits (44k tokens in slice 44). Kept from slice 33: gate 2's hang guard (`--blame-hang-timeout 5m`). Kept from slice 32: an E2E step that needs a signed-out browser opens a new browser context. Kept from slice 41: `frontend-dev` runs every spec importing a changed `src/test/` file.
 
@@ -92,12 +107,14 @@ From slice 44 Gate 2 (human, 2026-12-24): at Gate 2 of a slice that adds Terrafo
 
 ### CI and human steps
 
+- Main after the slice 46 merge (10b472b, 2026-12-28): run 52228462791 green on attempt 2. Attempt 1 failed in `e2e` before any test ran: host port 443 was already in use on the GitHub runner when `web` started; cause unknown, no CI or Compose file had changed. If it happens again, print `sudo ss -ltnp` in that step and fix the cause.
+- Slice 47, at its **deploy**: backend and frontend go out together (`candidatesToReview` became `candidatesNeedingYou`); no migration.
 - Slice 46, at its **deploy**: migration `Slice46Corrections`; backend and frontend go out together (`reject` became `close`, `emailSent` became `email`).
 - Main after the slice 45 merge (2026-12-28): run 52207381923 green, every job including `sonar`.
 - Slice 45, at its **deploy**: backend and frontend go out together, because new candidate emails link to `/onboard/`; an old frontend does not know that address.
 - Slice 49, human step before its design: a lawyer checks the rule for closing a candidate who has already signed (PRD §16).
-- The live design canvas lacks the boards Platform, PlatformRecovery and CompanyName; the repo has them (`docs/design/prototype/`).
-- `docs/screenshots/` shows the sidebar from before slice 45: retake after slice 47.
+- The live design canvas lacks the boards Platform, PlatformRecovery and CompanyName, and its other boards except Navigation show the menu from before slice 47; the repo is complete (`docs/design/prototype/`).
+- `docs/screenshots/` shows the sidebar from before slice 45: retake now that slice 47 is done.
 - Main after the slice 44 merge (2026-12-24): run 51317140999 green on attempt 2. Every job passed at once except `sonar`, whose only new finding, `terraform:S6378` at `deploy/terraform/base/ci.tf:17` (the state storage account has no managed identity and needs none), the human accepted in SonarCloud. Infracost run 51317141178 green on attempt 4 (2026-12-24), after the key was set as a **repository** secret: an environment secret (`test`, `production`) is invisible to the Infracost job, which declares no environment. Both breakdowns found the project as "main" with `infracost.tfvars`, so before and after were matched (AC-44.15 for a push). The pull-request comment path is still unexercised.
 - Slice 44 human set-up (2026-12-24): steps 1-8 done (`test` environment: 7 variables, 7 secrets, branch rule main only; state migrated; test-server values removed from `production`). The first `up` (run 51496025340) failed at `terraform init` with AADSTS700213: this repository sends GitHub's immutable OIDC subject (`repo:owner@id/name@id:environment:test`), and the credential trusted the name-only form. Fixed on `fix/44-oidc-subject` (`github_subject_prefix`, immutable form only, audit passed). The human applied `base` again; merged as 81dabb7. The second `up` (run 51500650940) passed its terraform job (OIDC, shared state and VM creation work) but its deploy job saw the `test` secrets as empty: a called workflow gets no secrets, not even its own environment's, unless the caller passes `secrets: inherit`, which neither caller had (production's `deploy.yml` was broken the same way since slice 44). Fixed on `fix/44-deploy-secrets`. Merged as 5c4b866; secrets then reached the job. Next `up` runs: `POSTGRES_APP_PASSWORD` equalled `POSTGRES_PASSWORD` (caught by render-env), then the api crash-looped on an invalid `DATA_ENCRYPTION_KEY` (render-env did not check its format, so the bad key reached the server). Both `test` secrets were replaced (agent-generated, never shown, at the human's request); the stuck VM goes `down` and a fresh `up` follows. `fix/44-encryption-key-check`: render-env refuses a key that is not base64 of 32 bytes, and README step 5 shows how to generate each value. Merged as 9429a60 (CI run 51565917632 green). Proven 2026-12-24: `down` run 51532125047 removed a VM, `up` run 51532601017 created a fresh one and deployed it (terraform 2m47s, deploy 2m25s, `https://<fqdn>/api/health` 200 with a trusted certificate): AC-44.1-44.8 and 44.10 hold. The first nightly `down` (run 51630746468) and a manual retry (51637453759) failed: `terraform destroy` could not delete the `read-host-key` run command on a VM the 22:00 shutdown had already deallocated (409 OperationNotAllowed), so the nightly delete could never succeed. Fixed on `fix/44-stopped-vm-down` (AC-44.18: the run command leaves the state before destroy; Azure deletes it with the VM). Proven 2026-12-25: the nightly `down` run 51819224165 on f8d11ed removed the stopped VM ("Destroy complete! Resources: 5 destroyed"), so AC-44.7/44.18 hold. Still open: the Infracost pull-request comment path is unexercised.
 - Slice 44, human steps before the first `test-server.yml` run (`deploy/README.md`, "Test server with Terraform", one-time set-up): apply `base` again (adds `coresuite-ci`, storage `coresuitetfstate7k2q`, identity, custom role; needs Owner); register the resource providers; create the `test` environment (deployment branch `main` only) with its variables and secrets; repository secret `INFRACOST_API_KEY`; `terraform init -migrate-state` in `test-server`; remove `DOMAIN`, `VPS_HOST`, `VPS_KNOWN_HOSTS` from `production`. Then the first `up` and `down` prove AC-44.1–44.8 and 44.10; the first push touching `deploy/terraform/` proves AC-44.15. Not verified before the merge (nothing ran against Azure, GitHub or Infracost): OIDC for Terraform and its backend, environment secrets in the called `deploy-app.yml`, `terraform state pull` printing nothing for a never-written blob, Infracost's `file()` paths and project-name matching. A failure there goes on `fix/44-<keyword>`.

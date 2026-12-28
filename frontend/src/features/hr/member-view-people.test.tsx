@@ -139,7 +139,7 @@ describe('AC-31.17 read-only Member view: sites', () => {
     expect(await screen.findByRole('link', { name: depot.name })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'New site' })).toBeNull()
     expect(screen.queryByRole('button', { name: `Edit ${depot.name}` })).toBeNull()
-    expect(screen.queryByRole('button', { name: `Deactivate ${depot.name}` })).toBeNull()
+    expect(screen.queryByRole('button', { name: /activate/i })).toBeNull()
     expect(screen.queryByRole('columnheader', { name: 'Actions' })).toBeNull()
   })
 

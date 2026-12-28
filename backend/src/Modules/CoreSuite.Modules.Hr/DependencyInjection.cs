@@ -94,6 +94,7 @@ public static partial class DependencyInjection
         services.AddScoped<ListSiteAssignmentsHandler>();
         services.AddScoped<CreateSiteHandler>();
         services.AddScoped<UpdateSiteHandler>();
+        services.AddSingleton<IValidator<SetSiteActiveRequest>, SetSiteActiveValidator>();
         services.AddScoped<SetSiteActiveHandler>();
 
         AddCandidateSlices(services);

@@ -23,7 +23,7 @@ async function openWith(over: Pick<DashboardTask, 'count' | 'names' | 'subjectId
   mockApi((_method, url) => {
     if (url.pathname.endsWith('/overview')) return { status: 200, body: overview }
     if (url.pathname.endsWith('/activity')) return { status: 200, body: [] }
-    return { status: 200, body: { candidatesToReview: 0, failedEmails: 0 } }
+    return { status: 200, body: { candidatesNeedingYou: 0, failedEmails: 0 } }
   })
   renderApp('/app')
   return within(await screen.findByRole('region', { name: 'Contracts & compliance' })).findByRole('link')
@@ -37,10 +37,10 @@ describe('AC-46.30 last day has passed', () => {
     expect(link.textContent).toBe('1Last day has passedAroha Ngata · since 23 Dec 2026Overdue')
   })
 
-  it('opens the offboarding employees for several', async () => {
+  it('AC-47.5 opens the people whose last day has passed for several', async () => {
     const link = await openWith({ count: 2, names: ['Aroha Ngata', 'Sam Patel'], subjectId: null })
 
-    expect(link.getAttribute('href')).toBe('/app/employees?status=OffboardingInProgress')
+    expect(link.getAttribute('href')).toBe('/app/employees?task=last-day-passed')
     expect(link.textContent).toBe('2Last day has passedAroha Ngata, Sam Patel · since 23 Dec 2026Overdue')
   })
 })

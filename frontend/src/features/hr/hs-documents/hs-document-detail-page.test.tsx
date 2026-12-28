@@ -136,6 +136,7 @@ describe('AC-05.19 deactivate and reactivate', () => {
     expect(await screen.findByRole('button', { name: 'Publish new version' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Deactivate' }))
 
     expect(await screen.findByRole('button', { name: 'Reactivate' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Publish new version' })).toBeNull()
@@ -168,6 +169,7 @@ describe('AC-05.19 deactivate and reactivate', () => {
     renderApp('/app/hs-documents/h-1')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Deactivate' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Deactivate' }))
 
     expect((await screen.findByRole('alert')).textContent).toBe('The action failed. Please try again.')
   })

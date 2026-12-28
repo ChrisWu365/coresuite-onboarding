@@ -51,7 +51,12 @@ public class WithholdingSafetyTests(ApiFactory factory)
         ["api/admin/email-outbox"] = ["/api/admin/email-outbox"],
         ["api/admin/email-templates"] = ["/api/admin/email-templates"],
         ["api/admin/email-templates/{key}"] = ["/api/admin/email-templates/Invitation"],
-        ["api/admin/employees"] = ["/api/admin/employees"],
+        // The dashboard task filters too (slice 47). VisaExpired answers 403 without sensitive_data.read (EmployeeTaskApiTests).
+        ["api/admin/employees"] =
+        [
+            "/api/admin/employees", "/api/admin/employees?task=LastDayPassed",
+            "/api/admin/employees?task=ContractsAwaitingSignature", "/api/admin/employees?task=HsOutstanding",
+        ],
         ["api/admin/employees/{id:guid}"] = [$"/api/admin/employees/{worker.EmployeeId}"],
         ["api/admin/hs-documents"] = ["/api/admin/hs-documents"],
         ["api/admin/hs-documents/sample"] = ["/api/admin/hs-documents/sample"],

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { EmployeeOutstandingAlert, outstandingItems, outstandingTitle } from './employee-outstanding-alert'
 
@@ -35,22 +35,27 @@ describe('outstanding items', () => {
 })
 
 describe('EmployeeOutstandingAlert', () => {
-  const action = <button type="button">H&S link actions</button>
-
   it('AC-22.6 shows nothing when nothing is outstanding', () => {
-    render(<EmployeeOutstandingAlert hsRows={[hs('Done', { status: 'Acknowledged' })]} contracts={[]} hsAction={action} />)
+    render(<EmployeeOutstandingAlert hsRows={[hs('Done', { status: 'Acknowledged' })]} contracts={[]} />)
     expect(screen.queryByRole('status')).toBeNull()
   })
 
-  it('AC-22.6 offers the H&S link actions while an H&S document is outstanding', () => {
-    render(<EmployeeOutstandingAlert hsRows={[hs('Induction')]} contracts={[]} hsAction={action} />)
+  it('AC-47.22 links to the H&S card and moves focus to it, without repeating its buttons', () => {
+    render(
+      <>
+        <EmployeeOutstandingAlert hsRows={[hs('Induction')]} contracts={[]} />
+        <section id="hs-card" tabIndex={-1} aria-label="H&S documents" />
+      </>,
+    )
     expect(screen.getByRole('status').textContent).toContain('Induction v3 is waiting for acknowledgement')
-    expect(screen.getByRole('button', { name: 'H&S link actions' })).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+    fireEvent.click(screen.getByRole('link', { name: 'Go to H&S documents' }))
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'H&S documents' }))
   })
 
   it('AC-22.6 offers no H&S link for a waiting contract alone', () => {
-    render(<EmployeeOutstandingAlert hsRows={[]} contracts={[{ title: 'Agreement', status: 'Sent' }]} hsAction={action} />)
+    render(<EmployeeOutstandingAlert hsRows={[]} contracts={[{ title: 'Agreement', status: 'Sent' }]} />)
     expect(screen.getByRole('status').textContent).toContain('Agreement is waiting for signature')
-    expect(screen.queryByRole('button', { name: 'H&S link actions' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Go to H&S documents' })).toBeNull()
   })
 })

@@ -1,8 +1,10 @@
+import { usePageTitle } from './use-page-title'
 import { Link, useRouter, type ErrorComponentProps } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 
 /** Shown instead of a blank screen when a route fails to load or render. */
 export function RouteError({ reset }: ErrorComponentProps) {
+  usePageTitle('Something went wrong')
   const router = useRouter()
   return (
     <div className="flex flex-col items-center gap-3 p-12 text-center">

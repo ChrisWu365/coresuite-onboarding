@@ -108,7 +108,8 @@ public partial class DashboardPermissionTests(ApiFactory factory)
             all.Overview.Compliance.Select(task => task.Kind));
         Assert.Equal(["Site A"], all.Overview.Sites.Select(site => site.SiteName));
         Assert.Equal(["Visa-lapsed"], all.Overview.Unassigned.Select(person => person.FullName));
-        Assert.Equal(new AttentionCountsResponse(1, 1), all.Counts);
+        // AC-47.3 and AC-47.12: the badge counts the candidate to review and the one with an expired link.
+        Assert.Equal(new AttentionCountsResponse(2, 1), all.Counts);
         Assert.Equal(5, all.Activity.Count);
 
         foreach (var (missing, table) in Cases)
@@ -135,7 +136,7 @@ public partial class DashboardPermissionTests(ApiFactory factory)
             Assert.Equal(missing == PermissionKey.CandidatesRead ? [] : all.Overview.Onboarding.Select(task => task.Kind), got.Overview.Onboarding.Select(task => task.Kind));
             Assert.Equal(missing == PermissionKey.SitesRead ? 0 : all.Overview.Sites.Count, got.Overview.Sites.Count);
             Assert.Equal(missing == PermissionKey.EmployeesRead ? 0 : all.Overview.Unassigned.Count, got.Overview.Unassigned.Count);
-            Assert.Equal(missing == PermissionKey.CandidatesRead ? null : all.Counts.CandidatesToReview, got.Counts.CandidatesToReview);
+            Assert.Equal(missing == PermissionKey.CandidatesRead ? null : all.Counts.CandidatesNeedingYou, got.Counts.CandidatesNeedingYou);
             Assert.Equal(missing == PermissionKey.EmailsRead ? null : all.Counts.FailedEmails, got.Counts.FailedEmails);
 
             // Rows of a record kind the member cannot read are left out, and the feed still fills up to five from the others.
@@ -197,6 +198,6 @@ public partial class DashboardPermissionTests(ApiFactory factory)
         await DashboardKit.ActivityAsync(client);
 
         var workforce = overview.Workforce;
-        Assert.All(new[] { workforce.Active, workforce.ActiveSites, workforce.Onboarding, workforce.Offboarding, workforce.NotAssigned, counts.CandidatesToReview, counts.FailedEmails }, count => Assert.NotNull(count));
+        Assert.All(new[] { workforce.Active, workforce.ActiveSites, workforce.Onboarding, workforce.Offboarding, workforce.NotAssigned, counts.CandidatesNeedingYou, counts.FailedEmails }, count => Assert.NotNull(count));
     }
 }

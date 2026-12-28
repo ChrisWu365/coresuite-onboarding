@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { Alert } from '@/components/ui/alert'
 
 // Structural types: the route passes rows from the contracts and H&S features, which this feature never imports.
@@ -32,12 +31,28 @@ export function outstandingTitle(items: readonly OutstandingItem[]): string {
 type Props = Readonly<{
   hsRows: readonly HsRow[]
   contracts: readonly ContractRow[]
-  /** The H&S link actions (the same component as the H&S documents card), offered while an H&S document is outstanding. */
-  hsAction: ReactNode
 }>
 
+/** AC-47.22: the H&S link actions are in the H&S documents card only; the alert leads there and moves focus to it. */
+function HsCardLink() {
+  return (
+    <a
+      href="#hs-card"
+      className="text-sm font-semibold text-accent hover:underline"
+      onClick={(event) => {
+        event.preventDefault()
+        const card = document.getElementById('hs-card')
+        card?.focus()
+        card?.scrollIntoView?.({ block: 'start' })
+      }}
+    >
+      Go to H&amp;S documents
+    </a>
+  )
+}
+
 /** A warning under the header while something is waiting on the employee; nothing when nothing is. */
-export function EmployeeOutstandingAlert({ hsRows, contracts, hsAction }: Props) {
+export function EmployeeOutstandingAlert({ hsRows, contracts }: Props) {
   const items = outstandingItems(hsRows, contracts)
   if (items.length === 0) return null
   return (
@@ -45,7 +60,7 @@ export function EmployeeOutstandingAlert({ hsRows, contracts, hsAction }: Props)
       tone="warning"
       aria-label="Outstanding"
       title={outstandingTitle(items)}
-      action={items.some((item) => item.kind === 'hs') ? hsAction : undefined}
+      action={items.some((item) => item.kind === 'hs') ? <HsCardLink /> : undefined}
     >
       {items.length > 1 ? items.map((item) => item.title).join(', ') : undefined}
     </Alert>
