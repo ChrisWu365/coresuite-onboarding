@@ -30,7 +30,11 @@ describe('nextStep', () => {
     ['Active', 'Done', false],
     ['Closed', 'Closed', false],
   ])('AC-22.13 %s reads "%s" (accent: %s)', (status, label, accent) => {
-    expect(nextStep(status)).toEqual({ label, accent })
+    expect(nextStep({ status, linkExpired: false })).toEqual({ label, accent })
+  })
+
+  it('AC-47.13 an expired link the candidate still needs reads "Send a new link", as work for HR', () => {
+    expect(nextStep({ status: 'Invited', linkExpired: true })).toEqual({ label: 'Send a new link', accent: true })
   })
 })
 

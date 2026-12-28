@@ -21,6 +21,7 @@ Before modifying or creating code in a specific area, **you MUST read the corres
 - Writing tests, state transitions, or core calculations ➔ Read `docs/rules/03-verification.md`
 - Implementing domain logic (money, tax, inventory, schedules) ➔ Read `docs/rules/04-domain-rules.md`
 - Creating a new slice or feature area ➔ Read `docs/rules/05-golden-sample.md` and copy its patterns
+- Preparing Human Gate 1a or 1b ➔ Read `docs/rules/06-gate-decisions.md`
 
 ---
 
@@ -46,6 +47,8 @@ To prevent scope creep and endless back-and-forth questions, strictly obey these
 ## 4. Human-in-the-Loop SDLC Workflow
 **NEVER skip approval gates to generate large amounts of production code.**
 
+**Trial (human, 2026-12-28)**: in slice 48, Gates 1a and 1b follow `docs/rules/06-gate-decisions.md`. Routine decisions pass after a `gate-reviewer` check, and the human decides the rest. Gate 2, merges and deploys stay with the human. For slice 48 this replaces the sentences in §3.2, §3.3 and §4.1 that wait for the human at Gates 1a and 1b. A gate passed under the policy starts the next phase, and is never reported as the human's approval.
+
 **Delivery unit = one complete vertical slice.** One review cycle delivers one slice (`docs/slices/NN-*.md`) end to end: backend, DB migration, frontend, and unit / integration / E2E tests, then stops at Human Gate 2. There is no per-cycle file limit; a slice too large to review in one sitting is split into two slice docs at Human Gate 1 (the human decides), never into partial deliveries of one slice.
 
 0. **Kick-off (what to do when a session starts)**: the human normally starts a session with one of the two prompts below; everything else follows from this file and `.ai/current-plan.md`. Any other opening: read `.ai/current-plan.md`, then do what the human asked, or ask one question if it is unclear which work they mean.
@@ -57,6 +60,7 @@ To prevent scope creep and endless back-and-forth questions, strictly obey these
    - **Acceptance Criteria first**: the slice doc (`docs/slices/NN-*.md`) must hold a `## Acceptance Criteria` section with status `CONFIRMED` before any design. If it is missing or `DRAFT`: read `docs/prd-baseline.md` and the slice doc, draft Given-When-Then ACs with IDs `AC-NN.n` (happy paths and edge / error cases: validation, 401/403, not found, invalid transitions, concurrency, empty states), ask the human 3-5 clarifying questions with a recommended default each (**Human Gate 1a**), and mark the section `CONFIRMED` only after the human confirms. With `CONFIRMED` ACs, Gate 1a is skipped. Human Gate 1 thus has at most two stops per slice: 1a confirms the ACs (3-5 business questions), 1b (below) approves the design (at most 3 Yes/No questions, §3.2). Never invent a business rule the ACs do not state: ask. Behaviour the plan adds that no AC covers is added as a new AC at Human Gate 1.
    - Output a concise design draft: Database schema changes (ERD), API endpoint signatures, and state machine transitions.
    - **Prototype for screens** (human, 2026-12-17): a slice that adds or changes a screen also presents a prototype at Human Gate 1b, made with `docs/design/generator` in the style of `docs/design/`. It shows the interactions, not only the static screens: every step, and the error, empty and blocked states. One slice at a time, after its ACs are `CONFIRMED`. The approved prototype is committed with the slice's code; a later change to it is made in the generator and regenerated, never only in code. A slice without screen changes says so at the gate.
+   - **Comparison for screens** (human, 2026-12-28): the prototype comes with a short comparison with established SaaS products: which pattern they use, and why we follow it or not. Say which statements were looked up and which come from general knowledge.
    - **HUMAN GATE 1 (1b)**: Stop and wait for the human to reply `APPROVED` (or provide adjustments). Then write the approved design into `.ai/current-plan.md` (§7 step 1); if the design discussion was long, advise the optional `/clear` (§7 step 7).
 2. **Phase 2: Contract Freeze (serial, short)**
    - `backend-dev` implements the EF Core entities, the migration, the API route signatures and the request / response DTOs. Handlers may be stubs, and no stub may remain at Human Gate 2. It builds the backend (the build exports `openapi.json`) and runs `cd frontend && npm run generate-api`.

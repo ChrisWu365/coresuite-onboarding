@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { Mail } from 'lucide-react'
 import { emailTemplatesQueryKey } from '@/api/query-keys'
 import { PageHeader } from '@/components/layout/page-header'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadError } from '@/components/ui/load-error'
+import { ClickableRow } from '@/components/ui/clickable-row'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { EmptyCell } from '@/features/hr/shared/empty-cell'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
@@ -13,6 +14,7 @@ import { listEmailTemplates, type EmailTemplate } from './email-templates-api'
 import { Loading } from '@/components/ui/loading'
 
 export function EmailTemplatesPage() {
+  const navigate = useNavigate()
   const templates = useQuery({ queryKey: emailTemplatesQueryKey, queryFn: listEmailTemplates })
   const data = templates.data
 
@@ -36,7 +38,7 @@ export function EmailTemplatesPage() {
             </TableHeader>
             <TableBody>
               {data.map((template) => (
-                <TableRow key={template.key}>
+                <ClickableRow key={template.key} onOpen={() => void navigate({ to: '/app/email-templates/$key', params: { key: template.key } })}>
                   <TableCell>
                     <div className="flex flex-col">
                       <Link
@@ -52,7 +54,7 @@ export function EmailTemplatesPage() {
                   </TableCell>
                   <TableCell>{template.subject ?? <EmptyCell />}</TableCell>
                   <TableCell>{lastEdit(template)}</TableCell>
-                </TableRow>
+                </ClickableRow>
               ))}
             </TableBody>
           </Table>

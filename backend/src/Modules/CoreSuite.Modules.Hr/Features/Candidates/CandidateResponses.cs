@@ -6,6 +6,30 @@ using CoreSuite.Modules.Hr.Features.Documents;
 
 namespace CoreSuite.Modules.Hr.Features.Candidates;
 
+/// <summary>Whose move it is on a candidate. Decided by the server.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<CandidateStage>))]
+public enum CandidateStage
+{
+    /// <summary>HR has something to do: review, activate, or send a new link for an expired one.</summary>
+    NeedsYou,
+
+    /// <summary>In progress, and the next step is the candidate's.</summary>
+    WaitingOnCandidate,
+
+    /// <summary><c>Active</c> or <c>Closed</c>.</summary>
+    Finished,
+}
+
+/// <param name="Id">The candidate.</param>
+/// <param name="FullName">Full name.</param>
+/// <param name="Email">Email address.</param>
+/// <param name="PositionTitle">Position offered.</param>
+/// <param name="Status">Onboarding status.</param>
+/// <param name="TokenExpiresAt">When the current link expires (UTC).</param>
+/// <param name="SubmittedAt">When the details were submitted.</param>
+/// <param name="CreatedAt">When the candidate was created.</param>
+/// <param name="Stage">Whose move it is.</param>
+/// <param name="LinkExpired">The link has expired while the candidate still needs it.</param>
 public sealed record CandidateSummary(
     Guid Id,
     string FullName,
@@ -14,9 +38,11 @@ public sealed record CandidateSummary(
     CandidateStatus Status,
     DateTimeOffset TokenExpiresAt,
     DateTimeOffset? SubmittedAt,
-    DateTimeOffset CreatedAt)
+    DateTimeOffset CreatedAt,
+    CandidateStage Stage,
+    bool LinkExpired)
 {
-    internal static CandidateSummary From(Candidate candidate) => new(
+    internal static CandidateSummary From(Candidate candidate, CandidateStage stage, bool linkExpired) => new(
         candidate.Id,
         candidate.FullName,
         candidate.Email,
@@ -24,7 +50,9 @@ public sealed record CandidateSummary(
         candidate.Status,
         candidate.TokenExpiresAt,
         candidate.SubmittedAt,
-        candidate.CreatedAt);
+        candidate.CreatedAt,
+        stage,
+        linkExpired);
 }
 
 public sealed record CandidateHistoryEntry(

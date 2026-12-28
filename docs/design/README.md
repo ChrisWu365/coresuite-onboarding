@@ -41,7 +41,8 @@ This folder holds the approved UI redesign (PRD §11). Implementation slices rea
 | `prototype/CompanyName.dc.html` | Company name in the email as received (sender, Reply-To, sign-off), at the top of the candidate and H&S portals, and in the template editor placeholders (State tweak, strip for reply-to, layout and link) | 42 |
 | `prototype/Workspaces.dc.html` | The three areas and the ways between them: company workspace, platform console, candidate portal; workspace menu, account menu, pages without a company, sign-in return, old links (State tweak, click-through, prototype strip with the address, companies and platform right) | 45 |
 | `prototype/Corrections.dc.html` | Close candidate, correct an invited candidate, request changes by email, the three email results, cancel an offboarding or change its last day, the dashboard task, the email as received and the link of a closed candidate (State tweak, click-through, prototype strip for screen, status, access and a failing save) | 46 |
-| `prototype/canvas.json` | Board layout of the canvas, in eleven pages (one per slice area) | n/a |
+| `prototype/Navigation.dc.html` | The new menu, dashboard tasks and tiles that open exactly the people they count, candidate tabs, row clicks, browser tab titles, confirmations for deactivating and for the H&S link (State tweak, click-through, prototype strip with the address, Browser Back, access and the next change) | 47 |
+| `prototype/canvas.json` | Board layout of the canvas, in twelve pages (one per slice area) | n/a |
 | `generator/build.mjs` | Tokens and component helpers every prototype is built from | n/a |
 | `generator/pages.mjs` | Design system, employees and dashboard screens with their mock data | n/a |
 | `generator/screens-*.mjs` | The other screens, by slice | n/a |
@@ -50,7 +51,7 @@ The `.dc.html` files need the canvas runtime (`support.js`) to render. To use th
 
 ## Design direction
 
-Calm, professional B2B SaaS for a small labour-hire business (about 20 workers) used daily by HR admins: an operational tool, not an analytics product. Hierarchy comes from weight, contrast and position together, not from size alone. Warm-neutral page, white content cards, one accent, status colours used only for status.
+Calm, professional B2B SaaS for a small labour-hire business (10 to 200 workers, PRD §17) used daily by HR admins: an operational tool, not an analytics product. Hierarchy comes from weight, contrast and position together, not from size alone. Warm-neutral page, white content cards, one accent, status colours used only for status.
 
 ## Tokens
 

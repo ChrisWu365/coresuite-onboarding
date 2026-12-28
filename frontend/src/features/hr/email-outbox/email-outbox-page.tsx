@@ -73,7 +73,7 @@ export function EmailOutboxPage({ status, page, onChange }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Email outbox"
+        title="Email log"
         actions={
           canManage && (
             <Button variant="secondary" onClick={() => setRetryingAll(true)}>
@@ -104,12 +104,12 @@ export function EmailOutboxPage({ status, page, onChange }: Props) {
             onChange={(key) => change({ status: statuses.find((s) => s === key), page: 1 })}
           />
         </div>
-        {outbox.isPending && <Loading>Loading the email outbox…</Loading>}
-        {outbox.isError && <LoadError message="Could not load the email outbox." onRetry={() => void outbox.refetch()} />}
+        {outbox.isPending && <Loading>Loading the email log…</Loading>}
+        {outbox.isError && <LoadError message="Could not load the email log." onRetry={() => void outbox.refetch()} />}
         {data && data.items.length === 0 && (
           <EmptyState
             icon={Mail}
-            title="No emails in the outbox."
+            title="No emails in the log."
             action={
               total > 0 && (
                 <Button variant="secondary" onClick={() => change({ status, page: 1 })}>

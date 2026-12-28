@@ -69,7 +69,7 @@ test('the employee acknowledges an H&S document through the link and the admin s
   await expect(section.getByRole('row', { name: new RegExp(`${title}.*Pending`) })).toBeVisible()
   await section.getByRole('button', { name: 'Copy new link' }).click()
   const confirm = page.getByRole('dialog', { name: 'Copy a new link' })
-  await expect(confirm).toContainText('The previous link, including any emailed one, stops working.')
+  await expect(confirm).toContainText('The previous link stops working, also one that was sent by email.') // AC-47.23
   await confirm.getByRole('button', { name: 'Create new link' }).click()
   const link = await section.getByLabel('H&S link').inputValue()
   expect(new URL(link).pathname).toMatch(/^\/hs\/.{20,}$/)

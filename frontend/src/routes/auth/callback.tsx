@@ -1,3 +1,4 @@
+import { usePageTitle } from '@/components/layout/use-page-title'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { TriangleAlert } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
@@ -16,6 +17,7 @@ export const Route = createFileRoute('/auth/callback')({
 
 // Reached when the code exchange fails, e.g. the callback URL was reloaded or bookmarked.
 function CallbackError() {
+  usePageTitle('Sign-in')
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-6 text-foreground">
       <Card className="w-full max-w-sm">

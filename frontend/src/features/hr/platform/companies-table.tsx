@@ -1,4 +1,5 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { ClickableRow } from '@/components/ui/clickable-row'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatNzDate } from '@/features/hr/shared/format-date-time'
 import type { TenantListItem } from './platform-api'
@@ -6,6 +7,7 @@ import { TenantBadges, lastDayText } from './tenant-badges'
 
 /** AC-34.9: name, status, last day, created date and active members; nothing about the people employed there. */
 export function CompaniesTable({ companies }: Readonly<{ companies: readonly TenantListItem[] }>) {
+  const navigate = useNavigate()
   return (
     <Table>
       <TableHeader>
@@ -19,7 +21,7 @@ export function CompaniesTable({ companies }: Readonly<{ companies: readonly Ten
       </TableHeader>
       <TableBody>
         {companies.map((company) => (
-          <TableRow key={company.id}>
+          <ClickableRow key={company.id} onOpen={() => void navigate({ to: '/platform/$tenantId', params: { tenantId: company.id } })}>
             <TableCell className="font-medium text-foreground whitespace-normal [overflow-wrap:anywhere]">
               <Link to="/platform/$tenantId" params={{ tenantId: company.id }} className="hover:underline">
                 {company.name}
@@ -31,7 +33,7 @@ export function CompaniesTable({ companies }: Readonly<{ companies: readonly Ten
             <TableCell>{lastDayText(company.expiresOn)}</TableCell>
             <TableCell>{formatNzDate(company.createdAt)}</TableCell>
             <TableCell>{Number(company.activeMembers)}</TableCell>
-          </TableRow>
+          </ClickableRow>
         ))}
       </TableBody>
     </Table>

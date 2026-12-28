@@ -64,7 +64,7 @@ const kindRow = (kind, name, who, status, attempts, created, next, sent, error) 
   num(attempts), num(created), next ? num(next) : dim('—'), sent ? num(sent) : dim('—'),
   status === 'Failed' ? btn('secondary', 'Retry', { size: 'sm' }) : '<br>',
 ]
-page({ file: 'EmailOutbox.dc.html', title: 'Email outbox', active: 'outbox', h: 800, main: `${pageHead({ title: 'Email outbox', actions: btn('secondary', 'Retry all failed') })}
+page({ file: 'EmailOutbox.dc.html', title: 'Email log', active: 'outbox', h: 800, main: `${pageHead({ title: 'Email log', actions: btn('secondary', 'Retry all failed') })}
 ${alert('bad', '2 emails failed to send', 'Retry them one by one, or all at once from the header.')}
 ${listCard(tabsStatic([['All'], ['Pending'], ['Sent'], ['Failed', 2, 'bad'], ['Cancelled']]), '', `${table([['Kind', 17], ['Recipient', 20], ['Status', 19], ['Attempts', 8], ['Created', 11], ['Next attempt', 10], ['Sent', 9], [sr('Actions'), 6, 'right']], [
   kindRow('Contract notification', 'Daniel Kim', 'Employee', 'Failed', 5, '12 Dec, 08:02', null, null, 'Mailbox does not exist'),

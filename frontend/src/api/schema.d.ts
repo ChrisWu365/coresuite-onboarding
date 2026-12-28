@@ -3165,11 +3165,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * All employees, newest first, optionally filtered by lifecycle status, site and dashboard task. `task` lists the people
+         *     that task counts and also needs the task's own permission: `VisaExpired` needs `sensitive_data.read`,
+         *     `ContractsAwaitingSignature` needs `contracts.read`, `HsOutstanding` needs `hs.read`, `LastDayPassed` needs nothing beyond
+         *     `employees.read`. Without it the answer is `403` (`permission_denied`, as for any missing permission).
+         */
         get: {
             parameters: {
                 query?: {
                     lifecycleStatus?: components["schemas"]["LifecycleStatus"];
                     siteId?: string;
+                    task?: components["schemas"]["EmployeeTask"];
                 };
                 header?: never;
                 path?: never;
@@ -9257,9 +9264,9 @@ export interface components {
         AttentionCountsResponse: {
             /**
              * Format: int32
-             * @description Candidates in `PendingReview`; `null` without `candidates.read`.
+             * @description Candidates whose `stage` is `NeedsYou`; `null` without `candidates.read`.
              */
-            candidatesToReview: null | number | string;
+            candidatesNeedingYou: null | number | string;
             /**
              * Format: int32
              * @description Emails that failed to send; `null` without `emails.read`.
@@ -9512,6 +9519,11 @@ export interface components {
             signedDocumentId: string;
         };
         /**
+         * @description Whose move it is on a candidate. Decided by the server.
+         * @enum {unknown}
+         */
+        CandidateStage: "NeedsYou" | "WaitingOnCandidate" | "Finished";
+        /**
          * @description Lifecycle of an onboarding candidate. Serialized by name in JSON and stored by name in the database. The candidate
          *     enters `ContractSigned` by signing the agreement and `ReadyForActivation` by signing the H&amp;S declaration; `ReadyForActivation` becomes `Active` when HR activates the worker.
          * @enum {unknown}
@@ -9524,18 +9536,38 @@ export interface components {
             submittedAt: string;
         };
         CandidateSummary: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The candidate.
+             */
             id: string;
+            /** @description Full name. */
             fullName: string;
+            /** @description Email address. */
             email: string;
+            /** @description Position offered. */
             positionTitle: string;
+            /** @description Onboarding status. */
             status: components["schemas"]["CandidateStatus"];
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When the current link expires (UTC).
+             */
             tokenExpiresAt: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When the details were submitted.
+             */
             submittedAt: null | string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When the candidate was created.
+             */
             createdAt: string;
+            /** @description Whose move it is. */
+            stage: components["schemas"]["CandidateStage"];
+            /** @description The link has expired while the candidate still needs it. */
+            linkExpired: boolean;
         };
         /**
          * @description The read-only view of a finished candidate. It is built field by field, never from the form response, so a full
@@ -9810,14 +9842,14 @@ export interface components {
             overdue: boolean;
             /**
              * Format: int32
-             * @description How many people or items are affected (always above zero).
+             * @description How many people or items are affected (always above zero). `ContractsAwaitingSignature` counts employees, not contracts.
              */
             count: number | string;
             /** @description Up to three names, oldest first. */
             names: string[];
             /**
              * Format: uuid
-             * @description The candidate or employee, only when `Count` is 1.
+             * @description The candidate or employee when `Count` is 1, for every kind except `EmailFailed`; otherwise `null`.
              */
             subjectId: null | string;
             /**
@@ -10140,6 +10172,8 @@ export interface components {
             createdAt: string;
             activeSites: components["schemas"]["ActiveSiteResponse"][];
         };
+        /** @enum {unknown} */
+        EmployeeTask: "VisaExpired" | "LastDayPassed" | "ContractsAwaitingSignature" | "HsOutstanding";
         /**
          * @description Why an employee's personal details are loaded: `Show` is the card, `EditProfile` the "Edit employee" form.
          * @enum {unknown}
@@ -10825,6 +10859,12 @@ export interface components {
              * @default false
              */
             endActiveAssignments: boolean;
+            /**
+             * Format: int32
+             * @description The number of assignments the caller was shown. When `EndActiveAssignments` is true and the number that would end differs,
+             *     the answer is `409` with `activeAssignmentCount` and nothing changes. Optional: absent means no check. Not negative.
+             */
+            expectedAssignmentCount?: null | number | string;
         };
         /** @description The card to show. `Part` is required. */
         ShowCandidatePersonalDetailsRequest: {

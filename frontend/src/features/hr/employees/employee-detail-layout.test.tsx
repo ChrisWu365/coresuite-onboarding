@@ -152,15 +152,17 @@ describe('employee detail columns', () => {
 })
 
 describe('outstanding alert on the employee page', () => {
-  it('AC-22.6 names the one outstanding H&S document and offers the H&S link actions of the card', async () => {
+  it('AC-22.6 AC-47.22 names the one outstanding H&S document and leads to the card with the link actions', async () => {
     await open({}, { hs: [acknowledgementOf({ id: 'a-1', title: 'Fire safety', version: 3 }), acknowledgementOf({ id: 'a-2', title: 'Old', isSuperseded: true })] })
 
     const alert = within(await screen.findByRole('status', { name: 'Outstanding' }))
     expect(alert.getByText('Fire safety v3 is waiting for acknowledgement')).toBeTruthy()
 
-    // The same component as the H&S documents card: it opens the same confirmation dialog.
-    fireEvent.click(alert.getByRole('button', { name: 'Copy new link' }))
-    expect(await screen.findByRole('dialog', { name: 'Copy a new link' })).toBeTruthy()
+    // The link buttons are in the card only; the alert leads there.
+    expect(alert.queryByRole('button')).toBeNull()
+    fireEvent.click(alert.getByRole('link', { name: 'Go to H&S documents' }))
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'H&S documents' }))
+    expect(screen.getAllByRole('button', { name: 'Copy new link' })).toHaveLength(1)
   })
 
   it('AC-22.6 counts several outstanding items, a Sent contract included', async () => {

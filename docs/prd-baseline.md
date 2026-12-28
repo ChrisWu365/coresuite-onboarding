@@ -162,3 +162,18 @@ Not planned: global search, a notification centre, saved views, bulk actions.
 To be delivered as slices 45-48 (`docs/slices/`), in this order: 45 separate workspaces, 46 candidate and offboarding corrections, 47 navigation and dashboard links, 48 first-run set-up and work flow. 45 comes first so that later slices do not build on URLs that are about to move.
 
 Change (human, 2026-12-28): closing a candidate after signing moves from slice 46 to its own slice 49, because only that part waits for the lawyer's check. Slice 46 is designed without it; slice 49 comes once the check is done.
+
+## 17. Product Direction: 10 to 200 Workers (added 2026-12-28)
+CoreSuite becomes an easy-to-use SaaS product for New Zealand companies with 10 to 200 workers. This replaces the size of about 20 workers assumed in §11. Slice 47 continues unchanged.
+
+Decisions (human, 2026-12-28):
+1. **Size**: every screen and query works for a company with 200 current workers and the records of former workers and candidates that build up over the years. "No new pagination" (§11) no longer applies.
+2. **Now planned**: global search and bulk actions, which §16 listed as "Not planned". A notification centre and saved views stay unplanned.
+3. **Order**: launch safety first; then daily work at 200 workers; then delegation; then warnings ahead of time; then self-service sign-up and billing, once a few customers have been set up by hand.
+4. **UX**: the design of each screen includes a short comparison with established products (for example BambooHR, Employment Hero, Linear): which pattern they use and why we follow it or not. Patterns are compared; designs, texts and assets are not copied.
+5. **Payroll is integrated, not built.** Which product comes first, and whether timesheets and leave belong in CoreSuite, is not decided and has no slice.
+6. **Routine gate decisions** follow a written policy and are challenged by a reviewer sub-agent (`docs/rules/06-gate-decisions.md`), on trial in slice 48.
+
+Slices, in delivery order after 48 (49 comes when the lawyer's check is done): 50 alerts and outside check, 51 customer data export and deletion, 52 paged lists and global search, 53 bulk actions, 54 spreadsheet import, 35 custom roles, 55 site supervisors, 56 expiry warnings, 57 sign-up and trial, 58 subscriptions and billing.
+
+Launch steps for the human that are not slices: terms, data processing agreement, data breach plan and the lawyer's review (§14), and a decision on a larger server, because the container limits already add up to 3.75 GB of 4 GB.

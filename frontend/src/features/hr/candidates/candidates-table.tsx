@@ -1,6 +1,7 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-table'
 import { Avatar } from '@/components/ui/avatar'
+import { ClickableRow } from '@/components/ui/clickable-row'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { EmptyCell } from '@/features/hr/shared/empty-cell'
 import { formatNzDate } from '@/features/hr/shared/format-date-time'
@@ -32,7 +33,7 @@ const columns = helper.columns([
     id: 'nextStep',
     header: 'Next step',
     cell: (info) => {
-      const { label, accent } = nextStep(info.row.original.status)
+      const { label, accent } = nextStep(info.row.original)
       return <span className={accent ? 'font-semibold text-accent' : 'text-muted-foreground'}>{label}</span>
     },
   }),
@@ -51,6 +52,7 @@ const columns = helper.columns([
 
 /** Rows keep the order the server sent (newest first); the name link opens the candidate. */
 export function CandidatesTable({ candidates }: Readonly<{ candidates: Candidate[] }>) {
+  const navigate = useNavigate()
   const table = useTable({ features, columns, data: candidates, getRowId: (candidate) => candidate.id })
 
   return (
@@ -68,13 +70,13 @@ export function CandidatesTable({ candidates }: Readonly<{ candidates: Candidate
       </TableHeader>
       <TableBody>
         {table.getRowModel().rows.map((row) => (
-          <TableRow key={row.id}>
+          <ClickableRow key={row.id} onOpen={() => void navigate({ to: '/app/candidates/$candidateId', params: { candidateId: row.original.id } })}>
             {row.getAllCells().map((cell) => (
               <TableCell key={cell.id}>
                 <table.FlexRender cell={cell} />
               </TableCell>
             ))}
-          </TableRow>
+          </ClickableRow>
         ))}
       </TableBody>
     </Table>

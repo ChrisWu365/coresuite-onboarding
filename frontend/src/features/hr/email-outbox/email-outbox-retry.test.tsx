@@ -28,7 +28,7 @@ function serve(post: (path: string) => Reply) {
       // The shell's sidebar badges ask for the attention counts on every page.
       if (url.pathname.endsWith('/attention-counts')) {
         calls.counts += 1
-        return { status: 200, body: { candidatesToReview: 0, failedEmails: 1 } }
+        return { status: 200, body: { candidatesNeedingYou: 0, failedEmails: 1 } }
       }
       calls.lists += 1
       return { status: 200, body: outboxPageOf([failed]) }

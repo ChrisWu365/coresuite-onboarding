@@ -1,9 +1,11 @@
+import { usePageTitle } from './use-page-title'
 import { Link } from '@tanstack/react-router'
 import { Lock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 /** AC-31.15: shown inside the shell in place of a page the member's role cannot read. The page itself never mounts, so it sends no request. */
 export function NoAccessPage() {
+  usePageTitle('No access')
   return (
     <section className="mx-auto my-10 flex max-w-120 flex-col items-start gap-3 rounded-card border border-border bg-surface p-6">
       <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-full border border-neutral-border bg-neutral-soft text-neutral">

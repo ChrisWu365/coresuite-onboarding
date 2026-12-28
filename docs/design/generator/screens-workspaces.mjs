@@ -57,7 +57,7 @@ page({
       const off = app && (none || c[1] !== '');
       const inConsole = cur.view === 'console';
       const PATH = { dashboard: '', employee: '/employees/7f3a', queue: '/candidates?status=PendingReview', employees: '/employees', candidates: '/candidates', contracts: '/contracts', hs: '/hs-documents', outbox: '/email-outbox', templates: '/email-templates', sites: '/sites', members: '/members', denied: '/members', missing: '/no-such-page' };
-      const NAME = { employees: 'Employees', candidates: 'Candidates', contracts: 'Contract templates', hs: 'H&S documents', outbox: 'Email outbox', templates: 'Email templates', sites: 'Sites', members: 'Members' };
+      const NAME = { employees: 'Employees', candidates: 'Candidates', contracts: 'Contract templates', hs: 'H&S documents', outbox: 'Email log', templates: 'Email templates', sites: 'Sites', members: 'Members' };
       const OWNER = { employee: 'employees', queue: 'candidates', denied: 'none', missing: 'none' };
       const keys = ['dashboard', 'candidates', 'employees', 'contracts', 'hs', 'outbox', 'templates', 'sites', 'members'];
       const active = OWNER[cur.page] ?? cur.page, on = {}, offNav = {}, go = {};

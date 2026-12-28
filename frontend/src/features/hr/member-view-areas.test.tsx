@@ -112,7 +112,7 @@ describe('AC-31.17 read-only Member view: email outbox and templates', () => {
 
   it('AC-31.15 the outbox has no Retry all failed and no row Retry, and the alert does not tell to retry', async () => {
     signInAs('Member')
-    mockApi((_method, url) => (url.pathname.includes('attention-counts') ? { status: 200, body: { candidatesToReview: 0, failedEmails: 1 } } : { status: 200, body: outboxPageOf([failedItem]) }))
+    mockApi((_method, url) => (url.pathname.includes('attention-counts') ? { status: 200, body: { candidatesNeedingYou: 0, failedEmails: 1 } } : { status: 200, body: outboxPageOf([failedItem]) }))
     renderApp('/app/email-outbox')
 
     expect(await screen.findByText('ResendException')).toBeTruthy()

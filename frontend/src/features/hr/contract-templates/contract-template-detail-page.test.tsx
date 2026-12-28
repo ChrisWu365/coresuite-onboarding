@@ -127,6 +127,7 @@ describe('AC-12.13 deactivate and reactivate', () => {
     expect(await screen.findByRole('button', { name: 'Upload new version' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Deactivate' }))
 
     expect(await screen.findByRole('button', { name: 'Reactivate' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Upload new version' })).toBeNull()
@@ -156,6 +157,7 @@ describe('AC-12.13 deactivate and reactivate', () => {
     renderApp('/app/contracts/ct-1')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Deactivate' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Deactivate' }))
 
     expect((await screen.findByRole('alert')).textContent).toBe('Template not found.')
   })

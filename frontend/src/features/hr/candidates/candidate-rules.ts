@@ -31,7 +31,9 @@ const nextSteps: Record<CandidateStatus, { label: string; accent: boolean }> = {
   Active: { label: 'Done', accent: false },
   Closed: { label: 'Closed', accent: false },
 }
-export const nextStep = (status: CandidateStatus) => nextSteps[status]
+// AC-47.13: the server says when the link has expired while the candidate still needs it.
+export const nextStep = ({ status, linkExpired }: Readonly<{ status: CandidateStatus; linkExpired: boolean }>) =>
+  linkExpired ? { label: 'Send a new link', accent: true } : nextSteps[status]
 
 export type ProgressStep = Readonly<{ label: string; state: 'done' | 'current' | 'upcoming' | 'skipped' }>
 

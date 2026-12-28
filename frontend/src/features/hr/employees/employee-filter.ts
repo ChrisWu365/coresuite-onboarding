@@ -4,7 +4,7 @@ import { notAssignedSite } from '@/features/hr/shared/not-assigned-site'
 /** "Current" is every employee who is not Inactive; the other tabs are one lifecycle status each. */
 export type EmployeeTab = 'Current' | LifecycleStatus
 
-type Criteria = Readonly<{ tab: EmployeeTab; search: string; siteId: string }>
+type Criteria = Readonly<{ tab: EmployeeTab | 'All'; search: string; siteId: string }>
 
 const emptyCounts = (): Record<EmployeeTab, number> => ({
   Current: 0,
@@ -27,7 +27,7 @@ export function filterEmployees(employees: readonly Employee[], { tab, search, s
     if (siteId === notAssignedSite ? employee.activeSites.length > 0 : siteId && !employee.activeSites.some((site) => site.siteId === siteId)) continue
     counts[employee.lifecycleStatus]++
     if (employee.lifecycleStatus !== 'Inactive') counts.Current++
-    if (tab === 'Current' ? employee.lifecycleStatus !== 'Inactive' : employee.lifecycleStatus === tab) rows.push(employee)
+    if (tab === 'All' || (tab === 'Current' ? employee.lifecycleStatus !== 'Inactive' : employee.lifecycleStatus === tab)) rows.push(employee)
   }
   return { rows, counts }
 }

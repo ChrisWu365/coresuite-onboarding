@@ -27,7 +27,7 @@ function serve(replies: { overview?: Reply; activity?: Reply } = {}) {
     calls.push(url.pathname)
     if (url.pathname.endsWith('/overview')) return replies.overview ?? { status: 200, body: emptyOverview }
     if (url.pathname.endsWith('/activity')) return replies.activity ?? { status: 200, body: [] }
-    if (url.pathname.endsWith('/attention-counts')) return { status: 200, body: { candidatesToReview: 0, failedEmails: 0 } }
+    if (url.pathname.endsWith('/attention-counts')) return { status: 200, body: { candidatesNeedingYou: 0, failedEmails: 0 } }
     return { status: 404 }
   })
   return calls
@@ -68,7 +68,7 @@ describe('workforce row', () => {
     expect(href(/^Active/)).toBe('/app/employees?status=Active')
     expect(href(/^Onboarding/)).toBe('/app/candidates')
     expect(href(/^Offboarding/)).toBe('/app/employees?status=OffboardingInProgress')
-    expect(href(/^Not assigned/)).toBe('/app/employees?site=none')
+    expect(href(/^Not assigned/)).toBe('/app/employees?status=Active&site=none')
   })
 })
 
@@ -105,7 +105,7 @@ describe('task lists', () => {
 
     const list = await region('Contracts & compliance')
     const items = list.getAllByRole('link')
-    expect(items.map((item) => item.getAttribute('href'))).toEqual([`/app/employees/${employeeId}`, '/app/email-outbox?status=Failed', '/app/contracts', '/app/hs-documents'])
+    expect(items.map((item) => item.getAttribute('href'))).toEqual([`/app/employees/${employeeId}`, '/app/email-outbox?status=Failed', `/app/employees/${employeeId}`, '/app/employees?task=hs-outstanding'])
     expect(items[0]!.textContent).toContain('Sam Patel')
     expect(items[0]!.textContent).not.toContain('expired 2 Dec 2026') // AC-41.7
     expect(items[1]!.textContent).toContain('Daniel Kim, Ana Lemalu · H&S link')
@@ -120,8 +120,8 @@ describe('task lists', () => {
     serve({ overview: { status: 200, body: { ...emptyOverview, onboarding: many, compliance: visas } } })
     renderApp('/app')
 
-    expect((await (await region('Onboarding')).findByRole('link')).getAttribute('href')).toBe('/app/candidates')
-    expect((await region('Contracts & compliance')).getByRole('link').getAttribute('href')).toBe('/app/employees')
+    expect((await (await region('Onboarding')).findByRole('link')).getAttribute('href')).toBe('/app/candidates?task=link-expired')
+    expect((await region('Contracts & compliance')).getByRole('link').getAttribute('href')).toBe('/app/employees?task=visa-expired')
   })
 
   it('AC-23.7 shows "Nothing to do here" in an empty list and no "N open"', async () => {

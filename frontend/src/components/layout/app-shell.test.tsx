@@ -17,7 +17,7 @@ afterEach(() => {
 })
 
 describe('AppShell', () => {
-  it('lists every navigation item, with Dashboard, Candidates, Employees, Contracts, H&S documents, Email outbox, Email templates, Sites and Members as the only links', async () => {
+  it('lists every navigation item, with Dashboard, Candidates, Employees, Sites, Contract templates, H&S documents, Email templates, Members and Email log as the only links (AC-47.1, AC-47.2)', async () => {
     renderApp('/app/sites')
 
     // The navigation lists only the pages; Account security is in the account menu (AC-45.13).
@@ -27,12 +27,12 @@ describe('AppShell', () => {
       ['Dashboard', '/app'],
       ['Candidates', '/app/candidates'],
       ['Employees', '/app/employees'],
-      ['Contracts', '/app/contracts'],
-      ['H&S documents', '/app/hs-documents'],
-      ['Email outbox', '/app/email-outbox'],
-      ['Email templates', '/app/email-templates'],
       ['Sites', '/app/sites'],
+      ['Contract templates', '/app/contracts'],
+      ['H&S documents', '/app/hs-documents'],
+      ['Email templates', '/app/email-templates'],
       ['Members', '/app/members'],
+      ['Email log', '/app/email-outbox'],
     ])
   })
 

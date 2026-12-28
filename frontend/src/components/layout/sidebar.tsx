@@ -16,29 +16,30 @@ import { NavEntry, type NavItem } from './nav-entry'
 import { SidebarFrame, type SidebarView } from './sidebar-frame'
 import { useTenants } from './tenant-context'
 
-const navGroups: { title: string; items: NavItem[] }[] = [
-  { title: 'Overview', items: [{ label: 'Dashboard', icon: LayoutDashboard, to: '/app' }] },
+// AC-47.1: grouped by the daily work. The dashboard stands alone, without a heading.
+const navGroups: { title?: string; items: NavItem[] }[] = [
+  { items: [{ label: 'Dashboard', icon: LayoutDashboard, to: '/app' }] },
   {
     title: 'People',
     items: [
       { label: 'Candidates', icon: Users, to: '/app/candidates' },
       { label: 'Employees', icon: UserCheck, to: '/app/employees' },
+      { label: 'Sites', icon: Building2, to: '/app/sites' },
     ],
   },
   {
-    title: 'Compliance',
+    title: 'Documents & templates',
     items: [
-      { label: 'Contracts', icon: FileSignature, to: '/app/contracts' },
+      { label: 'Contract templates', icon: FileSignature, to: '/app/contracts' },
       { label: 'H&S documents', icon: ShieldCheck, to: '/app/hs-documents' },
-      { label: 'Email outbox', icon: Mail, to: '/app/email-outbox' },
       { label: 'Email templates', icon: FileText, to: '/app/email-templates' },
     ],
   },
   {
-    title: 'Organisation',
+    title: 'Settings',
     items: [
-      { label: 'Sites', icon: Building2, to: '/app/sites' },
       { label: 'Members', icon: UserCog, to: '/app/members' },
+      { label: 'Email log', icon: Mail, to: '/app/email-outbox' },
     ],
   },
 ]
@@ -59,8 +60,8 @@ export function Sidebar({ counts, ...view }: SidebarView & Readonly<{ counts?: N
   return (
     <SidebarFrame {...view} label="Main" top={<CompanySwitcher variant={collapsed ? 'rail' : 'full'} />}>
       {groups.map((group) => (
-        <div key={group.title} className="flex flex-col gap-0.5">
-          {!collapsed && <p className="px-2.5 pb-1 text-xs font-semibold text-muted-foreground">{group.title}</p>}
+        <div key={group.items[0]!.to} className="flex flex-col gap-0.5">
+          {!collapsed && group.title && <p className="px-2.5 pb-1 text-xs font-semibold text-muted-foreground">{group.title}</p>}
           {group.items.map((item) => (
             <NavEntry key={item.label} item={item} count={counts?.[item.to]} collapsed={collapsed} onNavigate={onNavigate} />
           ))}

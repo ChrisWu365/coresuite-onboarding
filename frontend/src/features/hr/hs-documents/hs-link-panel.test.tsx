@@ -22,6 +22,14 @@ beforeEach(() => {
 
 type Reply = { status: number; body?: unknown }
 
+/** Email link, then its confirmation (AC-47.23). */
+async function sendByEmail(section: Awaited<ReturnType<typeof open>>['section']) {
+  fireEvent.click(section.getByRole('button', { name: 'Email link' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'Email a new link' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Email link' }))
+  return dialog
+}
+
 async function open(link: () => Reply, email: () => Reply = () => ({ status: 202, body: { jobId: 'j-1' } })) {
   const calls: string[] = []
   mockApi((method, requestUrl, body) => {
@@ -44,7 +52,7 @@ describe('AC-05.11 copy a new link', () => {
 
     fireEvent.click(section.getByRole('button', { name: 'Copy new link' }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Copy a new link' }))
-    expect(dialog.getByText(/The previous link, including any emailed one, stops working. Any link email still waiting to be sent is cancelled./)).toBeTruthy()
+    expect(dialog.getByText(/The previous link stops working, also one that was sent by email. A link email that is still waiting to be sent is cancelled./)).toBeTruthy()
     fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -92,13 +100,25 @@ describe('AC-05.11 copy a new link', () => {
 })
 
 describe('AC-05.11 email the link', () => {
-  it('queues the email and links to the Email outbox', async () => {
+  it('AC-47.23 asks for confirmation with its own warning, and cancelling sends nothing', async () => {
     const { section, calls } = await open(issued)
 
     fireEvent.click(section.getByRole('button', { name: 'Email link' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Email a new link' }))
+    expect(dialog.getByText(/This happens when the email is sent. If a link email is already waiting, only that one is sent./)).toBeTruthy()
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls).toEqual([])
+  })
+
+  it('AC-47.2 queues the email and links to the Email log', async () => {
+    const { section, calls } = await open(issued)
+
+    await sendByEmail(section)
 
     expect(await section.findByText(/Link email queued/)).toBeTruthy()
-    expect(section.getByRole('link', { name: 'Open the Email outbox' }).getAttribute('href')).toBe('/app/email-outbox')
+    expect(section.getByRole('link', { name: 'Open the Email log' }).getAttribute('href')).toBe('/app/email-outbox')
     expect(calls).toEqual([`${linkPath}/email`])
   })
 
@@ -106,13 +126,13 @@ describe('AC-05.11 email the link', () => {
     let reply: Reply = { status: 409, body: { errors: { status: ['The employee is not eligible.'] } } }
     const { section } = await open(issued, () => reply)
 
-    fireEvent.click(section.getByRole('button', { name: 'Email link' }))
-    expect((await section.findByRole('alert')).textContent).toBe('The employee is not eligible.')
+    const dialog = await sendByEmail(section)
+    expect((await dialog.findByRole('alert')).textContent).toBe('The employee is not eligible.')
 
     reply = { status: 500, body: { title: 'x' } }
-    fireEvent.click(section.getByRole('button', { name: 'Email link' }))
-    await waitFor(() => expect(section.getByRole('alert').textContent).toBe('The action failed. Please try again.'))
-    expect(section.queryByText(/Link email queued/)).toBeNull()
+    fireEvent.click(dialog.getByRole('button', { name: 'Email link' }))
+    await waitFor(() => expect(dialog.getByRole('alert').textContent).toBe('The action failed. Please try again.'))
+    expect(screen.queryByText(/Link email queued/)).toBeNull()
   })
 })
 
@@ -123,7 +143,7 @@ describe('AC-05.11 panel state', () => {
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Create new link' }))
     await section.findByLabelText('H&S link')
 
-    fireEvent.click(section.getByRole('button', { name: 'Email link' }))
+    await sendByEmail(section)
 
     expect(await section.findByText(/Link email queued/)).toBeTruthy()
     expect(section.queryByLabelText('H&S link')).toBeNull()
@@ -142,7 +162,7 @@ describe('AC-05.11 panel state', () => {
 
     const second = within(await screen.findByRole('dialog'))
     expect(second.queryByRole('alert')).toBeNull()
-    expect(second.getByText(/Any link email still waiting to be sent is cancelled/)).toBeTruthy()
+    expect(second.getByText(/A link email that is still waiting to be sent is cancelled/)).toBeTruthy()
   })
 })
 
@@ -162,10 +182,10 @@ describe('AC-31.15 the panel follows hs.manage', () => {
     const { section } = await open(issued, () => refusal)
     signInAs('Member')
 
-    fireEvent.click(section.getByRole('button', { name: 'Email link' }))
+    const dialog = await sendByEmail(section)
 
-    expect((await section.findByRole('alert')).textContent).toBe('You do not have permission to do this.')
-    await waitFor(() => expect(section.queryByRole('button', { name: 'Email link' })).toBeNull())
-    expect(section.getByRole('alert').textContent).toBe('You do not have permission to do this.')
+    expect((await dialog.findByRole('alert')).textContent).toBe('You do not have permission to do this.')
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Copy new link', hidden: true })).toBeNull())
+    expect(dialog.getByRole('alert').textContent).toBe('You do not have permission to do this.')
   })
 })

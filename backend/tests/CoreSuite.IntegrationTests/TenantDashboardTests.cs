@@ -30,19 +30,24 @@ public class TenantDashboardTests(ApiFactory factory)
         foreach (var tenant in new[] { a, b })
         {
             var own = tenant.TenantId;
+            var now = DateTimeOffset.UtcNow;
             var overview = (await tenant.Admin.GetFromJsonAsync<DashboardOverviewResponse>("/api/admin/dashboard/overview"))!;
             var counts = (await tenant.Admin.GetFromJsonAsync<AttentionCountsResponse>("/api/admin/dashboard/attention-counts"))!;
             var feed = (await tenant.Admin.GetFromJsonAsync<List<ActivityItem>>("/api/admin/dashboard/activity"))!;
 
             // The expected figures come from the tenant's rows named by tenant id, not through the query filter under test.
-            var (active, offboarding, onboarding, activeSiteIds, employeeIds, failedEmails, toReview, auditEntityIds) = await factory.OwnerQueryAsync(async db => (
+            var (active, offboarding, onboarding, activeSiteIds, employeeIds, failedEmails, needingYou, auditEntityIds) = await factory.OwnerQueryAsync(async db => (
                 await Tenant(db.Employees, own).CountAsync(employee => employee.LifecycleStatus == LifecycleStatus.Active),
                 await Tenant(db.Employees, own).CountAsync(employee => employee.LifecycleStatus == LifecycleStatus.OffboardingInProgress),
                 await Tenant(db.Candidates, own).CountAsync(candidate => candidate.Status != CandidateStatus.Closed && candidate.Status != CandidateStatus.Active),
                 await Tenant(db.Sites, own).Where(site => site.IsActive).Select(site => site.Id).ToListAsync(),
                 await Tenant(db.Employees, own).Select(employee => employee.Id).ToListAsync(),
                 await Tenant(db.EmailOutbox, own).CountAsync(job => job.Status == EmailOutboxStatus.Failed),
-                await Tenant(db.Candidates, own).CountAsync(candidate => candidate.Status == CandidateStatus.PendingReview),
+                await Tenant(db.Candidates, own).CountAsync(candidate =>
+                    // AC-47.12, written out here rather than taken from the rule under test.
+                    candidate.Status == CandidateStatus.PendingReview || candidate.Status == CandidateStatus.ReadyForActivation
+                    || ((candidate.Status == CandidateStatus.Invited || candidate.Status == CandidateStatus.ContractReady || candidate.Status == CandidateStatus.ContractSigned)
+                        && candidate.TokenExpiresAt <= now)),
                 await Tenant(db.AuditLogs, own).Select(log => log.EntityId).Distinct().ToListAsync()));
 
             Assert.Equal(active, overview.Workforce.Active);
@@ -52,7 +57,7 @@ public class TenantDashboardTests(ApiFactory factory)
             Assert.Equal(overview.Workforce.NotAssigned, overview.Unassigned.Count);
             Assert.All(overview.Unassigned, person => Assert.Contains(person.Id, employeeIds));
             Assert.Equal(failedEmails, counts.FailedEmails);
-            Assert.Equal(toReview, counts.CandidatesToReview);
+            Assert.Equal(needingYou, counts.CandidatesNeedingYou);
             Assert.True(failedEmails > 0);
             Assert.NotEmpty(feed);
             Assert.All(feed, item => Assert.Contains(item.EntityId, auditEntityIds));

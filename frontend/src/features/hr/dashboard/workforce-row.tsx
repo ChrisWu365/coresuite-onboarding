@@ -55,7 +55,7 @@ export function WorkforceRow({ workforce }: Readonly<{ workforce: WorkforceSumma
           </Link>
         )}
         {notAssigned != null && (
-          <Link to="/app/employees" search={{ site: notAssignedSite }} className={tileClass}>
+          <Link to="/app/employees" search={{ status: 'Active', site: notAssignedSite }} className={tileClass}>
             <Tile label="Not assigned to a site" value={Number(notAssigned)}>
               {Number(notAssigned) > 0 ? <span className="font-medium text-warning">Needs a site</span> : 'Everyone has a site'}
             </Tile>

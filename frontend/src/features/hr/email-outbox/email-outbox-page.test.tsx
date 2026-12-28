@@ -125,7 +125,7 @@ describe('AC-05.21 email outbox list', () => {
     mockApi(() => ({ status: 200, body: outboxPageOf([]) }))
     renderApp('/app/email-outbox')
 
-    expect(await screen.findByText('No emails in the outbox.')).toBeTruthy()
+    expect(await screen.findByText('No emails in the log.')).toBeTruthy()
   })
 
   it('offers a way back from a page past the end', async () => {
@@ -143,7 +143,7 @@ describe('AC-05.21 email outbox list', () => {
   it('shows a loading state while the list loads', async () => {
     mockUnansweredApi()
     renderApp('/app/email-outbox')
-    expect(await screen.findByText('Loading the email outbox…')).toBeTruthy()
+    expect(await screen.findByText('Loading the email log…')).toBeTruthy()
   })
 
   it('shows an error with Retry that loads the list again', async () => {
@@ -151,7 +151,7 @@ describe('AC-05.21 email outbox list', () => {
     mockApi(() => (fail ? { status: 500, body: { title: 'x' } } : { status: 200, body: outboxPageOf([failed]) }))
     renderApp('/app/email-outbox')
 
-    expect((await screen.findByRole('alert')).textContent).toBe('Could not load the email outbox.')
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not load the email log.')
     fail = false
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 

@@ -1,4 +1,4 @@
-using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.Features.Candidates;
 using CoreSuite.Modules.Hr.Outbox;
 using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +11,7 @@ public sealed class AttentionCountsHandler(HrDbContext db, ICurrentMember member
     public async Task<AttentionCountsResponse> HandleAsync(CancellationToken ct) =>
         new(
             member.Has(PermissionKey.CandidatesRead)
-                ? await db.Candidates.AsNoTracking().CountAsync(candidate => candidate.Status == CandidateStatus.PendingReview, ct)
+                ? await db.Candidates.AsNoTracking().CountAsync(CandidateStages.NeedsYou(DateTimeOffset.UtcNow), ct)
                 : null,
             member.Has(PermissionKey.EmailsRead)
                 ? await db.EmailOutbox.AsNoTracking().CountAsync(item => item.Status == EmailOutboxStatus.Failed, ct)

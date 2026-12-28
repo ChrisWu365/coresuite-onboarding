@@ -4,7 +4,7 @@ import { ApiFieldError } from '@/api/api-field-error'
 function activeAssignmentCountOf(problem: unknown): number | undefined {
   if (typeof problem !== 'object' || problem === null || !('activeAssignmentCount' in problem)) return undefined
   const count = problem.activeAssignmentCount
-  return typeof count === 'number' && Number.isInteger(count) && count > 0 ? count : undefined
+  return typeof count === 'number' && Number.isInteger(count) && count >= 0 ? count : undefined
 }
 
 /**

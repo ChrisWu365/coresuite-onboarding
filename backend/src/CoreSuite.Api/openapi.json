@@ -4671,6 +4671,7 @@
         "tags": [
           "Employees"
         ],
+        "summary": "All employees, newest first, optionally filtered by lifecycle status, site and dashboard task. `task` lists the people\nthat task counts and also needs the task's own permission: `VisaExpired` needs `sensitive_data.read`,\n`ContractsAwaitingSignature` needs `contracts.read`, `HsOutstanding` needs `hs.read`, `LastDayPassed` needs nothing beyond\n`employees.read`. Without it the answer is `403` (`permission_denied`, as for any missing permission).",
         "parameters": [
           {
             "name": "lifecycleStatus",
@@ -4685,6 +4686,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "task",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/EmployeeTask"
             }
           }
         ],
@@ -13828,19 +13836,19 @@
       },
       "AttentionCountsResponse": {
         "required": [
-          "candidatesToReview",
+          "candidatesNeedingYou",
           "failedEmails"
         ],
         "type": "object",
         "properties": {
-          "candidatesToReview": {
+          "candidatesNeedingYou": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
               "integer",
               "string"
             ],
-            "description": "Candidates in `PendingReview`; `null` without `candidates.read`.",
+            "description": "Candidates whose `stage` is `NeedsYou`; `null` without `candidates.read`.",
             "format": "int32"
           },
           "failedEmails": {
@@ -14655,6 +14663,14 @@
         },
         "description": "The evidence of the candidate's electronic signature; download the sealed PDF through the document content endpoint."
       },
+      "CandidateStage": {
+        "enum": [
+          "NeedsYou",
+          "WaitingOnCandidate",
+          "Finished"
+        ],
+        "description": "Whose move it is on a candidate. Decided by the server."
+      },
       "CandidateStatus": {
         "enum": [
           "Draft",
@@ -14695,28 +14711,36 @@
           "status",
           "tokenExpiresAt",
           "submittedAt",
-          "createdAt"
+          "createdAt",
+          "stage",
+          "linkExpired"
         ],
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
+            "description": "The candidate.",
             "format": "uuid"
           },
           "fullName": {
-            "type": "string"
+            "type": "string",
+            "description": "Full name."
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "description": "Email address."
           },
           "positionTitle": {
-            "type": "string"
+            "type": "string",
+            "description": "Position offered."
           },
           "status": {
+            "description": "Onboarding status.",
             "$ref": "#/components/schemas/CandidateStatus"
           },
           "tokenExpiresAt": {
             "type": "string",
+            "description": "When the current link expires (UTC).",
             "format": "date-time"
           },
           "submittedAt": {
@@ -14724,11 +14748,21 @@
               "null",
               "string"
             ],
+            "description": "When the details were submitted.",
             "format": "date-time"
           },
           "createdAt": {
             "type": "string",
+            "description": "When the candidate was created.",
             "format": "date-time"
+          },
+          "stage": {
+            "description": "Whose move it is.",
+            "$ref": "#/components/schemas/CandidateStage"
+          },
+          "linkExpired": {
+            "type": "boolean",
+            "description": "The link has expired while the candidate still needs it."
           }
         }
       },
@@ -15467,7 +15501,7 @@
               "integer",
               "string"
             ],
-            "description": "How many people or items are affected (always above zero).",
+            "description": "How many people or items are affected (always above zero). `ContractsAwaitingSignature` counts employees, not contracts.",
             "format": "int32"
           },
           "names": {
@@ -15482,7 +15516,7 @@
               "null",
               "string"
             ],
-            "description": "The candidate or employee, only when `Count` is 1.",
+            "description": "The candidate or employee when `Count` is 1, for every kind except `EmailFailed`; otherwise `null`.",
             "format": "uuid"
           },
           "since": {
@@ -16397,6 +16431,14 @@
             }
           }
         }
+      },
+      "EmployeeTask": {
+        "enum": [
+          "VisaExpired",
+          "LastDayPassed",
+          "ContractsAwaitingSignature",
+          "HsOutstanding"
+        ]
       },
       "EmployeeViewPurpose": {
         "enum": [
@@ -18169,6 +18211,16 @@
             "type": "boolean",
             "description": "Confirms that deactivating also ends the site's active assignments. Optional: absent means false, the safe answer.",
             "default": false
+          },
+          "expectedAssignmentCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The number of assignments the caller was shown. When `EndActiveAssignments` is true and the number that would end differs,\nthe answer is `409` with `activeAssignmentCount` and nothing changes. Optional: absent means no check. Not negative.",
+            "format": "int32"
           }
         }
       },

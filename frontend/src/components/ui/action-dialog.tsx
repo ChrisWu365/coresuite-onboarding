@@ -13,6 +13,8 @@ type Props = Readonly<{
   /** The confirm button's text while the request runs. */
   busyLabel: string
   tone?: 'primary' | 'danger'
+  /** While what the description states is not known yet. */
+  confirmDisabled?: boolean
   /** The request. A rejection stays in the dialog; the dialog never closes while it runs. */
   action: () => Promise<unknown>
   onClose: () => void
@@ -26,7 +28,7 @@ type Props = Readonly<{
  * A confirm / cancel dialog around one request and no input (members: remove, revoke, resend; leave company). A failure shows
  * in a danger alert at the top. Closing is blocked while the request runs. A dialog with fields uses react-hook-form instead.
  */
-export function ActionDialog({ title, description, confirmLabel, cancelLabel = 'Cancel', busyLabel, tone = 'primary', action, onClose, onDone, onConflict }: Props) {
+export function ActionDialog({ title, description, confirmLabel, cancelLabel = 'Cancel', busyLabel, tone = 'primary', confirmDisabled = false, action, onClose, onDone, onConflict }: Props) {
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<unknown>()
 
@@ -59,7 +61,7 @@ export function ActionDialog({ title, description, confirmLabel, cancelLabel = '
             <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>
               {cancelLabel}
             </Button>
-            <Button type="submit" variant={tone === 'danger' ? 'danger' : 'primary'} disabled={pending}>
+            <Button type="submit" variant={tone === 'danger' ? 'danger' : 'primary'} disabled={pending || confirmDisabled}>
               {pending ? busyLabel : confirmLabel}
             </Button>
           </DialogFooter>

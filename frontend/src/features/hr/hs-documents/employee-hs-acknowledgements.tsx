@@ -27,7 +27,7 @@ export function EmployeeHsAcknowledgements({ employeeId }: Readonly<{ employeeId
   const outstanding = current.filter((row) => row.status === 'Pending').length
 
   return (
-    <Card aria-label="H&S documents">
+    <Card aria-label="H&S documents" id="hs-card" tabIndex={-1}>
       <CardHeader
         title="H&amp;S documents"
         actions={outstanding > 0 && <span className="text-[13px] text-muted-foreground">{outstanding} of {current.length} outstanding</span>}

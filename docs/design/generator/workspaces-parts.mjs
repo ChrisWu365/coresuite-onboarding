@@ -34,9 +34,9 @@ const account = (role, leave) => `<div style="position: relative; padding: 8px 1
 // ---------- sidebars ----------
 const nav = [
   ['Overview', [['dashboard', 'Dashboard']]],
-  ['People', [['candidates', 'Candidates', '3', 'warn'], ['employees', 'Employees']]],
-  ['Compliance', [['contracts', 'Contracts'], ['hs', 'H&S documents'], ['outbox', 'Email outbox', '1', 'warn'], ['templates', 'Email templates']]],
-  ['Organisation', [['sites', 'Sites'], ['members', 'Members']]],
+  ['People', [['candidates', 'Candidates', '3', 'warn'], ['employees', 'Employees'], ['sites', 'Sites']]],
+  ['Documents & templates', [['contracts', 'Contract templates'], ['hs', 'H&S documents'], ['templates', 'Email templates']]],
+  ['Settings', [['members', 'Members'], ['outbox', 'Email log', '1', 'warn']]],
 ]
 const entry = ([key, label, n, tone], on) => `<a href="#" title="${label}" onClick="{{go.${key}}}"${on ? ' aria-current="page"' : ''} style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: ${T.r.control}; font-size: 14px; font-weight: ${on ? 600 : 500}; color: ${on ? T.text : T.text2}${on ? `; background: ${T.surface}; box-shadow: 0 0 0 1px ${T.border}` : ''}">${icon(I[key], 16, on ? T.accent : 'currentColor')}<span class="lbl">${label}</span>${n ? `<span class="lbl" style="margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: ${T[tone][1]}; border: 1px solid ${T[tone][2]}; color: ${T[tone][0]}; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">${n}</span>` : ''}</a>`
 const group = (title, items) => `<div style="display: flex; flex-direction: column; gap: 2px">${title ? `<div class="lbl" style="padding: 0 10px 4px; font-size: 12px; font-weight: 600; color: ${T.muted}">${title}</div>` : ''}${items}</div>`

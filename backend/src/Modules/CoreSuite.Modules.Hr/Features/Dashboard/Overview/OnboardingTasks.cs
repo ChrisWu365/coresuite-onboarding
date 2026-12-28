@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.Modules.Hr.Features.Candidates;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Features.Dashboard.Overview;
@@ -8,16 +9,14 @@ internal sealed class OnboardingTasks(HrDbContext db)
 {
     public async Task<IReadOnlyList<DashboardTask>> LoadAsync(DateTimeOffset now, CancellationToken ct) =>
         TaskRows.Order(
-            TaskRows.Build(DashboardTaskKind.LinkExpired, overdue: true, await ExpiredLinksAsync(now, ct), linksToSubject: true),
+            TaskRows.Build(DashboardTaskKind.LinkExpired, overdue: true, await ExpiredLinksAsync(now, ct)),
             TaskRows.Build(DashboardTaskKind.ToReview, overdue: false, await ToReviewAsync(ct)),
             TaskRows.Build(DashboardTaskKind.ReadyToActivate, overdue: false, await ReadyAsync(ct)));
 
     private async Task<IReadOnlyList<TaskSubject>> ExpiredLinksAsync(DateTimeOffset now, CancellationToken ct)
     {
-        // Only where the machine permits a resend: an expired link on a candidate in review or finished needs no action.
-        var statuses = Candidate.StatusesAllowingLinkResend.ToArray();
         var rows = await db.Candidates.AsNoTracking()
-            .Where(candidate => statuses.Contains(candidate.Status) && candidate.TokenExpiresAt <= now)
+            .Where(CandidateStages.LinkExpired(now))
             .OrderBy(candidate => candidate.TokenExpiresAt).ThenBy(candidate => candidate.Id)
             .Select(candidate => new { candidate.Id, candidate.FullName, candidate.TokenExpiresAt })
             .ToListAsync(ct);

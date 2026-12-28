@@ -1,3 +1,4 @@
+import { usePageTitle } from './use-page-title'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Avatar } from '@/components/ui/avatar'
@@ -22,6 +23,7 @@ type Props = Readonly<{
 
 /** The header card of a person's detail page: breadcrumb above, then avatar, name, badges, subline, actions, facts. */
 export function DetailHeader({ breadcrumb, name, badges, subline, actions, facts, children }: Props) {
+  usePageTitle(name)
   return (
     <>
       <Breadcrumb items={breadcrumb} />

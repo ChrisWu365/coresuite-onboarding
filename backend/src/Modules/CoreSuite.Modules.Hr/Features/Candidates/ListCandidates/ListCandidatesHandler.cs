@@ -15,6 +15,6 @@ public sealed class ListCandidatesHandler(HrDbContext db)
             .ThenByDescending(candidate => candidate.Id)
             .ToListAsync(ct);
 
-        return [.. candidates.Select(CandidateSummary.From)];
+        return CandidateStages.Summarise(candidates, DateTimeOffset.UtcNow);
     }
 }

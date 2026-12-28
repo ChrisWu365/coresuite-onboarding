@@ -53,7 +53,7 @@ const MAP = {
 }
 page({
   file: 'Platform.dc.html', title: 'Platform administration', active: 'dashboard', main, h: 1000, role: 'Owner', outside: shell(body),
-  navIf: { platform: 'showNav' }, extra: { nav: ['Organisation', ['platform', 'Platform', 'Platform.dc.html']] },
+  navIf: { platform: 'showNav' }, extra: { nav: ['Settings', ['platform', 'Platform', 'Platform.dc.html']] },
   state: '{ from: null }',
   props: { state: { editor: 'enum', options: Object.keys(MAP), default: 'Companies list' } },
   vals: `const MAP = ${JSON.stringify(MAP)};

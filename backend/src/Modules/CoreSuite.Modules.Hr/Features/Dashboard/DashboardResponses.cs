@@ -39,9 +39,9 @@ public sealed record WorkforceSummary(
 /// <summary>One task row: <c>Count</c> subjects need attention for <c>Kind</c>.</summary>
 /// <param name="Kind">What needs attention.</param>
 /// <param name="Overdue">Whether the task is past its time limit (listed first).</param>
-/// <param name="Count">How many people or items are affected (always above zero).</param>
+/// <param name="Count">How many people or items are affected (always above zero). <c>ContractsAwaitingSignature</c> counts employees, not contracts.</param>
 /// <param name="Names">Up to three names, oldest first.</param>
-/// <param name="SubjectId">The candidate or employee, only when <c>Count</c> is 1.</param>
+/// <param name="SubjectId">The candidate or employee when <c>Count</c> is 1, for every kind except <c>EmailFailed</c>; otherwise <c>null</c>.</param>
 /// <param name="Since">When the oldest item started waiting, when that is known.</param>
 /// <param name="Detail">Short extra wording for the row, when the kind has any.</param>
 public sealed record DashboardTask(
@@ -74,9 +74,9 @@ public sealed record SiteAllocationItem(Guid SiteId, string SiteName, int Headco
 public sealed record UnassignedPerson(Guid Id, string FullName);
 
 /// <summary>The numbers behind the sidebar badges.</summary>
-/// <param name="CandidatesToReview">Candidates in <c>PendingReview</c>; <c>null</c> without <c>candidates.read</c>.</param>
+/// <param name="CandidatesNeedingYou">Candidates whose <c>stage</c> is <c>NeedsYou</c>; <c>null</c> without <c>candidates.read</c>.</param>
 /// <param name="FailedEmails">Emails that failed to send; <c>null</c> without <c>emails.read</c>.</param>
-public sealed record AttentionCountsResponse(int? CandidatesToReview, int? FailedEmails);
+public sealed record AttentionCountsResponse(int? CandidatesNeedingYou, int? FailedEmails);
 
 /// <summary>One audit row without personal data: no reason text and no status values.</summary>
 /// <param name="OccurredAt">When the action happened.</param>

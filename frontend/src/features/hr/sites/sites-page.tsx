@@ -4,7 +4,6 @@ import { useCallback, useMemo, useState } from 'react'
 import { listSites, siteListKey, type Site } from '@/api/sites-list-api'
 import { PageHeader } from '@/components/layout/page-header'
 import { useCan } from '@/components/layout/use-can'
-import { failureMessage } from '@/api/api-field-error'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -12,17 +11,21 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { LoadError } from '@/components/ui/load-error'
-import { DeactivateSiteDialog } from './deactivate-site-dialog'
 import { SiteFormSheet } from './site-form-sheet'
 import { SitesTable } from './sites-table'
-import { useSiteActive } from './use-site-active'
 import { Loading } from '@/components/ui/loading'
+import { useSearchText } from '@/features/hr/shared/use-search-text'
 
 const noSites: Site[] = []
 
-export function SitesPage() {
-  const [showInactive, setShowInactive] = useState(false)
-  const [search, setSearch] = useState('')
+type Props = Readonly<{
+  /** "Show inactive", from the URL. */
+  showInactive: boolean
+  onShowInactiveChange: (showInactive: boolean) => void
+}>
+
+export function SitesPage({ showInactive, onShowInactiveChange }: Props) {
+  const search = useSearchText()
   // `site` is kept while the sheet closes so its title does not flip during the exit animation.
   const [sheet, setSheet] = useState<{ open: boolean; site?: Site }>({ open: false })
 
@@ -30,15 +33,14 @@ export function SitesPage() {
     queryKey: siteListKey(showInactive),
     queryFn: () => listSites(showInactive),
   })
-  const active = useSiteActive()
   const canManage = useCan('sites.manage')
 
   const all = sites.data ?? noSites
   const visible = useMemo(() => {
-    const term = search.trim().toLowerCase()
+    const term = search.text.trim().toLowerCase()
     if (!term) return all
     return all.filter((site) => `${site.name}\n${site.address}`.toLowerCase().includes(term))
-  }, [all, search])
+  }, [all, search.text])
 
   const openCreate = useCallback(() => setSheet({ open: true }), [])
   const openEdit = useCallback((site: Site) => setSheet({ open: true, site }), [])
@@ -65,20 +67,13 @@ export function SitesPage() {
             aria-label="Search sites"
             placeholder="Search by name or address"
             className="max-w-xs"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            {...search.inputProps}
           />
           <div className="ml-auto flex items-center gap-2">
-            <Switch id="show-inactive" checked={showInactive} onCheckedChange={setShowInactive} />
+            <Switch id="show-inactive" checked={showInactive} onCheckedChange={onShowInactiveChange} />
             <Label htmlFor="show-inactive">Show inactive</Label>
           </div>
         </div>
-
-        {active.failed && (
-          <p role="alert" className="border-b border-border px-5 py-2.5 text-sm text-danger">
-            {failureMessage(active.error, 'Could not change the site status. Please try again.')}
-          </p>
-        )}
 
         <SitesContent
           loading={sites.isPending}
@@ -87,22 +82,10 @@ export function SitesPage() {
           total={all.length}
           visible={visible}
           showInactive={showInactive}
-          busy={active.pending}
           onCreate={canManage ? openCreate : undefined}
           onEdit={canManage ? openEdit : undefined}
-          onSetActive={canManage ? active.setActive : undefined}
         />
       </Card>
-
-      {active.confirmation && (
-        <DeactivateSiteDialog
-          siteName={active.confirmation.site.name}
-          count={active.confirmation.count}
-          pending={active.pending}
-          onConfirm={active.confirm}
-          onCancel={active.cancel}
-        />
-      )}
 
       <SiteFormSheet open={sheet.open} site={sheet.site} onClose={() => setSheet((s) => ({ ...s, open: false }))} />
     </div>
@@ -116,16 +99,14 @@ type ContentProps = Readonly<{
   total: number
   visible: Site[]
   showInactive: boolean
-  busy: boolean
-  /** The three actions are undefined for a member without `sites.manage` (AC-31.15). */
+  /** Both actions are undefined for a member without `sites.manage` (AC-31.15). */
   onCreate: (() => void) | undefined
   onEdit: ((site: Site) => void) | undefined
-  onSetActive: ((site: Site, isActive: boolean) => void) | undefined
 }>
 
 const messageClass = 'p-12 text-center text-sm text-muted-foreground'
 
-function SitesContent({ loading, failed, onRetry, total, visible, showInactive, busy, onCreate, onEdit, onSetActive }: ContentProps) {
+function SitesContent({ loading, failed, onRetry, total, visible, showInactive, onCreate, onEdit }: ContentProps) {
   if (loading) return <Loading>Loading sites…</Loading>
   if (failed) {
     return (
@@ -157,5 +138,5 @@ function SitesContent({ loading, failed, onRetry, total, visible, showInactive, 
     )
   }
   if (visible.length === 0) return <p className={messageClass}>No sites match your search.</p>
-  return <SitesTable sites={visible} busy={busy} onEdit={onEdit} onSetActive={onSetActive} />
+  return <SitesTable sites={visible} onEdit={onEdit} />
 }
