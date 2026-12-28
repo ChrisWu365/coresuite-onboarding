@@ -122,10 +122,13 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
 
         // The complete list of candidate columns stored as plain text. A new personal field must not be added
         // here: list it in Candidate.ProtectedFields and ignore the property in CandidateConfiguration instead.
+        // ClosingOutcome, WithdrewOn and WithdrewBy (slice 49) are process facts like Status and ReviewNote and hold no personal detail.
+        // The unmet condition of a closing does, so it is encrypted below.
         Assert.Equal(
             [
-                "ContractTemplateVersionId", "ConvertedEmployeeId", "CreatedAt", "CreatedBy", "FullName", "Id", "PayRate", "PositionTitle",
-                "RequireReviewBeforeContract", "ReviewNote", "StartDate", "Status", "SubmittedAt", "TokenExpiresAt", "TokenHash", "UpdatedAt", "UpdatedBy",
+                "ClosingOutcome", "ContractTemplateVersionId", "ConvertedEmployeeId", "CreatedAt", "CreatedBy", "FullName", "Id", "PayRate",
+                "PositionTitle", "RequireReviewBeforeContract", "ReviewNote", "StartDate", "Status", "SubmittedAt", "TokenExpiresAt", "TokenHash",
+                "UpdatedAt", "UpdatedBy", "WithdrewBy", "WithdrewOn",
             ],
             properties.Where(property => !property.Shadow).Select(property => property.Name).Order(StringComparer.Ordinal));
 
@@ -135,7 +138,7 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
             [
                 "address", "bank_account", "date_of_birth", "email", "emergency_contact_name", "emergency_contact_phone",
                 "emergency_contact_relationship", "health_declarations", "ird_number", "kiwisaver_rate", "kiwisaver_status",
-                "legal_first_name", "legal_last_name", "legal_middle_name", "phone", "tax_code", "visa_expiry_date", "work_rights_status",
+                "legal_first_name", "legal_last_name", "legal_middle_name", "phone", "tax_code", "unmet_condition", "visa_expiry_date", "work_rights_status",
             ],
             encrypted.Select(property => property.Column).Order(StringComparer.Ordinal));
 
@@ -158,6 +161,8 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
             .Append(nameof(Candidate.IsEditableByCandidate).ToUpperInvariant())
             .Append(nameof(Candidate.NeedsReview).ToUpperInvariant())
             .Append(nameof(Candidate.LegalFullName).ToUpperInvariant())
+            .Append(nameof(Candidate.ClosesWithReason).ToUpperInvariant())
+            .Append(nameof(Candidate.ClosesWithOutcome).ToUpperInvariant())
             .Select(name => name.ToUpperInvariant())
             .ToHashSet();
         Assert.All(typeof(Candidate).GetProperties(), property => Assert.Contains(property.Name.ToUpperInvariant(), accountedFor));

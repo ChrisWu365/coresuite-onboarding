@@ -77,9 +77,11 @@ export async function approveCandidate(id: string, body: ApproveBody): Promise<A
   throw new CandidateApiError(error, response.status)
 }
 
+export type CloseCandidateBody = components['schemas']['CloseCandidateRequest']
+
 /** Closing records what happened; it is final (AC-46.1). */
-export async function closeCandidate(id: string, reason: string): Promise<CandidateDetail> {
-  const { data, error, response } = await api.POST('/api/admin/candidates/{id}/close', { params: { path: { id } }, body: { reason } })
+export async function closeCandidate(id: string, body: CloseCandidateBody): Promise<CandidateDetail> {
+  const { data, error, response } = await api.POST('/api/admin/candidates/{id}/close', { params: { path: { id } }, body })
   if (data) return data
   throw new CandidateApiError(error, response.status)
 }

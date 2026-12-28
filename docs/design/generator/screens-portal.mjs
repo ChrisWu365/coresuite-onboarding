@@ -92,7 +92,7 @@ ${stateCard('warn', 'Link expired for your security', 'For your security, this l
 ${stateCard('bad', 'This link is not valid', 'Check that you copied the whole link, or ask HR to send it again.')}
 ${stateCard('ok', 'Thank you, your details have been submitted', 'Submitted 10 Dec 2026. HR will review them and be in touch if anything is needed.')}
 ${stateCard('ok', 'Your onboarding is complete', 'Thank you. HR will be in touch about your start. Your signed documents are ready to download.', big('secondary', 'Download signed agreement') + big('secondary', 'Download signed H&amp;S acknowledgement'))}
-${stateCard('neutral', 'This application is closed', 'There is nothing more to do here. Please contact HR if you have a question.')}
+${stateCard('neutral', 'This application is closed', 'You can no longer use this link. Please contact HR if you have a question.')}
 ${stateCard('neutral', 'This page is not available right now', 'Please contact your employer.')}
 ${stateCard('bad', 'Something went wrong', 'We could not load your form. Please try again.', big('secondary', 'Try again'))}
 </div>`

@@ -49,16 +49,25 @@ public sealed partial class Candidate
         // (the induction is step 3 and needs a working link).
         machine.Configure(CandidateStatus.ContractSigned)
             .Permit(CandidateTrigger.CompleteInduction, CandidateStatus.ReadyForActivation)
+            .Permit(CandidateTrigger.CloseSigned, CandidateStatus.Closed)
             .InternalTransition(CandidateTrigger.RegenerateLink, () => { })
             .InternalTransition(CandidateTrigger.ResendLink, () => { });
         // Slice 17: HR's activation is the only way to an employee.
         machine.Configure(CandidateStatus.ReadyForActivation)
-            .Permit(CandidateTrigger.Activate, CandidateStatus.Active);
+            .Permit(CandidateTrigger.Activate, CandidateStatus.Active)
+            .Permit(CandidateTrigger.CloseSigned, CandidateStatus.Closed);
         // Active and Closed are final.
 
         return machine;
     }
 
     private static DomainException InvalidTransition(CandidateStatus status, CandidateTrigger trigger) =>
-        new($"'{trigger}' is not allowed while the candidate is {status}.");
+        new((status, trigger) switch
+        {
+            // HR reads these two: closing is offered until another administrator activates or closes first.
+            (CandidateStatus.Active, CandidateTrigger.Close or CandidateTrigger.CloseSigned) =>
+                "This candidate was already activated and can no longer be closed.",
+            (CandidateStatus.Closed, CandidateTrigger.Close or CandidateTrigger.CloseSigned) => "This candidate is already closed.",
+            _ => $"'{trigger}' is not allowed while the candidate is {status}.",
+        });
 }

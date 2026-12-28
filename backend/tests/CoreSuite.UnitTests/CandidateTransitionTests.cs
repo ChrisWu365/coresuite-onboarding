@@ -29,6 +29,8 @@ public class CandidateTransitionTests
         [(CandidateStatus.ContractReady, CandidateTrigger.RegenerateLink)] = CandidateStatus.ContractReady,
         [(CandidateStatus.ContractReady, CandidateTrigger.ResendLink)] = CandidateStatus.ContractReady,
         [(CandidateStatus.ContractReady, CandidateTrigger.SignAgreement)] = CandidateStatus.ContractSigned,
+        [(CandidateStatus.ContractSigned, CandidateTrigger.CloseSigned)] = CandidateStatus.Closed,
+        [(CandidateStatus.ReadyForActivation, CandidateTrigger.CloseSigned)] = CandidateStatus.Closed,
         [(CandidateStatus.ContractSigned, CandidateTrigger.RegenerateLink)] = CandidateStatus.ContractSigned,
         [(CandidateStatus.ContractSigned, CandidateTrigger.ResendLink)] = CandidateStatus.ContractSigned,
         [(CandidateStatus.ContractSigned, CandidateTrigger.CompleteInduction)] = CandidateStatus.ReadyForActivation,
@@ -39,6 +41,7 @@ public class CandidateTransitionTests
     [
         CandidateTrigger.Submit, CandidateTrigger.GenerateAgreement, CandidateTrigger.RequestChanges, CandidateTrigger.Close,
         CandidateTrigger.RegenerateLink, CandidateTrigger.ResendLink, CandidateTrigger.CorrectInvitation, CandidateTrigger.Activate, CandidateTrigger.SignAgreement, CandidateTrigger.CompleteInduction,
+        CandidateTrigger.CloseSigned,
     ];
 
     public static TheoryData<CandidateStatus, CandidateTrigger, CandidateStatus> LegalTransitions()
@@ -97,6 +100,9 @@ public class CandidateTransitionTests
             case CandidateTrigger.Close:
                 candidate.Close("Not suitable.");
                 break;
+            case CandidateTrigger.CloseSigned:
+                candidate.CloseSigned(new SignedClosing(ClosingOutcome.EnteredInError, Note: "Twice."), null, false, WorkCalendar.Today(Now));
+                break;
             case CandidateTrigger.RegenerateLink:
                 candidate.RegenerateToken(Now);
                 break;
@@ -125,9 +131,9 @@ public class CandidateTransitionTests
     [Fact]
     public void The_table_covers_every_status_and_trigger()
     {
-        // 9 x 10 = 90 pairs: 17 legal, 72 refused here, and Active + Activate (refused as already converted) in CandidateActivationTests.
-        Assert.Equal(17, LegalTransitions().Count);
-        Assert.Equal(72, IllegalTransitions().Count);
+        // 9 x 11 = 99 pairs: 19 legal, 79 refused here, and Active + Activate (refused as already converted) in CandidateActivationTests.
+        Assert.Equal(19, LegalTransitions().Count);
+        Assert.Equal(79, IllegalTransitions().Count);
     }
 
     [Fact]
@@ -142,6 +148,7 @@ public class CandidateTransitionTests
         Assert.Equal(Now.AddDays(7), candidate.TokenExpiresAt);
     }
 
+    [Trait("AC", "AC-46.7")]
     [Trait("AC", "AC-46.1")]
     [Trait("AC", "AC-46.15")]
     [Trait("AC", "AC-13.23")]
@@ -174,8 +181,21 @@ public class CandidateTransitionTests
 
         var exception = Assert.Throws<DomainException>(() => Fire(candidate, trigger));
 
-        Assert.Contains(trigger.ToString(), exception.Message);
-        Assert.Contains(from.ToString(), exception.Message);
+        // Closing an activated or closed candidate is told to HR in a sentence; every other refusal names the trigger and status.
+        if (trigger is CandidateTrigger.Close or CandidateTrigger.CloseSigned && from is CandidateStatus.Active or CandidateStatus.Closed)
+        {
+            Assert.Equal(
+                from == CandidateStatus.Active
+                    ? "This candidate was already activated and can no longer be closed."
+                    : "This candidate is already closed.",
+                exception.Message);
+        }
+        else
+        {
+            Assert.Contains(trigger.ToString(), exception.Message);
+            Assert.Contains(from.ToString(), exception.Message);
+        }
+
         Assert.Equal(from, candidate.Status);
         Assert.Equal(tokenHash, candidate.TokenHash);
         Assert.Equal(reviewNote, candidate.ReviewNote);

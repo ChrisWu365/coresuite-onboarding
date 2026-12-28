@@ -7,13 +7,16 @@ import { followUpPhrase, followUpQuestions } from '@/features/hr/shared/onboardi
 import type { Shown } from '@/features/hr/shared/use-shown'
 import type { HealthDetail } from './candidate-show-api'
 import type { CandidateDetail } from './candidates-api'
+import { closingText } from './closing-labels'
 
 /** The one reason kept on the record: why it was closed (AC-46.6) or what the candidate was asked to change (AC-46.22). Submitting clears it. */
-function ReviewNoteAlert({ status, note }: Readonly<{ status: CandidateDetail['status']; note: string | null }>) {
+function ReviewNoteAlert({ candidate }: Readonly<{ candidate: CandidateDetail }>) {
+  const { status, reviewNote: note, closing } = candidate
   if (status === 'Closed') {
+    // AC-46.12: closed after signing, the note belongs to the recorded outcome.
     return (
       <Alert tone="info" title="This candidate is closed">
-        {note && `Reason: ${note}`}
+        {closing ? closingText(closing, note) : note && `Reason: ${note}`}
       </Alert>
     )
   }
@@ -53,7 +56,7 @@ export function CandidateAlerts({ candidate: c, health }: Readonly<{ candidate: 
           }
         />
       )}
-      <ReviewNoteAlert status={c.status} note={c.reviewNote} />
+      <ReviewNoteAlert candidate={c} />
       {c.status === 'PendingReview' && !isWithheld(c.withheld, 'Health') && count > 0 && (
         <Alert tone="warning" title={`${count} health ${followUpPhrase(count)} follow-up`}>
           {topics.length > 0 ? `${joinTopics(topics)}. Check them before you approve.` : 'Check them before you approve.'}

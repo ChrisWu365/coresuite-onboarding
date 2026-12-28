@@ -47,10 +47,10 @@ describe('candidate header', () => {
   })
 
   it.each<[CandidateDetail['status'], string[]]>([
-    ['ReadyForActivation', ['Activate worker']],
+    ['ReadyForActivation', ['Close candidate', 'Activate worker']],
     ['Invited', ['Close candidate', 'Correct details', 'Regenerate link']],
     ['ContractReady', ['Close candidate', 'Regenerate link']],
-    ['ContractSigned', ['Regenerate link']],
+    ['ContractSigned', ['Close candidate', 'Regenerate link']],
   ])('AC-22.16 %s offers its action as a header button', async (status, names) => {
     await open({ status })
 

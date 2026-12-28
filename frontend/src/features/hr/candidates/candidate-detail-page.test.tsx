@@ -123,8 +123,8 @@ describe('candidate detail', () => {
     ['PendingReview', ['Close candidate', 'Request changes', 'Approve & Generate Contract', 'Upload']],
     ['ContractReady', ['Close candidate', 'Regenerate link', 'Upload']],
     // AC-22.16: a signed candidate who lost the link can still reach the H&S induction.
-    ['ContractSigned', ['Regenerate link']],
-    ['ReadyForActivation', ['Activate worker', 'Upload']],
+    ['ContractSigned', ['Close candidate', 'Regenerate link']],
+    ['ReadyForActivation', ['Close candidate', 'Activate worker', 'Upload']],
     ['Closed', ['Upload']],
   ])('AC-13.5 AC-17.2 AC-22.16 offers only the legal actions for %s', async (status, expected) => {
     serveDetail(detailOf({ status }))

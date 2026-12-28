@@ -23,7 +23,7 @@ public enum EmailOutboxStatus
     Sent,
     Failed,
 
-    /// <summary>The admin copied a new link, so the email is no longer wanted. Final.</summary>
+    /// <summary>The email is no longer wanted: the admin copied a new link, or the candidate was closed. Final.</summary>
     Cancelled,
 }
 

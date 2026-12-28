@@ -57,12 +57,25 @@ public class SampleDocumentTests
     {
         var text = Text(ContractSample.Build(), main => main.Document!.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Text>().Select(run => run.Text + "\n"));
 
-        foreach (var heading in new[] { "Parties", "Role and duties", "Place and hours of work", "Wages", "Employment relationship problems", "Employee protection provision", "Termination" })
+        foreach (var heading in new[] { "Parties", "Role and duties", "Place and hours of work", "Wages", "Employment relationship problems", "Employee protection provision", "Conditions of the offer", "Termination" })
         {
             Assert.Contains(heading, text, StringComparison.Ordinal);
         }
 
         Assert.Contains("[", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-49.6")]
+    public void The_contract_sample_asks_for_the_conditions_of_the_offer_under_their_heading()
+    {
+        using var package = new MemoryStream(ContractSample.Build());
+        var paragraphs = DocxTemplate.ReadText(package).ToList();
+
+        var placeholder = paragraphs[paragraphs.IndexOf("Conditions of the offer") + 1];
+        Assert.Equal(
+            "[State each condition of the offer, such as the right to work and the H&S induction, and what happens when one is not met.]",
+            placeholder);
     }
 
     [Fact]

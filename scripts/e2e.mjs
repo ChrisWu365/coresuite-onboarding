@@ -10,9 +10,11 @@
 //    Then checks that the api's metrics and logs reached Prometheus and Loki (scripts/check-observability.mjs,
 //    AC-18.17) with the stack's Grafana password, resolved the same way and never printed.
 // 4. Always removes the isolated stack with its volumes and restarts the local stack if it was running.
+// In a git worktree it uses the main checkout's .env and stops and restarts the main checkout's stack: both hold ports 80 and 443.
 // Exits with Playwright's exit code, or 1 when the stack could not be started or became healthy within 180 s.
 
 import { spawnSync, execFileSync } from 'node:child_process'
+import { readFileSync, statSync } from 'node:fs'
 import { request } from 'node:https'
 import { createServer } from 'node:net'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -23,6 +25,18 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const E2E_PROJECT = 'coresuite-e2e'
 // The E2E stack layers docker-compose.e2e.yml (higher public rate limits: every spec calls from one client IP).
 const E2E_COMPOSE = ['compose', '-p', E2E_PROJECT, '-f', 'docker-compose.yml', '-f', 'docker-compose.e2e.yml']
+
+// In a worktree `.git` is a file that names <main checkout>/.git/worktrees/<name>. Compose reads both variables; what the
+// caller has set wins, and the E2E stack names its own project.
+const gitEntry = path.join(repoRoot, '.git')
+if (statSync(gitEntry).isFile()) {
+  const gitDir = path.resolve(repoRoot, readFileSync(gitEntry, 'utf8').replace(/^gitdir:/, '').trim())
+  const mainRoot = path.resolve(gitDir, '..', '..', '..')
+  process.env.COMPOSE_ENV_FILES ??= path.join(mainRoot, '.env')
+  // The name Compose gives the main checkout's stack: its folder name, lower case, without other characters.
+  process.env.COMPOSE_PROJECT_NAME ??= path.basename(mainRoot).toLowerCase().replace(/[^a-z0-9_-]/g, '')
+}
+
 const HEALTH_URL = 'https://localhost/api/health'
 const HEALTH_TIMEOUT_SECONDS = 180
 
@@ -149,7 +163,8 @@ try {
     console.error(`Could not remove the ${E2E_PROJECT} stack; remove it by hand.`)
     exitCode ||= 1
   }
-  if (localWasRunning && run('docker', ['compose', 'start']) !== 0) {
+  // Only what was running before: a local stack may run with some of its services stopped.
+  if (localWasRunning && run('docker', ['compose', 'start', ...localServices]) !== 0) {
     console.error('Could not restart the local stack; run `docker compose start` from the repo root.')
     exitCode ||= 1
   }

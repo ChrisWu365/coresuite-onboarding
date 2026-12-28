@@ -77,13 +77,17 @@ public sealed partial class EmailOutboxProcessor(
     {
         try
         {
-            if (await onboardingSender.SendAsync(job, ct))
+            switch (await onboardingSender.SendAsync(job, ct))
             {
-                job.MarkSent(now);
-            }
-            else
-            {
-                job.AttemptFailed(OnboardingCompleteSender.NotEligibleCode, now);
+                case CompletionSendResult.Sent:
+                    job.MarkSent(now);
+                    break;
+                case CompletionSendResult.Closed:
+                    job.Cancel(now);
+                    break;
+                default:
+                    job.AttemptFailed(OnboardingCompleteSender.NotEligibleCode, now);
+                    break;
             }
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)

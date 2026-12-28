@@ -59,11 +59,16 @@ public sealed record CandidateHistoryEntry(
     string Action, string? FromStatus, string? ToStatus, string? Reason, string Actor, DateTimeOffset OccurredAt)
 {
     // The reason of an approval is the one text that can state a pay rate (ApproveHandler); the amounts stay in the stored history and are
-    // shown to nobody (AC-41.3). The other reasons are typed by HR.
-    internal static CandidateHistoryEntry From(AuditLog log) => new(
-        log.Action, log.FromStatus, log.ToStatus,
-        log.Action == CandidateAuditActions.Approved && log.Reason is not null ? PayRateChangeText.WithoutAmounts : log.Reason,
-        log.Actor, log.OccurredAt);
+    // shown to nobody (AC-41.3). A closing after signing is told from the candidate (ClosingHistory). The other reasons are typed by HR.
+    internal static CandidateHistoryEntry From(AuditLog log, Candidate candidate) => new(
+        log.Action, log.FromStatus, log.ToStatus, ReasonOf(log, candidate), log.Actor, log.OccurredAt);
+
+    private static string? ReasonOf(AuditLog log, Candidate candidate) => log.Action switch
+    {
+        CandidateAuditActions.Approved when log.Reason is not null => PayRateChangeText.WithoutAmounts,
+        CandidateAuditActions.Closed when candidate.ClosingOutcome is not null => ClosingHistory.Shown(candidate),
+        _ => log.Reason,
+    };
 }
 
 /// <summary>
@@ -77,6 +82,8 @@ public sealed record CandidateHistoryEntry(
 /// <c>HasEnteredDetails</c> is true once the candidate has saved details or uploaded a document: changing the email always
 /// needs <c>pay.read</c>, and for such a candidate <c>sensitive_data.read</c> and <c>health.read</c> as well.
 /// Names, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown.
+/// <c>Closing</c> is what happened to a candidate closed after signing (its note is <c>reviewNote</c>); <c>null</c> otherwise,
+/// also for a candidate closed before signing.
 /// </summary>
 public sealed record CandidateDetail(
     Guid Id,
@@ -109,7 +116,8 @@ public sealed record CandidateDetail(
     CandidateInduction? Induction,
     PreviousEmploymentInfo? PreviousEmployment,
     IReadOnlyList<WithheldGroup> Withheld,
-    bool HasEnteredDetails)
+    bool HasEnteredDetails,
+    CandidateClosing? Closing)
 {
     internal static CandidateDetail From(
         Candidate candidate, IEnumerable<AuditLog> history, IReadOnlyList<DocumentResponse> documents, CandidateAgreementInfo agreement,
@@ -131,7 +139,7 @@ public sealed record CandidateDetail(
         candidate.ReviewNote,
         candidate.ConvertedEmployeeId,
         candidate.UpdatedAt,
-        [.. history.Select(CandidateHistoryEntry.From)],
+        [.. history.Select(log => CandidateHistoryEntry.From(log, candidate))],
         documents,
         access.Pay ? candidate.PayRate is not null : null,
         CandidateOnboardingDetail.From(OnboardingDetails.From(candidate, DateTimeOffset.UtcNow), access),
@@ -144,7 +152,8 @@ public sealed record CandidateDetail(
         agreement.Induction is { } induction && !access.Personal ? induction with { IpAddressMasked = null } : agreement.Induction,
         previousEmployment,
         access.Withheld(),
-        hasEnteredDetails);
+        hasEnteredDetails,
+        CandidateClosing.From(candidate));
 }
 
 /// <summary>
@@ -212,6 +221,9 @@ internal static class CandidateErrors
 
     public static readonly Error AgreementDocumentLocked = new(
         ErrorKind.Conflict, "agreement_document_locked", "The agreement was generated for this candidate; its document cannot be replaced.");
+
+    public static readonly Error SignedDocumentLocked = new(
+        ErrorKind.Conflict, "signed_document_locked", "The signed agreement cannot be replaced.");
 
     // AC-02.37: the activation has no email field of its own, so it is reported under "status".
     public static readonly Error EmployeeEmailTaken = new(

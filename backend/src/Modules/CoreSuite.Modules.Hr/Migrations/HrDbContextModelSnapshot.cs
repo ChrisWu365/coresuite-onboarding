@@ -96,6 +96,11 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("ClosingOutcome")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("closing_outcome");
+
                     b.Property<Guid?>("ContractTemplateVersionId")
                         .HasColumnType("uuid")
                         .HasColumnName("contract_template_version_id");
@@ -181,6 +186,15 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("updated_by");
 
+                    b.Property<string>("WithdrewBy")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("withdrew_by");
+
+                    b.Property<DateOnly?>("WithdrewOn")
+                        .HasColumnType("date")
+                        .HasColumnName("withdrew_on");
+
                     b.Property<string>("address_ciphertext")
                         .HasColumnType("text")
                         .HasColumnName("address");
@@ -251,6 +265,10 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("text")
                         .HasColumnName("tax_code");
 
+                    b.Property<string>("unmet_condition_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("unmet_condition");
+
                     b.Property<string>("visa_expiry_date_ciphertext")
                         .HasColumnType("text")
                         .HasColumnName("visa_expiry_date");
@@ -277,7 +295,10 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_candidates_converted_employee_id");
 
-                    b.ToTable("candidates", "hr");
+                    b.ToTable("candidates", "hr", t =>
+                        {
+                            t.HasCheckConstraint("ck_candidates_closing_fields", "CASE COALESCE(closing_outcome, '')\n    WHEN '' THEN withdrew_on IS NULL AND withdrew_by IS NULL AND unmet_condition IS NULL\n    WHEN 'Withdrew' THEN withdrew_on IS NOT NULL AND withdrew_by IS NOT NULL AND unmet_condition IS NULL\n    WHEN 'ConditionNotMet' THEN withdrew_on IS NULL AND withdrew_by IS NULL AND unmet_condition IS NOT NULL\n    WHEN 'EnteredInError' THEN withdrew_on IS NULL AND withdrew_by IS NULL AND unmet_condition IS NULL\n    ELSE FALSE\nEND");
+                        });
 
                     b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });

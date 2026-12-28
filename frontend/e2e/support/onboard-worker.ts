@@ -31,14 +31,21 @@ async function adminHeaders(page: Page): Promise<Record<string, string>> {
   return { Authorization, 'X-Tenant-Id': tenants[0].id }
 }
 
-/** The candidate side through the public API: details, submit, sign the agreement, pass every H&S quiz, sign the declaration. */
-async function finishPortal(request: APIRequestContext, token: string) {
+const signature = { drawnSignaturePng: null, typedSignature: legalName }
+
+/** The candidate side through the public API up to the signed agreement: details, submit, sign (review off). */
+export async function signAgreement(request: APIRequestContext, token: string) {
   const base = `/api/public/candidates/${token}`
-  const signature = { drawnSignaturePng: null, typedSignature: legalName }
   await completeSteps(request, token)
   // With review off the submit generates the agreement through the converter, which can take a few seconds.
   await must(request.post(`${base}/submit`, { timeout: 90_000 }), 'submit')
   await must(request.post(`${base}/agreement/sign`, { data: { consent: true, ...signature }, timeout: 60_000 }), 'sign the agreement')
+}
+
+/** The candidate side through the public API: up to the signed agreement, pass every H&S quiz, sign the declaration. */
+async function finishPortal(request: APIRequestContext, token: string) {
+  const base = `/api/public/candidates/${token}`
+  await signAgreement(request, token)
   const induction = (await (await must(request.get(`${base}/induction`), 'read the induction')).json()) as {
     items: { versionId: string; hasQuiz: boolean; questions: unknown[] }[]
   }

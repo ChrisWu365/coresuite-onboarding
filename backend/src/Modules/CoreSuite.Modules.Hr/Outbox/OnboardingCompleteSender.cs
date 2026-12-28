@@ -6,6 +6,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Outbox;
 
+/// <summary>What became of one candidate job at send time.</summary>
+public enum CompletionSendResult
+{
+    Sent,
+    NotEligible,
+
+    /// <summary>The candidate was closed: the email is no longer wanted.</summary>
+    Closed,
+}
+
 /// <summary>
 /// Sends the completion email of one candidate job (AC-16.12): the recipient is read from the candidate and the files from
 /// storage at send time, so a job holds no address and no copy. One email per call, because the attachments make it too
@@ -30,14 +40,19 @@ public sealed class OnboardingCompleteSender(HrDbContext db, IFileStorageService
     private static bool IsEligible(Candidate candidate) =>
         candidate.Status is CandidateStatus.ReadyForActivation or CandidateStatus.Active;
 
-    /// <summary>Sends the job's email, or throws; the caller records the outcome. Returns false when the candidate is not eligible.</summary>
-    public async Task<bool> SendAsync(EmailOutboxItem job, CancellationToken ct)
+    /// <summary>Sends the job's email, or throws; the caller records the outcome. Nothing is sent unless the result is <c>Sent</c>.</summary>
+    public async Task<CompletionSendResult> SendAsync(EmailOutboxItem job, CancellationToken ct)
     {
         // Share lock: a conversion waits until this send's transaction ends, so the candidate cannot change under it.
         var candidate = await db.LockCandidateForUseAsync(job.CandidateId!.Value, ct);
+        if (candidate?.Status == CandidateStatus.Closed)
+        {
+            return CompletionSendResult.Closed;
+        }
+
         if (candidate is null || !IsEligible(candidate))
         {
-            return false;
+            return CompletionSendResult.NotEligible;
         }
 
         var (attachments, omitted) = await LoadAttachmentsAsync(candidate.Id, ct);
@@ -45,7 +60,7 @@ public sealed class OnboardingCompleteSender(HrDbContext db, IFileStorageService
             EmailTemplateKey.OnboardingComplete, new Dictionary<string, string> { ["Name"] = candidate.FullName }, ct);
         var body = omitted ? $"{email.Body}\n\n{OmittedNotice}" : email.Body;
         await emailSender.SendAsync(nameof(EmailTemplateKey.OnboardingComplete), candidate.Email, email.Subject!, body, ct, attachments, await tenantMail.IdentityAsync(ct));
-        return true;
+        return CompletionSendResult.Sent;
     }
 
     // Order matters when the cap bites: the signed agreement and the signed acknowledgement always go, then the H&S PDFs in
