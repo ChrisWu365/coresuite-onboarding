@@ -33,11 +33,15 @@ type Call = { method: string; path: string; query: string }
  */
 export function serveEmployees(employees: Employee[], detailFor?: (id: string) => EmployeeDetail, sites: Site[] = []) {
   const calls: Call[] = []
-  mockApi((method, url) => {
+  mockApi((method, url, body) => {
     if (url.pathname === '/api/admin/sites') return { status: 200, body: sites }
     calls.push({ method, path: url.pathname, query: url.search })
     const requestedId = /^\/api\/admin\/employees\/([^/]+)$/.exec(url.pathname)?.[1]
     if (requestedId && detailFor) return { status: 200, body: detailFor(requestedId) }
+    // What the detail page loads beside the employee; the list of employees would crash it.
+    const sensitive = sensitiveReply(method, url, body)
+    if (sensitive) return sensitive
+    if (/^\/api\/admin\/employees\/[^/]+\//.test(url.pathname)) return { status: 200, body: [] }
     const status = url.searchParams.get('lifecycleStatus')
     const siteId = url.searchParams.get('siteId')
     const matches = (e: Employee) =>

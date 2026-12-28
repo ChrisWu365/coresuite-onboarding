@@ -64,6 +64,9 @@ export function serve(
     const call = { method, path: url.pathname, query: url.search, body }
     calls.push(call)
     if (method !== 'GET') return write(call)
+    // The view log is no list of candidates: with one, the page crashes as soon as the answer is shown.
+    const sensitive = sensitiveReply(method, url, body)
+    if (sensitive) return sensitive
     if (url.pathname === '/api/admin/contract-templates') return { status: 200, body: templates }
     const requestedId = /^\/api\/admin\/candidates\/([^/]+)$/.exec(url.pathname)?.[1]
     if (requestedId && detailFor) return { status: 200, body: detailFor(requestedId) }
