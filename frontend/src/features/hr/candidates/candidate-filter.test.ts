@@ -3,7 +3,7 @@ import { focusName, viewQuery } from './candidate-filter'
 
 describe('candidate view', () => {
   it('AC-47.11 asks for the tab the view names, In progress by default', () => {
-    expect([{}, { tab: 'needs-you' as const }, { tab: 'waiting' as const }, { tab: 'finished' as const }].map(viewQuery)).toEqual([
+    expect([{}, { tab: 'needs-you' as const }, { tab: 'waiting' as const }, { tab: 'finished' as const }].map((view) => viewQuery(view))).toEqual([
       { tab: 'InProgress' },
       { tab: 'NeedsYou' },
       { tab: 'WaitingOnCandidate' },
