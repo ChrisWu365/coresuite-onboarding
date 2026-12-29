@@ -10,10 +10,13 @@ namespace CoreSuite.Api;
 /// turns that cancellation into an <see cref="OperationCanceledException"/>, so a <see cref="PostgresException"/> 57014 is always the
 /// server's own <c>statement_timeout</c>. The exception is searched through its inner exceptions because EF
 /// wraps it (<c>DbUpdateException</c>, <c>InvalidOperationException</c> from a retrying execution).
+/// A <see cref="ServerBusyException"/> (a shared resource of the process stayed taken) is answered the same way, with its own reason.
 /// </summary>
 public sealed partial class DatabaseTimeoutExceptionHandler(IProblemDetailsService problemDetails, ILogger<DatabaseTimeoutExceptionHandler> logger) : IExceptionHandler
 {
     public const string Reason = "database_busy";
+
+    public const string ServerReason = "server_busy";
 
     public const string Message = "The system is busy. Please try again.";
 
@@ -21,13 +24,23 @@ public sealed partial class DatabaseTimeoutExceptionHandler(IProblemDetailsServi
 
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        if (TimeoutIn(exception) is not { } timeout)
+        var timeout = TimeoutIn(exception);
+        if (timeout is null && exception is not ServerBusyException)
         {
             return false;
         }
 
-        // The endpoint and the SQLSTATE only: the exception text carries the statement and its parameters.
-        LogBusy(logger, httpContext.GetEndpoint()?.DisplayName ?? httpContext.Request.Path.Value, timeout.SqlState);
+        var endpoint = httpContext.GetEndpoint()?.DisplayName ?? httpContext.Request.Path.Value;
+        if (timeout is null)
+        {
+            LogServerBusy(logger, endpoint);
+        }
+        else
+        {
+            // The endpoint and the SQLSTATE only: the exception text carries the statement and its parameters.
+            LogBusy(logger, endpoint, timeout.SqlState);
+        }
+
         httpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
         httpContext.Response.Headers.RetryAfter = RetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
         return await problemDetails.TryWriteAsync(new ProblemDetailsContext
@@ -37,7 +50,7 @@ public sealed partial class DatabaseTimeoutExceptionHandler(IProblemDetailsServi
             {
                 Status = StatusCodes.Status503ServiceUnavailable,
                 Detail = Message,
-                Extensions = { [ResultControllerBase.ReasonExtension] = Reason },
+                Extensions = { [ResultControllerBase.ReasonExtension] = timeout is null ? ServerReason : Reason },
             },
         });
     }
@@ -57,4 +70,7 @@ public sealed partial class DatabaseTimeoutExceptionHandler(IProblemDetailsServi
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The database was busy for {Endpoint} (SQLSTATE {SqlState}): answered 503.")]
     private static partial void LogBusy(ILogger logger, string? endpoint, string sqlState);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The server was busy for {Endpoint}: answered 503.")]
+    private static partial void LogServerBusy(ILogger logger, string? endpoint);
 }

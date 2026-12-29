@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.Modules.Hr.Encryption;
+using CoreSuite.Modules.Hr.Features.Documents;
 using CoreSuite.Modules.Hr.Features.ContractTemplates.CreateContractTemplate;
 using CoreSuite.Modules.Hr.Features.ContractTemplates.GetContractTemplate;
 using CoreSuite.Modules.Hr.Features.ContractTemplates.ListContractTemplates;
@@ -125,6 +126,7 @@ public static partial class DependencyInjection
         services.AddSingleton<IValidator<ChangeLastDayRequest>, ChangeLastDayValidator>();
         services.AddScoped<ChangeLastDayHandler>();
         services.AddSingleton<IValidator<PreviewImportRequest>, PreviewImportValidator>();
+        services.AddSingleton(_ => new OfficeParsing(TimeSpan.FromSeconds(15)));
         services.AddScoped<ImportPlanner>();
         services.AddScoped<PreviewImportHandler>();
         services.AddSingleton<IValidator<RunImportRequest>, RunImportValidator>();

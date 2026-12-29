@@ -87,8 +87,8 @@ internal static class PersonEmails
     }
 
     /// <summary>
-    /// Who holds each of many addresses, for the import: the employed person, an open candidate, the latest former employee.
-    /// Projections only, so nothing is decrypted.
+    /// Who holds each of many addresses, for the import: the employed person (also one who had the address before they came
+    /// back), an open candidate, the latest former employee. Projections only, so nothing is decrypted.
     /// </summary>
     public static async Task<KnownPeople> FindByFingerprintsAsync(this HrDbContext db, List<string> fingerprints, CancellationToken ct)
     {
@@ -104,13 +104,40 @@ internal static class PersonEmails
             .Where(candidate => fingerprints.Contains(EF.Property<string>(candidate, IndexColumn)))
             .Select(candidate => EF.Property<string>(candidate, IndexColumn))
             .ToListAsync(ct);
+        var current = employees.Where(row => row.LifecycleStatus != LifecycleStatus.Inactive).ToDictionary(row => row.Fingerprint, row => row.Id);
+        var former = employees.Where(row => row.LifecycleStatus == LifecycleStatus.Inactive).ToList();
+        var returned = await db.FindEmployedSuccessorsAsync([.. former.Select(row => row.Id)], ct);
+        // Someone who came back and changed their email since still works here: importing them would create them twice.
+        foreach (var row in former.Where(row => returned.ContainsKey(row.Id)))
+        {
+            current.TryAdd(row.Fingerprint, returned[row.Id]);
+        }
+
         return new KnownPeople(
-            employees.Where(row => row.LifecycleStatus != LifecycleStatus.Inactive).ToDictionary(row => row.Fingerprint, row => row.Id),
+            current,
             candidates.ToHashSet(StringComparer.Ordinal),
-            employees.Where(row => row.LifecycleStatus == LifecycleStatus.Inactive)
-                .GroupBy(row => row.Fingerprint)
-                .ToDictionary(group => group.Key, group => group.First().Id));
+            former.GroupBy(row => row.Fingerprint).ToDictionary(group => group.Key, group => group.First().Id));
     }
+
+    /// <summary>
+    /// For each of the ended employments that leads, over one or several returns (<see cref="Employee.PreviousEmployeeId"/>),
+    /// to an employed record: that record. One statement, however long the chains are; <c>UNION</c> ends it on a cycle too.
+    /// </summary>
+    private static async Task<Dictionary<Guid, Guid>> FindEmployedSuccessorsAsync(this HrDbContext db, Guid[] formerIds, CancellationToken ct)
+    {
+        var found = await db.Database.SqlQuery<Successor>($"""
+            WITH RECURSIVE chain AS (
+                SELECT e.id AS former_id, e.id, e.lifecycle_status FROM hr.employees AS e
+                WHERE e.tenant_id = {db.RequiredTenantId()} AND e.id = ANY({formerIds})
+                UNION
+                SELECT c.former_id, n.id, n.lifecycle_status FROM chain AS c
+                JOIN hr.employees AS n ON n.previous_employee_id = c.id AND n.tenant_id = {db.RequiredTenantId()})
+            SELECT former_id AS "FormerId", id AS "EmployedId" FROM chain WHERE lifecycle_status <> 'Inactive'
+            """).ToListAsync(ct);
+        return found.ToDictionary(row => row.FormerId, row => row.EmployedId);
+    }
+
+    private sealed record Successor(Guid FormerId, Guid EmployedId);
 
     /// <summary>The names of the list that an employed person has, ignoring case (as the database compares it).</summary>
     public static async Task<HashSet<string>> FindEmployedNamesAsync(this HrDbContext db, string[] names, CancellationToken ct)

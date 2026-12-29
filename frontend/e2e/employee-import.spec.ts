@@ -1,12 +1,12 @@
-import { readFile } from 'node:fs/promises'
-import { expect, test } from '@playwright/test'
+import { readFile, writeFile } from 'node:fs/promises'
+import { expect, test, type Locator } from '@playwright/test'
 import { showAllHistory } from './support/history'
 import { signIn } from './support/sign-in'
 import { fillTemplate } from './support/spreadsheet'
 
 const xlsx = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
-test('AC-54.32 the admin downloads the template, fixes an error, imports a worker and finds them with their site', async ({ page }) => {
+test('AC-54.32 the admin downloads the template, fixes an error, imports a worker and finds them with their site', async ({ page }, testInfo) => {
   // The database is shared and never reset: every run needs its own names.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const name = `E2E Import ${suffix}`
@@ -25,7 +25,18 @@ test('AC-54.32 the admin downloads the template, fixes an error, imports a worke
   const template = await readFile(await (await downloading).path())
 
   const upload = (buffer: Buffer) => page.getByLabel('Spreadsheet').setInputFiles({ name: 'our-people.xlsx', mimeType: xlsx, buffer })
-  await upload(fillTemplate(template, [person('soon')]))
+  // AC-54.5: a refused file is corrected on disk and chosen again under the same path, through the real file chooser:
+  // Chromium fires nothing for a path the field still holds.
+  const path = testInfo.outputPath('our-people.xlsx')
+  const chooseThrough = async (control: Locator, content: Buffer | string) => {
+    await writeFile(path, content)
+    const choosing = page.waitForEvent('filechooser')
+    await control.click()
+    await (await choosing).setFiles(path)
+  }
+  await chooseThrough(page.getByText('or drag it here'), 'not a spreadsheet')
+  await expect(page.getByLabel('Spreadsheet')).toHaveAttribute('aria-invalid', 'true')
+  await chooseThrough(page.getByRole('button', { name: 'Replace' }), fillTemplate(template, [person('soon')]))
 
   await expect(page.getByRole('alert').filter({ hasText: '1 row needs fixing before you can import' })).toBeVisible()
   const row = page.getByRole('row', { name: new RegExp(name) })

@@ -65,7 +65,10 @@ internal static class ImportWorkbooks
     private static string Override(string part, string kind) =>
         $"<Override PartName=\"{part}\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.{kind}+xml\"/>";
 
-    public static byte[] Zip(IReadOnlyDictionary<string, string> parts)
+    public static byte[] Zip(IReadOnlyDictionary<string, string> parts) =>
+        ZipBytes(parts.ToDictionary(part => part.Key, part => Encoding.UTF8.GetBytes(part.Value)));
+
+    public static byte[] ZipBytes(IReadOnlyDictionary<string, byte[]> parts)
     {
         using var stream = new MemoryStream();
         using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
@@ -73,7 +76,7 @@ internal static class ImportWorkbooks
             foreach (var (name, content) in parts)
             {
                 using var entry = archive.CreateEntry(name, CompressionLevel.Fastest).Open();
-                entry.Write(Encoding.UTF8.GetBytes(content));
+                entry.Write(content);
             }
         }
 

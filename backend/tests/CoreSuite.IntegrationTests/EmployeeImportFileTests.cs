@@ -46,6 +46,22 @@ public class EmployeeImportFileTests(ApiFactory factory)
         await AssertFileErrorAsync(response, chunked ? "The file could not be uploaded. It must be an .xlsx file of at most 2 MB." : TooLarge);
     }
 
+    // Cut off before its closing boundary, as a broken client or proxy sends it.
+    [Theory]
+    [InlineData(Url)]
+    [InlineData(Url + "/preview")]
+    public async Task A_body_cut_off_before_its_closing_boundary_is_400_under_file(string url)
+    {
+        using var admin = await AdminAsync();
+        using var content = new ByteArrayContent(
+            "--cut\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.xlsx\"\r\n\r\nPK"u8.ToArray());
+        content.Headers.TryAddWithoutValidation("Content-Type", "multipart/form-data; boundary=cut");
+
+        using var response = await admin.PostAsync(url, content);
+
+        await AssertFileErrorAsync(response, "The file could not be uploaded. It must be an .xlsx file of at most 2 MB.");
+    }
+
     private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string url, byte[] content, bool chunked = false)
     {
         var file = new ByteArrayContent(content);

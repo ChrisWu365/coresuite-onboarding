@@ -1,6 +1,5 @@
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
-using CoreSuite.Modules.Hr.ContractTemplates;
 using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Features.Documents;
@@ -24,9 +23,11 @@ public sealed record GeneratedAgreement(string? NewToken);
 /// <remarks>
 /// The caller has opened the transaction and holds the candidate's row lock, so two requests cannot generate two
 /// agreements. The conversion runs before any file is stored: a converter failure leaves nothing behind.
+/// The merge may wait for a parsing slot (<see cref="OfficeParsing"/>) while the caller's locks are held: it depends on what
+/// those locks protect. A slot holder never needs them, the wait is bounded, and giving up (503) rolls the transaction back.
 /// </remarks>
 public sealed partial class AgreementGenerator(
-    HrDbContext db, IFileStorageService storage, IPdfConverter converter, ILogger<AgreementGenerator> logger)
+    HrDbContext db, IFileStorageService storage, IPdfConverter converter, OfficeParsing parsing, ILogger<AgreementGenerator> logger)
 {
     private readonly DocumentFileCommit _commit = new(storage);
 
@@ -77,7 +78,7 @@ public sealed partial class AgreementGenerator(
         using var buffer = new MemoryStream();
         await stored.CopyToAsync(buffer, ct);
         buffer.Position = 0;
-        return DocxTemplate.Merge(buffer, values);
+        return await parsing.MergeAsync(buffer, values, ct);
     }
 
     private async Task<(string? Token, string? ReplacedStorageKey)> SaveAsync(

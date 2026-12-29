@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { chooseSpreadsheet, contents, held, press, readyPreview, serveImport, type Reply } from '@/test/employee-import'
@@ -107,6 +107,60 @@ describe('import: confirming', () => {
     expect(screen.queryByRole('alert')).toBeNull()
     expect(sent.preview).toHaveLength(2)
     expect(document.activeElement?.textContent).toBe('our-people.xlsx')
+  })
+
+  /** The import's answer was lost, and "Check again" gets `again`. */
+  async function checkAgainAfterLost(again: Reply, run: () => Reply | Promise<Reply> = () => Promise.reject(new TypeError('Failed to fetch'))) {
+    let previews = 0
+    serveImport({ preview: () => (++previews === 1 ? { status: 200, body: readyPreview() } : again), run })
+    const router = renderApp('/app/employees/import')
+    await chooseSpreadsheet()
+    await press('Import 2 people')
+    await press('Check again')
+    return router
+  }
+
+  it.each([
+    ['403', { status: 403, body: { title: 'Forbidden', reason: 'permission_denied' } }, 'You do not have permission to do this.'],
+    ['400', { status: 400, body: { title: 'x', errors: { file: ['The file has no rows.'] } } }, 'The file has no rows.'],
+  ])('AC-54.1 a %s on "Check again" drops the file, shows and focuses the refusal, and leaves nothing unsaved', async (_, again, message) => {
+    const router = await checkAgainAfterLost(again)
+
+    expect((await screen.findByRole('alert')).textContent).toBe(message)
+    const input = screen.getByLabelText<HTMLInputElement>('Spreadsheet')
+    expect(document.activeElement).toBe(input)
+    expect(input.getAttribute('aria-describedby')).toContain(screen.getByRole('alert').id)
+    expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull()
+    expect(screen.queryByText('our-people.xlsx')).toBeNull()
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Employees' }))
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/app/employees'))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
+  it('AC-54.23 says that CoreSuite is busy when "Check again" after a lost import is answered with 503, and claims no more', async () => {
+    await checkAgainAfterLost({ status: 503 })
+
+    const alert = await screen.findByRole('alert')
+    await vi.waitFor(() => expect(alert.isConnected ? alert.textContent : screen.getByRole('alert').textContent).toContain('CoreSuite is busy'))
+    expect(screen.getByRole('alert').textContent).toContain('We still do not know whether the import was saved.')
+    expect(screen.getByRole('alert').textContent).not.toContain('Nothing was imported')
+    expect(screen.getByRole('button', { name: 'Check again' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Import \d/ })).toBeNull()
+  })
+
+  it('AC-54.23 says that CoreSuite is busy and nothing was imported when the check after a 409 is answered with 503', async () => {
+    let previews = 0
+    serveImport({
+      preview: () => (++previews === 1 ? { status: 200, body: readyPreview() } : { status: 503 }),
+      run: () => ({ status: 409, body: { title: 'Conflict', errors: { status: ['changed'] } } }),
+    })
+    await previewed()
+
+    await press('Import 2 people')
+
+    const text = (await screen.findByRole('alert')).textContent
+    expect(text).toContain('CoreSuite is busy')
+    expect(text).toContain('Nothing was imported.')
   })
 
   it('AC-54.23 offers the same file again after a 503', async () => {

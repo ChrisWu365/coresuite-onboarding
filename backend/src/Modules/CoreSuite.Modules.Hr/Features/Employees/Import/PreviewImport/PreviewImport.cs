@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.Features.Documents;
 using CoreSuite.SharedKernel;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
@@ -18,19 +19,19 @@ public sealed class PreviewImportValidator : AbstractValidator<PreviewImportRequ
 }
 
 /// <summary>Says what importing the file would do; saves nothing.</summary>
-public sealed class PreviewImportHandler(ImportPlanner planner)
+public sealed class PreviewImportHandler(ImportPlanner planner, OfficeParsing parsing)
 {
     public async Task<Result<EmployeeImportPreview>> HandleAsync(PreviewImportRequest request, CancellationToken ct)
     {
         var content = await ImportContent.ReadAsync(request.File!, ct);
-        var read = ImportSheet.Read(content);
+        var read = await parsing.ReadSheetAsync(content, ct);
         if (!read.IsSuccess)
         {
             return Result.Failure<EmployeeImportPreview>(read.Error);
         }
 
         var today = WorkCalendar.Today(DateTimeOffset.UtcNow);
-        var plan = await planner.BuildAsync(read.Value, today, ct);
+        var plan = await planner.BuildAsync(read.Value, today, forUse: false, ct);
         return Result.Success(plan.Preview(content, today));
     }
 }

@@ -24,17 +24,18 @@ public sealed class CreateContractTemplateRequest
 
 public sealed class CreateContractTemplateValidator : AbstractValidator<CreateContractTemplateRequest>
 {
-    public CreateContractTemplateValidator()
+    public CreateContractTemplateValidator(OfficeParsing parsing)
     {
         RuleFor(request => request.Title)
             .Cascade(CascadeMode.Stop)
             .Must(title => !string.IsNullOrWhiteSpace(title)).WithMessage(ContractTemplate.TitleRequired.Message)
             .Must(title => title!.Trim().Length <= ContractTemplate.TitleMaxLength).WithMessage(ContractTemplate.TitleTooLong.Message);
-        RuleFor(request => request.File).DocxFile(rejectSample: true);
+        RuleFor(request => request.File).DocxFile(parsing, rejectSample: true);
     }
 }
 
-public sealed class CreateContractTemplateHandler(HrDbContext db, ICurrentUser currentUser, IFileStorageService storage)
+public sealed class CreateContractTemplateHandler(
+    HrDbContext db, ICurrentUser currentUser, IFileStorageService storage, OfficeParsing parsing)
 {
     private readonly DocumentFileCommit _commit = new(storage);
 
@@ -48,7 +49,7 @@ public sealed class CreateContractTemplateHandler(HrDbContext db, ICurrentUser c
         var publisher = currentUser.RequireEmail();
 
         // Everything that can refuse the request runs before the file is stored, so a refusal leaves nothing behind.
-        if (ContractTemplateFiles.Inspect(file) is { } fileError)
+        if (await ContractTemplateFiles.InspectAsync(parsing, file, ct) is { } fileError)
         {
             return Result.Failure<ContractTemplateResponse>(fileError);
         }

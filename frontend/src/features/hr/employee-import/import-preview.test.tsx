@@ -1,11 +1,15 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
+import { chooseInBrowser } from '@/test/choose-file'
 import { chooseSpreadsheet, held, importRow, press, readyPreview, serveImport, spreadsheet, type Reply } from '@/test/employee-import'
 import { renderApp } from '@/test/render-app'
 import { signInAs } from '@/test/roles'
+import { previewImport } from './employee-import-api'
 
 vi.mock('@/auth/userManager')
+// The real calls, watched: a test can wait for the very answer it releases.
+vi.mock('./employee-import-api', { spy: true })
 
 beforeEach(() => {
   vi.mocked(getAccessToken).mockResolvedValue('token-123')
@@ -59,6 +63,25 @@ describe('import: choosing and checking the file', () => {
     expect(screen.getByLabelText('Spreadsheet').getAttribute('aria-invalid')).toBe('true')
   })
 
+  // Chromium fires no `change` for the same path again while the field still holds it.
+  it.each([
+    ['the server', 'PK-first-file'],
+    ['the size limit', 'x'.repeat(2 * 1024 * 1024 + 1)],
+  ])('AC-54.5 empties the file field after a file refused by %s, so the corrected one can be chosen under the same name', async (_by, content) => {
+    serveImport({ preview: () => ({ status: 400, body: { title: 'x', errors: { file: ['The file has no rows.'] } } }) })
+    renderApp('/app/employees/import')
+    const input = await screen.findByLabelText<HTMLInputElement>('Spreadsheet')
+    input.focus()
+
+    chooseInBrowser(input, spreadsheet(content))
+
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(input.value).toBe('')
+    expect(screen.getByText('our-people.xlsx')).toBeTruthy()
+    expect(screen.getByLabelText('Spreadsheet')).toBe(input)
+    expect(document.activeElement).toBe(input)
+  })
+
   it('AC-54.5 does not send a file over 2 MB', async () => {
     const sent = serveImport()
     renderApp('/app/employees/import')
@@ -94,6 +117,16 @@ describe('import: choosing and checking the file', () => {
     expect(await screen.findByRole('button', { name: 'Import 2 people' })).toBeTruthy()
   })
 
+  it('AC-54.23 says that CoreSuite is busy when the check is answered with 503', async () => {
+    serveImport({ preview: () => ({ status: 503 }) })
+    renderApp('/app/employees/import')
+
+    await chooseSpreadsheet()
+
+    expect((await screen.findByRole('alert')).textContent).toBe('CoreSuite is busy. Try again.')
+    expect(screen.getByRole('button', { name: 'Check again' })).toBeTruthy()
+  })
+
   it('does not let the answer for an earlier file win over the later one', async () => {
     const first = held<Reply>()
     let calls = 0
@@ -105,8 +138,11 @@ describe('import: choosing and checking the file', () => {
     expect(screen.getByRole('status').textContent).toBe('Checking the file… Nothing is saved.')
     await chooseSpreadsheet(spreadsheet('PK-second', 'second.xlsx'))
     await screen.findByRole('button', { name: 'Import 2 people' })
-    first.release({ status: 200, body: readyPreview({ toImport: 9 }) })
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    // The page waits for this call since before the test does, so it has had its turn when this one gets the answer.
+    await act(async () => {
+      first.release({ status: 200, body: readyPreview({ toImport: 9 }) })
+      await vi.mocked(previewImport).mock.results[0]!.value
+    })
 
     expect(screen.queryByRole('button', { name: 'Import 9 people' })).toBeNull()
     expect(screen.getByRole('heading', { name: 'second.xlsx' })).toBeTruthy()
@@ -156,6 +192,17 @@ describe('import: the preview', () => {
     expect(rowNames()).toEqual(['Grace Holm', 'Peter Marsh'])
     await press('To import 1')
     expect(rowNames()).toEqual(['Aroha Ngata'])
+  })
+
+  it('AC-54.6 shows when a site assignment starts, with the month as a word', async () => {
+    const rows = [importRow(2, 'Aroha Ngata', { siteName: 'Wiri', siteStartDate: '2025-04-03' }), importRow(3, 'Sione Tau', { siteName: 'Wiri' })]
+    serveImport({ preview: () => ({ status: 200, body: readyPreview({ rows }) }) })
+    renderApp('/app/employees/import')
+
+    await chooseSpreadsheet()
+
+    expect((await screen.findByRole('row', { name: /Aroha/ })).textContent).toContain('from 3 Apr 2025')
+    expect(screen.getByRole('row', { name: /Sione/ }).textContent).not.toContain('from')
   })
 
   it('AC-54.20 offers no import when there is nobody to import', async () => {

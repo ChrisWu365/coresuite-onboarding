@@ -44,6 +44,15 @@ public class EmployeeImportTaskTests(ApiFactory factory)
         return document;
     }
 
+    private static async Task PublishAsync(HrDbContext db, HsDocument document)
+    {
+        var file = Document.ForHsDocument("hs.pdf", "application/pdf", 1, $"hs-{Guid.NewGuid():N}");
+        db.Documents.Add(file);
+        await db.SaveChangesAsync();
+        db.HsDocumentVersions.Add(document.PublishVersion(file.Id, Quiz, HsSourceFormat.Pdf, DateTimeOffset.UtcNow));
+        await db.SaveChangesAsync();
+    }
+
     private static async Task<DashboardTask?> TaskAsync(HrDbContext db, ICurrentMember? member = null) =>
         (await new DashboardOverviewHandler(db, member ?? FakeMember.All).HandleAsync(CancellationToken.None))
         .Compliance.SingleOrDefault(task => task.Kind == DashboardTaskKind.HsMissing);
@@ -57,7 +66,15 @@ public class EmployeeImportTaskTests(ApiFactory factory)
             var covered = Worker("Covered");
             var partly = Worker("Partly");
             var never = Worker("Never");
-            foreach (var worker in new[] { partly, never, covered })
+            var acknowledged = Worker("Acknowledged");
+            var outdated = Worker("Outdated");
+            var leaving = Worker("Leaving");
+            var left = Worker("Left");
+            var today = new DateOnly(2026, 1, 1);
+            leaving.StartOffboarding(today, null, today);
+            left.StartOffboarding(today, null, today);
+            left.CompleteOffboarding();
+            foreach (var worker in new[] { partly, never, covered, acknowledged, outdated, leaving, left })
             {
                 db.Employees.Add(worker);
                 await db.SaveChangesAsync();
@@ -67,10 +84,17 @@ public class EmployeeImportTaskTests(ApiFactory factory)
             var noMandatory = await TaskAsync(db);
             var first = await AddDocumentAsync(db);
             var second = await AddDocumentAsync(db);
+            await PublishAsync(db, first);
+            await PublishAsync(db, second);
+            var read = new[] { first, second }.Select(document => HsAcknowledgement.Create(acknowledged.Id, document.Id, 2, DateTimeOffset.UtcNow)).ToList();
+            read.ForEach(row => row.Acknowledge(DateTimeOffset.UtcNow));
+            db.HsAcknowledgements.AddRange(read);
             db.HsAcknowledgements.AddRange(
-                HsAcknowledgement.Create(covered.Id, first.Id, 1, DateTimeOffset.UtcNow),
-                HsAcknowledgement.Create(covered.Id, second.Id, 1, DateTimeOffset.UtcNow),
-                HsAcknowledgement.Create(partly.Id, first.Id, 1, DateTimeOffset.UtcNow));
+                HsAcknowledgement.Create(covered.Id, first.Id, 2, DateTimeOffset.UtcNow),
+                HsAcknowledgement.Create(covered.Id, second.Id, 2, DateTimeOffset.UtcNow),
+                HsAcknowledgement.Create(outdated.Id, first.Id, 1, DateTimeOffset.UtcNow),
+                HsAcknowledgement.Create(outdated.Id, second.Id, 1, DateTimeOffset.UtcNow),
+                HsAcknowledgement.Create(partly.Id, first.Id, 2, DateTimeOffset.UtcNow));
             await db.SaveChangesAsync();
 
             var tasks = (await new DashboardOverviewHandler(db, FakeMember.All).HandleAsync(CancellationToken.None)).Compliance;

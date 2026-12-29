@@ -17,10 +17,13 @@ export function UnsavedProvider({ children }: Readonly<{ children: ReactNode }>)
   const { status, proceed, reset } = blocked
   useLayoutEffect(() => watch(blocked))
 
-  // The form went away while a navigation was held: let it through, never leave it pending.
-  useEffect(() => {
-    if (status === 'blocked' && !changed) proceed()
-  }, [status, changed, proceed])
+  // A held navigation is never left pending. The running save ended: stay, so that its result is seen (AC-54.24). Any
+  // other form went away: let it through. Before paint, so "Discard changes?" never flashes up in between.
+  useLayoutEffect(() => {
+    if (status !== 'blocked') return
+    if (store.heldSaveEnded()) reset()
+    else if (!changed) proceed()
+  }, [store, status, changed, wording, proceed, reset])
 
   useEffect(() => onPageEnding(() => store.end()), [store])
   useEffect(() => {

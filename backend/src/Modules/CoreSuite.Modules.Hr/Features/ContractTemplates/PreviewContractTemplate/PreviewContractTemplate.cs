@@ -16,10 +16,10 @@ public sealed class PreviewContractTemplateRequest
 
 public sealed class PreviewContractTemplateValidator : AbstractValidator<PreviewContractTemplateRequest>
 {
-    public PreviewContractTemplateValidator() => RuleFor(request => request.File).DocxFile();
+    public PreviewContractTemplateValidator(OfficeParsing parsing) => RuleFor(request => request.File).DocxFile(parsing);
 }
 
-public sealed class PreviewContractTemplateHandler(IPdfConverter converter)
+public sealed class PreviewContractTemplateHandler(IPdfConverter converter, OfficeParsing parsing)
 {
     /// <summary>
     /// Merges the file with the fixed sample values and converts it to PDF. Stores nothing and writes no audit row, so
@@ -29,7 +29,7 @@ public sealed class PreviewContractTemplateHandler(IPdfConverter converter)
     public async Task<Result<byte[]>> HandleAsync(PreviewContractTemplateRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request.File);
-        if (ContractTemplateFiles.Inspect(request.File) is { } fileError)
+        if (await ContractTemplateFiles.InspectAsync(parsing, request.File, ct) is { } fileError)
         {
             return Result.Failure<byte[]>(fileError);
         }
@@ -38,7 +38,7 @@ public sealed class PreviewContractTemplateHandler(IPdfConverter converter)
         try
         {
             await using var content = request.File.OpenReadStream();
-            merged = DocxTemplate.Merge(content, MergeTags.Sample);
+            merged = await parsing.MergeAsync(content, MergeTags.Sample, ct);
         }
         catch (DocxUnreadableException)
         {

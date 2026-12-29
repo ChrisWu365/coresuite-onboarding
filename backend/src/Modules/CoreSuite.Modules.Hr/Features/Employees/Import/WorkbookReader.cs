@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Xml;
 using CoreSuite.Modules.Hr.Features.Documents;
 using CoreSuite.SharedKernel;
 using DocumentFormat.OpenXml;
@@ -49,9 +48,9 @@ internal static class WorkbookReader
             return Result.Failure<SheetContent>(refused.Error);
         }
         // What the ZIP reader, the XML reader and the Open XML SDK throw for a broken package.
-        catch (Exception exception) when (exception is InvalidDataException or XmlException or IOException or FormatException
-            or NotSupportedException or InvalidOperationException or ArgumentException or KeyNotFoundException
-            or OverflowException or InvalidCastException or OpenXmlPackageException)
+        // The last three are what reading a broken cell or shared string throws.
+        catch (Exception exception) when (PackageReading.CannotRead(exception)
+            || exception is KeyNotFoundException or OverflowException or InvalidCastException)
         {
             return Result.Failure<SheetContent>(ImportErrors.Damaged);
         }
@@ -75,6 +74,7 @@ internal static class WorkbookReader
             throw new DomainException(ImportErrors.UnpackedTooLarge);
         }
 
+        OfficePackageLimits.CheckPackageXml(archive, XmlLimits.Spreadsheet);
         if (archive.GetEntry("[Content_Types].xml") is not { } entry)
         {
             throw new DomainException(ImportErrors.NotXlsx);
@@ -103,7 +103,7 @@ internal static class WorkbookReader
 
         var date1904 = false;
         var visible = new List<string>();
-        using (var reader = OpenXmlReader.Create(workbook))
+        using (var reader = OpenXmlReader.Create(Checked(workbook)))
         {
             while (reader.Read())
             {
@@ -119,18 +119,28 @@ internal static class WorkbookReader
             }
         }
 
+        // Read once: a file may hold as many sheets and relationships as its size allows, so a search per sheet costs their product.
+        var parts = workbook.Parts.ToDictionary(pair => pair.RelationshipId, pair => pair.OpenXmlPart, StringComparer.Ordinal);
         foreach (var id in visible)
         {
-            var part = workbook.Parts.FirstOrDefault(pair => pair.RelationshipId == id).OpenXmlPart
-                ?? throw new DomainException(ImportErrors.Damaged);
+            var part = parts.GetValueOrDefault(id) ?? throw new DomainException(ImportErrors.Damaged);
             // A chart sheet is passed over.
             if (part is WorksheetPart worksheet)
             {
-                return new SheetContent(SheetReader.Rows(worksheet, workbook.SharedStringTablePart), date1904);
+                var shared = workbook.SharedStringTablePart is { } table ? Checked(table) : null;
+                return new SheetContent(SheetReader.Rows(Checked(worksheet), shared), date1904);
             }
         }
 
         throw new DomainException(ImportErrors.NoRows);
+    }
+
+    // Every part that is parsed comes through here, taken from the opened package: an attacker chooses names and content types.
+    private static TPart Checked<TPart>(TPart part)
+        where TPart : OpenXmlPart
+    {
+        OfficeXmlGuard.Check(() => part.GetStream(FileMode.Open, FileAccess.Read), XmlLimits.Spreadsheet);
+        return part;
     }
 
     public static string? Attribute(OpenXmlReader reader, string name) =>

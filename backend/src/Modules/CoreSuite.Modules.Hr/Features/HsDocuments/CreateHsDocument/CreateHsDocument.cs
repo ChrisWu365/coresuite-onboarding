@@ -35,7 +35,7 @@ public sealed class CreateHsDocumentRequest
 
 public sealed class CreateHsDocumentValidator : AbstractValidator<CreateHsDocumentRequest>
 {
-    public CreateHsDocumentValidator()
+    public CreateHsDocumentValidator(OfficeParsing parsing)
     {
         RuleFor(request => request.Title)
             .Cascade(CascadeMode.Stop)
@@ -45,7 +45,7 @@ public sealed class CreateHsDocumentValidator : AbstractValidator<CreateHsDocume
             .Must(description => description is null || description.Trim().Length <= HsDocument.DescriptionMaxLength)
             .WithMessage(HsDocument.DescriptionTooLong.Message);
         RuleFor(request => request.IsMandatory).NotNull().WithMessage("IsMandatory is required.");
-        HsUploadFile.HsFile(RuleFor(request => request.File));
+        HsUploadFile.HsFile(RuleFor(request => request.File), parsing);
     }
 }
 

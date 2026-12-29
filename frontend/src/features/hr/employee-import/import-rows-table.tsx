@@ -56,6 +56,7 @@ function Row({ row, newSite }: Readonly<{ row: ImportRow; newSite: boolean }>) {
       <TableCell className="align-top">
         {row.siteName ?? 'None'}
         {newSite && <span className="ml-1.5 rounded bg-info-soft px-1.5 text-xs font-medium text-info">New</span>}
+        {row.siteStartDate && <span className="block text-[13px] text-muted-foreground">{`from ${formatDate(row.siteStartDate)}`}</span>}
       </TableCell>
     </TableRow>
   )

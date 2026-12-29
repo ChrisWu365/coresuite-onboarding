@@ -25,8 +25,11 @@ public class SampleDocumentTests
         ContentType = DocxUploadRules.ContentType,
     };
 
+    private static readonly OfficeParsing Parsing = new(TimeSpan.FromMinutes(1));
+
     private static List<string> PublishErrors(byte[] content) =>
-        new PublishContractTemplateVersionValidator().Validate(new PublishContractTemplateVersionRequest { File = AsFile(content) })
+        new PublishContractTemplateVersionValidator(Parsing).ValidateAsync(new PublishContractTemplateVersionRequest { File = AsFile(content) })
+            .GetAwaiter().GetResult()
             .Errors.Select(failure => failure.ErrorMessage).ToList();
 
     private static string Text(byte[] docx, Func<MainDocumentPart, IEnumerable<string>> parts)
@@ -146,12 +149,12 @@ public class SampleDocumentTests
 
     [Fact]
     [Trait("AC", "AC-20.7")]
-    public void Create_and_new_version_refuse_the_sample_but_preview_accepts_it()
+    public async Task Create_and_new_version_refuse_the_sample_but_preview_accepts_it()
     {
         var sample = ContractSample.Build();
 
-        var create = new CreateContractTemplateValidator().Validate(new CreateContractTemplateRequest { Title = "T", File = AsFile(sample) });
-        var preview = new PreviewContractTemplateValidator().Validate(new PreviewContractTemplateRequest { File = AsFile(sample) });
+        var create = await new CreateContractTemplateValidator(Parsing).ValidateAsync(new CreateContractTemplateRequest { Title = "T", File = AsFile(sample) });
+        var preview = await new PreviewContractTemplateValidator(Parsing).ValidateAsync(new PreviewContractTemplateRequest { File = AsFile(sample) });
 
         Assert.Equal([Refusal], create.Errors.Select(failure => failure.ErrorMessage));
         Assert.Equal([Refusal], PublishErrors(sample));
@@ -160,10 +163,10 @@ public class SampleDocumentTests
 
     [Fact]
     [Trait("AC", "AC-20.8")]
-    public void The_hs_upload_rules_refuse_a_marked_docx_but_not_a_plain_one()
+    public async Task The_hs_upload_rules_refuse_a_marked_docx_but_not_a_plain_one()
     {
-        var refused = new PublishHsVersionValidator().Validate(new PublishHsVersionRequest { File = AsFile(HsSample.Build()) });
-        var plain = new PublishHsVersionValidator().Validate(new PublishHsVersionRequest { File = AsFile(Docx(Mandatory)) });
+        var refused = await new PublishHsVersionValidator(Parsing).ValidateAsync(new PublishHsVersionRequest { File = AsFile(HsSample.Build()) });
+        var plain = await new PublishHsVersionValidator(Parsing).ValidateAsync(new PublishHsVersionRequest { File = AsFile(Docx(Mandatory)) });
 
         Assert.Equal([Refusal], refused.Errors.Select(failure => failure.ErrorMessage));
         Assert.True(plain.IsValid);

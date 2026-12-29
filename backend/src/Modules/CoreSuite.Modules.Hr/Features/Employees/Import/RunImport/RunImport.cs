@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.Employees;
+using CoreSuite.Modules.Hr.Features.Documents;
 using CoreSuite.Modules.Hr.Sites;
 using CoreSuite.Modules.Hr.Tenancy;
 using CoreSuite.SharedKernel;
@@ -31,13 +32,14 @@ public sealed class RunImportValidator : AbstractValidator<RunImportRequest>
 }
 
 /// <summary>Imports a previewed file: everything or nothing, and only when the result is still the previewed one.</summary>
-public sealed partial class RunImportHandler(HrDbContext db, ImportPlanner planner, ICurrentUser currentUser, ILogger<RunImportHandler> logger)
+public sealed partial class RunImportHandler(
+    HrDbContext db, ImportPlanner planner, ICurrentUser currentUser, OfficeParsing parsing, ILogger<RunImportHandler> logger)
 {
     public async Task<Result<EmployeeImportResult>> HandleAsync(RunImportRequest request, CancellationToken ct)
     {
         var actor = currentUser.RequireUserId();
         var content = await ImportContent.ReadAsync(request.File!, ct);
-        var read = ImportSheet.Read(content);
+        var read = await parsing.ReadSheetAsync(content, ct);
         if (!read.IsSuccess)
         {
             return Result.Failure<EmployeeImportResult>(read.Error);
@@ -52,7 +54,7 @@ public sealed partial class RunImportHandler(HrDbContext db, ImportPlanner plann
 
         var now = DateTimeOffset.UtcNow;
         var today = WorkCalendar.Today(now);
-        var plan = await planner.BuildAsync(read.Value, today, ct);
+        var plan = await planner.BuildAsync(read.Value, today, forUse: true, ct);
         // Before the row errors: a changed situation is always 409, never a confusing 400 (AC-54.20, AC-54.22).
         if (plan.Preview(content, today).PreviewHash != request.PreviewHash)
         {

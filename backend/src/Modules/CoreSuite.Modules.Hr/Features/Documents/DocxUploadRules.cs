@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Xml;
+using CoreSuite.Modules.Hr.ContractTemplates;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 
@@ -31,28 +32,18 @@ internal static class DocxUploadRules
     private const string TooBig = "The file is too large when unpacked.";
 
     /// <param name="rule">The <c>file</c> rule.</param>
+    /// <param name="parsing">The gate the file is parsed through; the rule is therefore asynchronous.</param>
     /// <param name="rejectSample">True where the file becomes stored content: a file that still carries the sample marker is refused (AC-20.7). A preview stores nothing and allows it.</param>
-    public static void DocxFile<T>(this IRuleBuilderInitial<T, IFormFile?> rule, bool rejectSample = false) => rule
+    public static void DocxFile<T>(this IRuleBuilderInitial<T, IFormFile?> rule, OfficeParsing parsing, bool rejectSample = false) => rule
         .NonEmptyNamedFile()
         .Must(file => HasDocxNameAndType(file!)).WithMessage(NotADocx)
         // The name and the declared type are whatever the client says; the content decides.
         .Must(file => HasZipSignature(file!)).WithMessage(NotADocx)
-        .Custom((file, context) =>
+        .CustomAsync(async (file, context, ct) =>
         {
-            using var content = file!.OpenReadStream();
-            if (PackageProblem(content) is { } problem)
+            if (await parsing.DocxUploadProblemAsync(file!, rejectSample, ct) is { } problem)
             {
                 context.AddFailure(problem);
-                return;
-            }
-
-            if (rejectSample)
-            {
-                using var again = file.OpenReadStream();
-                if (SampleDocument.IsMarked(again))
-                {
-                    context.AddFailure(SampleDocument.Refusal);
-                }
             }
         });
 
@@ -77,7 +68,16 @@ internal static class DocxUploadRules
                 return TooBig;
             }
 
-            return MainPartProblem(archive) ?? ExternalLinkProblem(archive);
+            // Before anything parses the content types or a relationship file.
+            OfficePackageLimits.CheckPackageXml(archive, XmlLimits.Word);
+            if ((MainPartProblem(archive) ?? ExternalLinkProblem(archive)) is { } problem)
+            {
+                return problem;
+            }
+
+            content.Position = 0;
+            DocxTemplate.CheckParts(content);
+            return null;
         }
         catch (Exception exception) when (exception is InvalidDataException or XmlException or NotSupportedException or IOException)
         {

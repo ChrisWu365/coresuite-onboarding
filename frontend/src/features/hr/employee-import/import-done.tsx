@@ -34,6 +34,7 @@ export function ImportDone({ result }: Readonly<{ result: ImportResult }>) {
       <div
         ref={focusOnMount}
         tabIndex={-1}
+        data-outcome
         role="status"
         className="flex flex-wrap items-center gap-3 rounded-card border border-success-border bg-success-soft px-4 py-3"
       >

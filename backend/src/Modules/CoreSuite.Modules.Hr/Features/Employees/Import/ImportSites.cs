@@ -4,17 +4,18 @@ namespace CoreSuite.Modules.Hr.Features.Employees.Import;
 
 /// <summary>
 /// Which site each name means (AC-54.16): names match ignoring case and extra spaces, several matches take the one written the
-/// same except for case, and an unknown name becomes a new site. The lookup locks the sites it finds until the transaction ends.
+/// same except for case, and an unknown name becomes a new site. The import locks the sites it finds until its transaction ends.
 /// </summary>
 internal static class ImportSites
 {
-    public static async Task ApplyAsync(HrDbContext db, IReadOnlyList<ImportDraft> drafts, CancellationToken ct)
+    public static async Task ApplyAsync(HrDbContext db, IReadOnlyList<ImportDraft> drafts, bool forUse, CancellationToken ct)
     {
         var placed = drafts
             .Where(draft => !draft.IsSkipped && draft.Values.SiteName is not null && !draft.HasError(ImportColumn.SiteName))
             .ToList();
         var names = placed.Select(draft => draft.Values.SiteName!).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
-        var found = (await db.FindSitesByNameForUseAsync(names, ct)).ToLookup(match => match.Input, StringComparer.Ordinal);
+        var matched = forUse ? await db.FindSitesByNameForUseAsync(names, ct) : await db.FindSitesByNameAsync(names, ct);
+        var found = matched.ToLookup(match => match.Input, StringComparer.Ordinal);
         foreach (var draft in placed)
         {
             var matches = found[draft.Values.SiteName!].ToList();

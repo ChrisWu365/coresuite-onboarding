@@ -66,7 +66,7 @@ public sealed partial class Employee : AuditableEntity
 
     public Guid Id { get; private set; }
 
-    /// <summary>The candidate this employee was activated from.</summary>
+    /// <summary>The candidate this employee was activated from; <c>null</c> for an imported employee, who never had one.</summary>
     public Guid? CandidateId { get; private set; }
 
     /// <summary>The ended employment this one continues (a rehire); <c>null</c> for a first employment.</summary>

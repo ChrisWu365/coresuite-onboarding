@@ -135,6 +135,30 @@ public class WorkbookReaderHostileTests
         Assert.Single(result.Value.Rows);
     }
 
+    // Every sheet points to the chart sheet of the last relationship: a lookup that reads the relationships once per sheet costs
+    // sheets x relationships. The bound is far above what one read needs and far below what that lookup took.
+    [Fact]
+    [Trait("AC", "AC-54.5")]
+    public async Task Many_sheets_and_many_relationships_are_read_in_linear_time()
+    {
+        const int count = 40_000;
+        var parts = Parts(Cell);
+        parts["[Content_Types].xml"] = parts["[Content_Types].xml"].Replace("worksheet+xml", "chartsheet+xml", StringComparison.Ordinal);
+        parts["xl/_rels/workbook.xml.rels"] = Relationships(
+            [.. Enumerable.Range(1, count).Select(id => Relationship($"rId{id}", "chartsheet", "worksheets/sheet1.xml"))]);
+        parts[SheetPart] = $"<chartsheet xmlns=\"{Main}\"/>";
+        parts["xl/workbook.xml"] = Workbook(string.Concat(
+            Enumerable.Range(1, count).Select(number => $"<sheet name=\"s{number}\" sheetId=\"{number}\" r:id=\"rId{count}\"/>")));
+        var content = Zip(parts);
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var result = await Task.Run(() => WorkbookReader.Read(content));
+
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(15), $"Reading {content.Length} bytes took {watch.Elapsed.TotalSeconds:0.0} s.");
+        Assert.False(result.IsSuccess);
+        Assert.Equal("import_no_rows", result.Error.Code);
+    }
+
     private static void AssertDamaged(byte[] content)
     {
         var result = WorkbookReader.Read(content);

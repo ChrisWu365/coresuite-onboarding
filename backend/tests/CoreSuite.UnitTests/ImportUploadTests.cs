@@ -4,6 +4,7 @@ using CoreSuite.Modules.Hr.Features.Employees.Import;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace CoreSuite.UnitTests;
 
@@ -42,10 +43,10 @@ public class ImportUploadTests
         var responses = new RecordingResponseFeature();
         context.Features.Set<IHttpResponseFeature>(responses);
 
-        var file = (await new FormFeature(context.Request, options).ReadFormAsync(CancellationToken.None)).Files[0];
+        await new FormFeature(context.Request, options).ReadFormAsync(CancellationToken.None);
 
-        var buffer = typeof(FormFile).GetField("_baseStream", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(file)!;
-        var inMemory = (bool)buffer.GetType().GetProperty("InMemory")!.GetValue(buffer)!;
+        // The buffer of the file part: the framework registers it on the response, to be disposed with the request.
+        var inMemory = responses.Registered.OfType<FileBufferingReadStream>().Single().InMemory;
         await responses.DisposeRegisteredAsync();
         return inMemory;
     }
@@ -53,6 +54,8 @@ public class ImportUploadTests
     private sealed class RecordingResponseFeature : HttpResponseFeature
     {
         private readonly List<object> _disposables = [];
+
+        public IEnumerable<object> Registered => _disposables;
 
         public override void OnCompleted(Func<object, Task> callback, object state) => _disposables.Add(state);
 

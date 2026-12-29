@@ -26,22 +26,38 @@ internal static class SiteLocks
     /// <summary>
     /// The sites each name means, for the import: names match ignoring case and extra spaces, also spaces inside a stored name.
     /// A name without a site comes back once, with no site. The one statement holds the one definition of "the same name"
-    /// (the lookup and the key that groups new sites) and locks what it finds <c>FOR SHARE</c>, so inside a transaction a
-    /// deactivation or rename waits or is seen; outside one (the preview) the lock ends with the statement.
+    /// (the lookup and the key that groups new sites). It locks nothing, so the preview waits for nobody.
     /// </summary>
-    public static Task<List<SiteNameMatch>> FindSitesByNameForUseAsync(this HrDbContext db, string[] names, CancellationToken ct) =>
+    public static Task<List<SiteNameMatch>> FindSitesByNameAsync(this HrDbContext db, string[] names, CancellationToken ct) =>
         db.Database.SqlQuery<SiteNameMatch>($"""
             WITH input AS (
                 SELECT n.name, lower(regexp_replace(btrim(n.name), '\s+', ' ', 'g')) AS key FROM unnest({names}) AS n(name)),
             matched AS MATERIALIZED (
                 SELECT id, name, is_active, lower(regexp_replace(btrim(name), '\s+', ' ', 'g')) AS key FROM hr.sites
                 WHERE tenant_id = {db.RequiredTenantId()}
-                  AND lower(regexp_replace(btrim(name), '\s+', ' ', 'g')) IN (SELECT key FROM input)
-                ORDER BY id
-                FOR SHARE)
+                  AND lower(regexp_replace(btrim(name), '\s+', ' ', 'g')) IN (SELECT key FROM input))
             SELECT i.name AS "Input", i.key AS "Key", s.id AS "SiteId", s.is_active AS "IsActive", lower(s.name) = lower(i.name) AS "Exact"
             FROM input AS i LEFT JOIN matched AS s ON s.key = i.key
             """).ToListAsync(ct);
+
+    /// <summary>
+    /// The same lookup for the import itself: the sites found are locked <c>FOR SHARE</c> and then read again, so a deactivation
+    /// or rename of one of them is waited for and seen. It reads again until every site it returns is locked, also one that got
+    /// its name between two reads. Call inside a transaction.
+    /// </summary>
+    public static async Task<List<SiteNameMatch>> FindSitesByNameForUseAsync(this HrDbContext db, string[] names, CancellationToken ct)
+    {
+        HashSet<Guid> locked = [];
+        var found = await db.FindSitesByNameAsync(names, ct);
+        while (found.Select(match => match.SiteId).OfType<Guid>().Where(id => !locked.Contains(id)).Distinct().ToArray() is { Length: > 0 } unlocked)
+        {
+            await db.LockSitesForUseAsync(unlocked, ct);
+            locked.UnionWith(unlocked);
+            found = await db.FindSitesByNameAsync(names, ct);
+        }
+
+        return found;
+    }
 
     /// <summary>
     /// One assignment of one employee, locked so a site deactivation that ends it at the same moment is seen: the row

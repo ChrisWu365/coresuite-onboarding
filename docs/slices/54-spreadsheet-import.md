@@ -40,7 +40,7 @@ Status: **CONFIRMED (gate policy, 2026-12-29)**: decided by the agent in autonom
 
 ### Reading the file
 - **AC-54.4** Only the first visible sheet is read, with the headings in row 1, in any order, ignoring upper and lower case and extra spaces. Empty rows are skipped. A column with an unknown heading is not imported, and the preview names it. Extra spaces and line breaks inside a value become one space.
-- **AC-54.5** These are refused as a whole with `400` under `file` and a message that says what to do: no file, an empty file, not an `.xlsx`, a password-protected or damaged file, a file with macros, larger than 2 MB, unpacked larger than 20 MB, a missing required heading (all missing ones are named), the same known heading twice, content beyond column 100, no rows, more than 500 rows.
+- **AC-54.5** These are refused as a whole with `400` under `file` and a message that says what to do: no file, an empty file, not an `.xlsx`, a password-protected or damaged file (also one built to overload the server: nesting, tags or texts far beyond any real spreadsheet), a file with macros, larger than 2 MB, unpacked larger than 20 MB, a missing required heading (all missing ones are named), the same known heading twice, content beyond column 100, no rows, more than 500 rows.
 - **AC-54.6** Dates are accepted as Excel dates and as text in the forms `2026-03-09` and `9/3/2026` (day first). A formula counts with the value Excel saved. The preview writes dates with the month as a word, so that a swapped day and month is visible.
 
 ### Checking the rows
@@ -50,10 +50,10 @@ Status: **CONFIRMED (gate policy, 2026-12-29)**: decided by the agent in autonom
 
 ### People who already exist
 Emails are compared ignoring case and surrounding spaces, within the company only. The first rule that fits a row decides, in this order: missing or invalid email (error), current employee (AC-54.10), open candidate (AC-54.12), former employee (AC-54.11), the same email twice in the file (AC-54.13).
-- **AC-54.10** The email of a current employee (onboarding, active or offboarding): the row is skipped as "Already in CoreSuite", with a link to the employee. Nothing about the person changes, whatever the row says.
-- **AC-54.11** The email of a former employee, without a current employee or an open candidate: the row is skipped as "Former employee", with a link and the advice to invite the person as a candidate if they come back.
+- **AC-54.10** The email of a current employee (onboarding, active or offboarding): the row is skipped as "Already in CoreSuite", with a link to the employee. Nothing about the person changes, whatever the row says. The same holds for an earlier address of someone who left, came back and is employed now under another address: the link opens the current record.
+- **AC-54.11** The email of a former employee, without a current employee or an open candidate, and nobody employed who continues that record: the row is skipped as "Former employee", with a link and the advice to invite the person as a candidate if they come back.
 - **AC-54.12** The email of a candidate who is not closed and not activated: the row has an error that says the person is being onboarded (also when they worked here before), and to activate or close the candidate, or remove the row. A closed candidate does not matter.
-- **AC-54.13** The same email in two or more rows that would otherwise be imported: every one of those rows has an error that names the other row numbers.
+- **AC-54.13** The same email in two or more rows that would otherwise be imported: every one of those rows has an error that names the other row numbers (at most ten, then how many more).
 - **AC-54.14** The name of a current employee, or of another row, with a different email: a warning that this may be the same person.
 - **AC-54.15** A skipped row is not checked further, so an old file with new rows added can be uploaded again.
 

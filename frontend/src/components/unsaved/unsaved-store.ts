@@ -23,17 +23,25 @@ export function createUnsavedStore() {
   /** While the app ends the page nothing counts as changed (AC-48.20). */
   const changed = (form?: symbol) => endings.size === 0 && (form ? forms.get(form) === true : [...forms.values()].includes(true))
 
-  const wording = (): UnsavedWording => ([...running].some((form) => changed(form)) ? 'running' : 'discard')
+  // Asked about one form, the question is about that form; about leaving the page (no `form`), about any running save.
+  const wording = (form?: symbol): UnsavedWording =>
+    [...running].some((saving) => (!form || saving === form) && changed(saving)) ? 'running' : 'discard'
+  // Whether the navigation now held was held while a save ran.
+  let heldRunning = false
 
   function emit() {
+    // The question about a running save is only about not seeing its result. When the save ends, however it ends, the
+    // question goes and nobody leaves, so that the result is seen (AC-54.24). Another form's question stays.
+    if (asked && snapshot.asked === asked && snapshot.wording === 'running' && wording(asked.form) !== 'running') asked = undefined
     // A question whose input is gone (409, a finished save, a form that disappeared) goes with it; a wish to leave still holds.
     if (asked && !changed(asked.form)) {
       const { form, run } = asked
       asked = undefined
       if (!form && endings.size === 0) queueMicrotask(run)
     }
-    if (snapshot.changed === changed() && snapshot.asked === asked && snapshot.wording === wording()) return
-    snapshot = { changed: changed(), asked, wording: wording() }
+    const next = wording(asked?.form)
+    if (snapshot.changed === changed() && snapshot.asked === asked && snapshot.wording === next) return
+    snapshot = { changed: changed(), asked, wording: next }
     listeners.forEach((listener) => listener())
   }
 
@@ -73,6 +81,15 @@ export function createUnsavedStore() {
     },
     /** Whether a navigation inside the app must ask first. */
     blocks: () => bypassing === 0 && changed(),
+    /**
+     * A navigation is being held. Noted here, as the router asks, and not in an effect: the save can end before React
+     * has rendered the held navigation once.
+     */
+    hold: () => {
+      heldRunning = wording() === 'running'
+    },
+    /** The held navigation was about a save that is over: it is dropped, so that the result is seen. */
+    heldSaveEnded: () => heldRunning && wording() !== 'running',
     /** A move the app starts itself (after a save): it is not asked about, and the guard is back after it, also when it fails. */
     bypass: async <T>(move: () => Promise<T>): Promise<T> => {
       bypassing += 1

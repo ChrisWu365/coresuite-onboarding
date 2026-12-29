@@ -42,9 +42,8 @@ internal sealed class ImportUploadLimitAttribute : Attribute, IAsyncResourceFilt
             {
                 await request.ReadFormAsync(context.HttpContext.RequestAborted);
             }
-            // A request without a declared length only fails while it is read.
-            catch (Exception exception) when (exception is InvalidDataException
-                || exception is BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge })
+            // A request without a declared length only fails while it is read, and so does a body cut off before its end.
+            catch (Exception exception) when (IsBrokenUpload(exception, context.HttpContext.RequestAborted))
             {
                 Refuse(context, NotUploaded);
                 return;
@@ -53,6 +52,14 @@ internal sealed class ImportUploadLimitAttribute : Attribute, IAsyncResourceFilt
 
         await next();
     }
+
+    // An IOException with the client gone is not the file's fault; BadHttpRequestException is one too, and keeps its own status.
+    private static bool IsBrokenUpload(Exception exception, CancellationToken aborted) => exception switch
+    {
+        BadHttpRequestException bad => bad.StatusCode == StatusCodes.Status413PayloadTooLarge,
+        IOException => !aborted.IsCancellationRequested,
+        _ => exception is InvalidDataException,
+    };
 
     private static void Refuse(ResourceExecutingContext context, string message)
     {

@@ -15,12 +15,16 @@ internal static class SheetReader
 {
     private const int LastExcelRow = 1_048_576;
 
+    // Far above what is left of a text after CellText.Clean, also when every character is written as an escape.
+    private const int MaxRawTextLength = 64 * 1024;
+
     public static List<SheetRow> Rows(WorksheetPart worksheet, SharedStringTablePart? sharedStrings)
     {
         List<SheetRow> rows = [];
         Dictionary<int, SheetCell> cells = [];
-        List<string>? shared = null;
-        var (number, column, dataRows) = (0, 0, 0);
+        // Read only when a cell asks for it, and then once.
+        var shared = new Lazy<List<string>>(() => SharedStrings(sharedStrings));
+        var (number, column) = (0, 0);
         using var reader = OpenXmlReader.Create(worksheet);
         while (reader.Read())
         {
@@ -29,33 +33,56 @@ internal static class SheetReader
                 number = RowNumber(WorkbookReader.Attribute(reader, "r"), number);
                 (cells, column) = ([], 0);
             }
-            else if (reader.ElementType == typeof(Row) && cells.Count > 0)
+            else if (reader.ElementType == typeof(Row))
             {
-                if (number > 1 && ++dataRows > WorkbookReader.MaxDataRows)
-                {
-                    throw new DomainException(ImportErrors.TooManyRows);
-                }
-
-                rows.Add(new SheetRow(number, cells));
+                EndRow(rows, number, cells);
             }
             else if (reader.ElementType == typeof(Cell) && reader.IsStartElement)
             {
                 column = Column(WorkbookReader.Attribute(reader, "r"), column);
-                var type = WorkbookReader.Attribute(reader, "t");
-                var (value, inline) = Content(reader);
-                if (type == "s" && value is not null)
-                {
-                    shared ??= SharedStrings(sharedStrings);
-                }
-
-                if (ToCell(type, value, inline, shared) is { } cell)
-                {
-                    cells[column <= WorkbookReader.MaxColumns ? column : throw new DomainException(ImportErrors.TooManyColumns)] = cell;
-                }
+                Add(cells, column, ReadCell(reader, shared));
             }
         }
 
         return rows;
+    }
+
+    // A row without content is passed over; row 1 holds the headings and does not count towards the limit.
+    private static void EndRow(List<SheetRow> rows, int number, Dictionary<int, SheetCell> cells)
+    {
+        if (cells.Count == 0)
+        {
+            return;
+        }
+
+        rows.Add(new SheetRow(number, cells));
+        var dataRows = rows.Count - (rows[0].Number == 1 ? 1 : 0);
+        if (dataRows > WorkbookReader.MaxDataRows)
+        {
+            throw new DomainException(ImportErrors.TooManyRows);
+        }
+    }
+
+    private static void Add(Dictionary<int, SheetCell> cells, int column, SheetCell? cell)
+    {
+        if (cell is null)
+        {
+            return;
+        }
+
+        if (column > WorkbookReader.MaxColumns)
+        {
+            throw new DomainException(ImportErrors.TooManyColumns);
+        }
+
+        cells[column] = cell;
+    }
+
+    private static SheetCell? ReadCell(OpenXmlReader reader, Lazy<List<string>> shared)
+    {
+        var type = WorkbookReader.Attribute(reader, "t");
+        var (value, inline) = Content(reader);
+        return ToCell(type, value, inline, shared);
     }
 
     // Rows and cells must move forwards, so none is read twice. Either may leave its reference out.
@@ -108,7 +135,8 @@ internal static class SheetReader
             {
                 value = reader.GetText();
             }
-            else if (reader.IsStartElement && reader.ElementType == typeof(Text) && phonetic == 0)
+            // A text may consist of any number of runs, so no more of them are joined once it is long enough.
+            else if (reader.IsStartElement && reader.ElementType == typeof(Text) && phonetic == 0 && !(text?.Length >= MaxRawTextLength))
             {
                 (text ??= new StringBuilder()).Append(reader.GetText());
             }
@@ -138,7 +166,7 @@ internal static class SheetReader
     }
 
     // Null for a cell without content. A formula counts with the value the spreadsheet program saved.
-    private static SheetCell? ToCell(string? type, string? value, string? inline, List<string>? shared)
+    private static SheetCell? ToCell(string? type, string? value, string? inline, Lazy<List<string>> shared)
     {
         if (type == "e")
         {
@@ -153,7 +181,7 @@ internal static class SheetReader
         return type switch
         {
             null or "n" => Number(raw),
-            "s" => Text(SharedString(raw, shared!)),
+            "s" => Text(SharedString(raw, shared.Value)),
             "inlineStr" or "str" => Text(CellText.Clean(raw)),
             "b" => Text(raw == "1" ? "TRUE" : "FALSE"),
             "d" => new SheetCell(SheetCellKind.IsoDate, CellText.Clean(raw)),

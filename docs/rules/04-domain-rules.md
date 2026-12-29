@@ -3,7 +3,7 @@
 1. **State Machine Enforcement**:
    - `Candidate.Status`, `Employee.LifecycleStatus`, and `Contract.Status` MUST be governed by `Stateless` state machines.
    - Example: An Employee cannot transition to `Active` unless guard clauses verify: (a) At least one `Signed` Contract exists, and (b) All mandatory `HSDocument` versions are `Acknowledged` (or Admin explicitly overrides with audit reason).
-   - The spreadsheet import (slice 54) is such an override, for people who already work there: `Employee.Import` creates an employee without a candidate through its own trigger `Import`, only when the start date is today or earlier, and every history entry carries the fixed reason. `Activate` and `Import` have opposite guards on `CandidateId`, so neither can stand in for the other.
+   - The spreadsheet import (slice 54) is such an override, for people who already work there: `Employee.Import` creates an employee without a candidate through its own trigger `Import`, only when the start date is today or earlier, and the `EmployeeImported` history entry carries the fixed reason. `Activate` and `Import` have opposite guards on `CandidateId`, so neither can stand in for the other.
 2. **File Storage & Security**:
    - Abstract all file I/O behind `IFileStorageService` (`UploadAsync`, `GetStreamAsync`, `DeleteAsync`).
    - Never expose raw file paths or public static URLs for employee/candidate documents; serve files only through authenticated/authorized API endpoints.

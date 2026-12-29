@@ -30,8 +30,7 @@ internal static class ImportWriter
             db.AddEmployeeTransition(
                 employee, EmployeeAuditActions.Imported, Employee.InitialLifecycleStatus, actor, clock.Next(), Employee.ImportOverrideReason);
 
-            var site = draft.SiteId is { } id ? sites[id] : draft.NewSiteKey is { } key ? created[key] : null;
-            if (site is not null)
+            if (SiteOf(draft, sites, created) is { } site)
             {
                 db.EmployeeSites.Add(EmployeeSite.Create(employee.Id, site, null, row.SiteStartDate ?? today));
                 db.AddEmployeeAction(employee, EmployeeAuditActions.SiteAssigned, actor, clock.Next(), site.Name);
@@ -39,5 +38,16 @@ internal static class ImportWriter
         }
 
         return [.. created.Values.Select(site => site.Name)];
+    }
+
+    // The existing site of the row or the new one; null for a row without a site.
+    private static Site? SiteOf(ImportDraft draft, Dictionary<Guid, Site> existing, Dictionary<string, Site> created)
+    {
+        if (draft.SiteId is { } id)
+        {
+            return existing[id];
+        }
+
+        return draft.NewSiteKey is { } key ? created[key] : null;
     }
 }

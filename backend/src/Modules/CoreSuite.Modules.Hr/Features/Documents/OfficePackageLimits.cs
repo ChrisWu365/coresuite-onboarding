@@ -12,6 +12,9 @@ internal static class OfficePackageLimits
 {
     public const int MaxEntries = 1000;
 
+    /// <summary>Over all relationship files of one package: the library keeps every relationship it reads.</summary>
+    public const int MaxRelationships = 50_000;
+
     private const long MaxSmallXmlBytes = 1024 * 1024;
 
     /// <summary>Whether unpacking the whole archive gives more than <paramref name="maxUnpackedBytes"/>; stops reading there.</summary>
@@ -29,6 +32,37 @@ internal static class OfficePackageLimits
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Checks what the Open XML library parses when it opens a package (the content types and every relationship file), so
+    /// call it before that, and before <see cref="LoadSmallXml"/>. Throws <see cref="XmlException"/> to refuse.
+    /// </summary>
+    public static void CheckPackageXml(ZipArchive archive, XmlLimits limits)
+    {
+        var relationships = 0;
+        foreach (var entry in archive.Entries)
+        {
+            // The library also puts a part together from "pieces", under names no rule here would recognise; Office writes none.
+            if (entry.FullName.EndsWith(".piece", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new XmlException("A part of the package is stored in pieces.");
+            }
+
+            if (entry.FullName.EndsWith(".rels", StringComparison.OrdinalIgnoreCase))
+            {
+                // The root element is not a relationship.
+                relationships += OfficeXmlGuard.Check(entry.Open, limits).Elements - 1;
+                if (relationships > MaxRelationships)
+                {
+                    throw new XmlException("The package has too many relationships.");
+                }
+            }
+            else if (entry.FullName.Equals("[Content_Types].xml", StringComparison.OrdinalIgnoreCase))
+            {
+                OfficeXmlGuard.Check(entry.Open, limits);
+            }
+        }
     }
 
     /// <summary>Parses a small XML part of the package, or null when it is over the size bound.</summary>

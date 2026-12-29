@@ -9,13 +9,16 @@ import { maxImportBytes, previewImport, runImport, type ChosenFile, type ImportP
  * nothing was saved (503 busy or another refusal), or the file could not be checked again after a change.
  */
 export type Notice =
-  | Readonly<{ kind: 'changed' | 'lost' | 'busy' | 'unchecked' }>
+  | Readonly<{ kind: 'changed' | 'busy' }>
+  /** `serverBusy`: the last check was answered with 503. */
+  | Readonly<{ kind: 'lost' | 'unchecked'; serverBusy?: boolean }>
   | Readonly<{ kind: 'refused'; message: string }>
 
 const refusedFile = (error: unknown) => (error instanceof ApiFieldError && error.status === 400 ? error.fieldErrors.file?.[0] : undefined)
 
 function checkFailure(error: unknown): string {
   if (error instanceof ApiFieldError && error.permissionDenied) return errorMessage(error)
+  if (error instanceof ApiFieldError && error.status === 503) return 'CoreSuite is busy. Try again.'
   return refusedFile(error) ?? 'The file could not be checked. Check your connection and try again.'
 }
 
@@ -41,6 +44,8 @@ export function useEmployeeImport() {
   const [notice, setNotice] = useState<Notice>()
   const [result, setResult] = useState<ImportResult>()
   const [startedOver, setStartedOver] = useState(false)
+  // The server refused what the preview was made from: back at the file field, which says why and takes the focus.
+  const [dropped, setDropped] = useState(false)
   // Only the latest choice or check may set the state: an older answer that arrives later is dropped.
   const latest = useRef(0)
   const sending = useRef(false)
@@ -69,17 +74,25 @@ export function useEmployeeImport() {
       setNotice(after)
     } catch (error) {
       if (mine !== latest.current) return
-      if (again && !refusedFile(error)) {
-        // The old preview stays on screen, with a way to check again.
-        // After a 409 nothing was saved, also when checking once more fails too.
-        setNotice(after || notice?.kind === 'unchecked' ? { kind: 'unchecked' } : { kind: 'lost' })
-      } else {
-        setPreview(undefined)
-        setFileError(checkFailure(error))
-        setRetryable(!refusedFile(error))
-      }
+      showFailedCheck(error, again, after)
     }
     setChecking(false)
+  }
+
+  function showFailedCheck(error: unknown, again: boolean, after: Notice | undefined) {
+    // A refusal of the file or of the member ends the preview; another failure keeps it.
+    const refused = refusedFile(error) !== undefined || (error instanceof ApiFieldError && error.permissionDenied)
+    if (again && refused) {
+      dropFile(checkFailure(error))
+    } else if (again) {
+      // The old preview stays on screen, with a way to check again.
+      // After a 409 nothing was saved, also when checking once more fails too.
+      const kind = after || notice?.kind === 'unchecked' ? 'unchecked' : 'lost'
+      setNotice({ kind, serverBusy: error instanceof ApiFieldError && error.status === 503 })
+    } else {
+      setFileError(checkFailure(error))
+      setRetryable(!refusedFile(error))
+    }
   }
 
   function clear() {
@@ -91,6 +104,14 @@ export function useEmployeeImport() {
     setFileError(undefined)
     setRetryable(false)
     setNotice(undefined)
+    setDropped(false)
+  }
+
+  /** The file cannot be used any more: nothing of it is kept, so there is nothing to retry and nothing unsaved. */
+  function dropFile(message: string) {
+    clear()
+    setDropped(true)
+    setFileError(message)
   }
 
   async function choose(picked: File | undefined) {
@@ -131,9 +152,7 @@ export function useEmployeeImport() {
           if (error instanceof ApiFieldError && error.status === 409) {
             void check(file, { kind: 'changed' })
           } else if (refusedFile(error)) {
-            clear()
-            setStartedOver(true)
-            setFileError(refusedFile(error))
+            dropFile(checkFailure(error))
           } else {
             setNotice(importFailure(error))
           }
@@ -154,6 +173,7 @@ export function useEmployeeImport() {
     notice,
     result,
     startedOver,
+    dropped,
     importing: importing.isPending,
     /** A chosen file that was not imported is unsaved input (AC-54.24). */
     unsaved: fileName !== undefined && result === undefined,

@@ -20,10 +20,12 @@ public sealed class PublishContractTemplateVersionRequest
 
 public sealed class PublishContractTemplateVersionValidator : AbstractValidator<PublishContractTemplateVersionRequest>
 {
-    public PublishContractTemplateVersionValidator() => RuleFor(request => request.File).DocxFile(rejectSample: true);
+    public PublishContractTemplateVersionValidator(OfficeParsing parsing) =>
+        RuleFor(request => request.File).DocxFile(parsing, rejectSample: true);
 }
 
-public sealed class PublishContractTemplateVersionHandler(HrDbContext db, ICurrentUser currentUser, IFileStorageService storage)
+public sealed class PublishContractTemplateVersionHandler(
+    HrDbContext db, ICurrentUser currentUser, IFileStorageService storage, OfficeParsing parsing)
 {
     private readonly DocumentFileCommit _commit = new(storage);
 
@@ -36,6 +38,9 @@ public sealed class PublishContractTemplateVersionHandler(HrDbContext db, ICurre
         var actor = currentUser.RequireUserId();
         // The version shows who published it, by address; the audit row keeps the stable user id.
         var publisher = currentUser.RequireEmail();
+
+        // Parsed before the lock, so a wait for a parsing slot holds no row. It is answered below, after the template's own checks.
+        var fileError = await ContractTemplateFiles.InspectAsync(parsing, file, ct);
 
         // The template row is locked until commit: two publishes run in turn and get versions n + 1 and n + 2.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -54,7 +59,7 @@ public sealed class PublishContractTemplateVersionHandler(HrDbContext db, ICurre
             return Result.Failure<ContractTemplateResponse>(exception.Error);
         }
 
-        if (ContractTemplateFiles.Inspect(file) is { } fileError)
+        if (fileError is not null)
         {
             return Result.Failure<ContractTemplateResponse>(fileError);
         }
