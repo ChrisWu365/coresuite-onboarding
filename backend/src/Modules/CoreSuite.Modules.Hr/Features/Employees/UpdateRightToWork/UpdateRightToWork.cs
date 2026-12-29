@@ -44,10 +44,10 @@ public sealed class UpdateRightToWorkHandler(HrDbContext db, ICurrentUser curren
             return Result.Failure<EmployeeDetail>(EmployeeErrors.VersionConflict);
         }
 
+        var now = DateTimeOffset.UtcNow;
         IReadOnlyList<string> changed;
         try
         {
-            var now = DateTimeOffset.UtcNow;
             changed = employee.CorrectRightToWork(request.WorkRightsStatus!.Value, request.VisaExpiryDate, WorkCalendar.Today(now));
         }
         catch (DomainException exception)
@@ -57,7 +57,7 @@ public sealed class UpdateRightToWorkHandler(HrDbContext db, ICurrentUser curren
 
         if (changed.Count > 0)
         {
-            db.AddEmployeeAction(employee, EmployeeAuditActions.RightToWorkUpdated, actor, DateTimeOffset.UtcNow, string.Join(", ", changed));
+            db.AddEmployeeAction(employee, EmployeeAuditActions.RightToWorkUpdated, actor, now, string.Join(", ", changed));
             await db.SaveChangesAsync(ct);
             // Not cancellable: once COMMIT is on its way, abandoning it would leave the outcome unknown.
             await transaction.CommitAsync(CancellationToken.None);

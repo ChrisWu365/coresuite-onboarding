@@ -4,6 +4,7 @@ import { Field } from '@/components/ui/field'
 import { formatDate } from '@/features/hr/shared/format-date-time'
 import { healthQuestions, kiwiSaverOptions, labelOf, workRightsOptions } from '@/features/hr/shared/onboarding-labels'
 import type { PortalForm } from './portal-api'
+import { isVisaStatus } from '@/features/hr/shared/visa-date'
 
 type Onboarding = components['schemas']['OnboardingDetails']
 
@@ -37,7 +38,7 @@ export function ReviewSummary({ source: s }: Readonly<{ source: PortalForm }>) {
       </Group>
       <Group title="Right to work">
         <Field label="Status" layout="inline">{o.workRightsStatus ? labelOf(workRightsOptions, o.workRightsStatus) : null}</Field>
-        {(o.visaExpiryDate || o.workRightsStatus === 'WorkVisa' || o.workRightsStatus === 'StudentVisa') && (
+        {(o.visaExpiryDate || isVisaStatus(o.workRightsStatus)) && (
           <Field label="Visa expiry date" layout="inline">{o.visaExpiryDate ? formatDate(o.visaExpiryDate) : null}</Field>
         )}
       </Group>

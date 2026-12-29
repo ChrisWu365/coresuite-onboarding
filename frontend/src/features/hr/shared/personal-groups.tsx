@@ -6,6 +6,7 @@ import { DetailGroup } from './detail-group'
 import { formatDate } from './format-date-time'
 import { kiwiSaverOptions, labelOf, workRightsOptions } from './onboarding-labels'
 import { useShown } from './use-shown'
+import { isVisaStatus } from './visa-date'
 import { NoAccess } from './withheld'
 
 type Schemas = components['schemas']
@@ -58,7 +59,7 @@ export function RightToWorkGroup({
       }
     >
       <Field label="Status" layout={layout}>{workRightsStatus ? labelOf(workRightsOptions, workRightsStatus) : missingStatus}</Field>
-      {!withheld && (visaExpiryMasked || workRightsStatus === 'WorkVisa' || workRightsStatus === 'StudentVisa') && (
+      {!withheld && (visaExpiryMasked || isVisaStatus(workRightsStatus)) && (
         <Field label="Visa expiry date" layout={layout}>
           {visa && (
             <span className={expired ? 'font-medium text-danger' : undefined}>

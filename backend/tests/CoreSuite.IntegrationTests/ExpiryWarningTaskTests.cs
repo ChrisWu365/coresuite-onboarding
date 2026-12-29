@@ -21,7 +21,7 @@ public class ExpiryWarningTaskTests(ApiFactory factory)
 
     private static DateOnly Today => EmployeeSiteKit.NzToday();
 
-    private sealed record Seen(IReadOnlyList<DashboardTask> Compliance, IReadOnlyList<EmployeeSummary> List);
+    private sealed record Seen(IReadOnlyList<DashboardTask> Compliance, IReadOnlyList<EmployeeSummary> List, string? ListError);
 
     private Task<Seen> RunAsync(EmployeeTask task, Func<HrDbContext, Task> seed, FakeMember? member = null) =>
         factory.InEmptyDatabaseAsync(async db =>
@@ -31,7 +31,7 @@ public class ExpiryWarningTaskTests(ApiFactory factory)
             var overview = await new DashboardOverviewHandler(db, member ?? FakeMember.All).HandleAsync(CancellationToken.None);
             var list = await new ListEmployeesHandler(db, member ?? FakeMember.All, Protector)
                 .HandleAsync(new EmployeeListQuery { Task = task }, CancellationToken.None);
-            return new Seen(overview.Compliance, list.IsSuccess ? list.Value.Items : []);
+            return new Seen(overview.Compliance, list.IsSuccess ? list.Value.Items : [], list.IsSuccess ? null : list.Error.Code);
         });
 
     private static void AddImported(HrDbContext db, string name) => db.Employees.Add(Employee.Import(
@@ -118,7 +118,7 @@ public class ExpiryWarningTaskTests(ApiFactory factory)
         Assert.Equal(
             [DashboardTaskKind.RightToWorkMissing],
             seen.Compliance.Select(task => task.Kind).Where(kind => kind is not DashboardTaskKind.HsMissing));
-        Assert.Empty(seen.List);
+        Assert.Equal("permission_denied", seen.ListError);
     }
 
     [Fact]

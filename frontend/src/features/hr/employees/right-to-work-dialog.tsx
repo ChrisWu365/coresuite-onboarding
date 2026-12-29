@@ -8,14 +8,14 @@ import { dashboardQueryKey, employeesQueryKey } from '@/api/query-keys'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { NativeSelect } from '@/components/ui/native-select'
 import { FormDialog } from '@/features/hr/shared/form-dialog'
 import { isIsoDate } from '@/features/hr/shared/iso-date'
 import { nzToday } from '@/features/hr/shared/nz-today'
-import { workRightsOptions } from '@/features/hr/shared/onboarding-labels'
+import { showServerErrors } from '@/features/hr/shared/show-server-errors'
+import { Field } from '@/features/hr/shared/text-field'
 import { useShown } from '@/features/hr/shared/use-shown'
 import { isVisaStatus } from '@/features/hr/shared/visa-date'
+import { WorkRightsStatusField } from '@/features/hr/shared/work-rights-status-field'
 import { showEmployeePersonal } from './employee-show-api'
 import { updateRightToWork, type EmployeeDetail } from './employees-api'
 import { rightToWorkFormSchema, type RightToWorkFormValues } from './right-to-work-schema'
@@ -61,12 +61,12 @@ export function RightToWorkDialog({ employee, onClose, onClash }: Props) {
   })
   const { errors, isSubmitting, isDirty } = form.formState
   const [status, date] = useWatch({ control: form.control, name: ['workRightsStatus', 'visaExpiryDate'] })
-  const [failure, setFailure] = useState<Failure>()
+  // The server's form-level refusal, told in the two lines of the prototype.
+  const failure = errors.root && (errors.root.message === permissionDeniedMessage ? refusal : failed)
   const needsDate = isVisaStatus(status)
   const passed = needsDate && isIsoDate(date) && date < nzToday() && !errors.visaExpiryDate
 
   const onSubmit = form.handleSubmit(async (values) => {
-    setFailure(undefined)
     try {
       await updateRightToWork(employee.id, {
         // The schema has refused an empty status.
@@ -88,19 +88,12 @@ export function RightToWorkDialog({ employee, onClose, onClash }: Props) {
     ])
 
   async function refused(error: unknown) {
-    const api = error instanceof EmployeeApiError ? error : undefined
-    if (api?.status === 409) {
+    if (error instanceof EmployeeApiError && error.status === 409) {
       onClash()
       await refresh()
       return
     }
-    if (api?.permissionDenied) {
-      setFailure(refusal)
-      return
-    }
-    const fields = (['workRightsStatus', 'visaExpiryDate'] as const).filter((field) => api?.fieldErrors[field]?.[0])
-    for (const field of fields) form.setError(field, { message: api!.fieldErrors[field]![0] })
-    if (fields.length === 0) setFailure(failed)
+    showServerErrors(form, error, ['workRightsStatus', 'visaExpiryDate'])
   }
 
   return (
@@ -136,30 +129,13 @@ export function RightToWorkDialog({ employee, onClose, onClash }: Props) {
       )}
       {ready && (
         <>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="right-to-work-status">Right to work status</Label>
-            <NativeSelect
-              id="right-to-work-status"
-              aria-invalid={!!errors.workRightsStatus}
-              aria-describedby={errors.workRightsStatus ? 'right-to-work-status-error' : undefined}
-              {...form.register('workRightsStatus')}
-            >
-              <option value="">Choose…</option>
-              {workRightsOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </NativeSelect>
-            {errors.workRightsStatus && (
-              <p id="right-to-work-status-error" role="alert" className="text-xs text-danger">
-                {errors.workRightsStatus.message}
-              </p>
-            )}
-          </div>
+          <WorkRightsStatusField
+            id="right-to-work-status"
+            error={errors.workRightsStatus?.message}
+            registration={form.register('workRightsStatus')}
+          />
           {needsDate && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="right-to-work-date">Visa expiry date</Label>
+            <Field id="right-to-work-date" label="Visa expiry date" error={errors.visaExpiryDate?.message} hint={hint}>
               <Input
                 id="right-to-work-date"
                 type="date"
@@ -167,15 +143,7 @@ export function RightToWorkDialog({ employee, onClose, onClash }: Props) {
                 aria-describedby={errors.visaExpiryDate ? 'right-to-work-date-error right-to-work-date-hint' : 'right-to-work-date-hint'}
                 {...form.register('visaExpiryDate')}
               />
-              {errors.visaExpiryDate && (
-                <p id="right-to-work-date-error" role="alert" className="text-xs text-danger">
-                  {errors.visaExpiryDate.message}
-                </p>
-              )}
-              <p id="right-to-work-date-hint" className="text-xs text-muted-foreground">
-                {hint}
-              </p>
-            </div>
+            </Field>
           )}
           {passed && (
             <Alert tone="warning" title="This date has passed">

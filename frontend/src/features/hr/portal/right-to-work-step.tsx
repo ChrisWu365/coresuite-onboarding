@@ -4,16 +4,14 @@ import { Check } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
 import { errorMessage } from '@/api/api-field-error'
 import { FileInput } from '@/components/ui/file-input'
-import { NativeSelect } from '@/components/ui/native-select'
-import { workRightsOptions } from '@/features/hr/shared/onboarding-labels'
 import { rightToWorkDocumentTypeId } from '@/features/hr/shared/document-types'
 import { PortalApiError, saveRightToWork, uploadPortalDocument } from './portal-api'
 import { proofFileProblem } from '@/features/hr/shared/proof-file'
 import { rightToWorkFields, rightToWorkSchema, type RightToWorkValues } from './step-schemas'
-import { Field, TextField } from '@/features/hr/shared/text-field'
+import { TextField } from '@/features/hr/shared/text-field'
+import { isVisaStatus } from '@/features/hr/shared/visa-date'
+import { WorkRightsStatusField } from '@/features/hr/shared/work-rights-status-field'
 import { runSave, StepShell, type StepProps } from './step-shell'
-
-const isVisa = (status: string) => status === 'WorkVisa' || status === 'StudentVisa'
 
 /** Step 2 (AC-10.9, AC-10.10): status, visa expiry for the two visas, and the required proof document. */
 export function RightToWorkStep({ token, form: saved, onSaved, onBack, onBlocked }: StepProps) {
@@ -36,7 +34,7 @@ export function RightToWorkStep({ token, form: saved, onSaved, onBack, onBlocked
     setProofError(problem)
     if (problem) return
     await runSave(form, [...rightToWorkFields], onBlocked, async () => {
-      const saved = await saveRightToWork(token, { status: values.status, visaExpiryDate: isVisa(values.status) ? values.visaExpiryDate : null })
+      const saved = await saveRightToWork(token, { status: values.status, visaExpiryDate: isVisaStatus(values.status) ? values.visaExpiryDate : null })
       if (file) {
         try {
           await uploadPortalDocument(token, rightToWorkDocumentTypeId, file)
@@ -53,22 +51,8 @@ export function RightToWorkStep({ token, form: saved, onSaved, onBack, onBlocked
 
   return (
     <StepShell title="Right to work in New Zealand" onSubmit={() => void onSubmit()} onBack={onBack} pending={isSubmitting} rootError={errors.root?.message}>
-      <Field id="portal-status" label="Right to work status" error={errors.status?.message}>
-        <NativeSelect
-          id="portal-status"
-          aria-invalid={!!errors.status}
-          aria-describedby={errors.status ? 'portal-status-error' : undefined}
-          {...form.register('status')}
-        >
-          <option value="">Choose…</option>
-          {workRightsOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </NativeSelect>
-      </Field>
-      {isVisa(status) && (
+      <WorkRightsStatusField id="portal-status" error={errors.status?.message} registration={form.register('status')} />
+      {isVisaStatus(status) && (
         <TextField
           id="portal-visaExpiryDate"
           label="Visa expiry date"

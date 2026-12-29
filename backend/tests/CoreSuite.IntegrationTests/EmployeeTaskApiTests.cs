@@ -24,6 +24,7 @@ public class EmployeeTaskApiTests(ApiFactory factory)
     [InlineData("RightToWorkMissing", PermissionKey.EmployeesRead)]
     [Trait("AC", "AC-47.10")]
     [Trait("AC", "AC-47.24")]
+    [Trait("AC", "AC-56.15")]
     public async Task A_task_without_its_permission_is_403(string task, PermissionKey missing)
     {
         using var admin = await AdminAsync();

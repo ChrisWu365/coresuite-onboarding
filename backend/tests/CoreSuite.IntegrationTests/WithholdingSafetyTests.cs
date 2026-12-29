@@ -99,7 +99,7 @@ public class WithholdingSafetyTests(ApiFactory factory)
         Assert.Equal(table.Keys.Order(), GetRoutes());
         Assert.True(documents.Count >= 4, "The worker should own the proof, the agreement, its signed copy and the acknowledgement.");
 
-        // An employee whose visa has lapsed (the worker's is in 2088), so the dashboard's "visa expired" task exists to be withheld (AC-31.22).
+        // An employee whose visa has lapsed (the worker's is years ahead), so the dashboard's "visa expired" task exists to be withheld (AC-31.22).
         await factory.QueryAsync(db => DashboardSeed.AddActiveEmployeeAsync(db, "Lapsed Visa Safety", DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-10)));
         await factory.QueryAsync(db => DashboardSeed.AddActiveEmployeeAsync(db, "Expiring Visa Safety", EmployeeSiteKit.NzToday().AddDays(20)));
         var fileTypes = candidate.Documents.Concat(employee.Documents).DistinctBy(document => document.Id).ToDictionary(document => document.Id, document => document.DocumentTypeId);

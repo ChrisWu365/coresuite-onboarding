@@ -12,14 +12,28 @@ namespace CoreSuite.IntegrationTests;
 [Collection(ApiCollections.Workforce), Trait(ApiCollections.Trait, ApiCollections.Workforce)]
 public class SensitiveViewShowTests(ApiFactory factory)
 {
+    // Member data, because the visa expiry date depends on the year of the run and an attribute takes only constants.
+    public static TheoryData<string, string, string[]> CandidateCards => new()
+    {
+        { "Identity", "Identity details", [Worker.BirthDate, Worker.Address] },
+        { "RightToWork", "Right to work details", [Worker.VisaExpiry] },
+        { "TaxAndBank", "Tax and bank details", ["49091850", "12-3456-7890123-00"] },
+        { "Signature", "Agreement signature details", [Worker.SignerIp] },
+        { "HsInduction", "H&S acknowledgement signature details", [Worker.SignerIp] },
+    };
+
+    public static TheoryData<string, string, string, SensitiveViewPurpose?, string[]> EmployeeCards => new()
+    {
+        { "PersonalDetails", "Show", "Personal details", null, [Worker.BirthDate, Worker.Address] },
+        { "PersonalDetails", "EditProfile", "Personal details", SensitiveViewPurpose.EditProfile, [Worker.BirthDate, Worker.Address] },
+        { "RightToWork", "Show", "Right to work details", null, [Worker.VisaExpiry] },
+        { "TaxAndBank", "Show", "Tax and bank details", null, ["49091850", "12-3456-7890123-00"] },
+    };
+
     private Task<HttpClient> AdminAsync() => factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
 
     [Theory]
-    [InlineData("Identity", "Identity details", new[] { Worker.BirthDate, Worker.Address })]
-    [InlineData("RightToWork", "Right to work details", new[] { Worker.VisaExpiry })]
-    [InlineData("TaxAndBank", "Tax and bank details", new[] { "49091850", "12-3456-7890123-00" })]
-    [InlineData("Signature", "Agreement signature details", new[] { Worker.SignerIp })]
-    [InlineData("HsInduction", "H&S acknowledgement signature details", new[] { Worker.SignerIp })]
+    [MemberData(nameof(CandidateCards))]
     [Trait("AC", "AC-41.2")]
     [Trait("AC", "AC-41.8")]
     public async Task Showing_a_candidate_card_returns_its_full_values_and_writes_one_entry_without_them(string part, string item, string[] values)
@@ -82,10 +96,7 @@ public class SensitiveViewShowTests(ApiFactory factory)
     }
 
     [Theory]
-    [InlineData("PersonalDetails", "Show", "Personal details", null, new[] { Worker.BirthDate, Worker.Address })]
-    [InlineData("PersonalDetails", "EditProfile", "Personal details", SensitiveViewPurpose.EditProfile, new[] { Worker.BirthDate, Worker.Address })]
-    [InlineData("RightToWork", "Show", "Right to work details", null, new[] { Worker.VisaExpiry })]
-    [InlineData("TaxAndBank", "Show", "Tax and bank details", null, new[] { "49091850", "12-3456-7890123-00" })]
+    [MemberData(nameof(EmployeeCards))]
     [Trait("AC", "AC-41.2")]
     [Trait("AC", "AC-41.4")]
     [Trait("AC", "AC-41.8")]

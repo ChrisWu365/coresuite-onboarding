@@ -22,7 +22,6 @@ public static class WorkRights
     /// <summary>A date further than this from today is a typing error: the wrong year would silence the warning (AC-56.4).</summary>
     private const int PlausibleExpiryYears = 10;
 
-
     /// <summary>Only the two visa statuses end on a date; for the others no expiry date is accepted.</summary>
     public static bool RequiresVisaExpiry(WorkRightsStatus status) => status is WorkRightsStatus.WorkVisa or WorkRightsStatus.StudentVisa;
 

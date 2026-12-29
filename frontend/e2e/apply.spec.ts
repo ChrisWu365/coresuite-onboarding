@@ -106,7 +106,7 @@ test('the candidate completes the wizard on a phone, the admin reviews and gener
     await field(candidate, 'Right to work status').selectOption('WorkVisa')
     await next(candidate)
     await expect(candidate.getByText('Visa expiry date is required.')).toBeVisible()
-    await field(candidate, 'Visa expiry date').fill('2099-01-01')
+    await field(candidate, 'Visa expiry date').fill(`${new Date().getFullYear() + 5}-01-01`)
     await next(candidate)
     await expect(candidate.getByText('Upload a proof of your right to work.')).toBeVisible()
     await field(candidate, 'Proof of right to work').setInputFiles({ name: 'visa.png', mimeType: 'image/png', buffer: pngBytes })
