@@ -34,6 +34,8 @@ First audit: 3 must-fix, 9 should-fix, 10 nits. Second: 3 should-fix, 6 nits, an
 
 **After the third audit** one line of production code changed (the loser of two simultaneous requests is ended at once); it has a test and was read by the Main Session, not by the auditor.
 
+**Found by the first CI run** (E2E passed): the committed `openapi.json` was not the one Linux builds, because a `<param>` text over several lines gets Windows line breaks from the compiler; the rule in `docs/rules/01` now says one line. And three tests that count the tables with row-level security (`DatabaseStartupTests`, `BackupRestoreTests`) still expected 19: they were not among the tests named for the local runs. The next slice that adds a table runs them too.
+
 **Tests that proved nothing**: the first lock test of the view log passed without the timeouts and without the retry, and the first lock test of the start passed without the lock. Only the mutation runs showed it.
 
 **Seen failing without their protection**: the 2 s timeouts, the retry, the row locks at the start, at the end and for a new request, the second read of the list, the check of the place, the temp folder check.

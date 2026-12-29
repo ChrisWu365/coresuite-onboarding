@@ -11523,11 +11523,7 @@ export interface components {
              * @description When it was asked for (UTC).
              */
             requestedAt: string;
-            /**
-             * @description `Prepared`: confirmed, the download has not started. `NotStarted`: it never started (5 minutes passed, or a newer
-             *             export replaced it). `Running`: being downloaded. `Completed`: the server sent everything. `Stopped`: the
-             *             download was cancelled, lost or too slow, or the access ended. `Failed`: the server failed.
-             */
+            /** @description `Prepared`: confirmed, not started yet. `NotStarted`: never started (5 minutes passed, or a newer export replaced it). `Running`: being downloaded. `Completed`: the server sent everything. `Stopped`: cancelled, lost, too slow, or the access ended. `Failed`: the server failed. */
             status: components["schemas"]["DataExportStatus"];
             /**
              * Format: date-time

@@ -18107,7 +18107,7 @@
             "format": "date-time"
           },
           "status": {
-            "description": "`Prepared`: confirmed, the download has not started. `NotStarted`: it never started (5 minutes passed, or a newer\r\n        export replaced it). `Running`: being downloaded. `Completed`: the server sent everything. `Stopped`: the\r\n        download was cancelled, lost or too slow, or the access ended. `Failed`: the server failed.",
+            "description": "`Prepared`: confirmed, not started yet. `NotStarted`: never started (5 minutes passed, or a newer export replaced it). `Running`: being downloaded. `Completed`: the server sent everything. `Stopped`: cancelled, lost, too slow, or the access ended. `Failed`: the server failed.",
             "$ref": "#/components/schemas/DataExportStatus"
           },
           "endedAt": {

@@ -7,11 +7,7 @@ namespace CoreSuite.Modules.Hr.Features.DataExport;
 /// <param name="Id">The export; also names the file to download.</param>
 /// <param name="RequestedByEmail">The email of the member who asked for it, as it was then.</param>
 /// <param name="RequestedAt">When it was asked for (UTC).</param>
-/// <param name="Status">
-/// <c>Prepared</c>: confirmed, the download has not started. <c>NotStarted</c>: it never started (5 minutes passed, or a newer
-/// export replaced it). <c>Running</c>: being downloaded. <c>Completed</c>: the server sent everything. <c>Stopped</c>: the
-/// download was cancelled, lost or too slow, or the access ended. <c>Failed</c>: the server failed.
-/// </param>
+/// <param name="Status"><c>Prepared</c>: confirmed, not started yet. <c>NotStarted</c>: never started (5 minutes passed, or a newer export replaced it). <c>Running</c>: being downloaded. <c>Completed</c>: the server sent everything. <c>Stopped</c>: cancelled, lost, too slow, or the access ended. <c>Failed</c>: the server failed.</param>
 /// <param name="EndedAt">When it ended (UTC); <c>null</c> while it has not, and for one that was never started and not replaced.</param>
 /// <param name="FileCount">Files in the export; set when <c>Completed</c>.</param>
 /// <param name="MissingFileCount">Files that could not be read; set when <c>Completed</c>.</param>
