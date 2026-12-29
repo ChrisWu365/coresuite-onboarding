@@ -26,6 +26,8 @@ export const employeeSchema = z.object({
 })
 
 export type EmployeeValues = z.infer<typeof employeeSchema>
+/** For an email the member cannot change (AC-35.18): a format complaint would block every other field, and the server decides. */
+export const lockedEmailSchema = employeeSchema.extend({ email: z.string() })
 export const employeeFields = Object.keys(employeeSchema.shape) as (keyof EmployeeValues)[]
 
 /** Date of birth and address are not on the detail (AC-41.1): the form takes them from the personal details it loaded on open (AC-41.4). */

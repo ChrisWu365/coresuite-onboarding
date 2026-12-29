@@ -17,7 +17,11 @@ public static class MemberRules
         (role.SystemKey != SystemRole.Owner || caller.SystemKey == SystemRole.Owner)
         && role.Permissions.All(caller.Permissions.Contains);
 
-    /// <summary>True when <paramref name="caller"/> may change or remove a member who holds <paramref name="target"/>: an Owner is only touched by an Owner.</summary>
+    /// <summary>
+    /// True when <paramref name="caller"/> may change or remove a member who holds <paramref name="target"/>: it holds every
+    /// permission of that role, so nobody demotes or removes someone above them (AC-35.22), and an Owner is only touched by an Owner.
+    /// </summary>
     public static bool CanTouch(TenantRole caller, TenantRole target) =>
-        target.SystemKey != SystemRole.Owner || caller.SystemKey == SystemRole.Owner;
+        (target.SystemKey != SystemRole.Owner || caller.SystemKey == SystemRole.Owner)
+        && target.Permissions.All(caller.Permissions.Contains);
 }

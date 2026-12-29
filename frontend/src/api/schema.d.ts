@@ -4136,6 +4136,10 @@ export interface paths {
                 };
             };
         };
+        /**
+         * Replace an employee's profile.
+         * @description A changed email needs `pay.read` and `sensitive_data.read` (403 `permission_denied`).
+         */
         put: {
             parameters: {
                 query?: never;
@@ -6245,6 +6249,316 @@ export interface paths {
         };
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the system and custom roles with their permissions and use, and every permission with its rules. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RolesResponse"];
+                        "application/json": components["schemas"]["RolesResponse"];
+                        "text/json": components["schemas"]["RolesResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Creates a custom role; it can be given at once. 400 under `name` (empty, too long, control character) or
+         *     `permissions` (none, unknown, or a needed one missing), 403 for a permission the caller does not hold, 409 under
+         *     `name` when another role of the tenant has the name.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateRoleRequest"];
+                    "text/json": components["schemas"]["CreateRoleRequest"];
+                    "application/*+json": components["schemas"]["CreateRoleRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RoleResponse"];
+                        "application/json": components["schemas"]["RoleResponse"];
+                        "text/json": components["schemas"]["RoleResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Changes a custom role; its members have the new permissions from their next request. 400 as for creating, 403 when the
+         *     role or the request holds a permission the caller does not, 404 for an unknown role, 409 for a system role (reason
+         *     `system_role`), under `version` when someone else changed the role (reload it), or under `name` when the
+         *     name is taken.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateRoleRequest"];
+                    "text/json": components["schemas"]["UpdateRoleRequest"];
+                    "application/*+json": components["schemas"]["UpdateRoleRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RoleResponse"];
+                        "application/json": components["schemas"]["RoleResponse"];
+                        "text/json": components["schemas"]["RoleResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Deletes a custom role; the history keeps its name. 403 when the role holds a permission the caller does not, 404 for an
+         *     unknown role, 409 for a system role (reason `system_role`) or a role in use (reason `role_in_use` with
+         *     `memberCount` and `pendingInvitationCount`).
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -10327,6 +10641,13 @@ export interface components {
             /** Format: uuid */
             contractTemplateId?: null | string;
         };
+        /** @description Create a custom role. */
+        CreateRoleRequest: {
+            /** @description At most 50 characters, without control characters, not used by another role of the tenant (ignoring case). */
+            name: string;
+            /** @description Permission names such as `pay.read`, at least one. Included permissions are added by the server. */
+            permissions: string[];
+        };
         CreateSiteRequest: {
             name: string;
             address: string;
@@ -11216,6 +11537,12 @@ export interface components {
             since: string;
             /** @description True for the caller. */
             isYou: boolean;
+            /**
+             * @description True when the caller may change this member's role or remove them, as far as the member's role goes: the caller holds every
+             *     permission of that role, and only an Owner changes an Owner. The endpoints still require `members.manage`. Leaving does
+             *     not depend on it.
+             */
+            changeable: boolean;
         };
         /** @description A role of the tenant. */
         MemberRoleResponse: {
@@ -11338,11 +11665,23 @@ export interface components {
          * @enum {unknown}
          */
         PayRatePurpose: "Show" | "Approve";
+        /** @description A permission and how it behaves in a custom role. */
+        PermissionInfo: {
+            /** @description The permission. */
+            key: components["schemas"]["PermissionKey"];
+            /** @description Permissions the server adds by itself when a role with this one is saved, directly or through another one. */
+            includes: components["schemas"]["PermissionKey"][];
+            /** @description Permissions that must be chosen in the same role; they are never added by themselves. */
+            needs: components["schemas"]["PermissionKey"][];
+            /** @description True when the caller holds the permission and so may put it into a role. */
+            grantable: boolean;
+        };
         /**
          * @description What a member may do in a tenant (slice 31). Serialized by its wire name (`candidates.read`); the wire name is also
-         *     what the client compares against. A `Manage` permission includes the `Read` of its area and nothing else
-         *     (the map of roles to permissions lives in the Identity module). Add a value here and, if a system role should hold it,
-         *     in that map; the `Owner` role holds every value by itself.
+         *     what the client compares against. A `Manage` permission includes the `Read` of its area; in a custom role some
+         *     permissions include or need others too (`PermissionRules` in the Identity module). The permissions of the system roles
+         *     are mapped in that module: add a value here and, if a system role should hold it, there; the `Owner` role holds every
+         *     value by itself.
          * @enum {unknown}
          */
         PermissionKey: "candidates.read" | "candidates.manage" | "employees.read" | "employees.manage" | "contracts.read" | "contracts.manage" | "contract_templates.read" | "contract_templates.manage" | "hs.read" | "hs.manage" | "sites.read" | "sites.manage" | "emails.read" | "emails.manage" | "sensitive_data.read" | "health.read" | "pay.read" | "members.read" | "members.invite" | "members.manage" | "roles.manage" | "sensitive_views.read";
@@ -11451,6 +11790,44 @@ export interface components {
             /** Format: date */
             visaExpiryDate: null | string;
         };
+        /** @description A role of the tenant. */
+        RoleResponse: {
+            /**
+             * Format: uuid
+             * @description The role id.
+             */
+            id: string;
+            /** @description The role's name, unique in the tenant ignoring case. */
+            name: string;
+            /** @description True for Owner, Admin and Member, which cannot be changed or deleted. */
+            isSystem: boolean;
+            /** @description Every permission the role holds. */
+            permissions: components["schemas"]["PermissionKey"][];
+            /**
+             * Format: int32
+             * @description How many active members hold the role. A role with members cannot be deleted.
+             */
+            memberCount: number | string;
+            /**
+             * Format: int32
+             * @description How many pending invitations offer the role, expired or not. Such a role cannot be deleted.
+             */
+            pendingInvitationCount: number | string;
+            /** @description True for a custom role whose permissions the caller all holds. */
+            editable: boolean;
+            /**
+             * Format: uint32
+             * @description Sent back when the role is edited; an edit of an older version is refused.
+             */
+            version: number | string;
+        };
+        /** @description Everything the Roles page shows. */
+        RolesResponse: {
+            /** @description Every role of the tenant: the system roles first (Owner, Admin, Member), then the custom roles by name. */
+            roles: components["schemas"]["RoleResponse"][];
+            /** @description Every permission that exists, with the rules a custom role follows. */
+            permissions: components["schemas"]["PermissionInfo"][];
+        };
         /** @description Step 4: the five health declarations. No answer blocks the submission; HR follows some up. */
         SaveHealthRequest: {
             communicableIllness: components["schemas"]["HealthAnswer"];
@@ -11558,7 +11935,7 @@ export interface components {
             mandatoryHsDocument: null | boolean;
             /** @description An active site exists; `null` without `sites.manage`. */
             site: null | boolean;
-            /** @description The company has had a candidate, open or closed; `null` without `candidates.manage`. */
+            /** @description The company has had a candidate, open or closed, or has an employee and the member holds `employees.read`; `null` without `candidates.manage`. */
             firstCandidate: null | boolean;
         };
         /** @description The card to show. `Part` is required. */
@@ -11795,7 +12172,9 @@ export interface components {
          *     refused with 403 `permission_denied`. `KeepPersonalDetails` is required: a request without it is 400, so a client
          *     that does not know the flag cannot erase the two values by leaving it out. True keeps both stored values whatever the caller
          *     may read: a form that did not offer the two fields sends true, so a permission granted while the form was open cannot turn
-         *     "not offered" into "clear". True together with a non-null `dateOfBirth` or `address` is 400.
+         *     "not offered" into "clear". True together with a non-null `dateOfBirth` or `address` is 400. A changed
+         *     `email` (more than case or surrounding spaces) needs `pay.read` and `sensitive_data.read`, otherwise 403
+         *     `permission_denied`, because contracts are sent to that address.
          */
         UpdateEmployeeRequest: {
             fullName: string;
@@ -11811,6 +12190,18 @@ export interface components {
             emergencyContactPhone: null | string;
             emergencyContactRelationship: null | string;
             keepPersonalDetails: boolean;
+        };
+        /** @description Change a custom role's name and permissions. */
+        UpdateRoleRequest: {
+            /** @description At most 50 characters, without control characters, not used by another role of the tenant (ignoring case). */
+            name: string;
+            /** @description Permission names such as `pay.read`, at least one. They replace the stored ones; included permissions are added by the server. */
+            permissions: string[];
+            /**
+             * Format: uint32
+             * @description The `version` the role had when it was read.
+             */
+            version: number | string;
         };
         UpdateSiteRequest: {
             name: string;

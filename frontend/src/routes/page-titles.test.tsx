@@ -42,6 +42,7 @@ const pages: Record<string, [address: string, title: string]> = {
   '/app/email-templates/$key': ['/app/email-templates/hs-link', 'Email template'],
   '/app/email-outbox': ['/app/email-outbox', 'Email log'],
   '/app/members': ['/app/members', 'Members'],
+  '/app/roles': ['/app/roles', 'Roles'],
   '/platform/': ['/platform', 'Companies'],
   '/platform/$': ['/platform/nothing/here', 'Page not found'],
   '/platform/$tenantId': [`/platform/${id}`, 'Company'],

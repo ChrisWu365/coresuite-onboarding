@@ -18,6 +18,7 @@ import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppSplatRouteImport } from './routes/app/$'
 import { Route as AppEmailOutboxRouteImport } from './routes/app/email-outbox'
 import { Route as AppMembersRouteImport } from './routes/app/members'
+import { Route as AppRolesRouteImport } from './routes/app/roles'
 import { Route as ApplyTokenRouteImport } from './routes/apply.$token'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as PlatformIndexRouteImport } from './routes/platform/index'
@@ -81,6 +82,11 @@ const AppEmailOutboxRoute = AppEmailOutboxRouteImport.update({
 const AppMembersRoute = AppMembersRouteImport.update({
   id: '/members',
   path: '/members',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppRolesRoute = AppRolesRouteImport.update({
+  id: '/roles',
+  path: '/roles',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const ApplyTokenRoute = ApplyTokenRouteImport.update({
@@ -194,6 +200,7 @@ export interface FileRoutesByFullPath {
   '/app/$': typeof AppSplatRoute
   '/app/email-outbox': typeof AppEmailOutboxRoute
   '/app/members': typeof AppMembersRoute
+  '/app/roles': typeof AppRolesRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/platform/$': typeof PlatformSplatRoute
@@ -222,6 +229,7 @@ export interface FileRoutesByTo {
   '/app/$': typeof AppSplatRoute
   '/app/email-outbox': typeof AppEmailOutboxRoute
   '/app/members': typeof AppMembersRoute
+  '/app/roles': typeof AppRolesRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/platform/$': typeof PlatformSplatRoute
@@ -254,6 +262,7 @@ export interface FileRoutesById {
   '/app/$': typeof AppSplatRoute
   '/app/email-outbox': typeof AppEmailOutboxRoute
   '/app/members': typeof AppMembersRoute
+  '/app/roles': typeof AppRolesRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/platform/$': typeof PlatformSplatRoute
@@ -286,6 +295,7 @@ export interface FileRouteTypes {
     | '/app/$'
     | '/app/email-outbox'
     | '/app/members'
+    | '/app/roles'
     | '/apply/$token'
     | '/auth/callback'
     | '/platform/$'
@@ -314,6 +324,7 @@ export interface FileRouteTypes {
     | '/app/$'
     | '/app/email-outbox'
     | '/app/members'
+    | '/app/roles'
     | '/apply/$token'
     | '/auth/callback'
     | '/platform/$'
@@ -345,6 +356,7 @@ export interface FileRouteTypes {
     | '/app/$'
     | '/app/email-outbox'
     | '/app/members'
+    | '/app/roles'
     | '/apply/$token'
     | '/auth/callback'
     | '/platform/$'
@@ -441,6 +453,13 @@ declare module '@tanstack/react-router' {
       path: '/members'
       fullPath: '/app/members'
       preLoaderRoute: typeof AppMembersRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/roles': {
+      id: '/app/roles'
+      path: '/roles'
+      fullPath: '/app/roles'
+      preLoaderRoute: typeof AppRolesRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/apply/$token': {
@@ -604,6 +623,7 @@ interface AppRouteRouteChildren {
   AppSplatRoute: typeof AppSplatRoute
   AppEmailOutboxRoute: typeof AppEmailOutboxRoute
   AppMembersRoute: typeof AppMembersRoute
+  AppRolesRoute: typeof AppRolesRoute
   AppIndexRoute: typeof AppIndexRoute
   AppCandidatesCandidateIdRoute: typeof AppCandidatesCandidateIdRoute
   AppContractsTemplateIdRoute: typeof AppContractsTemplateIdRoute
@@ -624,6 +644,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppSplatRoute: AppSplatRoute,
   AppEmailOutboxRoute: AppEmailOutboxRoute,
   AppMembersRoute: AppMembersRoute,
+  AppRolesRoute: AppRolesRoute,
   AppIndexRoute: AppIndexRoute,
   AppCandidatesCandidateIdRoute: AppCandidatesCandidateIdRoute,
   AppContractsTemplateIdRoute: AppContractsTemplateIdRoute,

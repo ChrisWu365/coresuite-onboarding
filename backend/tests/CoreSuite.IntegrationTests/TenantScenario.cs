@@ -12,7 +12,7 @@ namespace CoreSuite.IntegrationTests;
 /// <summary>One of the two tenants of an isolation test with a record of every kind an admin route can name.</summary>
 internal sealed record TenantData(
     string TenantId, HttpClient Admin, Guid SiteId, Guid TemplateId, Guid HsDocumentId, Guid EmployeeId, string EmployeeEmail,
-    Guid AssignmentId, Guid ContractId, Guid DocumentId, Guid OutboxJobId, Guid CandidateId, string LinkToken, string HsToken, string SharedSiteName, Guid InvitationId, Guid MemberUserId);
+    Guid AssignmentId, Guid ContractId, Guid DocumentId, Guid OutboxJobId, Guid CandidateId, string LinkToken, string HsToken, string SharedSiteName, Guid InvitationId, Guid MemberUserId, Guid RoleId);
 
 /// <summary>Tenant A (the default tenant, the seeded admin) and a new tenant B, each with data of every kind (AC-29.15 onwards).</summary>
 internal sealed record TwoTenants(TenantData A, TenantData B)
@@ -68,8 +68,9 @@ internal static class TenantScenario
         // A member and an open invitation, for the members routes (slice 33).
         var member = await factory.CreateMemberAsync(tenantId, CoreSuite.Modules.Identity.Tenants.SystemRole.Member);
         var invitation = await MembersKit.InviteOkAsync(admin, MembersKit.NewEmail(), await MembersKit.RoleIdAsync(admin, CoreSuite.Modules.Identity.Tenants.SystemRole.Member));
+        var role = await RolesKit.CreateRoleOkAsync(admin, "sites.read");
         return new TenantData(
             tenantId, admin, site.Id, template.Id, hs.Id, employee.Id, employee.Email, assignment.Id, contract.Id, document.Id, job,
-            candidateId, token, hsToken, TwoTenants.SharedName, invitation.Id, member.Id);
+            candidateId, token, hsToken, TwoTenants.SharedName, invitation.Id, member.Id, role.Id);
     }
 }

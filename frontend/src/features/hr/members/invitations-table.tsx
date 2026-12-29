@@ -4,18 +4,21 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { EmptyCell } from '@/features/hr/shared/empty-cell'
 import { formatNzDate } from '@/features/hr/shared/format-date-time'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
+import { lockedReason } from './member-rules'
 import type { Invitation, MemberRole } from './members-api'
 
 type Props = Readonly<{
   invitations: readonly Invitation[]
   roles: readonly MemberRole[]
+  /** The id of the Owner role, to word why a row is locked. */
+  ownerRoleId: string | undefined
   /** Without `members.invite` there is no actions column (AC-31.15). */
   onResend: ((invitation: Invitation) => void) | undefined
   onRevoke: ((invitation: Invitation) => void) | undefined
 }>
 
-/** AC-33.15: email, role, who invited, and the expiry or "Expired". An invitation for a role the caller may not give (Owner) is locked to them. */
-export function InvitationsTable({ invitations, roles, onResend, onRevoke }: Props) {
+/** AC-33.15: email, role, who invited, and the expiry or "Expired". An invitation for a role the caller may not give is locked to them. */
+export function InvitationsTable({ invitations, roles, ownerRoleId, onResend, onRevoke }: Props) {
   const actions = onResend && onRevoke
   return (
     <Table>
@@ -46,7 +49,7 @@ export function InvitationsTable({ invitations, roles, onResend, onRevoke }: Pro
               {actions && (
                 <TableCell>
                   <div className="flex items-center justify-end gap-1">
-                    {locked && <span className="text-[13px] text-muted-foreground">Owner only</span>}
+                    {locked && <span className="text-[13px] text-muted-foreground">{lockedReason(invitation.roleId === ownerRoleId)}</span>}
                     {!locked && (
                       <>
                         <Button variant="ghost" size="sm" aria-label={`Resend invitation to ${invitation.email}`} onClick={() => onResend(invitation)}>

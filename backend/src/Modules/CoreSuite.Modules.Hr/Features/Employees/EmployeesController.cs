@@ -54,6 +54,8 @@ public sealed class EmployeesController : AdminControllerBase
     public async Task<ActionResult<EmployeeDetail>> Get(Guid id, [FromServices] GetEmployeeHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, ct));
 
+    /// <summary>Replace an employee's profile.</summary>
+    /// <remarks>A changed email needs <c>pay.read</c> and <c>sensitive_data.read</c> (403 <c>permission_denied</c>).</remarks>
     [RequirePermission(PermissionKey.EmployeesManage)]
     [HttpPut("{id:guid}")]
     [ProducesResponseType<EmployeeDetail>(StatusCodes.Status200OK)]

@@ -56,6 +56,8 @@ public class WithholdingEmployeeTests(ApiFactory factory)
         var employee = await factory.NewEmployeeAsync(admin);
         var before = await factory.EmployeeAsync(employee.Id);
         var update = ValidUpdate("Renamed Without Personal");
+        // The stored address: changing it needs pay.read and sensitive_data.read since slice 35 (AC-35.18).
+        update["email"] = before.Email;
 
         using var response = await admin.SendWithoutAsync(HttpMethod.Put, $"{EmployeesUrl}/{employee.Id}", Access.NoPersonal.Without, Edit(update, withPersonal: false));
         var body = await response.Content.ReadAsStringAsync();
@@ -161,7 +163,11 @@ public class WithholdingEmployeeTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var employee = await factory.NewEmployeeAsync(admin);
 
-        using var response = await admin.SendWithoutAsync(HttpMethod.Put, $"{EmployeesUrl}/{employee.Id}", Access.NoPay.Without, ValidUpdate());
+        var update = ValidUpdate();
+        // The stored address: changing it needs pay.read since slice 35 (AC-35.18).
+        update["email"] = (await factory.EmployeeAsync(employee.Id)).Email;
+
+        using var response = await admin.SendWithoutAsync(HttpMethod.Put, $"{EmployeesUrl}/{employee.Id}", Access.NoPay.Without, update);
         var detail = (await response.Content.ReadFromJsonAsync<Modules.Hr.Features.Employees.EmployeeDetail>())!;
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);

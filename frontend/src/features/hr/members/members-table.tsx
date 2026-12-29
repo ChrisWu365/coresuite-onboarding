@@ -3,7 +3,7 @@ import { Chip } from '@/components/ui/chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatNzDate } from '@/features/hr/shared/format-date-time'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
-import { isLastOwner, isLockedFor } from './member-rules'
+import { isLastOwner, lockedReason } from './member-rules'
 import type { Member } from './members-api'
 
 type Props = Readonly<{
@@ -13,7 +13,7 @@ type Props = Readonly<{
   onRemove: ((member: Member) => void) | undefined
 }>
 
-/** AC-33.15: email, role and since when; the caller is marked "You", the only Owner "Last owner" (AC-33.17), an Owner's row is locked to a non-Owner (AC-33.4). */
+/** AC-33.15: email, role and since when; the caller is marked "You", the only Owner "Last owner" (AC-33.17), a row the server calls not `changeable` offers no action (AC-33.4, AC-35.22). */
 export function MembersTable({ members, onChangeRole, onRemove }: Props) {
   const actions = onChangeRole && onRemove
   return (
@@ -33,7 +33,7 @@ export function MembersTable({ members, onChangeRole, onRemove }: Props) {
       <TableBody>
         {members.map((member) => {
           const last = isLastOwner(member, members)
-          const locked = isLockedFor(member, members)
+          const locked = !member.changeable
           return (
             <TableRow key={member.userId}>
               <TableCell className="font-medium text-foreground">
@@ -50,7 +50,7 @@ export function MembersTable({ members, onChangeRole, onRemove }: Props) {
               {actions && (
                 <TableCell>
                   <div className="flex items-center justify-end gap-1">
-                    {locked && <span className="text-[13px] text-muted-foreground">Owner only</span>}
+                    {locked && <span className="text-[13px] text-muted-foreground">{lockedReason(member.isOwner)}</span>}
                     {!locked && !last && (
                       <>
                         <Button variant="ghost" size="sm" aria-label={`Change role of ${member.email}`} onClick={() => onChangeRole(member)}>

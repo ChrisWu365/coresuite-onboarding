@@ -33,7 +33,7 @@ export function employeePage(employees: Employee[], url: URL) {
   const count = (wanted: Employee['lifecycleStatus']) => base.filter((e) => e.lifecycleStatus === wanted).length
   const matches = base.filter((e) => (!status || e.lifecycleStatus === status) && (query.get('currentOnly') !== 'true' || current(e)))
   return pageOf(ordered(matches, url), url, {
-    current: base.filter(current).length,
+    current: base.filter((e) => current(e)).length,
     active: count('Active'),
     onboardingInProgress: count('OnboardingInProgress'),
     offboardingInProgress: count('OffboardingInProgress'),
@@ -54,7 +54,7 @@ export function candidatePage(candidates: Candidate[], url: URL) {
   const base = found(candidates, url).filter((c) => query.get('linkExpired') !== 'true' || c.linkExpired)
   const status = query.get('status')
   const tab = query.get('tab')
-  const count = (wanted: string) => base.filter(inTab[wanted]!).length
+  const count = (wanted: string) => base.filter((c) => inTab[wanted]!(c)).length
   const matches = base.filter((c) => (!status || c.status === status) && (!tab || inTab[tab]!(c)))
   return pageOf(ordered(matches, url), url, {
     inProgress: count('InProgress'),

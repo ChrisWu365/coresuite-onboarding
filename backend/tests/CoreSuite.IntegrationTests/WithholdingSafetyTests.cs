@@ -34,6 +34,7 @@ public class WithholdingSafetyTests(ApiFactory factory)
     private static Dictionary<string, string[]> UrlsOf(Worker worker, IReadOnlyList<Guid> documents, Guid template, Guid hs, Guid site) => new()
     {
         ["api/admin/me"] = ["/api/admin/me"],
+        ["api/admin/roles"] = ["/api/admin/roles"], // role names and permission keys only; no withheld value
         ["api/admin/members"] = ["/api/admin/members"], // emails and role names only; no withheld value
         ["api/admin/candidates"] = ["/api/admin/candidates"],
         ["api/admin/candidates/next-to-activate"] = ["/api/admin/candidates/next-to-activate"],

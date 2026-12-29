@@ -32,6 +32,6 @@ public sealed class RevokeInvitationHandler(IdentityDbContext db, CurrentMember 
         db.Record(actor, tenantId, AuditAction.InvitationRevoked, id, now);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(CancellationToken.None);
-        return Result.Success(await db.ToResponseAsync(locked.Value.Invitation, locked.Value.Role.Name, now, ct));
+        return Result.Success(await db.ToResponseAsync(locked.Value.Invitation, locked.Value.Role, now, ct));
     }
 }

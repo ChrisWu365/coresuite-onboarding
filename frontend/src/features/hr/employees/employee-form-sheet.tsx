@@ -10,11 +10,12 @@ import { Button } from '@/components/ui/button'
 import { FormSection } from '@/components/ui/form-section'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useCan } from '@/components/layout/use-can'
 import { useShown } from '@/features/hr/shared/use-shown'
 import { isWithheld, NoAccess } from '@/features/hr/shared/withheld'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useReportUnsaved, useUnsavedForm } from '@/components/unsaved/use-unsaved'
-import { employeeFields, employeeSchema, toDefaults, toRequest, type EmployeeValues } from './employee-schema'
+import { employeeFields, employeeSchema, lockedEmailSchema, toDefaults, toRequest, type EmployeeValues } from './employee-schema'
 import { showEmployeePersonal } from './employee-show-api'
 import { updateEmployee, type EmployeeDetail } from './employees-api'
 
@@ -126,7 +127,10 @@ function EmployeeForm({ guard, employee, onDone, onCancel, onPending }: FormProp
 
 function EmployeeFormBody({ guard, employee, defaults, personalWithheld, onDone, onCancel, onPending }: FormProps & Readonly<{ defaults: EmployeeValues; personalWithheld: boolean }>) {
   const queryClient = useQueryClient()
-  const form = useForm<EmployeeValues>({ resolver: zodResolver(employeeSchema), defaultValues: defaults })
+  // AC-35.18: an unsent contract goes to this address, so changing it needs both; the stored one is still sent.
+  const mayChangeEmail = useCan('pay.read', 'sensitive_data.read')
+  const schema = mayChangeEmail ? employeeSchema : lockedEmailSchema
+  const form = useForm<EmployeeValues>({ resolver: zodResolver(schema), defaultValues: defaults })
   const { errors, isSubmitting, isDirty } = form.formState
   useReportUnsaved(guard, isDirty)
   const onSubmit = form.handleSubmit(async (values) => {
@@ -144,6 +148,8 @@ function EmployeeFormBody({ guard, employee, defaults, personalWithheld, onDone,
       onPending(false)
     }
   })
+
+  const emailReasonId = (name: string) => (name === 'email' && !mayChangeEmail ? 'employee-email-reason' : undefined)
 
   return (
     <form onSubmit={(event) => void onSubmit(event)} noValidate className="flex flex-1 flex-col overflow-y-auto">
@@ -163,9 +169,16 @@ function EmployeeFormBody({ guard, employee, defaults, personalWithheld, onDone,
                   type={type}
                   maxLength={maxLength}
                   aria-invalid={!!errors[name]}
-                  aria-describedby={errors[name] ? `employee-${name}-error` : undefined}
+                  aria-describedby={errors[name] ? `employee-${name}-error` : emailReasonId(name)}
+                  readOnly={name === 'email' && !mayChangeEmail}
+                  className="read-only:bg-subtle"
                   {...form.register(name)}
                 />
+                {name === 'email' && !mayChangeEmail && (
+                  <p id="employee-email-reason" className="text-xs text-muted-foreground">
+                    Changing the email address needs access to pay rates and personal details, because contracts are sent there.
+                  </p>
+                )}
                 {errors[name] && (
                   <p id={`employee-${name}-error`} role="alert" className="text-xs text-danger">
                     {errors[name].message}

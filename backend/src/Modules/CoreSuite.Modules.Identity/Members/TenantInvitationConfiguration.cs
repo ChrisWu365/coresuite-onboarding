@@ -8,7 +8,8 @@ internal sealed class TenantInvitationConfiguration : IEntityTypeConfiguration<T
 {
     public void Configure(EntityTypeBuilder<TenantInvitation> builder)
     {
-        builder.ToTable("tenant_invitations");
+        builder.ToTable("tenant_invitations", table => table.HasCheckConstraint(
+            "ck_tenant_invitations_pending_role", "status <> 'Pending' OR role_id IS NOT NULL"));
         builder.HasKey(invitation => invitation.Id);
         builder.Property(invitation => invitation.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(invitation => invitation.TenantId).HasColumnName("tenant_id").HasMaxLength(Tenant.IdMaxLength);
