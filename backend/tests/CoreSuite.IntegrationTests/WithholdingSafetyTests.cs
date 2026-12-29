@@ -62,6 +62,7 @@ public class WithholdingSafetyTests(ApiFactory factory)
             "/api/admin/employees?task=RightToWorkMissing",
         ],
         ["api/admin/employees/choices"] = ["/api/admin/employees/choices"],
+        ["api/admin/employees/ids"] = ["/api/admin/employees/ids", "/api/admin/employees/ids?task=LastDayPassed"],
         ["api/admin/employees/import/template"] = ["/api/admin/employees/import/template"], // headings only; refused without sensitive_data.read or pay.read
         ["api/admin/employees/{id:guid}"] = [$"/api/admin/employees/{worker.EmployeeId}"],
         ["api/admin/hs-documents"] = ["/api/admin/hs-documents"],

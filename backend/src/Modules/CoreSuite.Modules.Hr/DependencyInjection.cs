@@ -106,6 +106,7 @@ public static partial class DependencyInjection
         services.AddScoped<SetSiteActiveHandler>();
 
         AddCandidateSlices(services);
+        AddBulkSlices(services);
 
         // Employee slices.
         services.AddSingleton<IValidator<UpdateEmployeeRequest>, UpdateEmployeeValidator>();

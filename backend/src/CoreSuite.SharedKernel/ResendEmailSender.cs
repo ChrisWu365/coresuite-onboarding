@@ -1,6 +1,8 @@
 using System.Net.Mail;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Resend;
 
 namespace CoreSuite.SharedKernel;
@@ -40,6 +42,8 @@ public static class ResendEmailRegistration
         settings.Validate();
         services.AddSingleton(settings);
         // The counter wraps the real sender here, so every send of the application is counted whichever caller makes it.
+        services.TryAddSingleton<EmailQuota>();
+        services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ResendEmailSender>();
         services.AddSingleton<IEmailSender>(provider => new MeteredEmailSender(provider.GetRequiredService<ResendEmailSender>()));
         var builder = services.AddResend(options =>
@@ -49,6 +53,8 @@ public static class ResendEmailRegistration
             options.ThrowExceptions = true;
         });
         builder.ConfigureHttpClient(client => client.Timeout = Timeout);
+        builder.AddHttpMessageHandler(provider => new EmailQuotaHeaderHandler(
+            provider.GetRequiredService<EmailQuota>(), provider.GetRequiredService<TimeProvider>()));
         // The singleton sender keeps one HttpClient for the process lifetime, so the factory never rotates handlers; a
         // pooled-connection lifetime makes the pool re-resolve DNS and drop dead connections instead.
         return builder.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2) });
@@ -56,7 +62,7 @@ public static class ResendEmailRegistration
 }
 
 /// <summary>Sends plain-text mail through the Resend HTTPS API. No retries here: the outbox retries with back-off.</summary>
-public sealed class ResendEmailSender(IResend resend, ResendSettings settings) : IEmailSender
+public sealed class ResendEmailSender(IResend resend, ResendSettings settings, EmailQuota quota, TimeProvider clock) : IEmailSender
 {
     public async Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null, EmailSenderIdentity? identity = null)
     {
@@ -72,7 +78,9 @@ public sealed class ResendEmailSender(IResend resend, ResendSettings settings) :
             })];
         }
 
-        await resend.EmailSendAsync(message, ct);
+        var (requestedAt, reports, numbered) = BeforeRequest();
+        await WithinQuotaAsync(() => resend.EmailSendAsync(message, ct), requestedAt);
+        quota.Sent(1, requestedAt, numbered.Value ? reports : null);
     }
 
     public async Task<IReadOnlyList<BatchEmailResult>> SendBatchAsync(IReadOnlyList<BatchEmail> messages, CancellationToken ct)
@@ -88,11 +96,35 @@ public sealed class ResendEmailSender(IResend resend, ResendSettings settings) :
 
         // Permissive: Resend sends the valid emails and lists the rejected ones in "errors" by index (the "data" ids
         // cover only the accepted ones). Strict would drop the whole batch for one bad address.
-        var response = await resend.EmailBatchAsync(emails, EmailBatchValidationMode.Permissive, ct);
+        var (requestedAt, reports, numbered) = BeforeRequest();
+        var response = await WithinQuotaAsync(() => resend.EmailBatchAsync(emails, EmailBatchValidationMode.Permissive, ct), requestedAt);
 
         // Only a fixed code is kept: the provider's message can echo the recipient address.
         var rejected = (response.Content.Errors ?? []).Select(error => error.Index).ToHashSet();
+        quota.Sent(emails.Count - rejected.Count, requestedAt, numbered.Value ? reports : null);
         return emails.Select((_, index) => rejected.Contains(index) ? new BatchEmailResult("EmailRejected") : BatchEmailResult.Ok).ToList();
+    }
+
+    // What the quota needs to know from before a request: when it was made, the reports so far, and a mark for its own answer.
+    private (DateTimeOffset RequestedAt, int Reports, StrongBox<bool> Numbered) BeforeRequest()
+    {
+        var numbered = new StrongBox<bool>();
+        EmailQuotaHeaderHandler.Numbered.Value = numbered;
+        return (clock.GetUtcNow(), quota.Reports, numbered);
+    }
+
+    // A used-up daily or monthly limit is its own error: the outbox leaves such jobs waiting instead of counting an attempt.
+    private async Task<T> WithinQuotaAsync<T>(Func<Task<T>> send, DateTimeOffset requestedAt)
+    {
+        try
+        {
+            return await send();
+        }
+        catch (ResendException exception) when (exception.ErrorType is ErrorType.DailyQuotaExceeded or ErrorType.MonthlyQuotaExceeded)
+        {
+            quota.Refused(exception.ErrorType == ErrorType.DailyQuotaExceeded, requestedAt);
+            throw new EmailQuotaExceededException("The email provider's sending limit is used up.", exception);
+        }
     }
 
     // The company speaks (AC-34.19): its name is the display name next to the platform's own address, so the sending domain stays verified.

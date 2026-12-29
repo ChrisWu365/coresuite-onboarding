@@ -4,8 +4,16 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CoreSuite.Modules.Hr.Features.Employees.ListEmployees;
 
-/// <summary>The query of the employee list. Every member is optional and they are combined with AND.</summary>
-public sealed class EmployeeListQuery
+/// <summary>The query of the employee list: the filters, the search, the order and the page.</summary>
+public sealed class EmployeeListQuery : EmployeeListFilter
+{
+    /// <summary>The page, from 1 (the default) to 1,000,000.</summary>
+    [FromQuery(Name = "page")]
+    public int Page { get; set; } = 1;
+}
+
+/// <summary>Which employees, in which order. Every member is optional and they are combined with AND.</summary>
+public class EmployeeListFilter
 {
     // Status names only: the default enum binding would also take numbers, defined or not.
     /// <summary>Only employees in this status.</summary>
@@ -35,8 +43,4 @@ public sealed class EmployeeListQuery
     /// <summary>The order; <c>Newest</c> when absent.</summary>
     [FromQuery(Name = "sort"), ModelBinder<EnumNameModelBinder<EmployeeSort>>]
     public EmployeeSort? Sort { get; set; }
-
-    /// <summary>The page, from 1 (the default) to 1,000,000.</summary>
-    [FromQuery(Name = "page")]
-    public int Page { get; set; } = 1;
 }

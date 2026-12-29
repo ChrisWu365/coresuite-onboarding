@@ -11,8 +11,8 @@ export type Snapshot = Readonly<{ changed: boolean; asked: Asked | undefined; wo
  */
 export function createUnsavedStore() {
   const forms = new Map<symbol, boolean>()
-  // The forms whose changed input is being saved right now.
-  const running = new Set<symbol>()
+  // The forms whose changed input is being saved right now, each with what to ask about it.
+  const running = new Map<symbol, UnsavedWording>()
   const listeners = new Set<() => void>()
   // One entry per `end()` still in force: disarming twice, or after `revive()`, changes nothing.
   const endings = new Set<symbol>()
@@ -25,14 +25,14 @@ export function createUnsavedStore() {
 
   // Asked about one form, the question is about that form; about leaving the page (no `form`), about any running save.
   const wording = (form?: symbol): UnsavedWording =>
-    [...running].some((saving) => (!form || saving === form) && changed(saving)) ? 'running' : 'discard'
+    [...running].find(([saving]) => (!form || saving === form) && changed(saving))?.[1] ?? 'discard'
   // Whether the navigation now held was held while a save ran.
   let heldRunning = false
 
   function emit() {
     // The question about a running save is only about not seeing its result. When the save ends, however it ends, the
     // question goes and nobody leaves, so that the result is seen (AC-54.24). Another form's question stays.
-    if (asked && snapshot.asked === asked && snapshot.wording === 'running' && wording(asked.form) !== 'running') asked = undefined
+    if (asked && snapshot.asked === asked && snapshot.wording !== 'discard' && wording(asked.form) === 'discard') asked = undefined
     // A question whose input is gone (409, a finished save, a form that disappeared) goes with it; a wish to leave still holds.
     if (asked && !changed(asked.form)) {
       const { form, run } = asked
@@ -56,8 +56,8 @@ export function createUnsavedStore() {
     snapshot: () => snapshot,
     set: (form: symbol, value: boolean, asks: UnsavedWording = 'discard') => {
       forms.set(form, value)
-      if (asks === 'running') running.add(form)
-      else running.delete(form)
+      if (asks === 'discard') running.delete(form)
+      else running.set(form, asks)
       emit()
     },
     remove: (form: symbol) => {
@@ -86,10 +86,10 @@ export function createUnsavedStore() {
      * has rendered the held navigation once.
      */
     hold: () => {
-      heldRunning = wording() === 'running'
+      heldRunning = wording() !== 'discard'
     },
     /** The held navigation was about a save that is over: it is dropped, so that the result is seen. */
-    heldSaveEnded: () => heldRunning && wording() !== 'running',
+    heldSaveEnded: () => heldRunning && wording() === 'discard',
     /** A move the app starts itself (after a save): it is not asked about, and the guard is back after it, also when it fails. */
     bypass: async <T>(move: () => Promise<T>): Promise<T> => {
       bypassing += 1

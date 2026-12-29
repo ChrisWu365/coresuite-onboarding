@@ -33,6 +33,8 @@ describe('import: confirming', () => {
     expect(sent.files.map((file) => file.name)).toEqual(['our-people.xlsx', 'our-people.xlsx'])
     expect(sent.run[0]).toMatch(/name="previewHash"\r\n\r\nhash-1/)
     expect(screen.getByRole('link', { name: 'Go to H&S documents' }).getAttribute('href')).toBe('/app/hs-documents')
+    expect(screen.getByText(/can be given to many people at once/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Select people in the employee list' }).getAttribute('href')).toBe('/app/employees')
     expect(screen.getByRole('link', { name: 'Go to sites' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Open employees' }).getAttribute('href')).toBe('/app/employees')
     expect(screen.getByText(/Keep your signed copies/)).toBeTruthy()

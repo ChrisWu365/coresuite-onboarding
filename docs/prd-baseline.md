@@ -182,4 +182,6 @@ Change (agent, autonomous mode, 2026-12-29, slice 54): an employee is created by
 
 Change (agent, autonomous mode, 2026-12-29, slice 56): HR can enter and correct an employee's right to work and visa expiry date, which were read-only after the activation. The dashboard warns 90 days before a visa expires and lists current workers without a recorded right to work. There is no email reminder.
 
+Change (agent, autonomous mode, 2026-12-29, slice 53): bulk actions start with employees: assign a site, assign H&S documents, email H&S links. Activating several candidates became slice 62. Emails in the background respect the daily limit of the email provider's free plan, so no paid plan is needed.
+
 Launch steps for the human that are not slices: terms, data processing agreement, data breach plan and the lawyer's review (§14), and a decision on a larger server, because the container limits already add up to 3.75 GB of 4 GB.

@@ -13,6 +13,14 @@ internal static class EmployeeLocks
     public static async Task<Employee?> LockEmployeeByIdAsync(this HrDbContext db, Guid id, CancellationToken ct) =>
         // Materialized before SingleOrDefault so the statement runs as written: composing over it would wrap it in a subquery.
         (await db.Employees.FromSql($"SELECT *, xmin FROM hr.employees WHERE tenant_id = {db.RequiredTenantId()} AND id = {id} FOR UPDATE").ToListAsync(ct)).SingleOrDefault();
+
+    /// <summary>
+    /// Many people for a new site assignment, in id order. <c>FOR NO KEY UPDATE</c>: the key does not change, so foreign-key checks
+    /// are not blocked, and it still excludes the single assignment's and the offboarding's <c>FOR UPDATE</c>.
+    /// </summary>
+    public static Task LockEmployeesForAssignmentAsync(this HrDbContext db, Guid[] ids, CancellationToken ct) =>
+        db.Database.ExecuteSqlAsync(
+            $"SELECT id FROM hr.employees WHERE tenant_id = {db.RequiredTenantId()} AND id = ANY({ids}) ORDER BY id FOR NO KEY UPDATE", ct);
 }
 
 /// <summary>An employee's id and status as read under a share lock.</summary>
@@ -25,6 +33,7 @@ internal static class EmployeeShareLocks
     /// while the caller relies on them. Shares do not wait for each other, only for a change of the employee, and the
     /// fixed order keeps two such callers from deadlocking. Ids that do not exist are simply missing from the result.
     /// The caller has already locked its parent row (document -> employees).
+    /// The email sender takes this before it claims a link job, so it never waits for an employee while it holds one.
     /// </summary>
     public static async Task<List<LockedEmployee>> LockEmployeesForUseAsync(
         this HrDbContext db, Guid[] ids, CancellationToken ct)

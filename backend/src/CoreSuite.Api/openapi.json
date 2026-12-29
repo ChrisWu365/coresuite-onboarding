@@ -4846,6 +4846,18 @@
         "summary": "One page of employees (50 per page), newest first by default, optionally narrowed by lifecycle status, site, dashboard task\nand search, with the number each tab would list. `task` lists the people that task counts and also needs the task's own\npermission: `VisaExpired` and `VisaExpiresSoon` need `sensitive_data.read`, `ContractsAwaitingSignature` needs\n`contracts.read`, `HsOutstanding` and `HsMissing` need `hs.read`, `LastDayPassed` and\n`RightToWorkMissing` need nothing beyond `employees.read`. Without it the answer\nis `403` (`permission_denied`, as for any missing permission). `400` for a `page` outside 1 to 1,000,000, a\n`search` over 254 characters or an unknown enum name.",
         "parameters": [
           {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
             "name": "lifecycleStatus",
             "in": "query",
             "schema": {
@@ -4893,18 +4905,6 @@
             "in": "query",
             "schema": {
               "$ref": "#/components/schemas/EmployeeSort"
-            }
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
-              "format": "int32"
             }
           }
         ],
@@ -4971,6 +4971,416 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/employees/bulk/hs-documents": {
+      "post": {
+        "tags": [
+          "HsDocuments"
+        ],
+        "summary": "Gives the current version of 1 to 20 H&amp;S documents to many employees. Needs `hs.manage`. Each person gets those they\ndo not have yet. Left out are people who have all of them (`AlreadyAssigned`), who are offboarding or have left\n(`NotEligible`) and unknown ids (`NotFound`). Each person who gets something new is queued one email with a link,\nhowever many documents, and none when a link email to them is already waiting; `emailCount` counts them. With\n`validateOnly` nothing is saved or queued and the answer says what would happen. `400` under `employeeIds`\n(1 to 500 distinct) or `hsDocumentIds` (1 to 20 distinct); `404` for an unknown document and `409` for a\ndeactivated one, and then nobody is saved.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkAssignHsDocumentsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkAssignHsDocumentsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkAssignHsDocumentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/employees/bulk/hs-links/email": {
+      "post": {
+        "tags": [
+          "HsDocuments"
+        ],
+        "summary": "Queues an email with a new H&amp;S link for many employees; a person's earlier links stop working when theirs is sent. Needs\n`hs.manage`. Left out are people who are offboarding or have left (`NotEligible`), whose link email is still waiting\n(`EmailWaiting`), who got a new link in the last 24 hours, by email or copied (`LinkRecent`), and unknown ids\n(`NotFound`), so a repeated request emails nobody twice. Emails are sent in the background; with a daily limit of the\nemail provider some go out on later days. With `validateOnly` nothing is queued and the answer says what would happen.\n`400` under `employeeIds` (1 to 500 distinct).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkEmailHsLinksRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkEmailHsLinksRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkEmailHsLinksRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/employees/bulk/site": {
+      "post": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "Assigns one site to many employees. Needs `employees.manage`. Each person is decided separately: left out are people who\nhave left (`HasLeft`), whose own start date is after `startDate` (`StartsLater`), who already have an open\nassignment at the site (`AlreadyAssigned`; one whose scheduled end has passed does not count, and is closed) and unknown\nids (`NotFound`). Everyone else is saved together, each with the history entry of a single assignment; nobody is emailed.\nWith `validateOnly` nothing is saved and the answer says what would happen. `400` under `employeeIds` (1 to 500\ndistinct), `siteId`, `roleAtSite` or `startDate`; `404` for an unknown site and `409` for a\ndeactivated one, and then nobody is saved.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkAssignSiteRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkAssignSiteRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkAssignSiteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "text/plain": {
                 "schema": {
@@ -5064,6 +5474,148 @@
                   "items": {
                     "$ref": "#/components/schemas/EmployeeChoice"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/employees/ids": {
+      "get": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "The ids of everyone the list would show on all its pages for the same filters, search and order, for selecting them all. At most\nthe first 500 are returned; `totalCount` says how many match. `task` needs the task's own permission, as on the list\n(`403``permission_denied`). `400` for a `search` over 254 characters or an unknown enum name.",
+        "parameters": [
+          {
+            "name": "lifecycleStatus",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/LifecycleStatus"
+            }
+          },
+          {
+            "name": "siteId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "task",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/EmployeeTask"
+            }
+          },
+          {
+            "name": "currentOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "withoutSite",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/EmployeeSort"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeSelection"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeSelection"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeSelection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
                 }
               }
             }
@@ -15064,6 +15616,189 @@
         },
         "description": "The numbers behind the sidebar badges."
       },
+      "BulkAssignHsDocumentsRequest": {
+        "required": [
+          "employeeIds",
+          "hsDocumentIds",
+          "validateOnly"
+        ],
+        "type": "object",
+        "properties": {
+          "employeeIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "1 to 500 distinct employees; duplicates are ignored."
+          },
+          "hsDocumentIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "1 to 20 distinct active H&amp;S documents; duplicates are ignored."
+          },
+          "validateOnly": {
+            "type": "boolean",
+            "description": "When true, nothing is saved or queued and the answer says what would happen."
+          }
+        },
+        "description": "One or more H&amp;S documents for many employees."
+      },
+      "BulkAssignSiteRequest": {
+        "required": [
+          "employeeIds",
+          "siteId",
+          "roleAtSite",
+          "startDate",
+          "validateOnly"
+        ],
+        "type": "object",
+        "properties": {
+          "employeeIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "1 to 500 distinct employees; duplicates are ignored."
+          },
+          "siteId": {
+            "type": "string",
+            "description": "An active site.",
+            "format": "uuid"
+          },
+          "roleAtSite": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional, the same for everyone."
+          },
+          "startDate": {
+            "type": "string",
+            "description": "The same for everyone.",
+            "format": "date"
+          },
+          "validateOnly": {
+            "type": "boolean",
+            "description": "When true, nothing is saved and the answer says what would happen."
+          }
+        },
+        "description": "One site, role and start date for many employees."
+      },
+      "BulkEmailHsLinksRequest": {
+        "required": [
+          "employeeIds",
+          "validateOnly"
+        ],
+        "type": "object",
+        "properties": {
+          "employeeIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "1 to 500 distinct employees; duplicates are ignored."
+          },
+          "validateOnly": {
+            "type": "boolean",
+            "description": "When true, nothing is queued and the answer says what would happen."
+          }
+        },
+        "description": "An email with a new H&amp;S link for many employees."
+      },
+      "BulkOutcome": {
+        "enum": [
+          "Done",
+          "AlreadyAssigned",
+          "StartsLater",
+          "HasLeft",
+          "NotEligible",
+          "EmailWaiting",
+          "LinkRecent",
+          "NotFound"
+        ],
+        "description": "What a bulk action does, or would do, for one person."
+      },
+      "BulkPerson": {
+        "required": [
+          "employeeId",
+          "fullName",
+          "outcome"
+        ],
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "description": "The id that was sent.",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Full name; `null` when the outcome is `NotFound`."
+          },
+          "outcome": {
+            "description": "What happens to this person.",
+            "$ref": "#/components/schemas/BulkOutcome"
+          }
+        },
+        "description": "One person of a bulk action."
+      },
+      "BulkResult": {
+        "required": [
+          "doneCount",
+          "emailCount",
+          "people"
+        ],
+        "type": "object",
+        "properties": {
+          "doneCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "People with the outcome `Done`.",
+            "format": "int32"
+          },
+          "emailCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Link emails queued for the background sender; 0 for a site assignment.",
+            "format": "int32"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BulkPerson"
+            },
+            "description": "Every distinct id that was sent, once, by name; unknown ones last."
+          }
+        },
+        "description": "The result of a bulk action, or with `validateOnly` what it would do."
+      },
       "CandidateAgreement": {
         "required": [
           "contractId",
@@ -18128,6 +18863,33 @@
             "format": "date-time"
           }
         }
+      },
+      "EmployeeSelection": {
+        "required": [
+          "ids",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The first 500 matches, in the order of the list."
+          },
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Employees that match, also beyond the first 500.",
+            "format": "int32"
+          }
+        },
+        "description": "Everyone a filter of the employee list matches, as ids that a bulk action can be given."
       },
       "EmployeeSiteResponse": {
         "required": [

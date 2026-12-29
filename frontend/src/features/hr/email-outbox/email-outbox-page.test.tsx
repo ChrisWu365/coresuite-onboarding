@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { mockApi, mockUnansweredApi, renderApp } from '@/test/render-app'
 import { outboxItemOf, outboxPageOf } from './email-outbox-fixtures'
@@ -8,6 +8,10 @@ vi.mock('@/auth/userManager')
 
 beforeEach(() => {
   vi.mocked(getAccessToken).mockResolvedValue('token-123')
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 const failed = outboxItemOf({
@@ -34,6 +38,8 @@ describe('AC-05.21 email outbox list', () => {
       status: 200,
       body: outboxPageOf([outboxItemOf(), failed, pending]),
     }))
+    // Before the pending job's next attempt: a time still to come is shown as it is.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-06T00:00:00Z') })
     renderApp('/app/email-outbox')
 
     const sent = within(await screen.findByRole('row', { name: /Aroha Ngata/ }))
@@ -56,6 +62,15 @@ describe('AC-05.21 email outbox list', () => {
     const wait = within(screen.getByRole('row', { name: /Cara Lee/ }))
     expect(wait.getByText('Pending').className).toContain('bg-warning-soft')
     expect(wait.getByText(/6 Dec 2026, 2:00/)).toBeTruthy()
+  })
+
+  it('AC-53.20 says "Waiting to be sent" for a waiting job whose time has come', async () => {
+    mockApi(() => ({ status: 200, body: outboxPageOf([{ ...pending, nextAttemptAt: '2026-01-01T00:00:00Z' }]) }))
+    renderApp('/app/email-outbox')
+
+    const row = within(await screen.findByRole('row', { name: /Cara Lee/ }))
+    expect(row.getByText('Waiting to be sent')).toBeTruthy()
+    expect(row.queryByText(/1 Jan 2026/)).toBeNull()
   })
 
   it('AC-24.10 asks for the filtered status and page from the URL and switches filter with the filter buttons', async () => {

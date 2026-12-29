@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { LifecycleStatus } from '@/api/employees-list-api'
 import { notAssignedSite } from '@/features/hr/shared/not-assigned-site'
+import { BulkBar } from '@/features/hr/bulk-actions/bulk-bar'
 import { EmployeesPage } from '@/features/hr/employees/employees-page'
 import { lifecycleStatuses } from '@/features/hr/employees/employees-api'
 import { employeeTaskSlugs, type EmployeeTaskSlug } from '@/features/hr/employees/employee-tasks'
@@ -32,6 +33,7 @@ function RouteComponent() {
   const change = (search: EmployeesSearch) => void navigate({ search, state: true })
   return (
     <EmployeesPage
+      bulkBar={(list) => <BulkBar {...list} />}
       status={status}
       onStatusChange={(next) => change({ status: next, site, sort })}
       site={site ?? ''}

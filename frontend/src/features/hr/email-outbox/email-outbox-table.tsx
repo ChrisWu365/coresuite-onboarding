@@ -11,6 +11,9 @@ import type { EmailOutboxItem } from './email-outbox-api'
 
 const linkClass = 'font-medium text-foreground hover:text-accent'
 
+/** AC-53.20: a job held back by the daily limit is due already; a time in the past would read as a fault. */
+const nextAttemptText = (at: string) => (new Date(at).getTime() <= Date.now() ? 'Waiting to be sent' : formatDateTime(at))
+
 /** AC-16.12: a job is for an employee or for a candidate; the name links to that person's page, with a chip for which. */
 function RecipientLink({ item }: Readonly<{ item: EmailOutboxItem }>) {
   // The page behind the name is another area (AC-31.15): without its read permission the name is plain text.
@@ -89,7 +92,7 @@ export function EmailOutboxTable({ items, retryingId, onRetry }: Props) {
             <TableCell className="tabular-nums">{item.attempts}</TableCell>
             <TableCell className="tabular-nums">{formatDateTime(item.createdAt)}</TableCell>
             {/* The next attempt only means something while the job is waiting. */}
-            <TableCell className="tabular-nums">{item.status === 'Pending' ? formatDateTime(item.nextAttemptAt) : <EmptyCell />}</TableCell>
+            <TableCell className="tabular-nums">{item.status === 'Pending' ? nextAttemptText(item.nextAttemptAt) : <EmptyCell />}</TableCell>
             <TableCell className="tabular-nums">{item.sentAt ? formatDateTime(item.sentAt) : <EmptyCell />}</TableCell>
             {onRetry && (
               <TableCell className="text-right">

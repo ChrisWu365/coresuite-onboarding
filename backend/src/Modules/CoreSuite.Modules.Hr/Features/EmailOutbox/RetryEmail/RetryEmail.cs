@@ -18,6 +18,13 @@ public sealed class RetryEmailHandler(HrDbContext db, ICurrentUser currentUser)
             return Result.Failure<EmailOutboxItemResponse>(EmailOutboxErrors.NotFound);
         }
 
+        // After the job: a retry makes a link job Pending again, like a new one, and whoever holds the queue lock never waits for a
+        // job. A candidate job needs none.
+        if (job.Kind == EmailOutboxKind.HsLink)
+        {
+            await db.LockHsLinkQueueAsync(ct);
+        }
+
         var now = DateTimeOffset.UtcNow;
         try
         {

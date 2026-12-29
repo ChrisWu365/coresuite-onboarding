@@ -1,8 +1,10 @@
 using CoreSuite.Modules.Hr.Features.Documents;
 using CoreSuite.Modules.Hr.Features.Employees.AssignSite;
+using CoreSuite.Modules.Hr.Features.Employees.BulkAssignSite;
 using CoreSuite.Modules.Hr.Features.Employees.EndAssignment;
 using CoreSuite.Modules.Hr.Features.Employees.GetEmployee;
 using CoreSuite.Modules.Hr.Features.Employees.ListEmployeeChoices;
+using CoreSuite.Modules.Hr.Features.Employees.ListEmployeeIds;
 using CoreSuite.Modules.Hr.Features.Employees.ListEmployees;
 using CoreSuite.Modules.Hr.Features.Employees.ListSensitiveViews;
 using CoreSuite.Modules.Hr.Features.Employees.Offboarding;
@@ -37,6 +39,38 @@ public sealed class EmployeesController : AdminControllerBase
     public async Task<ActionResult<EmployeePage>> List(
         [FromQuery] EmployeeListQuery query, [FromServices] ListEmployeesHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(query, ct));
+
+    /// <summary>
+    /// The ids of everyone the list would show on all its pages for the same filters, search and order, for selecting them all. At most
+    /// the first 500 are returned; <c>totalCount</c> says how many match. <c>task</c> needs the task's own permission, as on the list
+    /// (<c>403</c> <c>permission_denied</c>). <c>400</c> for a <c>search</c> over 254 characters or an unknown enum name.
+    /// </summary>
+    [RequirePermission(PermissionKey.EmployeesRead)]
+    [HttpGet("ids")]
+    [ProducesResponseType<EmployeeSelection>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<EmployeeSelection>> ListIds(
+        [FromQuery] EmployeeListFilter filter, [FromServices] ListEmployeeIdsHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(filter, ct));
+
+    /// <summary>
+    /// Assigns one site to many employees. Needs <c>employees.manage</c>. Each person is decided separately: left out are people who
+    /// have left (<c>HasLeft</c>), whose own start date is after <c>startDate</c> (<c>StartsLater</c>), who already have an open
+    /// assignment at the site (<c>AlreadyAssigned</c>; one whose scheduled end has passed does not count, and is closed) and unknown
+    /// ids (<c>NotFound</c>). Everyone else is saved together, each with the history entry of a single assignment; nobody is emailed.
+    /// With <c>validateOnly</c> nothing is saved and the answer says what would happen. <c>400</c> under <c>employeeIds</c> (1 to 500
+    /// distinct), <c>siteId</c>, <c>roleAtSite</c> or <c>startDate</c>; <c>404</c> for an unknown site and <c>409</c> for a
+    /// deactivated one, and then nobody is saved.
+    /// </summary>
+    [RequirePermission(PermissionKey.EmployeesManage)]
+    [HttpPost("bulk/site")]
+    [ProducesResponseType<BulkResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<BulkResult>> BulkAssignSite(
+        BulkAssignSiteRequest request, [FromServices] BulkAssignSiteHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(request, ct));
 
     /// <summary>
     /// Everyone who can be chosen in a dialog: every employee who is not <c>Inactive</c>, by name. Holds no email or other

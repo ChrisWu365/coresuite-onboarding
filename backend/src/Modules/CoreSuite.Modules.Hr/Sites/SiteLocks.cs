@@ -82,6 +82,13 @@ internal static class SiteLocks
             $"SELECT * FROM hr.employee_sites WHERE tenant_id = {db.RequiredTenantId()} AND employee_id = {employeeId} AND site_id = {siteId} AND is_active ORDER BY id FOR UPDATE")
             .ToListAsync(ct);
 
+    /// <summary>The open rows of several employees at one site, in id order; see <see cref="LockOpenAssignmentsAtSiteAsync"/>.</summary>
+    public static async Task<List<EmployeeSite>> LockOpenAssignmentsOfEmployeesAtSiteAsync(
+        this HrDbContext db, Guid[] employeeIds, Guid siteId, CancellationToken ct) =>
+        await db.EmployeeSites.FromSql(
+            $"SELECT * FROM hr.employee_sites WHERE tenant_id = {db.RequiredTenantId()} AND employee_id = ANY({employeeIds}) AND site_id = {siteId} AND is_active ORDER BY id FOR UPDATE")
+            .ToListAsync(ct);
+
     /// <summary>
     /// Shared (<c>FOR SHARE</c>) in id order for several sites at once: an employee's offboarding must not run through a site
     /// that is being deactivated at the same moment. Shares do not wait for each other; the fixed order keeps callers from deadlocking.

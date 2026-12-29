@@ -307,7 +307,7 @@ The deploy job lives in the reusable workflow `deploy-app.yml`, and every caller
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | yes | Only used at first set-up, when the database has no account yet: they create the first administrator. Changing them later creates no account and gives nobody a right; admins change their password in the app. `ADMIN_EMAIL` also receives Grafana's alerts and the messages about failed backups. Both stay required. |
 | `DATA_ENCRYPTION_KEY` | yes | `openssl rand -base64 32`, exactly as printed (no surrounding spaces; the deploy refuses any other form). **Never change it once data exists**: the deploy stops if it differs from the running api's key. Keep an offline backup: GitHub secrets cannot be read back. |
 | `GRAFANA_ADMIN_PASSWORD` | yes | Password of Grafana's `admin` user (`openssl rand -base64 24`). Grafana applies it only when its data volume is first created; after that, change it in Grafana itself. |
-| `RESEND_API_KEY` | no | Sending-only key; without it email is off, Grafana's alert emails included. |
+| `RESEND_API_KEY` | no | Sending-only key; without it email is off, Grafana's alert emails included. The free plan (100 emails a day) is enough: H&S link emails then stop at 80 a day and go on the next day. After moving to a plan without a daily limit, restart the api. |
 | `EMAIL_FROM` | with `RESEND_API_KEY` | An address on a domain verified in Resend. |
 | `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` | yes | SSH access of the deploy job. |
 

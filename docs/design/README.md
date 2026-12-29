@@ -47,7 +47,8 @@ This folder holds the approved UI redesign (PRD §11). Implementation slices rea
 | `prototype/Import.dc.html` | Import employees from a spreadsheet: choose a file, preview with problems per row, result has changed, connection lost, server busy, result, employee list, dashboard task and imported employee (State tweak, click-through, prototype strip for access, the next file and the next import) | 54 |
 | `prototype/PagedLists.dc.html` | Employees and candidates in pages: search, order, site filter and counts together, whole email address, page past the end, loading, failed and empty states (State tweak, prototype strip with the address and the next load) | 52 |
 | `prototype/ExpiryWarnings.dc.html` | Visa and right-to-work tasks, their lists, the employee's right to work, its dialog with every state, and the import result (State tweak, click-through, prototype strip for access, loading and the next save) | 56 |
-| `prototype/canvas.json` | Board layout of the canvas, in fourteen pages (one per slice area) | n/a |
+| `prototype/BulkActions.dc.html` | Select rows, a page or a whole list of employees, then assign a site, assign H&S documents or email H&S links: form, check, result and every failure (State tweak, click-through, prototype strip for access and the next request) | 53 |
+| `prototype/canvas.json` | Board layout of the canvas, in sixteen pages (one per slice area) | n/a |
 | `generator/build.mjs` | Tokens and component helpers every prototype is built from | n/a |
 | `generator/pages.mjs` | Design system, employees and dashboard screens with their mock data | n/a |
 | `generator/screens-*.mjs` | The other screens, by slice | n/a |

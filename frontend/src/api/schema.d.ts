@@ -3315,6 +3315,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    page?: number | string;
                     lifecycleStatus?: components["schemas"]["LifecycleStatus"];
                     siteId?: string;
                     task?: components["schemas"]["EmployeeTask"];
@@ -3322,7 +3323,6 @@ export interface paths {
                     withoutSite?: boolean;
                     search?: string;
                     sort?: components["schemas"]["EmployeeSort"];
-                    page?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -3384,6 +3384,304 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/employees/bulk/hs-documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gives the current version of 1 to 20 H&amp;S documents to many employees. Needs `hs.manage`. Each person gets those they
+         *     do not have yet. Left out are people who have all of them (`AlreadyAssigned`), who are offboarding or have left
+         *     (`NotEligible`) and unknown ids (`NotFound`). Each person who gets something new is queued one email with a link,
+         *     however many documents, and none when a link email to them is already waiting; `emailCount` counts them. With
+         *     `validateOnly` nothing is saved or queued and the answer says what would happen. `400` under `employeeIds`
+         *     (1 to 500 distinct) or `hsDocumentIds` (1 to 20 distinct); `404` for an unknown document and `409` for a
+         *     deactivated one, and then nobody is saved.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BulkAssignHsDocumentsRequest"];
+                    "text/json": components["schemas"]["BulkAssignHsDocumentsRequest"];
+                    "application/*+json": components["schemas"]["BulkAssignHsDocumentsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BulkResult"];
+                        "application/json": components["schemas"]["BulkResult"];
+                        "text/json": components["schemas"]["BulkResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/employees/bulk/hs-links/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queues an email with a new H&amp;S link for many employees; a person's earlier links stop working when theirs is sent. Needs
+         *     `hs.manage`. Left out are people who are offboarding or have left (`NotEligible`), whose link email is still waiting
+         *     (`EmailWaiting`), who got a new link in the last 24 hours, by email or copied (`LinkRecent`), and unknown ids
+         *     (`NotFound`), so a repeated request emails nobody twice. Emails are sent in the background; with a daily limit of the
+         *     email provider some go out on later days. With `validateOnly` nothing is queued and the answer says what would happen.
+         *     `400` under `employeeIds` (1 to 500 distinct).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BulkEmailHsLinksRequest"];
+                    "text/json": components["schemas"]["BulkEmailHsLinksRequest"];
+                    "application/*+json": components["schemas"]["BulkEmailHsLinksRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BulkResult"];
+                        "application/json": components["schemas"]["BulkResult"];
+                        "text/json": components["schemas"]["BulkResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/employees/bulk/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assigns one site to many employees. Needs `employees.manage`. Each person is decided separately: left out are people who
+         *     have left (`HasLeft`), whose own start date is after `startDate` (`StartsLater`), who already have an open
+         *     assignment at the site (`AlreadyAssigned`; one whose scheduled end has passed does not count, and is closed) and unknown
+         *     ids (`NotFound`). Everyone else is saved together, each with the history entry of a single assignment; nobody is emailed.
+         *     With `validateOnly` nothing is saved and the answer says what would happen. `400` under `employeeIds` (1 to 500
+         *     distinct), `siteId`, `roleAtSite` or `startDate`; `404` for an unknown site and `409` for a
+         *     deactivated one, and then nobody is saved.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BulkAssignSiteRequest"];
+                    "text/json": components["schemas"]["BulkAssignSiteRequest"];
+                    "application/*+json": components["schemas"]["BulkAssignSiteRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BulkResult"];
+                        "application/json": components["schemas"]["BulkResult"];
+                        "text/json": components["schemas"]["BulkResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/employees/choices": {
         parameters: {
             query?: never;
@@ -3413,6 +3711,89 @@ export interface paths {
                         "text/plain": components["schemas"]["EmployeeChoice"][];
                         "application/json": components["schemas"]["EmployeeChoice"][];
                         "text/json": components["schemas"]["EmployeeChoice"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/employees/ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The ids of everyone the list would show on all its pages for the same filters, search and order, for selecting them all. At most
+         *     the first 500 are returned; `totalCount` says how many match. `task` needs the task's own permission, as on the list
+         *     (`403``permission_denied`). `400` for a `search` over 254 characters or an unknown enum name.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    lifecycleStatus?: components["schemas"]["LifecycleStatus"];
+                    siteId?: string;
+                    task?: components["schemas"]["EmployeeTask"];
+                    currentOnly?: boolean;
+                    withoutSite?: boolean;
+                    search?: string;
+                    sort?: components["schemas"]["EmployeeSort"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EmployeeSelection"];
+                        "application/json": components["schemas"]["EmployeeSelection"];
+                        "text/json": components["schemas"]["EmployeeSelection"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -10134,6 +10515,73 @@ export interface components {
              */
             failedEmails: null | number | string;
         };
+        /** @description One or more H&amp;S documents for many employees. */
+        BulkAssignHsDocumentsRequest: {
+            /** @description 1 to 500 distinct employees; duplicates are ignored. */
+            employeeIds: null | string[];
+            /** @description 1 to 20 distinct active H&amp;S documents; duplicates are ignored. */
+            hsDocumentIds: null | string[];
+            /** @description When true, nothing is saved or queued and the answer says what would happen. */
+            validateOnly: boolean;
+        };
+        /** @description One site, role and start date for many employees. */
+        BulkAssignSiteRequest: {
+            /** @description 1 to 500 distinct employees; duplicates are ignored. */
+            employeeIds: null | string[];
+            /**
+             * Format: uuid
+             * @description An active site.
+             */
+            siteId: string;
+            /** @description Optional, the same for everyone. */
+            roleAtSite: null | string;
+            /**
+             * Format: date
+             * @description The same for everyone.
+             */
+            startDate: string;
+            /** @description When true, nothing is saved and the answer says what would happen. */
+            validateOnly: boolean;
+        };
+        /** @description An email with a new H&amp;S link for many employees. */
+        BulkEmailHsLinksRequest: {
+            /** @description 1 to 500 distinct employees; duplicates are ignored. */
+            employeeIds: null | string[];
+            /** @description When true, nothing is queued and the answer says what would happen. */
+            validateOnly: boolean;
+        };
+        /**
+         * @description What a bulk action does, or would do, for one person.
+         * @enum {unknown}
+         */
+        BulkOutcome: "Done" | "AlreadyAssigned" | "StartsLater" | "HasLeft" | "NotEligible" | "EmailWaiting" | "LinkRecent" | "NotFound";
+        /** @description One person of a bulk action. */
+        BulkPerson: {
+            /**
+             * Format: uuid
+             * @description The id that was sent.
+             */
+            employeeId: string;
+            /** @description Full name; `null` when the outcome is `NotFound`. */
+            fullName: null | string;
+            /** @description What happens to this person. */
+            outcome: components["schemas"]["BulkOutcome"];
+        };
+        /** @description The result of a bulk action, or with `validateOnly` what it would do. */
+        BulkResult: {
+            /**
+             * Format: int32
+             * @description People with the outcome `Done`.
+             */
+            doneCount: number | string;
+            /**
+             * Format: int32
+             * @description Link emails queued for the background sender; 0 for a site assignment.
+             */
+            emailCount: number | string;
+            /** @description Every distinct id that was sent, once, by name; unknown ones last. */
+            people: components["schemas"]["BulkPerson"][];
+        };
         /** @description The unsigned employment agreement generated for a candidate; download the PDF through the document content endpoint. */
         CandidateAgreement: {
             /**
@@ -11219,6 +11667,16 @@ export interface components {
             lifecycleStatus: components["schemas"]["LifecycleStatus"];
             /** Format: date-time */
             createdAt: string;
+        };
+        /** @description Everyone a filter of the employee list matches, as ids that a bulk action can be given. */
+        EmployeeSelection: {
+            /** @description The first 500 matches, in the order of the list. */
+            ids: string[];
+            /**
+             * Format: int32
+             * @description Employees that match, also beyond the first 500.
+             */
+            totalCount: number | string;
         };
         EmployeeSiteResponse: {
             /** Format: uuid */

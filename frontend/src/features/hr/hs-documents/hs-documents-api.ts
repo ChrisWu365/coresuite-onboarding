@@ -1,18 +1,12 @@
 import { ApiFieldError } from '@/api/api-field-error'
 import { api } from '@/api/client'
+import type { HsDocument } from '@/api/hs-documents-list-api'
 import { employeesQueryKey } from '@/api/query-keys'
 import type { components } from '@/api/schema'
 import type { QuizQuestion } from './hs-quiz-rules'
 
-export type HsDocument = components['schemas']['HsDocumentResponse']
+export type { HsDocument }
 export type HsDocumentDetail = components['schemas']['HsDocumentDetailResponse']
-
-/** Newest first: the server's order. */
-export async function listHsDocuments(): Promise<HsDocument[]> {
-  const { data, error, response } = await api.GET('/api/admin/hs-documents')
-  if (data) return data
-  throw new ApiFieldError(error, response.status)
-}
 
 /** 404 = document missing. */
 export async function getHsDocument(id: string): Promise<HsDocumentDetail> {

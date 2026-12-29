@@ -1,6 +1,5 @@
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Outbox;
-using CoreSuite.Modules.Hr.Tenancy;
 using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,6 +16,9 @@ public sealed class RetryFailedEmailsHandler(HrDbContext db, ICurrentUser curren
         var actor = currentUser.RequireUserId();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var failed = await db.LockFailedEmailsAsync(ct);
+        // After the rows (whoever holds the queue lock never waits for a job), and before the read of the pending jobs: retried
+        // link jobs become Pending, in an order of their own.
+        await db.LockHsLinkQueueAsync(ct);
         var recipientIds = failed.Select(RecipientOf).Distinct().ToArray();
         var pending = (await db.EmailOutbox.AsNoTracking()
             .Where(job => job.Status == EmailOutboxStatus.Pending
@@ -39,7 +41,7 @@ public sealed class RetryFailedEmailsHandler(HrDbContext db, ICurrentUser curren
             retried.Add(job);
         }
 
-        await InsertAuditLogsAsync(retried, actor, now, ct);
+        await db.InsertAuditLogsAsync([.. retried.Select(job => AuditOf(job, actor, now))], ct);
 
         // A queue insert that wins the partial unique index after the read above fails the whole request: nothing changes.
         if (await db.SaveRetriesAsync(ct) is { } conflict)
@@ -51,30 +53,10 @@ public sealed class RetryFailedEmailsHandler(HrDbContext db, ICurrentUser curren
         return Result.Success(new RetryFailedEmailsResponse(retried.Count, failed.Count - retried.Count));
     }
 
-    // Set-based like the assignment audit rows (EF tracking of tens of thousands of rows is slow); the status change itself
-    // still goes through EmailOutboxItem.Retry. Runs in the caller's transaction, so a failed save rolls it back.
-    private async Task InsertAuditLogsAsync(List<EmailOutboxItem> retried, string actor, DateTimeOffset now, CancellationToken ct)
-    {
-        await InsertAsync(retried.Where(job => job.EmployeeId is not null).ToList(), AuditLog.EmployeeEntity, EmployeeAuditActions.HsLinkEmailRetried, actor, now, ct);
-        await InsertAsync(retried.Where(job => job.CandidateId is not null).ToList(), AuditLog.CandidateEntity, CandidateAuditActions.EmailRetried, actor, now, ct);
-    }
-
-    private async Task InsertAsync(List<EmailOutboxItem> jobs, string entityType, string action, string actor, DateTimeOffset now, CancellationToken ct)
-    {
-        if (jobs.Count == 0)
-        {
-            return;
-        }
-
-        var ids = jobs.Select(_ => Guid.CreateVersion7()).ToArray();
-        var recipients = jobs.Select(RecipientOf).ToArray();
-        var details = jobs.Select(job => job.Id.ToString()).ToArray();
-        await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO hr.audit_logs (id, tenant_id, entity_type, entity_id, action, reason, actor, occurred_at)
-            SELECT row.id, {db.RequiredTenantId()}, {entityType}, row.entity_id, {action}, row.detail, {actor}, {now}
-            FROM unnest({ids}, {recipients}, {details}) AS row(id, entity_id, detail)
-            """, ct);
-    }
+    // Set-based like the assignment audit rows; the status change itself still goes through EmailOutboxItem.Retry.
+    private static AuditLog AuditOf(EmailOutboxItem job, string actor, DateTimeOffset now) => job.EmployeeId is { } employeeId
+        ? new(AuditLog.EmployeeEntity, employeeId, EmployeeAuditActions.HsLinkEmailRetried, null, null, job.Id.ToString(), actor, now)
+        : new(AuditLog.CandidateEntity, job.CandidateId!.Value, CandidateAuditActions.EmailRetried, null, null, job.Id.ToString(), actor, now);
 
     // The pending slot is per (kind, recipient); a job has exactly one of the two ids.
     private static Guid RecipientOf(EmailOutboxItem job) => job.EmployeeId ?? job.CandidateId!.Value;

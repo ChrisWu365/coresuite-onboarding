@@ -2,6 +2,7 @@ using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Features.HsDocuments;
 using CoreSuite.Modules.Hr.HsDocuments;
+using CoreSuite.Modules.Hr.Outbox;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Features.Candidates.Activate;
@@ -47,24 +48,30 @@ internal static class ActivateHsResults
 
     /// <summary>
     /// A document published after the invite, or a mandatory document created since, was never shown to the candidate: the new
-    /// employee gets a <c>Pending</c> row and one link email through the existing assignment path. Each document row is locked
-    /// (<c>FOR UPDATE</c>, in id order) so a publish at the same moment either lands before this read or retargets this employee after.
+    /// employee gets a <c>Pending</c> row and one link email. The document rows are locked together (<c>FOR UPDATE</c>, in id order)
+    /// so a publish at the same moment either lands before this read or retargets this employee after. All rows are written before
+    /// the email is queued: queueing between two documents could deadlock with an assignment of the later one.
     /// </summary>
     public static async Task AssignNewerHsDocumentsAsync(
         this HrDbContext db, Employee employee, HashSet<(Guid DocumentId, int Version)> acknowledged, string actor, AuditClock clock, CancellationToken ct)
     {
-        var candidates = await db.HsDocuments.AsNoTracking()
+        var mandatory = await db.HsDocuments.AsNoTracking()
             .Where(HsDocument.IsActiveMandatory)
-            .OrderBy(document => document.Id)
             .Select(document => document.Id)
-            .ToListAsync(ct);
-        foreach (var documentId in candidates)
+            .ToArrayAsync(ct);
+        var added = false;
+        foreach (var document in await db.LockHsDocumentsByIdAsync(mandatory, ct))
         {
-            if (await db.LockHsDocumentByIdAsync(documentId, ct) is { AppliesToNewWorkers: true } document
-                && !acknowledged.Contains((document.Id, document.CurrentVersion)))
+            if (document.AppliesToNewWorkers && !acknowledged.Contains((document.Id, document.CurrentVersion)))
             {
-                await db.AssignCurrentVersionAsync(document, [employee.Id], actor, clock.Next(), ct);
+                var written = await db.WriteCurrentVersionRowsAsync(document, [employee.Id], actor, clock.Next(), ct);
+                added |= written.Added.Count > 0;
             }
+        }
+
+        if (added)
+        {
+            await db.QueueHsLinksAsync([employee.Id], clock.Next(), ct);
         }
     }
 }

@@ -4,9 +4,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { validIsoDate } from '@/features/hr/shared/iso-date'
+import { assignmentShape, RoleAndStartFields } from '@/features/hr/shared/assignment-fields'
 import { useUnsaved } from '@/components/unsaved/use-unsaved'
 import { assignSite } from './assignments-api'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
@@ -16,8 +14,7 @@ import { ChoiceSelect, choicesUnavailable, type Choices } from './choice-select'
 const schema = z.object({
   employeeId: z.string().min(1, 'Choose an employee.'),
   siteId: z.string().min(1, 'Choose a site.'),
-  roleAtSite: z.string().trim().max(100, 'Role at site must be 100 characters or fewer.'),
-  startDate: z.string().min(1, 'Start date is required.').refine(...validIsoDate()),
+  ...assignmentShape,
 })
 type Values = z.infer<typeof schema>
 const serverFields: (keyof Values)[] = ['siteId', 'roleAtSite', 'startDate']
@@ -90,16 +87,13 @@ export function AssignSiteDialog({ employeeId, siteId, choices, onClose }: Props
               selectProps={form.register('siteId')}
             />
           )}
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="assign-role">Role at site (optional)</Label>
-            <Input id="assign-role" maxLength={100} aria-invalid={!!errors.roleAtSite} {...form.register('roleAtSite')} />
-            <FieldError id="assign-role-error" message={errors.roleAtSite?.message} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="assign-start">Start date</Label>
-            <Input id="assign-start" type="date" aria-invalid={!!errors.startDate} {...form.register('startDate')} />
-            <FieldError id="assign-start-error" message={errors.startDate?.message} />
-          </div>
+          <RoleAndStartFields
+            idPrefix="assign"
+            role={form.register('roleAtSite')}
+            start={form.register('startDate')}
+            roleError={errors.roleAtSite?.message}
+            startError={errors.startDate?.message}
+          />
           {errors.root && (
             <p role="alert" className="text-sm text-danger">
               {errors.root.message}
@@ -116,14 +110,5 @@ export function AssignSiteDialog({ employeeId, siteId, choices, onClose }: Props
         </form>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function FieldError({ id, message }: Readonly<{ id: string; message: string | undefined }>) {
-  if (!message) return null
-  return (
-    <p id={id} role="alert" className="text-xs text-danger">
-      {message}
-    </p>
   )
 }

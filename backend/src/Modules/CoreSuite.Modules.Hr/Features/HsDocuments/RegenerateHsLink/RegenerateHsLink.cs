@@ -34,9 +34,15 @@ public sealed class RegenerateHsLinkHandler(HrDbContext db, ICurrentUser current
             return Result.Failure<HsLinkResponse>(HsDocumentErrors.LinkNotEligible);
         }
 
+        // Waits for a job the sender is emailing, before the queue lock: whoever holds that lock never waits for a job.
+        await db.LockHsLinkJobsToCancelAsync(employeeId, ct);
+        // A bulk run reads "got a link today" under this lock, so it cannot email over the link issued here.
+        await db.LockHsLinkQueueAsync(ct);
+        // Once more for jobs queued meanwhile. One the sender has claimed by now is skipped: it keeps the newer link issued here.
+        var jobs = await db.LockQueuedHsLinkJobsAsync(employeeId, ct);
+        // Taken after that read, so it is later than the links of a sender that claimed a skipped job.
         var now = DateTimeOffset.UtcNow;
-        // Waits for a job the sender is emailing: if it is sent, the link issued below replaces the emailed one.
-        foreach (var job in await db.LockHsLinkJobsToCancelAsync(employeeId, ct))
+        foreach (var job in jobs)
         {
             job.Cancel(now);
             db.AddEmployeeAction(employeeId, EmployeeAuditActions.HsLinkEmailCancelled, actor, now, job.Id.ToString());
