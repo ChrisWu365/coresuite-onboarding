@@ -7,6 +7,20 @@ What the agents decided while you were away and you may want to know. Newest fir
 - **Legal**: a New Zealand employment lawyer checks every item marked *Legal* below.
 - End autonomous mode (`AGENTS.md` §4).
 
+## Slice 56: Expiry warnings (2026-12-29)
+
+- Merged with your approval (pull request #15), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/56-expiry-warnings.md`. To undo: revert the merge commit; the migration changes no data.
+- **Visa warning**: 90 days before the expiry date, on the dashboard and as a list filter. The number is one constant (`WorkRights.ExpiryWarningDays`).
+- **No email reminder.** Whoever never opens the dashboard is not warned. It can be its own slice.
+- *Legal*, not checked by a lawyer: the 90 days come from Immigration New Zealand's advice to apply at least one month before expiry and from what other products do; no official page we found gives employers a number. CoreSuite does not check a visa with Immigration New Zealand, and does not know its conditions (employer, hours, place).
+- *Privacy*: only members with both "manage employees" and "personal details" can change the right to work. The history names the changed field, not the value.
+- **"Right to work not recorded"** also lists older employees from before the onboarding asked for it, not only imported ones. HR enters it person by person; the import has no column for it.
+- **A corrected visa date replaces the old one for good** (data loss). The history says that and when it changed, not what it was. Keep a copy of each visa under Documents. A history of visas would be an own slice, and overwritten dates do not come back.
+- *Legal*, not checked by a lawyer: an interim visa has no end date known in advance and can end 21 days after a decline. HR enters the latest possible day; the dialog says that it can end earlier.
+- *Privacy*: members without access to personal details can see in the history that a visa expiry date was changed, and when, but not the date.
+- The candidate form now refuses a visa expiry date more than 10 years ahead (typing errors).
+- Fixed on the way, older than this slice: an open profile form could stay when the page moved to another employee, and save one person's data to the other.
+
 ## Slice 54: Importing employees from a spreadsheet (2026-12-29)
 
 - Merged with your approval (pull request #13), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/54-spreadsheet-import.md`.
@@ -14,7 +28,7 @@ What the agents decided while you were away and you may want to know. Newest fir
 - **An import cannot be undone in one step.** People are never deleted; someone imported by mistake can only be offboarded.
 - *Legal*, not checked by a lawyer: the company must keep its signed agreements itself, the app says so. Also to check: whether moving existing staff records into CoreSuite is a "collection" under privacy principle 3A (in force since 1 May 2026). We assume not.
 - **Every worker needs their own email address**, as everywhere in CoreSuite. A company with workers without email cannot import those.
-- **Right to work and visa dates are not imported.** Both are read-only in the app today, so a mistake or a renewed visa could not be corrected. Slice 56 now includes entering and correcting them. Until then an imported worker's visa expiry is not watched; the result page says so.
+- **Right to work and visa dates are not imported.** HR enters them person by person after the import (slice 56). The dashboard lists imported workers without a right to work until that is done; a visa is watched only once its date is entered.
 - **Two additions besides the import**: a dashboard task "Workers missing a mandatory H&S document" (otherwise nobody would notice them; it covers all active workers, so it can also show existing people after a document became mandatory), and set-up step 4 also counts as done once there is an employee.
 - Nobody is emailed by the import. HR assigns H&S documents afterwards, which sends the emails.
 - **Who may import**: the four permissions `employees.manage`, `sites.manage`, `sensitive_data.read` and `pay.read` together, because the import chooses the address contracts go to (privacy). Undo: not advised.

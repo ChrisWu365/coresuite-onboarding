@@ -69,7 +69,7 @@ Slices 26-27 deliver PRD §12 (split at Gate 1b, human 2026-12-14): 26 rehire an
 - [x] 35 Custom roles — `DONE`, pull request #9 ([doc](../docs/slices/35-custom-roles.md), [retro](../docs/retrospectives/35-custom-roles.md), [state and design](slices/35.md))
 - [x] 61 Safe web server log and honest health check — `DONE`, pull request #11 ([doc](../docs/slices/61-safe-log-and-health.md), [retro](../docs/retrospectives/61-safe-log-and-health.md), [state and design](slices/61.md))
 - [ ] 55 Site supervisors — `TODO` ([doc](../docs/slices/55-site-supervisors.md))
-- [ ] 56 Expiry warnings — `IN_PROGRESS`, started before 51, 53 and 55 (human, 2026-12-29) ([doc](../docs/slices/56-expiry-warnings.md))
+- [x] 56 Expiry warnings — `DONE`, pull request #15, built before 51, 53 and 55 (human, 2026-12-29) ([doc](../docs/slices/56-expiry-warnings.md), [retro](../docs/retrospectives/56-expiry-warnings.md), [state and design](slices/56.md))
 - [ ] 59 Global search — `TODO`, split from 52 ([doc](../docs/slices/59-global-search.md))
 - [ ] 57 Sign-up and trial — `TODO`, after a few customers set up by hand ([doc](../docs/slices/57-sign-up-and-trial.md))
 - [ ] 58 Subscriptions and billing — `TODO`, after a few customers set up by hand ([doc](../docs/slices/58-subscriptions-and-billing.md))
@@ -103,7 +103,7 @@ Autonomous mode is on (human, 2026-12-29): agents decide everything except real 
 
 Kept from slice 49 (judged in slices 35 and 54: no CI failure from a new or changed column, slice 49: 2): when a slice adds a column to an existing table, `backend-dev` also runs `FieldEncryptionBindingTests` and `TenantDataMigrationTests`, already in the contract freeze (`.claude/agents/backend-dev.md` item 6). Also from slice 49: Gates 1a and 1b go to `gate-reviewer` in one round when the criteria are mostly settled (168,807 tokens against 791,834).
 
-From slice 48, one more slice (slices 52 and 54 still had 3 such defects, all found in the audit) (agent, under the human's delegation, 2026-12-29): when code depends on what the browser itself does (history, file fields, focus), `frontend-dev` checks it in the installed Chromium first, and tests operate the app's own control (`.claude/agents/frontend-dev.md` item 6). Judge it by defects of this kind found in the audit or at gate 4 (slice 48: 3).
+From slice 48, one more slice (slices 52, 54 and 56 still had 4 such defects, all found in the audit) (agent, under the human's delegation, 2026-12-29): when code depends on what the browser itself does (history, file fields, focus), `frontend-dev` checks it in the installed Chromium first, and tests operate the app's own control (`.claude/agents/frontend-dev.md` item 6). Judge it by defects of this kind found in the audit or at gate 4 (slice 48: 3).
 
 Kept from slice 47 (judged in slice 48: no gate 2 failure from an outdated expectation, slice 47: 1): when a rule behind an existing field changes, `backend-dev` works out the expected values again (`.claude/agents/backend-dev.md` item 6).
 
@@ -112,6 +112,8 @@ Kept from slice 46 (judged in slice 47: no locator errors, against 4 lines in 3 
 From slice 44 Gate 2 (human, 2026-12-24): at Gate 2 of a slice that adds Terraform or a script running a command through `PATH`, list the Sonar rules SonarCloud reports as vulnerabilities that the new code raises, so the human accepts them before the merge (`docs/rules/reference/tests-and-briefs.md`, last item). Judge it in the next such retrospective §4: the merge run's `sonar` job passes without a re-run. Still on trial from slice 43: `git-committer` copies the brief's trailer lines verbatim and stops to report if it disagrees (`.claude/agents/git-committer.md` step 5); slice 44's commit is its first test, judge it in the next retrospective. Kept from slice 42 (judged in slice 44: largest run 24 tool calls): every sub-agent run has a budget of 45 minutes or 60 tool calls (item 8 of `.claude/agents/backend-dev.md` and `frontend-dev.md`); at the budget it stops and reports. Kept from slice 42: gate 2/4 full output to a scratchpad file; a fresh `code-auditor` for second-round audits (44k tokens in slice 44). Kept from slice 33: gate 2's hang guard (`--blame-hang-timeout 5m`). Kept from slice 32: an E2E step that needs a signed-out browser opens a new browser context. Kept from slice 41: `frontend-dev` runs every spec importing a changed `src/test/` file.
 
 Proposed, not made yet (slice 54 retrospective §4): code that reads an uploaded file gets tests with hostile files in its first implementation run, under the memory limit of the container.
+
+Proposed, not made yet (slice 56 retrospective §4): a detail page is keyed by the id in its address, and a page with a form or shown personal details has a test that moves between two cached records.
 
 ## Open items
 
@@ -132,9 +134,12 @@ Still for the human:
 ### CI and human steps
 
 - Main after the slice 48 fixes (774ce67, 2026-12-29): run 52351026194 green. Two fixes came after the merge: port 443 in the CI `e2e` job (GitHub's proxy held 127.0.0.2:443; cause and fix in `docs/rules/reference/operations.md`, also closes the slice 46 item below) and wrong fake-server answers in the frontend tests.
-- Slices 49, 50, 52, 35, 61 and 54 are merged (2026-12-29, pull requests #5 to #13, each merge approved by the human). Main after slice 61 (8eb5ed4): run 52416869682 green. Main after slice 54 (a36505c): check run 52440787167. SonarCloud now also runs on pull requests, so it reports before the merge.
+- Slices 49, 50, 52, 35, 61, 54 and 56 are merged (2026-12-29, pull requests #5 to #15, each merge approved by the human). Main after slice 61 (8eb5ed4): run 52416869682 green. Main after slice 54 (a36505c): run 52440787167 green. Main after slice 56 (6ae2c77): check run 52467456383. SonarCloud now also runs on pull requests, so it reports before the merge.
 - Postponed for slices 50, 52, 35, 61 and 54, not dropped: the comparison with other products; the board `Import` on the live design canvas (54).
 - Email log: Next loses the keyboard focus, because its table disappears while the next page loads. Fix: keep the previous rows, as the two paged lists do (found in slice 52, older).
+- Slice 56, at its **deploy**: migration `Slice56EmployeeVersion` (empty, no data change); backend and frontend go out together.
+- Not keyed by their id, as the employee page was not before slice 56: the pages of a site, H&S document, contract template, email template and company. No failure is known; nobody looked for one. Trigger: a direct link between two of the same kind.
+- Dialogs opened by state do not return the focus on closing (older, found in slice 56). Trigger: the next accessibility work.
 - `outside-check.yml` was never started. Start it once by hand: without its secrets it must fail and name all five (slice 50). A real alert email through Resend was never sent either.
 - Slices 35 and 54, at their **deploy**: migrations `Slice35CustomRoles` (Identity) and `Slice54EmployeeImport` (Hr); backend and frontend go out together. After the first custom role or the first import, neither the database nor the code can go back to an older version.
 - Slice 50, at its **deploy**: new container `node_exporter`; alert emails go to `ADMIN_EMAIL` once the Resend values are set. Send a test message from Grafana (`deploy/README.md`, "Alert emails").
@@ -182,7 +187,8 @@ Still for the human:
 
 ### Facts the next slices depend on
 
-- Slice 54 facts (2026-12-29): an employee may have no candidate (`Employee.CandidateId` is `Guid?`), so 51 must not reach people through candidates only. The import takes no right to work and no visa date; 56 lets HR enter and correct both. Office uploads go through `OfficeXmlGuard` and the gate of two files at a time.
+- Slice 56 facts (2026-12-29): `Employee.Version` (`xmin`) is a concurrency token on every employee save, so a new path that saves an employee takes the row lock first, or a clash ends in a `500`. The warning time is `WorkRights.ExpiryWarningDays` (90). An overwritten visa date is not kept anywhere.
+- Slice 54 facts (2026-12-29): an employee may have no candidate (`Employee.CandidateId` is `Guid?`), so 51 must not reach people through candidates only. The import takes no right to work and no visa date; HR enters and corrects both on the employee page (slice 56). Office uploads go through `OfficeXmlGuard` and the gate of two files at a time.
 - Slice 35 facts (2026-12-29): a new permission needs a decision in `PermissionRules` (includes and needs) and a label on the Roles page.
 - Slice 52 facts (2026-12-29): `GET employees` and `GET candidates` answer a page object; dialogs that choose people use `GET employees/choices`. A new task filter goes into `EmployeeTask` and `ListEmployeesHandler`.
 - Slice 61 facts (2026-12-29): `/api/health` answers 503 without the database; never use it to restart containers.
