@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr.ContractTemplates;
+using CoreSuite.Modules.Hr.Features.Documents;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Http;
 
@@ -8,12 +9,12 @@ namespace CoreSuite.Modules.Hr.Features.ContractTemplates;
 internal static class ContractTemplateFiles
 {
     /// <summary>The upload error of the file's tags (naming every offender), or null when the template is acceptable.</summary>
-    public static Error? Inspect(IFormFile file)
+    public static async Task<Error?> InspectAsync(OfficeParsing parsing, IFormFile file, CancellationToken ct)
     {
-        using var content = file.OpenReadStream();
+        await using var content = file.OpenReadStream();
         try
         {
-            return MergeTags.Check(DocxTemplate.ReadTokens(content));
+            return await parsing.CheckTagsAsync(content, ct);
         }
         catch (DocxUnreadableException)
         {

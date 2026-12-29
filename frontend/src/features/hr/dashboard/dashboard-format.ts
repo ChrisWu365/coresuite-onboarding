@@ -44,6 +44,7 @@ export function taskNote(task: DashboardTask, now = Date.now()): string | undefi
   }
   if (!task.since) return undefined
   switch (task.kind) {
+    case 'HsMissing': // since the employee was created in CoreSuite
     case 'LastDayPassed':
       return `since ${formatNzDate(task.since)}`
     case 'LinkExpired':

@@ -4,7 +4,7 @@ namespace CoreSuite.Modules.Hr.Features.Employees;
 
 public sealed record EmployeeResponse(
     Guid Id,
-    Guid CandidateId,
+    Guid? CandidateId,
     string FullName,
     string Email,
     string PositionTitle,

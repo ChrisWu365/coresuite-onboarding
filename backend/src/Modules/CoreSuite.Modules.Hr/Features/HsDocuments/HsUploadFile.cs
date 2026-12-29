@@ -30,28 +30,16 @@ internal sealed class HsUploadFile : IAsyncDisposable
     public HsSourceFormat Format { get; }
 
     /// <summary>The upload rules: a PDF or a plain Word document, chosen by name, declared type and content signature.</summary>
-    public static void HsFile<T>(IRuleBuilderInitial<T, IFormFile?> rule) => rule
+    public static void HsFile<T>(IRuleBuilderInitial<T, IFormFile?> rule, OfficeParsing parsing) => rule
         .NonEmptyNamedFile()
         .Must(file => PdfUploadRules.LooksLikePdf(file!) || DocxUploadRules.LooksLikeDocx(file!)).WithMessage(NotPdfOrWord)
-        .Custom((file, context) =>
+        .CustomAsync(async (file, context, ct) =>
         {
-            if (!DocxUploadRules.LooksLikeDocx(file!))
-            {
-                return;
-            }
-
-            using var content = file!.OpenReadStream();
-            if (DocxUploadRules.PackageProblem(content) is { } problem)
+            // A PDF is not read (GAP-20.1): only a Word file is checked, and only it can still carry the sample marker.
+            if (DocxUploadRules.LooksLikeDocx(file!)
+                && await parsing.DocxUploadProblemAsync(file!, rejectSample: true, ct) is { } problem)
             {
                 context.AddFailure(problem);
-                return;
-            }
-
-            // A PDF is not read (GAP-20.1): only a Word file can still carry the sample marker.
-            using var again = file.OpenReadStream();
-            if (SampleDocument.IsMarked(again))
-            {
-                context.AddFailure(SampleDocument.Refusal);
             }
         });
 

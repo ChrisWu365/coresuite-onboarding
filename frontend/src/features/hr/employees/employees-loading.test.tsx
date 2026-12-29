@@ -5,6 +5,7 @@ import { serveEmployees } from '@/test/employees'
 import { box, button, names, people, type } from '@/test/employee-list'
 import { employeePage, holdRequests } from '@/test/paged'
 import { mockApi, renderApp } from '@/test/render-app'
+import { signInAs } from '@/test/roles'
 
 vi.mock('@/auth/userManager')
 
@@ -70,6 +71,7 @@ describe('employee list while loading', () => {
   })
 
   it('AC-52.10 keeps the old rows marked as loading, hides their counts and waits to page until the search is answered', async () => {
+    signInAs('Member') // no header button, so the title row holds only the count
     serveEmployees(people(120))
     renderApp('/app/employees')
     await screen.findByText('Showing 1–50 of 120')

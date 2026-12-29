@@ -1,10 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { UserCheck } from 'lucide-react'
 import { employeeListKey, listEmployees, type EmployeeSort, type LifecycleStatus } from '@/api/employees-list-api'
 import { listSites, siteListKey } from '@/api/sites-list-api'
 import { PageHeader } from '@/components/layout/page-header'
 import { useTenants } from '@/components/layout/tenant-context'
 import { useCan } from '@/components/layout/use-can'
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FocusBar } from '@/components/ui/focus-bar'
@@ -55,6 +57,8 @@ export function EmployeesPage({ status, onStatusChange, site, onSiteChange, task
   // A site id the active-site list does not know (a stale link) means all sites, so the list waits for that list. Without
   // `sites.read`, or when the list cannot be loaded, the id is sent as it is. A task ignores the site.
   const canReadSites = useCan('sites.read')
+  // AC-54.1: the import needs all four.
+  const mayImport = useCan('employees.manage', 'sites.manage', 'sensitive_data.read', 'pay.read')
   const sites = useQuery({ queryKey: siteListKey(false), queryFn: () => listSites(false), enabled: canReadSites })
   const isId = !focus && site !== '' && site !== notAssignedSite
   const siteId = isId && sites.data && !sites.data.some((s) => s.id === site) ? '' : site
@@ -85,7 +89,7 @@ export function EmployeesPage({ status, onStatusChange, site, onSiteChange, task
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Employees" meta={shown !== undefined && <span className="text-heading text-muted-foreground tabular-nums">{shown}</span>} />
+      <PageHeader title="Employees" meta={shown !== undefined && <span className="text-heading text-muted-foreground tabular-nums">{shown}</span>} actions={mayImport && <ImportLink />} />
 
       <Card>
         <div className="flex flex-wrap items-center gap-x-4 border-b border-border px-4">
@@ -107,7 +111,7 @@ export function EmployeesPage({ status, onStatusChange, site, onSiteChange, task
           onPageChange={onPageChange}
           searching={term !== ''}
           onRemoveFilter={focus ? onRemoveTask : undefined}
-          empty={<NoEmployees site={siteId} counts={Object.values(employees.data?.counts ?? {})} />}
+          empty={<NoEmployees site={siteId} counts={Object.values(employees.data?.counts ?? {})} mayImport={mayImport} />}
         >
           {(items) => <EmployeesTable employees={items} />}
         </PagedList>
@@ -116,10 +120,21 @@ export function EmployeesPage({ status, onStatusChange, site, onSiteChange, task
   )
 }
 
+function ImportLink({ size }: Readonly<{ size?: 'sm' }>) {
+  return (
+    <Button asChild variant="secondary" size={size}>
+      <Link to="/app/employees/import">Import employees</Link>
+    </Button>
+  )
+}
+
 /** Nothing to list and no search or task: an empty company, or nobody for this tab and site. */
-function NoEmployees({ site, counts }: Readonly<{ site: string; counts: (number | string)[] }>) {
+function NoEmployees({ site, counts, mayImport }: Readonly<{ site: string; counts: (number | string)[]; mayImport: boolean }>) {
   if (!site && counts.every((count) => Number(count) === 0)) {
-    return <EmptyState icon={UserCheck} title="No employees yet" description="Employees appear here when you activate a worker." />
+    const description = mayImport
+      ? 'Employees appear here when you activate a worker, or when you import the people who already work for you.'
+      : 'Employees appear here when you activate a worker.'
+    return <EmptyState icon={UserCheck} title="No employees yet" description={description} action={mayImport && <ImportLink size="sm" />} />
   }
   const hint = 'Choose another status or site to see more employees.'
   if (site) {

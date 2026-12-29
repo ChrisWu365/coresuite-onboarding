@@ -47,6 +47,7 @@ export function useHeldMove(store: UnsavedStore) {
     async ({ current, next, action }) => {
       // Read before any wait: a bypass is only sure to last for the tick of the app's `navigate`.
       const blocks = current.pathname !== next.pathname && store.blocks()
+      if (blocks) store.hold()
       const held = waiting.current
       if (undoing.current && !inHistory(action)) await undoing.current
       else if (held?.status === 'blocked') {

@@ -34,6 +34,7 @@ import { Route as AppEmailTemplatesIndexRouteImport } from './routes/app/email-t
 import { Route as AppEmailTemplatesKeyRouteImport } from './routes/app/email-templates/$key'
 import { Route as AppEmployeesIndexRouteImport } from './routes/app/employees/index'
 import { Route as AppEmployeesEmployeeIdRouteImport } from './routes/app/employees/$employeeId'
+import { Route as AppEmployeesImportRouteImport } from './routes/app/employees/import'
 import { Route as AppHsDocumentsIndexRouteImport } from './routes/app/hs-documents/index'
 import { Route as AppHsDocumentsHsDocumentIdRouteImport } from './routes/app/hs-documents/$hsDocumentId'
 import { Route as AppSitesIndexRouteImport } from './routes/app/sites/index'
@@ -164,6 +165,11 @@ const AppEmployeesEmployeeIdRoute = AppEmployeesEmployeeIdRouteImport.update({
   path: '/employees/$employeeId',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppEmployeesImportRoute = AppEmployeesImportRouteImport.update({
+  id: '/employees/import',
+  path: '/employees/import',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppHsDocumentsIndexRoute = AppHsDocumentsIndexRouteImport.update({
   id: '/hs-documents/',
   path: '/hs-documents/',
@@ -207,6 +213,7 @@ export interface FileRoutesByFullPath {
   '/app/contracts/$templateId': typeof AppContractsTemplateIdRoute
   '/app/email-templates/$key': typeof AppEmailTemplatesKeyRoute
   '/app/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
+  '/app/employees/import': typeof AppEmployeesImportRoute
   '/app/hs-documents/$hsDocumentId': typeof AppHsDocumentsHsDocumentIdRoute
   '/app/sites/$siteId': typeof AppSitesSiteIdRoute
   '/app/candidates/': typeof AppCandidatesIndexRoute
@@ -235,6 +242,7 @@ export interface FileRoutesByTo {
   '/app/contracts/$templateId': typeof AppContractsTemplateIdRoute
   '/app/email-templates/$key': typeof AppEmailTemplatesKeyRoute
   '/app/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
+  '/app/employees/import': typeof AppEmployeesImportRoute
   '/app/hs-documents/$hsDocumentId': typeof AppHsDocumentsHsDocumentIdRoute
   '/app/sites/$siteId': typeof AppSitesSiteIdRoute
   '/app/candidates': typeof AppCandidatesIndexRoute
@@ -267,6 +275,7 @@ export interface FileRoutesById {
   '/app/contracts/$templateId': typeof AppContractsTemplateIdRoute
   '/app/email-templates/$key': typeof AppEmailTemplatesKeyRoute
   '/app/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
+  '/app/employees/import': typeof AppEmployeesImportRoute
   '/app/hs-documents/$hsDocumentId': typeof AppHsDocumentsHsDocumentIdRoute
   '/app/sites/$siteId': typeof AppSitesSiteIdRoute
   '/app/candidates/': typeof AppCandidatesIndexRoute
@@ -299,6 +308,7 @@ export interface FileRouteTypes {
     | '/app/contracts/$templateId'
     | '/app/email-templates/$key'
     | '/app/employees/$employeeId'
+    | '/app/employees/import'
     | '/app/hs-documents/$hsDocumentId'
     | '/app/sites/$siteId'
     | '/app/candidates/'
@@ -327,6 +337,7 @@ export interface FileRouteTypes {
     | '/app/contracts/$templateId'
     | '/app/email-templates/$key'
     | '/app/employees/$employeeId'
+    | '/app/employees/import'
     | '/app/hs-documents/$hsDocumentId'
     | '/app/sites/$siteId'
     | '/app/candidates'
@@ -358,6 +369,7 @@ export interface FileRouteTypes {
     | '/app/contracts/$templateId'
     | '/app/email-templates/$key'
     | '/app/employees/$employeeId'
+    | '/app/employees/import'
     | '/app/hs-documents/$hsDocumentId'
     | '/app/sites/$siteId'
     | '/app/candidates/'
@@ -555,6 +567,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEmployeesEmployeeIdRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/app/employees/import': {
+      id: '/app/employees/import'
+      path: '/employees/import'
+      fullPath: '/app/employees/import'
+      preLoaderRoute: typeof AppEmployeesImportRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/app/hs-documents/': {
       id: '/app/hs-documents/'
       path: '/hs-documents'
@@ -610,6 +629,7 @@ interface AppRouteRouteChildren {
   AppContractsTemplateIdRoute: typeof AppContractsTemplateIdRoute
   AppEmailTemplatesKeyRoute: typeof AppEmailTemplatesKeyRoute
   AppEmployeesEmployeeIdRoute: typeof AppEmployeesEmployeeIdRoute
+  AppEmployeesImportRoute: typeof AppEmployeesImportRoute
   AppHsDocumentsHsDocumentIdRoute: typeof AppHsDocumentsHsDocumentIdRoute
   AppSitesSiteIdRoute: typeof AppSitesSiteIdRoute
   AppCandidatesIndexRoute: typeof AppCandidatesIndexRoute
@@ -630,6 +650,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppContractsTemplateIdRoute: AppContractsTemplateIdRoute,
   AppEmailTemplatesKeyRoute: AppEmailTemplatesKeyRoute,
   AppEmployeesEmployeeIdRoute: AppEmployeesEmployeeIdRoute,
+  AppEmployeesImportRoute: AppEmployeesImportRoute,
   AppHsDocumentsHsDocumentIdRoute: AppHsDocumentsHsDocumentIdRoute,
   AppSitesSiteIdRoute: AppSitesSiteIdRoute,
   AppCandidatesIndexRoute: AppCandidatesIndexRoute,

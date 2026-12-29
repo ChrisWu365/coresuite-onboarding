@@ -36,6 +36,10 @@ internal static class MergeTags
     public const string IrdNumber = "ird_number";
     public const string AgreementDate = "agreement_date";
 
+    // What an upload error repeats of the file: without a bound, a 2 KB file buys an answer of megabytes.
+    private const int MaxNameShown = 50;
+    private const int MaxNamesShown = 10;
+
     /// <summary>Tags are lower-case; a tag written any other way is unknown.</summary>
     public static readonly IReadOnlySet<string> Whitelist = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -71,15 +75,25 @@ internal static class MergeTags
     public static IReadOnlyList<TagToken> Scan(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        var tokens = new List<TagToken>();
+        return Tokens(text).ToList();
+    }
+
+    /// <summary>The tokens of <see cref="Scan"/> one at a time, for a caller that stops after a number of them.</summary>
+    public static IEnumerable<TagToken> Tokens(string text)
+    {
         var position = 0;
+        // Each pair found is remembered until the scan has passed it. Searching again at every step takes time with the
+        // square of the length on a long run of one pair, which a file of a few kilobytes can hold.
+        var open = text.IndexOf("{{", StringComparison.Ordinal);
+        var close = text.IndexOf("}}", StringComparison.Ordinal);
+        var nextOpen = open;
         while (position < text.Length)
         {
-            var open = text.IndexOf("{{", position, StringComparison.Ordinal);
-            var close = text.IndexOf("}}", position, StringComparison.Ordinal);
+            open = NotBefore(text, "{{", open, position);
+            close = NotBefore(text, "}}", close, position);
             if (close >= 0 && (open < 0 || close < open))
             {
-                tokens.Add(new TagToken(close, 2, "}}", TagProblem.Stray));
+                yield return new TagToken(close, 2, "}}", TagProblem.Stray);
                 position = close + 2;
                 continue;
             }
@@ -89,22 +103,25 @@ internal static class MergeTags
                 break;
             }
 
-            var end = text.IndexOf("}}", open + 2, StringComparison.Ordinal);
-            var nextOpen = text.IndexOf("{{", open + 2, StringComparison.Ordinal);
+            // No "}}" starts before this "{{" here, nor inside it: the next one closes it.
+            var end = close;
+            nextOpen = NotBefore(text, "{{", nextOpen, open + 2);
             if (end < 0 || (nextOpen >= 0 && nextOpen < end))
             {
-                tokens.Add(new TagToken(open, 2, "{{", TagProblem.Unclosed));
+                yield return new TagToken(open, 2, "{{", TagProblem.Unclosed);
                 position = open + 2;
                 continue;
             }
 
             var name = text[(open + 2)..end].Trim();
-            tokens.Add(new TagToken(open, end + 2 - open, name, name.Length == 0 ? TagProblem.Empty : TagProblem.None));
+            yield return new TagToken(open, end + 2 - open, name, name.Length == 0 ? TagProblem.Empty : TagProblem.None);
             position = end + 2;
         }
-
-        return tokens;
     }
+
+    // The first place of the pair at or after `from`, given an earlier answer: -1 (none) stays, a later one still holds.
+    private static int NotBefore(string text, string pair, int found, int from) =>
+        found < 0 || found >= from ? found : text.IndexOf(pair, from, StringComparison.Ordinal);
 
     /// <summary>The upload error for a template's tokens, or null when every tag is whitelisted, none is broken and the mandatory ones are present.</summary>
     public static Error? Check(IEnumerable<TagToken> tokens)
@@ -112,7 +129,7 @@ internal static class MergeTags
         ArgumentNullException.ThrowIfNull(tokens);
         var all = tokens.ToList();
         var unknown = all.Where(token => token.Problem == TagProblem.None && !Whitelist.Contains(token.Name))
-            .Select(token => "{{" + token.Name + "}}").Distinct(StringComparer.Ordinal).ToList();
+            .Select(token => token.Name).Distinct(StringComparer.Ordinal).ToList();
         var malformed = all.Where(token => token.Problem != TagProblem.None).Select(token => token.Problem).Distinct().Order()
             .Select(problem => problem switch
             {
@@ -126,7 +143,11 @@ internal static class MergeTags
         var problems = new List<string>();
         if (unknown.Count > 0)
         {
-            problems.Add("Unknown tags: " + string.Join(", ", unknown) + ".");
+            var named = string.Join(", ", unknown.Take(MaxNamesShown).Select(name => "{{" + Shortened(name) + "}}"));
+            var more = unknown.Count > MaxNamesShown
+                ? string.Create(CultureInfo.InvariantCulture, $" and {unknown.Count - MaxNamesShown} more")
+                : string.Empty;
+            problems.Add("Unknown tags: " + named + more + ".");
         }
 
         if (malformed.Count > 0)
@@ -143,4 +164,8 @@ internal static class MergeTags
             ? null
             : new Error(ErrorKind.Validation, "template_tags_invalid", string.Join(' ', problems), "file");
     }
+
+    private static string Shortened(string name) => name.Length <= MaxNameShown
+        ? name
+        : name[..(char.IsHighSurrogate(name[MaxNameShown - 1]) ? MaxNameShown - 1 : MaxNameShown)] + "…";
 }

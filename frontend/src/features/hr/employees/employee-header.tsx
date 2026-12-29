@@ -43,7 +43,13 @@ export function EmployeeHeader({ employee: e, breadcrumb, onEdit }: Props) {
               <span>{formatDate(e.startDate)}</span>
             </>
           )}
-          {canOpenCandidate && (
+          {!e.candidateId && (
+            <>
+              {' · '}
+              <span>Imported from a spreadsheet</span>
+            </>
+          )}
+          {e.candidateId && canOpenCandidate && (
             <>
               {' · '}
               <Link to="/app/candidates/$candidateId" params={{ candidateId: e.candidateId }} className="font-medium text-accent hover:underline">

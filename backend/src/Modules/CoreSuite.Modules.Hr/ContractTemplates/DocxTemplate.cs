@@ -1,8 +1,8 @@
-using System.Text;
 using System.Xml;
+using CoreSuite.Modules.Hr.Features.Documents;
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 using DocumentFormat.OpenXml;
+using static CoreSuite.Modules.Hr.Features.Documents.PackageReading;
 
 namespace CoreSuite.Modules.Hr.ContractTemplates;
 
@@ -17,17 +17,66 @@ internal sealed class DocxUnreadableException(Exception inner) : Exception("The 
 /// </summary>
 internal static class DocxTemplate
 {
+    /// <summary>
+    /// Checks every part that is parsed here (<see cref="OfficeXmlGuard"/>), for the upload rules; throws
+    /// <see cref="XmlException"/> to refuse. Where the library cannot open the file or follow a relationship, the reader of
+    /// the tags stops at the same place, so nothing behind it gets parsed, and it reports the file.
+    /// </summary>
+    public static void CheckParts(Stream docx)
+    {
+        try
+        {
+            using var document = Open(docx, isEditable: false);
+            if (Step(() => document.MainDocumentPart) is { } main)
+            {
+                var budget = new XmlBudget(XmlLimits.Word);
+                foreach (var part in ParsedParts(main))
+                {
+                    Check(budget, part);
+                }
+            }
+        }
+        catch (PackageUnreadableException)
+        {
+            // Nothing to add here.
+        }
+    }
+
+    private static WordprocessingDocument Open(Stream docx, bool isEditable) =>
+        Step(() => WordprocessingDocument.Open(docx, isEditable));
+
+    // In the order they are parsed, and lazily: the body is checked before a header is looked for. Several relationships
+    // may point at one part, which is one tree and is read once.
+    private static IEnumerable<OpenXmlPart> ParsedParts(MainDocumentPart main)
+    {
+        yield return main;
+        foreach (var header in Step(() => main.HeaderParts.Distinct().ToList()))
+        {
+            yield return header;
+        }
+
+        foreach (var footer in Step(() => main.FooterParts.Distinct().ToList()))
+        {
+            yield return footer;
+        }
+    }
+
+    // Also when a stored file is read again: it may have been uploaded before these limits.
+    private static void Check(XmlBudget budget, OpenXmlPart part) =>
+        budget.Check(() => Step(() => part.GetStream(FileMode.Open, FileAccess.Read)));
+
     /// <summary>Every tag and broken brace pair of the file, in document order. Throws <see cref="DocxUnreadableException"/>.</summary>
     public static IReadOnlyList<TagToken> ReadTokens(Stream docx)
     {
         ArgumentNullException.ThrowIfNull(docx);
         try
         {
-            using var document = WordprocessingDocument.Open(docx, isEditable: false);
-            return Roots(document).SelectMany(root => Paragraphs(root))
-                .SelectMany(paragraph => MergeTags.Scan(JoinedText(paragraph))).ToList();
+            using var document = Open(docx, isEditable: false);
+            var tags = new TagAllowance();
+            return Roots(document).SelectMany(DocxParagraphs.Of)
+                .SelectMany(texts => tags.Read(DocxParagraphs.Joined(texts))).ToList();
         }
-        catch (Exception exception) when (IsUnreadable(exception) || IsDanglingPart(exception))
+        catch (Exception exception) when (IsUnreadable(exception))
         {
             throw new DocxUnreadableException(exception);
         }
@@ -39,10 +88,10 @@ internal static class DocxTemplate
         ArgumentNullException.ThrowIfNull(docx);
         try
         {
-            using var document = WordprocessingDocument.Open(docx, isEditable: false);
-            return Roots(document).SelectMany(root => Paragraphs(root)).Select(JoinedText).ToList();
+            using var document = Open(docx, isEditable: false);
+            return Roots(document).SelectMany(DocxParagraphs.Of).Select(DocxParagraphs.Joined).ToList();
         }
-        catch (Exception exception) when (IsUnreadable(exception) || IsDanglingPart(exception))
+        catch (Exception exception) when (IsUnreadable(exception))
         {
             throw new DocxUnreadableException(exception);
         }
@@ -61,11 +110,12 @@ internal static class DocxTemplate
         docx.CopyTo(copy);
         try
         {
-            using (var document = WordprocessingDocument.Open(copy, isEditable: true))
+            using (var document = Open(copy, isEditable: true))
             {
-                foreach (var paragraph in Roots(document).SelectMany(root => Paragraphs(root)))
+                var tags = new TagAllowance();
+                foreach (var texts in Roots(document).SelectMany(DocxParagraphs.Of))
                 {
-                    MergeParagraph(paragraph, values);
+                    DocxParagraphs.Merge(texts, tags.Read(DocxParagraphs.Joined(texts)), values);
                 }
             }
 
@@ -77,99 +127,29 @@ internal static class DocxTemplate
         }
     }
 
-    // The SDK reports a relationship whose target part is missing from the package as an InvalidOperationException
-    // while reading (matched by the assembly that threw it, so a bug of ours stays a bug). Merge raises its own InvalidOperationException for a missing value, so only the read paths use this.
-    private static bool IsDanglingPart(Exception exception) =>
-        exception is InvalidOperationException && exception.TargetSite?.DeclaringType?.Assembly == typeof(OpenXmlPart).Assembly;
-
+    // What a step of the library reports, or the check of a part, or the reading of the XML.
     private static bool IsUnreadable(Exception exception) =>
-        exception is OpenXmlPackageException or XmlException or InvalidDataException or FileFormatException;
+        exception is PackageUnreadableException or OpenXmlPackageException or XmlException or InvalidDataException or FileFormatException;
 
     private static IEnumerable<OpenXmlElement> Roots(WordprocessingDocument document)
     {
-        var main = document.MainDocumentPart ?? throw new DocxUnreadableException(new InvalidDataException("No main document part."));
-        if (main.Document is { } body)
+        var main = Step(() => document.MainDocumentPart)
+            ?? throw new DocxUnreadableException(new InvalidDataException("No main document part."));
+        var budget = new XmlBudget(XmlLimits.Word);
+        foreach (var part in ParsedParts(main))
         {
-            yield return body;
-        }
-
-        foreach (var header in main.HeaderParts)
-        {
-            if (header.Header is { } root)
+            Check(budget, part);
+            var root = Step<OpenXmlElement?>(() => part switch
             {
-                yield return root;
-            }
-        }
-
-        foreach (var footer in main.FooterParts)
-        {
-            if (footer.Footer is { } root)
+                MainDocumentPart body => body.Document,
+                HeaderPart header => header.Header,
+                FooterPart footer => footer.Footer,
+                _ => null,
+            });
+            if (root is not null)
             {
                 yield return root;
             }
         }
     }
-
-    private static IEnumerable<Paragraph> Paragraphs(OpenXmlElement root) => root.Descendants<Paragraph>();
-
-    // The paragraph's own text: a text box inside it holds paragraphs of its own, which are handled on their own.
-    // Deleted text (w:delText) is another element type and is not part of what a reader sees.
-    private static List<Text> OwnTexts(Paragraph paragraph) =>
-        paragraph.Descendants<Text>().Where(text => ReferenceEquals(text.Ancestors<Paragraph>().First(), paragraph)).ToList();
-
-    private static string JoinedText(Paragraph paragraph) => string.Concat(OwnTexts(paragraph).Select(text => text.Text));
-
-    private static void MergeParagraph(Paragraph paragraph, IReadOnlyDictionary<string, string> values)
-    {
-        var texts = OwnTexts(paragraph);
-        var joined = string.Concat(texts.Select(text => text.Text));
-        var tokens = MergeTags.Scan(joined);
-        if (tokens.Count == 0)
-        {
-            return;
-        }
-
-        if (tokens.Any(token => token.Problem != TagProblem.None))
-        {
-            throw new InvalidOperationException("The template has a malformed tag.");
-        }
-
-        var replacements = tokens.ToDictionary(
-            token => token.Start,
-            token => values.TryGetValue(token.Name, out var value)
-                ? value
-                : throw new InvalidOperationException($"No value for the tag '{token.Name}'."));
-
-        var offset = 0;
-        foreach (var text in texts)
-        {
-            var original = text.Text;
-            var rewritten = new StringBuilder();
-            for (var index = 0; index < original.Length; index++)
-            {
-                var position = offset + index;
-                if (replacements.TryGetValue(position, out var replacement))
-                {
-                    rewritten.Append(replacement);
-                }
-
-                if (!InsideTag(position, tokens))
-                {
-                    rewritten.Append(original[index]);
-                }
-            }
-
-            offset += original.Length;
-            var merged = rewritten.ToString();
-            if (merged != original)
-            {
-                text.Text = merged;
-                // Without this Word drops leading and trailing spaces of the new text.
-                text.Space = SpaceProcessingModeValues.Preserve;
-            }
-        }
-    }
-
-    private static bool InsideTag(int position, IReadOnlyList<TagToken> tokens) =>
-        tokens.Any(token => position >= token.Start && position < token.Start + token.Length);
 }

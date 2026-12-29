@@ -9,7 +9,7 @@ import { useQuestion } from './use-question'
 /** The one guard of the app, at the root route: the only `useBlocker` and the only "Discard changes?" question. */
 export function UnsavedProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [store] = useState(createUnsavedStore)
-  const { changed, asked } = useSyncExternalStore(store.subscribe, store.snapshot)
+  const { changed, asked, wording } = useSyncExternalStore(store.subscribe, store.snapshot)
 
   const { shouldBlockFn, watch } = useHeldMove(store)
   const enableBeforeUnload = useCallback(() => store.changed(), [store])
@@ -17,10 +17,13 @@ export function UnsavedProvider({ children }: Readonly<{ children: ReactNode }>)
   const { status, proceed, reset } = blocked
   useLayoutEffect(() => watch(blocked))
 
-  // The form went away while a navigation was held: let it through, never leave it pending.
-  useEffect(() => {
-    if (status === 'blocked' && !changed) proceed()
-  }, [status, changed, proceed])
+  // A held navigation is never left pending. The running save ended: stay, so that its result is seen (AC-54.24). Any
+  // other form went away: let it through. Before paint, so "Discard changes?" never flashes up in between.
+  useLayoutEffect(() => {
+    if (status !== 'blocked') return
+    if (store.heldSaveEnded()) reset()
+    else if (!changed) proceed()
+  }, [store, status, changed, wording, proceed, reset])
 
   useEffect(() => onPageEnding(() => store.end()), [store])
   useEffect(() => {
@@ -42,7 +45,7 @@ export function UnsavedProvider({ children }: Readonly<{ children: ReactNode }>)
     store.keep()
     proceed?.()
   }
-  const question = useQuestion(changed, needed, { returnFocus: asked?.returnFocus, onKeep: keep, onDiscard: discard })
+  const question = useQuestion(changed, needed, { returnFocus: asked?.returnFocus, wording, onKeep: keep, onDiscard: discard })
   return (
     <UnsavedContext value={store}>
       {children}

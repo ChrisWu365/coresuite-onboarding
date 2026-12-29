@@ -1,7 +1,7 @@
 import type { EmployeeTask } from '@/api/employees-list-api'
 import type { PermissionKey } from '@/api/me-api'
 
-export type EmployeeTaskSlug = 'visa-expired' | 'last-day-passed' | 'contract-unsigned' | 'hs-outstanding'
+export type EmployeeTaskSlug = 'visa-expired' | 'last-day-passed' | 'contract-unsigned' | 'hs-outstanding' | 'hs-missing'
 
 type TaskFilter = Readonly<{ task: EmployeeTask; name: string; permission?: PermissionKey }>
 
@@ -11,6 +11,7 @@ export const employeeTasks: Record<EmployeeTaskSlug, TaskFilter> = {
   'last-day-passed': { task: 'LastDayPassed', name: 'Last day has passed' },
   'contract-unsigned': { task: 'ContractsAwaitingSignature', name: 'Contract awaiting signature', permission: 'contracts.read' },
   'hs-outstanding': { task: 'HsOutstanding', name: 'H&S acknowledgement outstanding', permission: 'hs.read' },
+  'hs-missing': { task: 'HsMissing', name: 'Missing a mandatory H&S document', permission: 'hs.read' },
 }
 
 export const employeeTaskSlugs = Object.keys(employeeTasks) as EmployeeTaskSlug[]

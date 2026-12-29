@@ -3307,7 +3307,7 @@ export interface paths {
          * One page of employees (50 per page), newest first by default, optionally narrowed by lifecycle status, site, dashboard task
          *     and search, with the number each tab would list. `task` lists the people that task counts and also needs the task's own
          *     permission: `VisaExpired` needs `sensitive_data.read`, `ContractsAwaitingSignature` needs `contracts.read`,
-         *     `HsOutstanding` needs `hs.read`, `LastDayPassed` needs nothing beyond `employees.read`. Without it the answer
+         *     `HsOutstanding` and `HsMissing` need `hs.read`, `LastDayPassed` needs nothing beyond `employees.read`. Without it the answer
          *     is `403` (`permission_denied`, as for any missing permission). `400` for a `page` outside 1 to 1,000,000, a
          *     `search` over 254 characters or an unknown enum name.
          */
@@ -3412,6 +3412,234 @@ export interface paths {
                         "text/plain": components["schemas"]["EmployeeChoice"][];
                         "application/json": components["schemas"]["EmployeeChoice"][];
                         "text/json": components["schemas"]["EmployeeChoice"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/employees/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Imports the file: everything or nothing. `400` under `file` (unreadable, rows with errors, nothing to import) or
+         *     `previewHash` (missing); `409` under `status` when the result would differ from the preview; `503` when
+         *     another request holds what the import needs for too long (nothing was saved).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        file?: components["schemas"]["IFormFile"];
+                        previewHash?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EmployeeImportResult"];
+                        "application/json": components["schemas"]["EmployeeImportResult"];
+                        "text/json": components["schemas"]["EmployeeImportResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/employees/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What importing the file would do, row by row; nothing is saved. `400` under `file` when the file cannot be read. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        file?: components["schemas"]["IFormFile"];
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EmployeeImportPreview"];
+                        "application/json": components["schemas"]["EmployeeImportPreview"];
+                        "text/json": components["schemas"]["EmployeeImportPreview"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/employees/import/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The empty spreadsheet to fill in (`.xlsx`). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["Stream"];
                     };
                 };
                 /** @description Unauthorized */
@@ -10479,7 +10707,7 @@ export interface components {
          * @description The kinds of dashboard task.
          * @enum {unknown}
          */
-        DashboardTaskKind: "LinkExpired" | "ToReview" | "ReadyToActivate" | "VisaExpired" | "EmailFailed" | "ContractsAwaitingSignature" | "HsOutstanding" | "LastDayPassed";
+        DashboardTaskKind: "LinkExpired" | "ToReview" | "ReadyToActivate" | "VisaExpired" | "EmailFailed" | "ContractsAwaitingSignature" | "HsOutstanding" | "HsMissing" | "LastDayPassed";
         /** @description Metadata of a stored file. The content is served only by the admin download endpoint. */
         DocumentResponse: {
             /** Format: uuid */
@@ -10686,7 +10914,7 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             /** Format: uuid */
-            candidateId: string;
+            candidateId: null | string;
             dateOfBirthMasked: null | string;
             phone: null | string;
             addressMasked: null | string;
@@ -10750,6 +10978,52 @@ export interface components {
              * @description When the employee acknowledged it (UTC); empty while pending.
              */
             acknowledgedAt: null | string;
+        };
+        /**
+         * @description What importing the file would do; nothing is saved. `PreviewHash` is sent back with the import, which refuses when the
+         *     result would differ.
+         */
+        EmployeeImportPreview: {
+            previewHash: string;
+            /** Format: int32 */
+            toImport: number | string;
+            /** Format: int32 */
+            skipped: number | string;
+            /** Format: int32 */
+            withErrors: number | string;
+            rows: components["schemas"]["EmployeeImportRow"][];
+            newSites: components["schemas"]["ImportNewSite"][];
+            ignoredColumns: string[];
+            personalColumns: components["schemas"]["ImportFilledColumn"][];
+        };
+        /** @description What an import saved. */
+        EmployeeImportResult: {
+            /** Format: int32 */
+            imported: number | string;
+            /** Format: int32 */
+            skipped: number | string;
+            sitesCreated: string[];
+        };
+        /**
+         * @description One row of the spreadsheet as it would be imported. `RowNumber` is the spreadsheet's own. A value is `null` when the
+         *     row has none or it cannot be read. `SiteStartDate` is `null` when the file gives none; the import then uses the day of
+         *     the import. `ExistingEmployeeId` is the record of a skipped person.
+         */
+        EmployeeImportRow: {
+            /** Format: int32 */
+            rowNumber: number | string;
+            fullName: null | string;
+            email: null | string;
+            positionTitle: null | string;
+            /** Format: date */
+            startDate: null | string;
+            siteName: null | string;
+            /** Format: date */
+            siteStartDate: null | string;
+            outcome: components["schemas"]["ImportOutcome"];
+            /** Format: uuid */
+            existingEmployeeId: null | string;
+            problems: components["schemas"]["ImportProblem"][];
         };
         /**
          * @description A link to another employment record of the same person. `StartDate` and `EndDate` are the dates of that
@@ -10818,7 +11092,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
-            candidateId: string;
+            candidateId: null | string;
             fullName: string;
             email: string;
             positionTitle: string;
@@ -10857,7 +11131,7 @@ export interface components {
             activeSites: components["schemas"]["ActiveSiteResponse"][];
         };
         /** @enum {unknown} */
-        EmployeeTask: "VisaExpired" | "LastDayPassed" | "ContractsAwaitingSignature" | "HsOutstanding";
+        EmployeeTask: "VisaExpired" | "LastDayPassed" | "ContractsAwaitingSignature" | "HsOutstanding" | "HsMissing";
         /**
          * @description Why an employee's personal details are loaded: `Show` is the card, `EditProfile` the "Edit employee" form.
          * @enum {unknown}
@@ -11054,6 +11328,31 @@ export interface components {
         };
         /** Format: binary */
         IFormFile: string;
+        /** @enum {unknown} */
+        ImportColumn: "FullName" | "Email" | "PositionTitle" | "StartDate" | "Phone" | "DateOfBirth" | "Address" | "EmergencyContactName" | "EmergencyContactPhone" | "EmergencyContactRelationship" | "SiteName" | "SiteStartDate";
+        /** @description How many of the people to import have a value in a column whose values the preview does not show. */
+        ImportFilledColumn: {
+            column: components["schemas"]["ImportColumn"];
+            /** Format: int32 */
+            rows: number | string;
+        };
+        /** @description A site the import would create, with the number of people assigned to it. */
+        ImportNewSite: {
+            name: string;
+            /** Format: int32 */
+            people: number | string;
+        };
+        /**
+         * @description What the import does with a row: imports it, skips a person who is already known, or refuses it for its errors.
+         * @enum {unknown}
+         */
+        ImportOutcome: "Import" | "AlreadyEmployed" | "FormerEmployee" | "Error";
+        /** @description One error or warning of a row. `Column` is `null` when it is about the row as a whole. */
+        ImportProblem: {
+            column: null | components["schemas"]["ImportColumn"];
+            message: string;
+            isWarning: boolean;
+        };
         /** @description One H&amp;S document version the candidate is locked to, and where they are with it. */
         InductionItem: {
             /**
@@ -11636,7 +11935,7 @@ export interface components {
             mandatoryHsDocument: null | boolean;
             /** @description An active site exists; `null` without `sites.manage`. */
             site: null | boolean;
-            /** @description The company has had a candidate, open or closed; `null` without `candidates.manage`. */
+            /** @description The company has had a candidate, open or closed, or has an employee and the member holds `employees.read`; `null` without `candidates.manage`. */
             firstCandidate: null | boolean;
         };
         /** @description The card to show. `Part` is required. */

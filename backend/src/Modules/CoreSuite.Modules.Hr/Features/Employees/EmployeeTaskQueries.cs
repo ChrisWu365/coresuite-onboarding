@@ -48,6 +48,17 @@ internal static class EmployeeTaskQueries
     }
 
     /// <summary>
+    /// <c>Active</c> employees who were never assigned at least one of the documents new workers get (no row of any version,
+    /// whatever its status), for example after an import or after a document became mandatory (AC-54.33).
+    /// </summary>
+    public static IQueryable<Employee> MissingMandatoryHs(HrDbContext db)
+    {
+        var mandatory = db.HsDocuments.Where(HsDocument.IsActiveMandatory);
+        return db.Employees.AsNoTracking().Where(employee => employee.LifecycleStatus == LifecycleStatus.Active
+            && mandatory.Any(document => !db.HsAcknowledgements.Any(row => row.EmployeeId == employee.Id && row.HsDocumentId == document.Id)));
+    }
+
+    /// <summary>
     /// Pending acknowledgements of <c>Active</c> employees for the current version. A row of an older version is superseded
     /// (computed on read, domain rule 4): it can no longer be acknowledged, so there is nothing to chase.
     /// </summary>

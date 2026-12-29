@@ -28,7 +28,7 @@ public sealed class PublishHsVersionRequest
 
 public sealed class PublishHsVersionValidator : AbstractValidator<PublishHsVersionRequest>
 {
-    public PublishHsVersionValidator() => HsUploadFile.HsFile(RuleFor(request => request.File));
+    public PublishHsVersionValidator(OfficeParsing parsing) => HsUploadFile.HsFile(RuleFor(request => request.File), parsing);
 }
 
 public sealed class PublishHsVersionHandler(HrDbContext db, ICurrentUser currentUser, IFileStorageService storage, IPdfConverter converter)

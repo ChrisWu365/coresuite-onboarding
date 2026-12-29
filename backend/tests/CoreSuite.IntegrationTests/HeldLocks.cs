@@ -43,6 +43,30 @@ internal sealed class HeldLocks : IAsyncDisposable
         return held;
     }
 
+    /// <summary>
+    /// Returns once <paramref name="count"/> other transactions queue for the advisory lock of <paramref name="key"/>; PostgreSQL
+    /// grants it to them in the order they arrived. Fails when <paramref name="request"/> ends before that many queue.
+    /// </summary>
+    public async Task WaitForAdvisoryWaitersAsync(string key, int count, Task request)
+    {
+        const string sql = """
+            SELECT count(*) FROM pg_locks, hashtextextended(@key, 0) AS h
+            WHERE locktype = 'advisory' AND NOT granted AND ((classid::bigint << 32) | objid::bigint) = h
+              AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+            """;
+        await using var command = new NpgsqlCommand(sql, _connection, _transaction);
+        command.Parameters.AddWithValue("key", key);
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        while ((long)(await command.ExecuteScalarAsync(limit.Token))! < count)
+        {
+            Assert.False(request.IsCompleted, "The request ended without waiting for the lock of the email.");
+            await Task.Delay(TimeSpan.FromMilliseconds(20), limit.Token);
+        }
+    }
+
+    /// <summary>One more statement of the test inside the held transaction.</summary>
+    public Task RunAsync(string sql) => ExecuteAsync(sql);
+
     public async Task ReleaseAsync()
     {
         if (_transaction is { } transaction)

@@ -16,7 +16,8 @@ public class DocxUploadRulesTests
             Headers = new HeaderDictionary(),
             ContentType = contentType,
         };
-        return new PublishContractTemplateVersionValidator().Validate(new PublishContractTemplateVersionRequest { File = file })
+        return new PublishContractTemplateVersionValidator(new OfficeParsing(TimeSpan.FromMinutes(1))).ValidateAsync(new PublishContractTemplateVersionRequest { File = file })
+            .GetAwaiter().GetResult()
             .Errors.Select(failure => failure.ErrorMessage).ToList();
     }
 

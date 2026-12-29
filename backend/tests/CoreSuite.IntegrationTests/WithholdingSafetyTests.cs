@@ -61,6 +61,7 @@ public class WithholdingSafetyTests(ApiFactory factory)
             "/api/admin/employees?task=ContractsAwaitingSignature", "/api/admin/employees?task=HsOutstanding",
         ],
         ["api/admin/employees/choices"] = ["/api/admin/employees/choices"],
+        ["api/admin/employees/import/template"] = ["/api/admin/employees/import/template"], // headings only; refused without sensitive_data.read or pay.read
         ["api/admin/employees/{id:guid}"] = [$"/api/admin/employees/{worker.EmployeeId}"],
         ["api/admin/hs-documents"] = ["/api/admin/hs-documents"],
         ["api/admin/hs-documents/sample"] = ["/api/admin/hs-documents/sample"],
@@ -119,6 +120,14 @@ public class WithholdingSafetyTests(ApiFactory factory)
 
                 // Slice 48: the next candidate is refused as activating is, because it tells whose visa has expired.
                 if (url.EndsWith("/next-to-activate", StringComparison.Ordinal) && !access.Holds(WithheldGroup.Personal))
+                {
+                    Assert.True(response.StatusCode == HttpStatusCode.Forbidden, $"{where} answered {(int)response.StatusCode}.");
+                    continue;
+                }
+
+                // Slice 54: the import template is refused as the import is (AC-54.1).
+                if (url.EndsWith("/import/template", StringComparison.Ordinal)
+                    && !(access.Holds(WithheldGroup.Personal) && access.Holds(WithheldGroup.Pay)))
                 {
                     Assert.True(response.StatusCode == HttpStatusCode.Forbidden, $"{where} answered {(int)response.StatusCode}.");
                     continue;

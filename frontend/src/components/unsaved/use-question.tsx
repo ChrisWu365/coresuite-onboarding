@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState, type ComponentProps } from 'react'
 import type UnsavedQuestion from './unsaved-question'
+import { unsavedTexts } from './unsaved-texts'
 
 /**
  * The "Discard changes?" dialog while it is `needed`: a chunk of its own, fetched as soon as a form is changed. The fetch can
@@ -9,7 +10,8 @@ import type UnsavedQuestion from './unsaved-question'
 export function useQuestion(changed: boolean, needed: boolean, props: ComponentProps<typeof UnsavedQuestion>) {
   const [Question, setQuestion] = useState<typeof UnsavedQuestion>()
   const askBrowser = useEffectEvent(() => {
-    if (window.confirm('Discard changes?\nWhat you entered has not been saved.')) props.onDiscard()
+    const { title, text } = unsavedTexts[props.wording]
+    if (window.confirm(`${title}\n${text}`)) props.onDiscard()
     else props.onKeep()
   })
 

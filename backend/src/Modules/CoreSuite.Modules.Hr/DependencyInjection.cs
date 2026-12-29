@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.Modules.Hr.Encryption;
+using CoreSuite.Modules.Hr.Features.Documents;
 using CoreSuite.Modules.Hr.Features.ContractTemplates.CreateContractTemplate;
 using CoreSuite.Modules.Hr.Features.ContractTemplates.GetContractTemplate;
 using CoreSuite.Modules.Hr.Features.ContractTemplates.ListContractTemplates;
@@ -31,6 +32,9 @@ using CoreSuite.Modules.Hr.Features.Employees.ListSensitiveViews;
 using CoreSuite.Modules.Hr.Features.Employees.ShowPersonalDetails;
 using CoreSuite.Modules.Hr.Features.Employees.EndAssignment;
 using CoreSuite.Modules.Hr.Features.Employees.GetEmployee;
+using CoreSuite.Modules.Hr.Features.Employees.Import;
+using CoreSuite.Modules.Hr.Features.Employees.Import.PreviewImport;
+using CoreSuite.Modules.Hr.Features.Employees.Import.RunImport;
 using CoreSuite.Modules.Hr.Features.Employees.ListEmployeeChoices;
 using CoreSuite.Modules.Hr.Features.Employees.ListEmployees;
 using CoreSuite.Modules.Hr.Features.Employees.UpdateEmployee;
@@ -121,6 +125,12 @@ public static partial class DependencyInjection
         services.AddScoped<CancelOffboardingHandler>();
         services.AddSingleton<IValidator<ChangeLastDayRequest>, ChangeLastDayValidator>();
         services.AddScoped<ChangeLastDayHandler>();
+        services.AddSingleton<IValidator<PreviewImportRequest>, PreviewImportValidator>();
+        services.AddSingleton(_ => new OfficeParsing(TimeSpan.FromSeconds(15)));
+        services.AddScoped<ImportPlanner>();
+        services.AddScoped<PreviewImportHandler>();
+        services.AddSingleton<IValidator<RunImportRequest>, RunImportValidator>();
+        services.AddScoped<RunImportHandler>();
 
         // Dashboard slices (read only).
         services.AddScoped<DashboardOverviewHandler>();

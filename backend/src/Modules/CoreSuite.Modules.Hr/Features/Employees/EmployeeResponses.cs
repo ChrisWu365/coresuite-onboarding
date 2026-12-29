@@ -64,7 +64,7 @@ public sealed record EmployeeDetail(
     LifecycleStatus LifecycleStatus,
     DateOnly? StartDate,
     DateTimeOffset CreatedAt,
-    Guid CandidateId,
+    Guid? CandidateId,
     string? DateOfBirthMasked,
     string? Phone,
     string? AddressMasked,

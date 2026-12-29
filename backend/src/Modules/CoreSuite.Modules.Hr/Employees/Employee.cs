@@ -6,8 +6,9 @@ using CoreSuite.SharedKernel;
 namespace CoreSuite.Modules.Hr.Employees;
 
 /// <summary>
-/// A person who has been hired. An employee is created only by activating a candidate that is ready
-/// (<see cref="Candidates.Candidate.Activate"/>) and there is at most one per candidate.
+/// A person who has been hired. An employee is created by activating a candidate that is ready
+/// (<see cref="Candidates.Candidate.Activate"/>), with at most one per candidate, or by the spreadsheet import, without a
+/// candidate (Slice 54).
 /// </summary>
 public sealed partial class Employee : AuditableEntity
 {
@@ -65,8 +66,8 @@ public sealed partial class Employee : AuditableEntity
 
     public Guid Id { get; private set; }
 
-    /// <summary>The candidate this employee was activated from.</summary>
-    public Guid CandidateId { get; private set; }
+    /// <summary>The candidate this employee was activated from; <c>null</c> for an imported employee, who never had one.</summary>
+    public Guid? CandidateId { get; private set; }
 
     /// <summary>The ended employment this one continues (a rehire); <c>null</c> for a first employment.</summary>
     public Guid? PreviousEmployeeId { get; private set; }
@@ -139,6 +140,30 @@ public sealed partial class Employee : AuditableEntity
         var employee = new Employee { Id = Guid.CreateVersion7(), CandidateId = candidateId };
         employee.UpdateProfile(fullName, email, positionTitle, profile ?? new EmployeeProfile(null, null, null, null, null, null, null));
         employee.ApplyPayroll(payroll);
+        return employee;
+    }
+
+    public static readonly Error ImportNotStarted = new(
+        ErrorKind.Validation, "import_not_started", "This person has not started yet: invite them as a candidate.", "startDate");
+
+    /// <summary>The reason on the history entry of an import: it is the recorded override of the activation rules.</summary>
+    public const string ImportOverrideReason = "Already working here; no agreement or H&S acknowledgement on record";
+
+    /// <summary>
+    /// Creates the employee of a person who already works for the company (the spreadsheet import), without a candidate and
+    /// already <c>Active</c>. Only someone who has started can be imported: a new hire goes through the candidate onboarding.
+    /// </summary>
+    public static Employee Import(string fullName, string email, string positionTitle, EmployeeProfile profile, DateOnly today)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        if (profile.StartDate is not { } start || start > today)
+        {
+            throw new DomainException(ImportNotStarted);
+        }
+
+        var employee = new Employee { Id = Guid.CreateVersion7() };
+        employee.UpdateProfile(fullName, email, positionTitle, profile);
+        employee.Machine.Fire(EmployeeTrigger.Import);
         return employee;
     }
 

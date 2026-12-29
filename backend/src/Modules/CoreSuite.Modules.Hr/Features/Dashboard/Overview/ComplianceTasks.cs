@@ -16,7 +16,8 @@ internal sealed class ComplianceTasks(HrDbContext db, ICurrentMember member)
             member.Has(PermissionKey.EmployeesRead) ? await LastDayPassedAsync(today, ct) : null,
             member.Has(PermissionKey.EmailsRead) ? await EmailFailedAsync(ct) : null,
             member.Has(PermissionKey.ContractsRead) ? await ContractsAwaitingAsync(today, ct) : null,
-            member.Has(PermissionKey.HsRead) ? await HsOutstandingAsync(ct) : null);
+            member.Has(PermissionKey.HsRead) ? await HsOutstandingAsync(ct) : null,
+            member.Has(PermissionKey.HsRead) ? await HsMissingAsync(ct) : null);
 
     private async Task<DashboardTask?> VisaExpiredAsync(DateOnly today, CancellationToken ct)
     {
@@ -107,5 +108,23 @@ internal sealed class ComplianceTasks(HrDbContext db, ICurrentMember member)
         return TaskRows.Build(
             DashboardTaskKind.HsOutstanding, overdue: false, [.. oldest.Select(row => new TaskSubject(row.Id, row.Name, row.Since))],
             detail: HsDetail.Describe(documents.Select(row => (row.DocumentId, row.Title, row.DocumentVersion))), total: count);
+    }
+
+    private async Task<DashboardTask?> HsMissingAsync(CancellationToken ct)
+    {
+        var missing = EmployeeTaskQueries.MissingMandatoryHs(db);
+        var count = await missing.CountAsync(ct);
+        if (count == 0)
+        {
+            return null;
+        }
+
+        var oldest = await missing.OrderBy(employee => employee.CreatedAt).ThenBy(employee => employee.Id)
+            .Take(TaskRows.MaxNames)
+            .Select(employee => new { employee.Id, employee.FullName, employee.CreatedAt })
+            .ToListAsync(ct);
+        return TaskRows.Build(
+            DashboardTaskKind.HsMissing, overdue: false, [.. oldest.Select(row => new TaskSubject(row.Id, row.FullName, row.CreatedAt))],
+            total: count);
     }
 }

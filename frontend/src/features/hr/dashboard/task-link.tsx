@@ -21,6 +21,7 @@ const targets: Record<DashboardTaskKind, Target> = {
   LastDayPassed: { person: 'employee', list: { to: '/app/employees', search: { task: 'last-day-passed' } } },
   ContractsAwaitingSignature: { person: 'employee', list: { to: '/app/employees', search: { task: 'contract-unsigned' } }, listNeeds: 'contracts.read' },
   HsOutstanding: { person: 'employee', list: { to: '/app/employees', search: { task: 'hs-outstanding' } }, listNeeds: 'hs.read' },
+  HsMissing: { person: 'employee', list: { to: '/app/employees', search: { task: 'hs-missing' } }, listNeeds: 'hs.read' },
   EmailFailed: { list: { to: '/app/email-outbox', search: { status: 'Failed' } }, listNeeds: 'emails.read' },
 }
 

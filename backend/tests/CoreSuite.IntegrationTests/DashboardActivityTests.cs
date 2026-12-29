@@ -49,13 +49,13 @@ public class DashboardActivityTests(ApiFactory factory)
         using var admin = await AdminAsync();
         var employee = await factory.NewEmployeeAsync(admin);
         // The candidate's activation row keeps the employee id in its free-text reason: the feed must not show it.
-        var stored = (await factory.AuditLogsAsync(employee.CandidateId)).Last(log => log.Action == CandidateAuditActions.Activated);
+        var stored = (await factory.AuditLogsAsync(employee.CandidateId!.Value)).Last(log => log.Action == CandidateAuditActions.Activated);
         Assert.Equal(employee.Id.ToString(), stored.Reason);
 
         using var response = await admin.GetAsync(ActivityUrl);
         var body = await response.Content.ReadAsStringAsync();
 
-        Assert.Contains(employee.CandidateId.ToString(), body);
+        Assert.Contains(employee.CandidateId!.Value.ToString(), body);
         Assert.DoesNotContain("reason", body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("fromStatus", body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("toStatus", body, StringComparison.OrdinalIgnoreCase);

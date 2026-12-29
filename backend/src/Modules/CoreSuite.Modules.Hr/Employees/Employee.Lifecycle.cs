@@ -10,6 +10,7 @@ internal enum EmployeeTrigger
     CompleteOffboarding,
     CancelOffboarding,
     ChangeLastDay,
+    Import,
 }
 
 /// <summary>
@@ -111,7 +112,9 @@ public sealed partial class Employee
         _startOffboardingTrigger = machine.SetTriggerParameters<DateOnly, string?>(EmployeeTrigger.StartOffboarding);
 
         machine.Configure(LifecycleStatus.OnboardingInProgress)
-            .Permit(EmployeeTrigger.Activate, LifecycleStatus.Active)
+            // Opposite guards: an employee of a candidate is only activated, one without only imported (Slice 54).
+            .PermitIf(EmployeeTrigger.Activate, LifecycleStatus.Active, () => CandidateId is not null)
+            .PermitIf(EmployeeTrigger.Import, LifecycleStatus.Active, () => CandidateId is null)
             .Permit(EmployeeTrigger.StartOffboarding, LifecycleStatus.OffboardingInProgress);
         machine.Configure(LifecycleStatus.Active)
             .Permit(EmployeeTrigger.StartOffboarding, LifecycleStatus.OffboardingInProgress);
