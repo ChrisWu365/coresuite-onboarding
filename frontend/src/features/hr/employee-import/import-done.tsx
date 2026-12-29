@@ -52,6 +52,14 @@ export function ImportDone({ result }: Readonly<{ result: ImportResult }>) {
         <CardHeader title="What is still to do" />
         <CardContent>
           <ul className="list-disc space-y-1.5 pl-5 text-sm text-body">
+            <Todo label="Many people at once">
+              sites and H&amp;S documents can be given to many people at once in the employee list.{' '}
+              {canOpenEmployees && (
+                <Link to="/app/employees" className={linkClass}>
+                  Select people in the employee list
+                </Link>
+              )}
+            </Todo>
             <Todo label="H&S documents">
               none was assigned, and the dashboard reminds you until everyone has the mandatory ones. Open a document and assign it to
               everyone; that sends the emails with the link.{' '}

@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { EmptyCell } from '@/features/hr/shared/empty-cell'
 import { formatDate } from '@/features/hr/shared/format-date-time'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
+import { SelectPageCell, SelectRowCell, type TableSelection } from './selection-cells'
 
 const features = tableFeatures({})
 const helper = createColumnHelper<typeof features, Employee>()
@@ -56,7 +57,7 @@ const columns = helper.columns([
 ])
 
 /** Rows keep the order the server sent (newest first); a row click opens the employee, like the name link. */
-export function EmployeesTable({ employees }: Readonly<{ employees: Employee[] }>) {
+export function EmployeesTable({ employees, selection }: Readonly<{ employees: Employee[]; selection?: TableSelection }>) {
   const navigate = useNavigate()
   const table = useTable({ features, columns, data: employees, getRowId: (employee) => employee.id })
 
@@ -65,6 +66,7 @@ export function EmployeesTable({ employees }: Readonly<{ employees: Employee[] }
       <TableHeader>
         {table.getHeaderGroups().map((group) => (
           <TableRow key={group.id} className="hover:bg-transparent">
+            {selection && <SelectPageCell selection={selection} pageIds={employees.map((employee) => employee.id)} />}
             {group.headers.map((header) => (
               <TableHead key={header.id}>
                 <table.FlexRender header={header} />
@@ -76,6 +78,7 @@ export function EmployeesTable({ employees }: Readonly<{ employees: Employee[] }
       <TableBody>
         {table.getRowModel().rows.map((row) => (
           <ClickableRow key={row.id} onOpen={() => void navigate({ to: '/app/employees/$employeeId', params: { employeeId: row.original.id } })}>
+            {selection && <SelectRowCell selection={selection} id={row.original.id} name={row.original.fullName} />}
             {row.getAllCells().map((cell) => (
               <TableCell key={cell.id}>
                 <table.FlexRender cell={cell} />

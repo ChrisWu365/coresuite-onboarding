@@ -21,8 +21,6 @@ public sealed record AssignHsDocumentResponse(int Version, int AssignedCount, in
 
 public sealed class AssignHsDocumentValidator : AbstractValidator<AssignHsDocumentRequest>
 {
-    public const int MaxEmployees = 500;
-
     public AssignHsDocumentValidator() =>
         RuleFor(request => request.EmployeeIds).Custom((ids, context) =>
         {
@@ -35,9 +33,9 @@ public sealed class AssignHsDocumentValidator : AbstractValidator<AssignHsDocume
             {
                 context.AddFailure("Select at least one employee.");
             }
-            else if (ids is { Length: > MaxEmployees })
+            else if (ids is { Length: > BulkLimits.MaxPeople })
             {
-                context.AddFailure($"Select at most {MaxEmployees} employees at a time.");
+                context.AddFailure($"Select at most {BulkLimits.MaxPeople} employees at a time.");
             }
         });
 }

@@ -18,13 +18,26 @@ internal readonly record struct AssignmentOutcome(int Assigned, int AlreadyAssig
 internal static class HsAssignments
 {
     /// <summary>
-    /// Gives each employee a <c>Pending</c> row for the document's current version unless one exists (AC-05.7).
-    /// The rows come from the domain factories but are written with one set-based statement each (acknowledgements,
-    /// audit rows): an "assign to all" covers the whole workforce, and tracking 2N entities in EF took 6 s for 20,000
-    /// employees (measured in Slice 05 cycle 2a). A duplicate row raises a <see cref="PostgresException"/> here, not a
-    /// <see cref="DbUpdateException"/>.
+    /// Gives each employee a <c>Pending</c> row for the document's current version unless one exists (AC-05.7), and queues a link
+    /// email for those who got one.
     /// </summary>
     public static async Task<AssignmentOutcome> AssignCurrentVersionAsync(
+        this HrDbContext db, HsDocument document, IReadOnlyCollection<Guid> employeeIds, string actor, DateTimeOffset now, CancellationToken ct)
+    {
+        var written = await db.WriteCurrentVersionRowsAsync(document, employeeIds, actor, now, ct);
+        // The link email job joins the assignment's transaction (AC-05.11); an employee who already has one pending is skipped.
+        var queued = await db.QueueHsLinksAsync(written.Added, now.ToUniversalTime(), ct);
+        return new AssignmentOutcome(written.Added.Count, written.AlreadyAssigned, queued.Count);
+    }
+
+    /// <summary>
+    /// The rows of one document, without queueing: a caller with several documents writes all of them first and queues once, so it
+    /// never holds the link queue lock while it still waits for a document. The rows come from the domain factories but are written
+    /// with one set-based statement each (acknowledgements, audit rows): an "assign to all" covers the whole workforce, and tracking
+    /// 2N entities in EF took 6 s for 20,000 employees (measured in Slice 05 cycle 2a). A duplicate row raises a
+    /// <see cref="PostgresException"/> here, not a <see cref="DbUpdateException"/>.
+    /// </summary>
+    public static async Task<(List<Guid> Added, int AlreadyAssigned)> WriteCurrentVersionRowsAsync(
         this HrDbContext db, HsDocument document, IReadOnlyCollection<Guid> employeeIds, string actor, DateTimeOffset now, CancellationToken ct)
     {
         var at = now.ToUniversalTime();
@@ -37,19 +50,16 @@ internal static class HsAssignments
         var rows = ids.Where(id => !holders.Contains(id))
             .Select(id => HsAcknowledgement.Create(id, document.Id, document.CurrentVersion, at))
             .ToList();
-        var emailsQueued = 0;
         if (rows.Count > 0)
         {
             var detail = $"{document.Id} v{document.CurrentVersion}";
-            var audits = rows.Select(row => new AuditLog(
-                AuditLog.EmployeeEntity, row.EmployeeId, EmployeeAuditActions.HsAssigned, null, null, detail, actor, at)).ToList();
             await db.InsertAcknowledgementsAsync(rows, ct);
-            await db.InsertAuditLogsAsync(audits, ct);
-            // The link email job joins the assignment's transaction (AC-05.11); an employee who already has one pending is skipped.
-            emailsQueued = await db.QueueHsLinksAsync(rows.Select(row => row.EmployeeId).ToList(), at, ct);
+            await db.InsertAuditLogsAsync(
+                [.. rows.Select(row => new AuditLog(AuditLog.EmployeeEntity, row.EmployeeId, EmployeeAuditActions.HsAssigned, null, null, detail, actor, at))],
+                ct);
         }
 
-        return new AssignmentOutcome(rows.Count, holders.Count, emailsQueued);
+        return ([.. rows.Select(row => row.EmployeeId)], holders.Count);
     }
 
     private static Task<int> InsertAcknowledgementsAsync(this HrDbContext db, List<HsAcknowledgement> rows, CancellationToken ct)
@@ -61,18 +71,6 @@ internal static class HsAssignments
             INSERT INTO hr.hs_acknowledgements (id, tenant_id, employee_id, hs_document_id, document_version, status, assigned_at)
             SELECT row.id, {db.RequiredTenantId()}, row.employee_id, {first.HsDocumentId}, {first.DocumentVersion}, {first.Status.ToString()}, {first.AssignedAt}
             FROM unnest({ids}, {employees}) AS row(id, employee_id)
-            """, ct);
-    }
-
-    private static Task<int> InsertAuditLogsAsync(this HrDbContext db, List<AuditLog> audits, CancellationToken ct)
-    {
-        var ids = audits.Select(audit => audit.Id).ToArray();
-        var entities = audits.Select(audit => audit.EntityId).ToArray();
-        var first = audits[0];
-        return db.Database.ExecuteSqlAsync($"""
-            INSERT INTO hr.audit_logs (id, tenant_id, entity_type, entity_id, action, reason, actor, occurred_at)
-            SELECT row.id, {db.RequiredTenantId()}, {first.EntityType}, row.entity_id, {first.Action}, {first.Reason}, {first.Actor}, {first.OccurredAt}
-            FROM unnest({ids}, {entities}) AS row(id, entity_id)
             """, ct);
     }
 

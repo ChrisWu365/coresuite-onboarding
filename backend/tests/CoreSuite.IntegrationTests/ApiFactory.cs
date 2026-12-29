@@ -152,6 +152,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton(_encryption ??= new(new AesGcmFieldProtector(Convert.FromBase64String(DataEncryptionKey))));
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(EmailSender);
+            // The tests send more than the free plan's 100 emails a day; the quota tests build their own host and quota.
+            services.RemoveAll<EmailQuota>();
+            var quota = new EmailQuota();
+            quota.AssumeNoDailyLimit();
+            services.AddSingleton(quota);
             services.RemoveAll<IPdfConverter>();
             services.AddSingleton<IPdfConverter>(PdfConverter);
         });

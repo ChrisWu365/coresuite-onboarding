@@ -1,7 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { UserCheck } from 'lucide-react'
-import { employeeListKey, listEmployees, type EmployeeSort, type LifecycleStatus } from '@/api/employees-list-api'
+import type { ReactNode } from 'react'
+import { employeeListKey, listEmployees, type Employee, type EmployeeListQuery, type EmployeeSort, type LifecycleStatus } from '@/api/employees-list-api'
 import { listSites, siteListKey } from '@/api/sites-list-api'
 import { PageHeader } from '@/components/layout/page-header'
 import { useTenants } from '@/components/layout/tenant-context'
@@ -21,6 +22,7 @@ import { employeeTabs, tabCounts, tabLabels, tabQuery, type EmployeeTab } from '
 import { employeeTasks, type EmployeeTaskSlug } from './employee-tasks'
 import { lifecycleStatuses } from './employees-api'
 import { EmployeesTable } from './employees-table'
+import { useBulkSelection } from './use-bulk-selection'
 
 const sortOptions = [
   ['', 'Newest first'],
@@ -28,7 +30,25 @@ const sortOptions = [
   ['StartDate', 'Start date, latest first'],
 ] as const
 
+/** What the bulk actions need to know about the selection and the list shown. */
+export type BulkContext = Readonly<{
+  selectedIds: readonly string[]
+  pageIds: readonly string[]
+  /** Everyone the list shown has, on all its pages. */
+  total: number
+  /** The filters, search and order of the list shown. */
+  query: EmployeeListQuery
+  /** False while the typed search is not sent yet or the rows shown are the previous ones. */
+  ready: boolean
+  onAdd: (ids: readonly string[]) => void
+  onClear: () => void
+  /** Sends the focus back to the list, when what had it is gone. */
+  onFocusList: () => void
+}>
+
 type Props = Readonly<{
+  /** The bulk actions of another feature, shown above the list; with it the list can be ticked. */
+  bulkBar?: (context: BulkContext) => ReactNode
   /** The selected tab from the URL; undefined = Current, the default. */
   status: LifecycleStatus | undefined
   onStatusChange: (status: LifecycleStatus | undefined) => void
@@ -45,7 +65,7 @@ type Props = Readonly<{
   onPageChange: (page: number) => void
 }>
 
-export function EmployeesPage({ status, onStatusChange, site, onSiteChange, task, onRemoveTask, sort, onSortChange, page, onPageChange }: Props) {
+export function EmployeesPage({ status, onStatusChange, site, onSiteChange, task, onRemoveTask, sort, onSortChange, page, onPageChange, bulkBar }: Props) {
   const search = useSearchText()
   const term = search.committed.trim()
   const tab: EmployeeTab = status ?? 'Current'
@@ -80,6 +100,10 @@ export function EmployeesPage({ status, onStatusChange, site, onSiteChange, task
   })
 
   const { data } = employees
+  const selection = useBulkSelection(bulkBar !== undefined)
+  // The rows are those of the text typed. A click on a box takes the focus out of the field, which sends the search at once: a
+  // box that was still on would then act on the previous rows, or lose the click.
+  const ready = !employees.isPlaceholderData && search.text.trim() === term
   const stale = data?.countsFor !== countsFor
   // The selected tab's count; under a task, everything the task lists.
   let shown: number | undefined
@@ -91,7 +115,8 @@ export function EmployeesPage({ status, onStatusChange, site, onSiteChange, task
     <div className="flex flex-col gap-5">
       <PageHeader title="Employees" meta={shown !== undefined && <span className="text-heading text-muted-foreground tabular-nums">{shown}</span>} actions={mayImport && <ImportLink />} />
 
-      <Card>
+      {/* `overflow-clip`, not the card's `hidden`: `hidden` would make the card the scroll box and the bar would not stick. */}
+      <Card id={selection.cardId} tabIndex={-1} className="overflow-clip">
         <div className="flex flex-wrap items-center gap-x-4 border-b border-border px-4">
           {focus ? (
             <FocusBar label={focus.name} count={shown} onRemove={onRemoveTask} />
@@ -103,6 +128,17 @@ export function EmployeesPage({ status, onStatusChange, site, onSiteChange, task
           </ListToolbar>
         </div>
 
+        {bulkBar?.({
+          selectedIds: selection.ids,
+          pageIds: data?.items.map((employee) => employee.id) ?? [],
+          total: Number(data?.totalCount ?? 0),
+          query,
+          ready,
+          onAdd: selection.add,
+          onClear: selection.clear,
+          onFocusList: selection.focusList,
+        })}
+
         <PagedList
           noun="employees"
           icon={UserCheck}
@@ -113,7 +149,12 @@ export function EmployeesPage({ status, onStatusChange, site, onSiteChange, task
           onRemoveFilter={focus ? onRemoveTask : undefined}
           empty={<NoEmployees site={siteId} counts={Object.values(employees.data?.counts ?? {})} mayImport={mayImport} />}
         >
-          {(items) => <EmployeesTable employees={items} />}
+          {(items: Employee[]) => (
+            <EmployeesTable
+              employees={items}
+              selection={selection.table(!ready)}
+            />
+          )}
         </PagedList>
       </Card>
     </div>

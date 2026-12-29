@@ -4,7 +4,7 @@ namespace CoreSuite.SharedKernel;
 
 /// <summary>
 /// Counts every email send attempt, direct or from a batch, by kind and outcome (AC-18.2). The labels are the email kind
-/// and <c>sent</c> / <c>failed</c> only: an address, a name or an id in a label would leak personal data and multiply series.
+/// and <c>sent</c> / <c>failed</c> / <c>deferred</c> only: an address, a name or an id in a label would leak personal data and multiply series.
 /// </summary>
 public sealed class MeteredEmailSender(IEmailSender inner) : IEmailSender
 {
@@ -21,6 +21,12 @@ public sealed class MeteredEmailSender(IEmailSender inner) : IEmailSender
         try
         {
             await inner.SendAsync(kind, to, subject, body, ct, attachments, identity);
+        }
+        catch (EmailQuotaExceededException)
+        {
+            // Not a failed delivery: the email waits for the next day, and the alert on failures stays quiet.
+            Count(kind, "deferred", 1);
+            throw;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -41,10 +47,11 @@ public sealed class MeteredEmailSender(IEmailSender inner) : IEmailSender
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            // The whole request failed: nothing is known to be sent, so every message counts as failed.
+            // The whole request failed: nothing is known to be sent, so every message counts as failed, or as deferred
+            // when the sending limit is used up.
             foreach (var group in messages.GroupBy(message => message.Kind))
             {
-                Count(group.Key, "failed", group.Count());
+                Count(group.Key, exception is EmailQuotaExceededException ? "deferred" : "failed", group.Count());
             }
 
             throw;

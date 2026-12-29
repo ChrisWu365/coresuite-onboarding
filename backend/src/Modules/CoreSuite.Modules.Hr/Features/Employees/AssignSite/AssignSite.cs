@@ -17,12 +17,9 @@ public sealed class AssignSiteValidator : AbstractValidator<AssignSiteRequest>
 {
     public AssignSiteValidator()
     {
-        RuleFor(request => request.SiteId).NotEmpty().WithMessage("Site is required.");
-        RuleFor(request => request.RoleAtSite)
-            .MaximumLength(EmployeeSite.RoleMaxLength)
-            .WithMessage($"Role must be at most {EmployeeSite.RoleMaxLength} characters.");
-        // A missing date binds to the default value.
-        RuleFor(request => request.StartDate).NotEqual(default(DateOnly)).WithMessage("Start date is required.");
+        RuleFor(request => request.SiteId).AssignedSite();
+        RuleFor(request => request.RoleAtSite).RoleAtSite();
+        RuleFor(request => request.StartDate).AssignmentStart();
     }
 }
 

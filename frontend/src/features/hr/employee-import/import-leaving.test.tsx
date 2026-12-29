@@ -1,13 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { RouterProvider, createBrowserHistory, createRouter } from '@tanstack/react-router'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken, signOut } from '@/auth/userManager'
-import { routerDefaults } from '@/components/layout/router-defaults'
-import { routeTree } from '@/routeTree.gen'
 import { openAccountMenu } from '@/test/company-access'
 import { chooseSpreadsheet, held, press, serveImport, type Reply } from '@/test/employee-import'
 import { renderApp } from '@/test/render-app'
+import { renderInBrowser } from '@/test/render-in-browser'
 
 vi.mock('@/auth/userManager')
 
@@ -15,21 +13,8 @@ beforeEach(() => {
   vi.mocked(getAccessToken).mockResolvedValue('token-123')
 })
 
-let history: ReturnType<typeof createBrowserHistory> | undefined
+let history: { destroy: () => void } | undefined
 afterEach(() => history?.destroy())
-
-/** `renderApp` on the browser's own history, which is what asks the guard about Back. */
-function renderInBrowser(path: string) {
-  window.history.replaceState(null, '', path)
-  history = createBrowserHistory()
-  const router = createRouter({ routeTree, history, ...routerDefaults })
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  )
-  return router
-}
 
 const cancel = () => press('Cancel')
 const asked = async (name: string) => within(await screen.findByRole('alertdialog', { name }))
@@ -98,6 +83,7 @@ describe('import: leaving the page', () => {
     const answer = held<void>()
     serveImport({ run: () => answer.promise.then(() => outcomes[outcome].answer()) })
     const router = move === 'browser Back' ? renderInBrowser('/app/employees') : renderApp('/app/employees')
+    history = router.history
     await screen.findByRole('navigation', { name: 'Main' })
     await act(() => router.navigate({ to: '/app/employees/import' }))
     await chooseSpreadsheet()

@@ -23,6 +23,9 @@ export const emailTemplateDetailKey = (key: string) => [...emailTemplatesQueryKe
 export const contractTemplatesQueryKey = ['contract-templates'] as const
 export const contractTemplateDetailKey = (id: string) => [...contractTemplatesQueryKey, 'detail', id] as const
 
+/** The email log: an action that queues emails invalidates this prefix. */
+export const emailOutboxPrefix = ['email-outbox'] as const
+
 /** Everything on the dashboard (overview, activity, sidebar counts): an action that changes a count invalidates this prefix. */
 export const dashboardQueryKey = ['dashboard'] as const
 

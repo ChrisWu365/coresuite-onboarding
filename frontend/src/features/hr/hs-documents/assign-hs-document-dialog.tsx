@@ -7,6 +7,7 @@ import { hsDocumentDetailKey, hsDocumentsQueryKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useUnsaved } from '@/components/unsaved/use-unsaved'
+import { MAX_PEOPLE } from '@/features/hr/shared/bulk-limits'
 import { AssignEmployeeChoices } from './assign-employee-choices'
 import { assignHsDocument, employeeHsAcknowledgementsPrefix, type AssignmentResult } from './hs-documents-api'
 
@@ -15,11 +16,8 @@ import { assignHsDocument, employeeHsAcknowledgementsPrefix, type AssignmentResu
  */
 const ELIGIBLE_STATUSES: readonly LifecycleStatus[] = ['OnboardingInProgress', 'Active']
 
-/** Mirrors `AssignHsDocumentValidator.MaxEmployees`; more than this needs "All eligible employees". */
-const MAX_SELECTED = 500
-
 /** More than this many explicit employees is refused by the server; the user picks "All" instead. */
-export const exceedsLimit = (selectedCount: number) => selectedCount > MAX_SELECTED
+export const exceedsLimit = (selectedCount: number) => selectedCount > MAX_PEOPLE
 
 type Props = Readonly<{ hsDocumentId: string; title: string; onClose: () => void }>
 
@@ -111,7 +109,7 @@ export function AssignHsDocumentDialog({ hsDocumentId, title, onClose }: Props) 
             )}
             {tooMany && (
               <p role="alert" className="text-sm text-danger">
-                Select at most {MAX_SELECTED}, or use All
+                Select at most {MAX_PEOPLE}, or use All
               </p>
             )}
             {error && (

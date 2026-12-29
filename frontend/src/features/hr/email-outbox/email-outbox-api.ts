@@ -1,5 +1,6 @@
 import { ApiFieldError } from '@/api/api-field-error'
 import { api } from '@/api/client'
+import { emailOutboxPrefix } from '@/api/query-keys'
 import type { components } from '@/api/schema'
 
 export type EmailOutboxItem = components['schemas']['EmailOutboxItemResponse']
@@ -8,7 +9,7 @@ export type EmailOutboxKind = components['schemas']['EmailOutboxKind']
 export type EmailOutboxStatus = components['schemas']['EmailOutboxStatus']
 export type RetryAllResult = components['schemas']['RetryFailedEmailsResponse']
 
-export const emailOutboxPrefix = ['email-outbox'] as const
+export { emailOutboxPrefix }
 export const emailOutboxKey = (status: EmailOutboxStatus | undefined, page: number) =>
   [...emailOutboxPrefix, status ?? 'all', page] as const
 
