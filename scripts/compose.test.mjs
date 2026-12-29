@@ -178,3 +178,12 @@ test('the E2E override is used by CI and scripts/e2e.mjs, and the deploy never c
   const runner = readFileSync(new URL('./e2e.mjs', import.meta.url), 'utf8');
   assert.match(runner, /'-f', 'docker-compose\.yml', '-f', 'docker-compose\.e2e\.yml'/);
 });
+
+test('AC-60.20 the list of deleted companies has a volume of its own, which the api user may write and a restore never empties', () => {
+  assert.match(compose, /^ {6}- deletions:\/app\/deletions$/m);
+  assert.match(compose, /^ {2}deletions:$/m);
+  const dockerfile = readFileSync(new URL('../backend/src/CoreSuite.Api/Dockerfile', import.meta.url), 'utf8');
+  assert.match(dockerfile, /mkdir -p [^&]*\/app\/deletions && chown -R \$APP_UID:\$APP_UID [^\n]*\/app\/deletions/);
+  const restore = readFileSync(new URL('../deploy/restore.sh', import.meta.url), 'utf8');
+  assert.match(restore, /^for volume in storage keys; do$/m);
+});

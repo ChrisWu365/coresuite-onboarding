@@ -96,6 +96,27 @@ if [[ -z $replace && ($tables -ne 0 || $files -ne 0) ]]; then
   fail "this stack already holds data ($tables tables, $files files). To replace all of it, add --replace-existing."
 fi
 
+# --- The deleted companies (Slice 60) --------------------------------------------------------------------------------
+# A backup brings back companies that were deleted after it was made. The application deletes them again when it starts,
+# from this list: what this server knows, what the backup knows, and a newer list lying next to the backup.
+[[ -f $work/deleted-companies.jsonl ]] || : > "$work/deleted-companies.jsonl"
+beside="$(dirname "$backup")/deleted-companies.jsonl"
+if [[ -f $beside ]]; then cat "$beside" > "$work/list-beside"; else : > "$work/list-beside"; fi
+check_list() {
+  # awk reads to the end: a 'grep -q' that stops early would end the pipe with an error and let the damage through.
+  tr -d '\r' < "$work/$1" | awk 'NF && !/^{.*"tenantId":"[^"]+".*}$/ { bad = 1 } END { exit bad }' \
+    || fail "the list of deleted companies $2 is damaged. Repair it first (deploy/README.md, Restoring)."
+}
+join_lists() {
+  in_volume deletions 'cd /data && if [ -f deleted-companies.jsonl ]; then cat deleted-companies.jsonl; fi' < /dev/null > "$work/list-volume"
+  check_list list-volume "in the volume"
+  # awk also ends a last line that has no line break.
+  awk 1 "$work/list-volume" "$work/deleted-companies.jsonl" "$work/list-beside" | tr -d '\r' | sed '/^$/d' | LC_ALL=C sort -u > "$work/list"
+}
+check_list deleted-companies.jsonl "in the backup"
+check_list list-beside "next to the backup"
+join_lists
+
 # --- Restore --------------------------------------------------------------------------------------------------------
 # The database goes into a second one first: if that fails, the existing data has not been touched.
 echo "restore: loading the database ..."
@@ -111,9 +132,17 @@ docker exec -i "$postgres" pg_restore -U coresuite -d coresuite_restore --exit-o
 changing=yes
 echo "restore: replacing the data ..."
 docker compose stop api web > /dev/null 2>&1
+# Again, now that nothing writes it any more: a company may have been deleted while the database was being loaded.
+join_lists
 for volume in storage keys; do
   in_volume "$volume" 'find /data -mindepth 1 -delete && tar -C /data -xf -' < "$work/$volume.tar"
 done
+# The application runs as another user than this container: the list gets the owner of the uploaded files.
+owner="$(in_volume storage 'stat -c %u:%g /data' < /dev/null | tr -d ' \r')"
+in_volume deletions "cd /data && cat > new.jsonl && chmod 644 new.jsonl && mv new.jsonl deleted-companies.jsonl && chown $owner . deleted-companies.jsonl" < "$work/list"
+# Tells the application at its next start that this is a restored database. Only then does it act on the list, and it
+# puts open deletions on hold, because they may have been cancelled after the backup (AC-60.21, AC-60.22).
+psql_in coresuite_restore -c 'CREATE SCHEMA IF NOT EXISTS restore' -c 'CREATE TABLE IF NOT EXISTS restore.marker ()' > /dev/null
 psql_in postgres -c 'DROP DATABASE IF EXISTS coresuite WITH (FORCE)' -c 'ALTER DATABASE coresuite_restore RENAME TO coresuite' > /dev/null
 
 # --- Compare with the numbers saved in the backup, before the application starts and changes them -------------------
@@ -138,6 +167,7 @@ missing="$(LC_ALL=C comm -23 "$work/document-keys" "$work/present" | wc -l | tr 
   || fail "the restored data differs from the backup ($wrong of $compared tables, $missing missing files)."
 echo "restore: $compared tables and $(wc -l < "$work/document-keys" | tr -d ' ') document files match the backup."
 
+echo "restore: $(wc -l < "$work/list" | tr -d ' ') deleted companies are on the list; the application deletes them again if this backup brought them back."
 echo "restore: starting the application ..."
 docker compose up -d > /dev/null 2>&1 || fail "the data is restored, but the application does not start (docker compose logs api)."
 changing=""

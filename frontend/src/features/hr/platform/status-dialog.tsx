@@ -9,6 +9,10 @@ import { Field } from '@/features/hr/shared/text-field'
 import { showFailure, type DialogProps } from './dialog-props'
 import { changeCompanyStatus, type TenantDetail, type TenantStatus } from './platform-api'
 
+// A deletion, not this dialog, makes a company Leaving (AC-60.3).
+type Target = Exclude<TenantStatus, 'Leaving'>
+const isTarget = (status: TenantStatus): status is Target => status !== 'Leaving'
+
 // AC-34.10: suspending needs a reason; any other change takes an optional note. Both are kept in the company's history (500 characters).
 const schema = z
   .object({ status: z.enum(['Trial', 'Active', 'PastDue', 'Suspended']), reason: z.string().trim().max(500, 'At most 500 characters.') })
@@ -17,8 +21,8 @@ const schema = z
   })
 type Values = z.infer<typeof schema>
 
-const confirmLabels: Record<TenantStatus, string> = { Trial: 'Change status', Active: 'Activate company', PastDue: 'Mark as past due', Suspended: 'Suspend company' }
-const consequence = (target: TenantStatus, from: TenantStatus) =>
+const confirmLabels: Record<Target, string> = { Trial: 'Change status', Active: 'Activate company', PastDue: 'Mark as past due', Suspended: 'Suspend company' }
+const consequence = (target: Target, from: TenantStatus) =>
   target === 'Suspended'
     ? 'Members and portal links are blocked; emails wait.'
     : target === 'PastDue'
@@ -58,7 +62,9 @@ export function StatusDialog({ company, onClose, onDone, onStale }: DialogProps)
       onSubmit={(event) => void onSubmit(event)}
     >
       <div role="radiogroup" aria-label="New status" className="flex flex-col gap-2">
-        {company.allowedStatuses.map((status) => (
+        {company.allowedStatuses
+          .filter((status) => isTarget(status))
+          .map((status) => (
           <button
             key={status}
             type="button"
@@ -86,4 +92,4 @@ export function StatusDialog({ company, onClose, onDone, onStale }: DialogProps)
   )
 }
 
-const firstTarget = (company: TenantDetail): TenantStatus => company.allowedStatuses[0] ?? company.status
+const firstTarget = (company: TenantDetail): Target => company.allowedStatuses.find((status) => isTarget(status)) ?? 'Active'

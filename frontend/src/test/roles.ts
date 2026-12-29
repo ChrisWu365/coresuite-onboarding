@@ -28,8 +28,8 @@ export const permissionsOf: Record<SystemRole, readonly PermissionKey[]> = {
 }
 
 /** The role fields of a company of the test user (default Owner, so existing tests keep full access). `permissions` replaces the role's own list (a custom role). */
-export function inRole(role: SystemRole = 'Owner', permissions?: readonly PermissionKey[]): Pick<TenantSummary, 'role' | 'isOwner' | 'permissions'> {
-  return { role, isOwner: role === 'Owner', permissions: [...(permissions ?? permissionsOf[role])] }
+export function inRole(role: SystemRole = 'Owner', permissions?: readonly PermissionKey[]): Pick<TenantSummary, 'role' | 'isOwner' | 'permissions' | 'deletionDueAt' | 'deletionOnHold'> {
+  return { role, isOwner: role === 'Owner', permissions: [...(permissions ?? permissionsOf[role])], deletionDueAt: null, deletionOnHold: false }
 }
 
 const signedIn: { role: SystemRole; permissions: readonly PermissionKey[] | undefined } = { role: 'Owner', permissions: undefined }

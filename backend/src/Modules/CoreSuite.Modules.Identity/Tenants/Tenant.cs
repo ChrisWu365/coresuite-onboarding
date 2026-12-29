@@ -12,10 +12,14 @@ public enum TenantStatus
     Active,
     PastDue,
     Suspended,
+
+    /// <summary>The company is waiting to be deleted: closed to everybody but its export (slice 60).</summary>
+    Leaving,
 }
 
 /// <summary>
-/// A customer company. Users are global; <see cref="TenantMember"/> says which tenants a user may work in. Never deleted.
+/// A customer company. Users are global; <see cref="TenantMember"/> says which tenants a user may work in. Deleted only
+/// by the database function of slice 60, never through this model.
 /// <see cref="Status"/> changes only through the methods below, which fire the state machine; an unlisted move throws
 /// <see cref="DomainException"/> (409) and changes nothing. The platform administrator changes it (slice 34).
 /// </summary>
@@ -39,6 +43,9 @@ public sealed class Tenant : AuditableEntity
     public string Name { get; private set; } = string.Empty;
 
     public TenantStatus Status { get; private set; }
+
+    /// <summary>The status a cancelled deletion gives back; set only while <see cref="Status"/> is <see cref="TenantStatus.Leaving"/>.</summary>
+    public TenantStatus? StatusBeforeLeaving { get; private set; }
 
     /// <summary>The address replies to the company's emails go to (slice 42); null for none. Set by the platform administrator only.</summary>
     public string? ReplyTo { get; private set; }
@@ -78,10 +85,14 @@ public sealed class Tenant : AuditableEntity
     }
 
     /// <summary>
-    /// The one access rule: a tenant is open unless it is suspended or its expiry has passed (the moment of expiry itself
+    /// The one access rule: a tenant is open unless it is suspended, leaving or its expiry has passed (the moment of expiry itself
     /// already counts as passed). Used by the access guard, <c>me</c>, the tenant directory and the invitation acceptance, nowhere else; the platform list reads the directory.
     /// </summary>
-    public bool IsOpenOn(DateTimeOffset now) => Status != TenantStatus.Suspended && (ExpiresAt is null || ExpiresAt > now);
+    public bool IsOpenOn(DateTimeOffset now) =>
+        Status is not (TenantStatus.Suspended or TenantStatus.Leaving) && (ExpiresAt is null || ExpiresAt > now);
+
+    /// <summary>A leaving company keeps its export, also when it was suspended or expired before (AC-60.6). For the access guard only.</summary>
+    public bool IsOpenForExportOn(DateTimeOffset now) => Status == TenantStatus.Leaving || IsOpenOn(now);
 
     /// <summary>Changes the company name; the caller has checked that it is not empty and not in use.</summary>
     public void Rename(string name)
@@ -107,7 +118,10 @@ public sealed class Tenant : AuditableEntity
 
     /// <summary>The statuses the tenant may move to from where it is now, read from the state machine.</summary>
     public IReadOnlyList<TenantStatus> AllowedStatuses() =>
-        [.. Machine.GetPermittedTriggers().Select(TargetOf).Order()];
+        // The deletion has its own endpoints: neither of its triggers is a status change.
+        [.. Machine.GetPermittedTriggers()
+            .Where(trigger => trigger is not (TenantTrigger.ScheduleDeletion or TenantTrigger.CancelDeletion))
+            .Select(TargetOf).Order()];
 
     /// <summary>Moves to <paramref name="target"/> through the machine; any other move throws <see cref="DomainException"/> (409).</summary>
     public void MoveTo(TenantStatus target) =>
@@ -118,6 +132,21 @@ public sealed class Tenant : AuditableEntity
     public void MarkPastDue() => Machine.Fire(TenantTrigger.MarkPastDue);
 
     public void Suspend() => Machine.Fire(TenantTrigger.Suspend);
+
+    /// <summary>Moves to <see cref="TenantStatus.Leaving"/> and remembers the status before.</summary>
+    public void ScheduleDeletion()
+    {
+        var before = Status;
+        Machine.Fire(TenantTrigger.ScheduleDeletion);
+        StatusBeforeLeaving = before;
+    }
+
+    /// <summary>Gives a leaving company exactly the status it had.</summary>
+    public void CancelDeletion()
+    {
+        Machine.Fire(TenantTrigger.CancelDeletion);
+        StatusBeforeLeaving = null;
+    }
 
     /// <summary>Sets the end of access, or clears it with <c>null</c>. Status is not touched.</summary>
     public void SetExpiry(DateTimeOffset? expiresAt) => ExpiresAt = expiresAt?.ToUniversalTime();
@@ -149,16 +178,23 @@ public sealed class Tenant : AuditableEntity
             ErrorKind.Conflict, "tenant_transition_refused", $"'{trigger}' is not allowed while the tenant is {status}.")));
 
         machine.Configure(TenantStatus.Trial)
+            .Permit(TenantTrigger.ScheduleDeletion, TenantStatus.Leaving)
             .Permit(TenantTrigger.Activate, TenantStatus.Active)
             .Permit(TenantTrigger.Suspend, TenantStatus.Suspended);
         machine.Configure(TenantStatus.Active)
+            .Permit(TenantTrigger.ScheduleDeletion, TenantStatus.Leaving)
             .Permit(TenantTrigger.MarkPastDue, TenantStatus.PastDue)
             .Permit(TenantTrigger.Suspend, TenantStatus.Suspended);
         machine.Configure(TenantStatus.PastDue)
+            .Permit(TenantTrigger.ScheduleDeletion, TenantStatus.Leaving)
             .Permit(TenantTrigger.Activate, TenantStatus.Active)
             .Permit(TenantTrigger.Suspend, TenantStatus.Suspended);
         machine.Configure(TenantStatus.Suspended)
+            .Permit(TenantTrigger.ScheduleDeletion, TenantStatus.Leaving)
             .Permit(TenantTrigger.Activate, TenantStatus.Active);
+        machine.Configure(TenantStatus.Leaving)
+            .PermitDynamic(TenantTrigger.CancelDeletion, () => StatusBeforeLeaving
+                ?? throw new InvalidOperationException("A leaving company has no status to go back to."));
         return machine;
     }
 }
@@ -168,4 +204,6 @@ internal enum TenantTrigger
     Activate,
     MarkPastDue,
     Suspend,
+    ScheduleDeletion,
+    CancelDeletion,
 }

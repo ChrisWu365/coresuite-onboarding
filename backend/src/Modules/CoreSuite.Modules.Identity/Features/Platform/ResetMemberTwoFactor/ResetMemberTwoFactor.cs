@@ -61,6 +61,12 @@ public sealed class ResetMemberTwoFactorHandler(
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // The company first: when it was deleted while this waited, nothing about it may be written any more.
+        if (!await db.LockCompanyForWriteAsync(id, ct))
+        {
+            return Result.Failure(PlatformErrors.TenantNotFound);
+        }
+
         // The first change checks the user's concurrency stamp: of two administrators resetting at once, only one gets past it.
         if (!(await users.SetTwoFactorEnabledAsync(user, false)).Succeeded)
         {

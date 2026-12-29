@@ -30,6 +30,9 @@ public class PlatformAccessTests(ApiFactory factory)
         (HttpMethod.Get, $"/{Tenant}/members", null),
         (HttpMethod.Post, $"/{Tenant}/members/{Guid.Empty}/two-factor-reset", new { reason = "Lost phone" }),
         (HttpMethod.Put, $"/{Tenant}/reply-to", new { replyTo = "a@b.test", version = 1 }),
+        (HttpMethod.Post, $"/{Tenant}/deletion", new { companyName = "X", reason = "TrialEnded", code = "123456", version = 1 }),
+        (HttpMethod.Post, $"/{Tenant}/deletion/cancel", new { version = 1 }),
+        (HttpMethod.Get, "/../tenant-deletions", null),
     ];
 
     [Fact]

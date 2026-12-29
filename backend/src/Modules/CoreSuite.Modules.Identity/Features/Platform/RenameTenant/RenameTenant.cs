@@ -33,7 +33,7 @@ public sealed class RenameTenantHandler(IdentityDbContext db, ICurrentUser curre
         var actor = Guid.Parse(currentUser.RequireUserId());
         var name = request.Name.Trim();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        var locked = await db.LockForChangeAsync(id, request.Version, ct);
+        var locked = await db.LockForEditAsync(id, request.Version, ct);
         if (locked.IsFailure)
         {
             return Result.Failure<TenantDetail>(locked.Error);

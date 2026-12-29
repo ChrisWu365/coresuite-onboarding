@@ -22,6 +22,11 @@ public sealed class ResendOwnerInvitationHandler(IdentityDbContext db, ICurrentU
             return Result.Failure<TenantDetail>(locked.Error);
         }
 
+        if (locked.Value.Tenant.LeavingRefusal() is { } leaving)
+        {
+            return Result.Failure<TenantDetail>(leaving);
+        }
+
         var (tenant, invitation, role) = (locked.Value.Tenant, locked.Value.Invitation, locked.Value.Role);
         var token = LinkToken.Generate();
         try

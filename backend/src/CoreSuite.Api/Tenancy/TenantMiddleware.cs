@@ -92,7 +92,7 @@ public sealed class TenantMiddleware(RequestDelegate next)
 
         var members = context.RequestServices.GetRequiredService<IDataExportMembers>();
         return await members.SecurityStampAsync(ticket.UserId, context.RequestAborted) == ticket.SecurityStamp
-            ? await guard.CheckAsync(ticket.UserId.ToString(), ticket.TenantId, context.RequestAborted)
+            ? await guard.CheckAsync(ticket.UserId.ToString(), ticket.TenantId, context.RequestAborted, forExport: true)
             : Result.Failure<MemberAccess>(DataExportErrors.TicketInvalid);
     }
 
@@ -116,7 +116,9 @@ public sealed class TenantMiddleware(RequestDelegate next)
         // Two header lines are ambiguous: refuse rather than pick one. A single line holding a list is no tenant id either.
         return values.Count > 1
             ? Result.Failure<MemberAccess>(TenantAccessErrors.NotAllowed)
-            : await guard.CheckAsync(currentUser.UserId, values.Count == 1 ? values[0] : null, context.RequestAborted);
+            : await guard.CheckAsync(
+                currentUser.UserId, values.Count == 1 ? values[0] : null, context.RequestAborted,
+                forExport: context.GetEndpoint()?.Metadata.GetMetadata<OpenWhileLeavingAttribute>() is not null);
     }
 
     // Same body and headers as ResultControllerBase answers an ErrorKind.Forbidden on an admin controller (ProblemDetails with reason).

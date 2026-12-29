@@ -12,6 +12,10 @@ public static class TenantAccessErrors
     public static readonly Error NotAllowed = new(
         ErrorKind.Forbidden, "tenant_forbidden", "You do not have access to this tenant.");
 
+    /// <summary>The company is waiting to be deleted (slice 60).</summary>
+    public static readonly Error Leaving = new(
+        ErrorKind.Forbidden, "tenant_leaving", "This company is being closed and its data will be deleted.");
+
     /// <summary>The tenant is suspended (also when its expiry has passed as well).</summary>
     public static readonly Error Suspended = new(
         ErrorKind.Forbidden, "tenant_suspended", "Access for this company is suspended.");

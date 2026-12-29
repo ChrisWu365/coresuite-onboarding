@@ -3,6 +3,7 @@ using CoreSuite.Modules.Hr.Tenancy;
 using CoreSuite.SharedKernel;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace CoreSuite.Modules.Hr.Features.DataExport.PrepareDataExport;
 
@@ -50,9 +51,10 @@ public sealed class PrepareDataExportHandler(
                     confirmation.Result == ExportCodeResult.Locked ? DataExportErrors.AccountLocked : DataExportErrors.CodeInvalid);
             }
 
-            if (!await RecordAsync(tenantId, export, ct))
+            var refused = await RecordAsync(tenantId, export, ct);
+            if (refused is not null)
             {
-                return Result.Failure<DataExportResponse>(DataExportErrors.ExportRunning);
+                return Result.Failure<DataExportResponse>(refused);
             }
 
             recorded = true;
@@ -77,15 +79,22 @@ public sealed class PrepareDataExportHandler(
         }
     }
 
-    // A confirmed export that has not started is over once a new one is asked for (AC-51.18). False, with nothing changed,
+    // A confirmed export that has not started is over once a new one is asked for (AC-51.18). Refused
     // when another request of the company has taken the place meanwhile: only the one that holds it can be downloaded.
-    private async Task<bool> RecordAsync(string tenantId, DataExports.DataExport export, CancellationToken ct)
+    // The error, with nothing changed, or null when recorded.
+    private async Task<Error?> RecordAsync(string tenantId, DataExports.DataExport export, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // The company before any other lock: its deletion waits, or has happened and no row may be written (slice 60).
+        if (!await members.LockCompanyAsync(tenantId, transaction.GetDbTransaction(), ct))
+        {
+            return DataExportErrors.NotFound;
+        }
+
         var open = await db.LockOpenDataExportsAsync(ct);
         if (!slots.Holds(tenantId, export.Id))
         {
-            return false;
+            return DataExportErrors.ExportRunning;
         }
 
         foreach (var earlier in open)
@@ -104,6 +113,6 @@ public sealed class PrepareDataExportHandler(
         db.DataExports.Add(export);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(CancellationToken.None);
-        return true;
+        return null;
     }
 }

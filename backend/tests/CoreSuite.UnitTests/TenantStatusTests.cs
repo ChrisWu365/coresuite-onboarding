@@ -50,6 +50,9 @@ public class TenantStatusTests
             case TenantStatus.PastDue:
                 tenant.MarkPastDue();
                 break;
+            case TenantStatus.Leaving:
+                tenant.ScheduleDeletion();
+                break;
             case TenantStatus.Suspended:
                 tenant.Suspend();
                 break;

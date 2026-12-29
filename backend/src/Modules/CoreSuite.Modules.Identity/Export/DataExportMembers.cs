@@ -1,38 +1,25 @@
+using System.Data.Common;
+using CoreSuite.Modules.Identity.Platform;
 using CoreSuite.Modules.Identity.Security;
 using CoreSuite.Modules.Identity.Tenants;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CoreSuite.Modules.Identity.Export;
 
 /// <summary>The account and membership side of the data export (slice 51).</summary>
 public sealed class DataExportMembers(
-    UserManager<IdentityUser<Guid>> users, IdentityDbContext db, TenantAccessGuard guard, AccountAudit audit, AccountEmailChannel emails)
+    UserManager<IdentityUser<Guid>> users, IdentityDbContext db, TenantAccessGuard guard, AuthenticatorCodeCheck codes, AccountEmailChannel emails,
+    IServiceScopeFactory scopes)
     : IDataExportMembers
 {
     public async Task<ExportConfirmation> ConfirmAsync(Guid userId, string code, CancellationToken ct)
     {
         var user = await users.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException("The signed-in account does not exist.");
-        // The lock first: a right code does not open a locked account (AC-51.2).
-        if (await users.IsLockedOutAsync(user))
-        {
-            return new ExportConfirmation(ExportCodeResult.Locked, string.Empty);
-        }
-
-        if (await users.VerifyTwoFactorTokenAsync(user, TokenOptions.DefaultAuthenticatorProvider, code))
-        {
-            await users.ResetAccessFailedCountAsync(user);
-            return new ExportConfirmation(ExportCodeResult.Confirmed, await users.GetSecurityStampAsync(user));
-        }
-
-        await users.AccessFailedAsync(user);
-        if (await users.IsLockedOutAsync(user))
-        {
-            await audit.RecordAsync(user.Id, AuditAction.AccountLocked);
-        }
-
-        return new ExportConfirmation(ExportCodeResult.WrongCode, string.Empty);
+        var result = await codes.CheckAsync(user, code);
+        return new ExportConfirmation(result, result == ExportCodeResult.Confirmed ? await users.GetSecurityStampAsync(user) : string.Empty);
     }
 
     public Task<string?> SecurityStampAsync(Guid userId, CancellationToken ct) =>
@@ -40,8 +27,18 @@ public sealed class DataExportMembers(
 
     public async Task<bool> MayExportAsync(Guid userId, string tenantId, CancellationToken ct)
     {
-        var access = await guard.CheckAsync(userId.ToString(), tenantId, ct);
+        var access = await guard.CheckAsync(userId.ToString(), tenantId, ct, forExport: true);
         return access.IsSuccess && access.Value.Permissions.Contains(PermissionKey.CompanyDataExport);
+    }
+
+    public async Task<bool> LockCompanyAsync(string tenantId, DbTransaction transaction, CancellationToken ct)
+    {
+        // A context of its own that only lends its command pipeline: connection and transaction stay the caller's.
+        await using var scope = scopes.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+        context.Database.SetDbConnection(transaction.Connection);
+        await context.Database.UseTransactionAsync(transaction, ct);
+        return await context.LockCompanyForWriteAsync(tenantId, ct);
     }
 
     public async Task NotifyOwnersAsync(string tenantId, string requestedByEmail, DateTimeOffset at, CancellationToken ct)

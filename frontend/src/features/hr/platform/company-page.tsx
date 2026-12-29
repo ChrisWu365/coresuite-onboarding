@@ -12,9 +12,13 @@ import { LoadError } from '@/components/ui/load-error'
 import { Loading } from '@/components/ui/loading'
 import { PlatformApiError } from '@/api/platform-api-error'
 import { formatNzDate } from '@/features/hr/shared/format-date-time'
+import { CancelDeletionDialog } from './cancel-deletion-dialog'
+import { DeleteCompanyCard } from './delete-company-card'
+import { DeleteCompanyDialog } from './delete-company-dialog'
 import type { DialogProps } from './dialog-props'
 import { EmailSettingsCard } from './email-settings-card'
 import { ExpiryDialog } from './expiry-dialog'
+import { LeavingNotice } from './leaving-notice'
 import { MembersCard } from './members-card'
 import { OwnerCard } from './owner-card'
 import { companiesKey, companyKey, getCompany, type TenantDetail, type TenantStatus } from './platform-api'
@@ -31,7 +35,7 @@ const statusDone: Partial<Record<TenantStatus, string>> = {
   PastDue: ' is marked as past due. Its members see a payment warning.',
 }
 
-type DialogKind = 'rename' | 'status' | 'expiry'
+type DialogKind = 'rename' | 'status' | 'expiry' | 'delete' | 'cancelDeletion'
 
 /** AC-34.8 to AC-34.14: one company with its summary, its owner and the changes the administrator may make. */
 export function CompanyPage({ tenantId, created }: Readonly<{ tenantId: string; created: boolean }>) {
@@ -67,12 +71,12 @@ export function CompanyPage({ tenantId, created }: Readonly<{ tenantId: string; 
     setNotice({ kind: 'stale' })
   }
 
-  const onDialogDone = (next: TenantDetail) =>
-    open === 'rename'
-      ? done(next, 'Company renamed', 'Its members see the new name from their next page.')
-      : open === 'expiry'
-        ? done(next, 'Last day changed', 'It applies at once.')
-        : done(next, 'Status changed', next.name + (statusDone[next.status] ?? ''))
+  const onDialogDone = (next: TenantDetail) => {
+    const [title, text] = doneText(open, next)
+    done(next, title, text)
+  }
+  // AC-60.8: while a company is leaving, the server refuses the other changes, so none is offered.
+  const leaving = current?.status === 'Leaving'
 
   return (
     <div className="flex flex-col gap-6">
@@ -90,6 +94,7 @@ export function CompanyPage({ tenantId, created }: Readonly<{ tenantId: string; 
         </Alert>
       )}
       {notice?.kind === 'done' && <Alert tone="success" title={notice.title}>{notice.text}</Alert>}
+      {current?.deletion && leaving && <LeavingNotice deletion={current.deletion} onCancel={() => setOpen('cancelDeletion')} />}
       {company.isPending && <Loading>Loading the company…</Loading>}
       {company.isError && (
         <LoadError message={company.error.message} onRetry={(company.error as PlatformApiError).status === 404 ? undefined : () => void company.refetch()} />
@@ -101,24 +106,43 @@ export function CompanyPage({ tenantId, created }: Readonly<{ tenantId: string; 
             title={current.name}
             meta={<TenantBadges company={current} />}
             actions={
-              <>
-                <Button variant="secondary" onClick={() => setOpen('rename')}>Rename</Button>
-                <Button variant="secondary" onClick={() => setOpen('status')}>Change status</Button>
-                <Button variant="secondary" onClick={() => setOpen('expiry')}>Change last day</Button>
-              </>
+              !leaving && (
+                <>
+                  <Button variant="secondary" onClick={() => setOpen('rename')}>Rename</Button>
+                  <Button variant="secondary" onClick={() => setOpen('status')}>Change status</Button>
+                  <Button variant="secondary" onClick={() => setOpen('expiry')}>Change last day</Button>
+                </>
+              )
             }
           />
           <div className="grid items-start gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))]">
             <Summary company={current} />
-            <OwnerCard company={current} onDone={done} onConflict={conflict} onStale={stale} />
+            {!leaving && <OwnerCard company={current} onDone={done} onConflict={conflict} onStale={stale} />}
           </div>
           <MembersCard company={current} />
-          <EmailSettingsCard company={current} onDone={done} onStale={stale} />
+          {!leaving && <EmailSettingsCard company={current} onDone={done} onStale={stale} />}
+          {!leaving && <DeleteCompanyCard canBeDeleted={current.canBeDeleted} onDelete={() => setOpen('delete')} />}
           {open && <OpenDialog kind={open} company={current} onClose={() => setOpen(undefined)} onDone={onDialogDone} onStale={stale} />}
         </>
       )}
     </div>
   )
+}
+
+// What the page says once the change of a dialog has worked.
+function doneText(kind: DialogKind | undefined, next: TenantDetail): [string, string] {
+  switch (kind) {
+    case 'rename':
+      return ['Company renamed', 'Its members see the new name from their next page.']
+    case 'expiry':
+      return ['Last day changed', 'It applies at once.']
+    case 'delete':
+      return ['The company is closed', `${next.deletion ? `Its data is deleted on ${formatNzDate(next.deletion.dueAt)}. ` : ''}We email its members.`]
+    case 'cancelDeletion':
+      return ['The deletion is cancelled', `${next.name} is ${next.hasAccess ? 'open again, ' : ''}as it was before.`]
+    default:
+      return ['Status changed', next.name + (statusDone[next.status] ?? '')]
+  }
 }
 
 function Summary({ company }: Readonly<{ company: TenantDetail }>) {
@@ -148,5 +172,7 @@ function Summary({ company }: Readonly<{ company: TenantDetail }>) {
 function OpenDialog({ kind, ...props }: DialogProps & Readonly<{ kind: DialogKind }>) {
   if (kind === 'rename') return <RenameDialog {...props} />
   if (kind === 'status') return <StatusDialog {...props} />
+  if (kind === 'delete') return <DeleteCompanyDialog {...props} />
+  if (kind === 'cancelDeletion') return <CancelDeletionDialog {...props} />
   return <ExpiryDialog {...props} />
 }

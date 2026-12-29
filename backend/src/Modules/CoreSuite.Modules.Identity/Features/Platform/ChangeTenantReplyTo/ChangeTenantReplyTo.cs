@@ -39,7 +39,7 @@ public sealed class ChangeTenantReplyToHandler(IdentityDbContext db, ICurrentUse
         var actor = Guid.Parse(currentUser.RequireUserId());
         var address = string.IsNullOrWhiteSpace(request.ReplyTo) ? null : request.ReplyTo.Trim();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        var locked = await db.LockForChangeAsync(id, request.Version, ct);
+        var locked = await db.LockForEditAsync(id, request.Version, ct);
         if (locked.IsFailure)
         {
             return Result.Failure<TenantDetail>(locked.Error);

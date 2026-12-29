@@ -4,6 +4,7 @@ using CoreSuite.Modules.Hr.Features.DataExport.DownloadDataExport;
 using CoreSuite.Modules.Hr.Features.DataExport.ListDataExports;
 using CoreSuite.Modules.Hr.Features.DataExport.PrepareDataExport;
 using FluentValidation;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -16,6 +17,7 @@ public static partial class DependencyInjection
     private static void AddDataExports(IServiceCollection services)
     {
         services.AddSingleton<IValidator<CreateDataExportRequest>, CreateDataExportValidator>();
+        services.AddScoped<ITenantDataEraser, DataDeletion.TenantDataEraser>();
         services.AddScoped<ListDataExportsHandler>();
         services.AddScoped<PrepareDataExportHandler>();
         services.AddScoped<DownloadDataExportHandler>();

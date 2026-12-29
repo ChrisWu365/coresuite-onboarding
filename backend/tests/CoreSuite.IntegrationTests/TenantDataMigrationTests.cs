@@ -73,7 +73,7 @@ public class TenantDataMigrationTests(ApiFactory factory)
         // The only tables without the column: the shared lookup and EF's own history.
         var shared = new[] { "document_types", "__EFMigrationsHistory" };
         var tenantOwned = tables.Except(shared).Order().ToArray();
-        Assert.Equal(20, tenantOwned.Length);
+        Assert.Equal(21, tenantOwned.Length);
         var columns = await StringsAsync(connection,
             "SELECT table_name || ' ' || data_type || '(' || character_maximum_length || ') ' || is_nullable || ' ' || coalesce(column_default, '-') "
             + "FROM information_schema.columns WHERE table_schema = 'hr' AND column_name = 'tenant_id'");

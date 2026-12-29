@@ -10,6 +10,7 @@ import { LoadError } from '@/components/ui/load-error'
 import { Loading } from '@/components/ui/loading'
 import { PlatformApiError } from '@/api/platform-api-error'
 import { CompaniesTable } from './companies-table'
+import { DeletedCompaniesCard } from './deleted-companies-card'
 import { NewCompanySheet } from './new-company-sheet'
 import { companiesKey, listCompanies } from './platform-api'
 
@@ -45,6 +46,7 @@ export function CompaniesPage() {
           )}
         </Card>
       )}
+      <DeletedCompaniesCard />
       {creating && <NewCompanySheet onClose={() => setCreating(false)} />}
     </div>
   )

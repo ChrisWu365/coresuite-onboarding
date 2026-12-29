@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Net;
-using System.Security.Cryptography;
 using System.Text;
 using CoreSuite.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +13,6 @@ namespace CoreSuite.IntegrationTests;
 public class DataExportSpeedTests(ApiFactory factory, ITestOutputHelper output)
 {
     private const int FileCount = 6000;
-    private const int FileBytes = 4 * 1024;
 
     private sealed record Measure(TimeSpan DataPart, TimeSpan Total, long Bytes);
 
@@ -22,9 +20,9 @@ public class DataExportSpeedTests(ApiFactory factory, ITestOutputHelper output)
     [Trait("AC", "AC-51.21")]
     public async Task A_large_company_is_exported_fast_with_a_flat_number_of_statements_and_little_memory()
     {
-        var small = await LargeCompanyAsync(current: 5, former: 0, files: 5);
-        var first = await LargeCompanyAsync(current: 200, former: 1800, files: FileCount);
-        var second = await LargeCompanyAsync(current: 200, former: 1800, files: FileCount);
+        var small = await factory.NewLargeCompanyAsync(current: 5, former: 0, files: 5);
+        var first = await factory.NewLargeCompanyAsync(current: 200, former: 1800, files: FileCount);
+        var second = await factory.NewLargeCompanyAsync(current: 200, former: 1800, files: FileCount);
         try
         {
             var statementsOfSmall = await StatementsAsync(small);
@@ -100,29 +98,6 @@ public class DataExportSpeedTests(ApiFactory factory, ITestOutputHelper output)
         }
 
         return (await running, (peak - baseline) / 1024 / 1024);
-    }
-
-    private async Task<ExportCompany> LargeCompanyAsync(int current, int former, int files)
-    {
-        var company = await factory.NewExportCompanyAsync();
-        await factory.SeedCompanyAsync(company.TenantId, current, former, applicants: 0);
-        var storage = factory.Services.GetRequiredService<IFileStorageService>();
-        var keys = new string[files];
-        var content = RandomNumberGenerator.GetBytes(FileBytes);
-        for (var i = 0; i < files; i++)
-        {
-            keys[i] = await storage.UploadAsync(new MemoryStream(content), "x.pdf", "application/pdf", default);
-        }
-
-        await using var owner = await factory.OpenOwnerAsync();
-        await RowSecurityKit.ExecuteAsync(owner, $"""
-            WITH people AS (SELECT id, row_number() OVER (ORDER BY id) - 1 AS n, count(*) OVER () AS total FROM hr.employees WHERE tenant_id = '{company.TenantId}')
-            INSERT INTO hr.documents (id, document_type_id, employee_id, original_file_name, content_type, size_bytes, storage_key,
-                                      created_at, created_by, updated_at, updated_by, tenant_id)
-            SELECT gen_random_uuid(), 7, people.id, 'scan.pdf', 'application/pdf', {FileBytes}, file.key, now(), 'test', now(), 'test', '{company.TenantId}'
-            FROM unnest(@keys) WITH ORDINALITY AS file(key, n) JOIN people ON people.n = (file.n - 1) % people.total
-            """, ("keys", keys));
-        return company;
     }
 
     private async Task DeleteFilesAsync(params ExportCompany[] companies)

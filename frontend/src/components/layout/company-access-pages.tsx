@@ -1,8 +1,7 @@
-import { Lock, LogOut } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { TenantSummary } from '@/api/me-api'
-import { signOut } from '@/auth/userManager'
-import { Button } from '@/components/ui/button'
+import { AccessHeader } from './access-header'
 import { CheckAgain } from './check-again'
 import { CompanySwitcher, SwitchFromLost } from './company-switcher'
 import { PlatformAdminButton } from './platform-admin-button'
@@ -18,19 +17,7 @@ function AccessPage({ title, focusTitle = false, switcher = <CompanySwitcher var
   }, [focusTitle])
   return (
     <div className="min-h-dvh bg-background text-body">
-      <header className="flex min-h-15 flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-border px-5 py-2">
-        <span aria-hidden="true" className="flex size-7 items-center justify-center rounded-[7px] bg-accent text-[13px] font-bold text-on-accent">
-          C
-        </span>
-        <span className="text-heading text-foreground">CoreSuite</span>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {switcher}
-          <Button variant="ghost" onClick={() => void signOut()}>
-            <LogOut />
-            Sign out
-          </Button>
-        </div>
-      </header>
+      <AccessHeader switcher={switcher} />
       <main className="mx-auto max-w-120 px-4 pt-16 pb-10">
         <section className="flex flex-col items-start gap-3 rounded-card border border-border bg-surface p-6">
           <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-full border border-neutral-border bg-neutral-soft text-neutral">

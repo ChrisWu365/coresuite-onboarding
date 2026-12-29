@@ -31,6 +31,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public string StoragePath { get; } = Path.Combine(Path.GetTempPath(), $"coresuite-storage-{Guid.NewGuid():N}");
 
+    /// <summary>The list of deleted companies (slice 60), in a folder of its own that a test may damage.</summary>
+    public string DeletionListPath { get; } = Path.Combine(Path.GetTempPath(), $"coresuite-deletions-{Guid.NewGuid():N}", "deleted-companies.jsonl");
+
     // Generated per run, like the admin password: no key is hard-coded and nothing depends on a particular one.
     public string DataEncryptionKey { get; } = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
@@ -96,6 +99,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>The commands the HR context has sent since the host started (slice 52, AC-52.14).</summary>
     public StatementCounter Statements { get; } = new();
 
+    /// <summary>The commands of the Identity context (slice 60, AC-60.24).</summary>
+    public StatementCounter IdentityStatements { get; } = new();
+
     /// <summary>The clock of authenticator codes (slice 32); tests move it instead of waiting for the next 30-second step.</summary>
     public TestClock AuthenticatorClock { get; } = new();
 
@@ -114,7 +120,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await base.DisposeAsync();
         await _postgres.DisposeAsync();
-        foreach (var path in new[] { KeysPath, StoragePath }.Where(Directory.Exists))
+        foreach (var path in new[] { KeysPath, StoragePath, Path.GetDirectoryName(DeletionListPath)! }.Where(Directory.Exists))
         {
             Directory.Delete(path, recursive: true);
         }
@@ -133,6 +139,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("App:DataEncryptionKey", DataEncryptionKey);
         // The tests call the email outbox processor themselves, so the background sender stays inert.
         builder.UseSetting("EmailOutbox:WorkerEnabled", "false");
+        // The tests run the deletion rounds themselves (slice 60).
+        builder.UseSetting("TenantDeletion:WorkerEnabled", "false");
+        builder.UseSetting("App:DeletionListPath", DeletionListPath);
         // Far above anything the suite sends from one address; the rate limit tests build their own host with small limits.
         builder.UseSetting("RateLimiting:LookupsPerMinute", "100000");
         builder.UseSetting("RateLimiting:UploadsPerMinute", "100000");
@@ -147,7 +156,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<IStartupFilter>(ClientAddress).AddRestrictedMemberFilter();
             services.AddSingleton<ILoggerProvider>(Logs);
             services.ConfigureDbContext<HrDbContext>(options => options.AddInterceptors(Timeouts, Faults, Statements));
-            services.ConfigureDbContext<IdentityDbContext>(options => options.AddInterceptors(Timeouts, Faults));
+            services.ConfigureDbContext<IdentityDbContext>(options => options.AddInterceptors(Timeouts, Faults, IdentityStatements));
             services.RemoveAll<FieldEncryptionInterceptor>();
             services.AddSingleton(_encryption ??= new(new AesGcmFieldProtector(Convert.FromBase64String(DataEncryptionKey))));
             services.RemoveAll<IEmailSender>();

@@ -743,6 +743,25 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.HasAnnotation("Finbuckle:MultiTenant", true);
                 });
 
+            modelBuilder.Entity("CoreSuite.Modules.Hr.DataDeletion.DeletedFile", b =>
+                {
+                    b.Property<string>("TenantId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("StorageKey")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("storage_key");
+
+                    b.HasKey("TenantId", "StorageKey");
+
+                    b.ToTable("deleted_files", "hr");
+
+                    b.HasAnnotation("Finbuckle:MultiTenant", true);
+                });
+
             modelBuilder.Entity("CoreSuite.Modules.Hr.DataExports.DataExport", b =>
                 {
                     b.Property<Guid>("Id")

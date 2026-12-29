@@ -52,6 +52,11 @@ public sealed class InviteOwnerHandler(
             return Result.Failure<TenantDetail>(PlatformErrors.TenantNotFound);
         }
 
+        if (tenant.LeavingRefusal() is { } leaving)
+        {
+            return Result.Failure<TenantDetail>(leaving);
+        }
+
         var replacement = await db.CountOwnersAsync(id, ct) > 0;
         var reason = request.Reason?.Trim();
         if (replacement && string.IsNullOrEmpty(reason))

@@ -3,6 +3,7 @@ using CoreSuite.Modules.Identity.Tenants;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace CoreSuite.Modules.Identity.Members;
 
@@ -109,7 +110,16 @@ public sealed class InvitationAcceptance(IdentityDbContext db, UserManager<Ident
         }
 
         var isMember = await db.TenantMembers.AnyAsync(member => member.TenantId == invitation.TenantId && member.UserId == user.Id, ct);
-        await JoinAsync(invitation, user.Id, addMembership: !isMember, ct);
+        try
+        {
+            await JoinAsync(invitation, user.Id, addMembership: !isMember, ct);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            // The account was deleted with a company meanwhile (slice 60): answered like an unknown invitation.
+            return new AcceptResult(AcceptOutcome.NotOpen, new InvitationView(InvitationState.NotFound));
+        }
+
         await transaction.CommitAsync(CancellationToken.None);
         return new AcceptResult(AcceptOutcome.Joined, view, user);
     }

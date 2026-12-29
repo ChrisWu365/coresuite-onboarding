@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, vi } from 'vitest'
 import type { TenantSummary } from '@/api/me-api'
 import { getAccessToken } from '@/auth/userManager'
-import type { OwnerState, PlatformMember, TenantDetail, TenantListItem } from '@/features/hr/platform/platform-api'
+import type { DeletedTenant, DeletionReason, OwnerState, PlatformMember, TenantDetail, TenantListItem } from '@/features/hr/platform/platform-api'
 import { alpha } from './company-access'
 import { adminUser } from './render-app'
 
@@ -50,9 +50,20 @@ export function company(id: string, name: string, over: Partial<TenantDetail> = 
     allowedStatuses: transitions[status] ?? [],
     owner: hasOwner,
     replyTo: null,
+    deletion: null,
+    canBeDeleted: true,
     ...over,
   }
 }
+
+/** A company whose deletion was asked for. */
+export const leaving = (over: Partial<NonNullable<TenantDetail['deletion']>> = {}, company_: TenantDetail = company('t-summit', 'Summit Staffing')): TenantDetail => ({
+  ...company_,
+  status: 'Leaving',
+  hasAccess: false,
+  allowedStatuses: [],
+  deletion: { requestedAt: '2026-12-29T11:00:00Z', dueAt: '2027-03-29T11:00:00Z', reason: 'CompanyAsked', onHold: false, ...over },
+})
 
 export const harbour = company('t-harbour', 'Harbour Crew')
 export const kauri = company('t-kauri', 'Kauri Crew', { status: 'Trial', expiresOn: '2027-03-15', createdAt: '2026-12-17T11:00:00Z', activeMembers: 0, owner: pending() })
@@ -63,7 +74,7 @@ export const northside = company('t-north', 'Northside Labour', { status: 'PastD
 type Reply = { status: number; body?: unknown }
 export type PlatformCall = { method: string; path: string; body: unknown }
 
-const asListItem = (c: TenantDetail): TenantListItem => ({ id: c.id, name: c.name, status: c.status, hasAccess: c.hasAccess, expiresOn: c.expiresOn, createdAt: c.createdAt, activeMembers: c.activeMembers, version: c.version })
+const asListItem = (c: TenantDetail): TenantListItem => ({ id: c.id, name: c.name, status: c.status, hasAccess: c.hasAccess, expiresOn: c.expiresOn, createdAt: c.createdAt, activeMembers: c.activeMembers, version: c.version, deletionDueAt: c.deletion && !c.deletion.onHold ? c.deletion.dueAt : null, deletionOnHold: c.deletion?.onHold ?? false })
 
 // What the real server answers to a successful change: the company as it now is, with the next version.
 function applied(current: TenantDetail, suffix: string, method: string, body: Record<string, unknown> | undefined): TenantDetail {
@@ -80,6 +91,11 @@ function applied(current: TenantDetail, suffix: string, method: string, body: Re
   }
   if (suffix === '/reply-to') return { ...next, replyTo: (body?.replyTo as string | null) ?? null }
   // While the company has owners, an invitation is a replacement and the owners stay (AC-34.17).
+  if (suffix === '/deletion') {
+    const deletion = { requestedAt: '2026-12-29T11:00:00Z', dueAt: '2027-03-29T11:00:00Z', reason: body?.reason as DeletionReason, onHold: false }
+    return { ...next, status: 'Leaving', hasAccess: false, allowedStatuses: [], deletion }
+  }
+  if (suffix === '/deletion/cancel') return { ...next, status: 'Active', hasAccess: true, allowedStatuses: transitions.Active!, deletion: null }
   const replaced = current.owner.kind === 'HasOwner'
   if (suffix === '/owner-invitation' && method === 'DELETE') return { ...next, owner: replaced ? hasOwner : none }
   if (suffix === '/owner-invitation') return { ...next, owner: { ...(replaced ? hasOwner : pending()), email: String(body?.email), expiresAt: '2026-12-25T11:00:00Z' } }
@@ -98,10 +114,12 @@ type Options = {
   one?: Reply
   /** The company's members; a Reply makes the read fail. */
   members?: PlatformMember[] | Reply
+  /** The deleted companies; a Reply makes the read fail. */
+  deleted?: DeletedTenant[] | Reply
 }
 
 /** The platform API of the fake server, with `me`. Writes change the stored company, so a second read shows them. */
-export function servePlatform({ companies = [harbour, kauri, summit], writes = {}, platformAdmin = true, tenants = [alpha], list, one, members: memberList = members }: Options = {}) {
+export function servePlatform({ companies = [harbour, kauri, summit], writes = {}, platformAdmin = true, tenants = [alpha], list, one, members: memberList = members, deleted = [] }: Options = {}) {
   const store = new Map(companies.map((c) => [c.id, c]))
   const calls: PlatformCall[] = []
   vi.mocked(getAccessToken).mockResolvedValue('token-123')
@@ -118,6 +136,7 @@ export function servePlatform({ companies = [harbour, kauri, summit], writes = {
     const reply = (answer: Reply) =>
       new Response(answer.body === undefined ? null : JSON.stringify(answer.body), { status: answer.status, headers: { 'Content-Type': 'application/json' } })
     if (url.pathname === '/api/admin/me') return reply({ status: 200, body: { ...adminUser, tenants: tenants.map(asNow), isPlatformAdmin: platformAdmin } })
+    if (url.pathname === '/api/platform/tenant-deletions') return reply(Array.isArray(deleted) ? { status: 200, body: deleted } : deleted)
     if (!url.pathname.startsWith('/api/platform/tenants')) return reply({ status: 200, body: [] })
     calls.push({ method: request.method, path: url.pathname, body })
     const [id, ...rest] = url.pathname.slice('/api/platform/tenants'.length).split('/').filter(Boolean)

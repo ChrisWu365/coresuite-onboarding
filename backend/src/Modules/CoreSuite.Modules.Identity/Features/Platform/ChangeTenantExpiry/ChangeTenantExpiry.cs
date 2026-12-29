@@ -27,7 +27,7 @@ public sealed class ChangeTenantExpiryHandler(IdentityDbContext db, ICurrentUser
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        var locked = await db.LockForChangeAsync(id, request.Version, ct);
+        var locked = await db.LockForEditAsync(id, request.Version, ct);
         if (locked.IsFailure)
         {
             return Result.Failure<TenantDetail>(locked.Error);

@@ -1,3 +1,5 @@
+using System.Data.Common;
+
 namespace CoreSuite.SharedKernel;
 
 public enum ExportCodeResult
@@ -25,6 +27,12 @@ public interface IDataExportMembers
 
     /// <summary>Whether the member may export this company now: membership, the company's access and the permission.</summary>
     Task<bool> MayExportAsync(Guid userId, string tenantId, CancellationToken ct);
+
+    /// <summary>
+    /// Locks the company row (<c>FOR KEY SHARE</c>) on the caller's transaction, before it writes anything of the company: the deletion
+    /// of a company waits for it, or has finished and then this is false and nothing may be written (slice 60).
+    /// </summary>
+    Task<bool> LockCompanyAsync(string tenantId, DbTransaction transaction, CancellationToken ct);
 
     /// <summary>Queues the email that tells every Owner an export started.</summary>
     Task NotifyOwnersAsync(string tenantId, string requestedByEmail, DateTimeOffset at, CancellationToken ct);

@@ -21,7 +21,11 @@ public sealed record MeResponse(string UserId, string Email, IReadOnlyList<MeTen
 /// <param name="Role">The name of the user's role in this tenant.</param>
 /// <param name="IsOwner">True when the role is <c>Owner</c>.</param>
 /// <param name="Permissions">Every permission the role holds, in this tenant only.</param>
-public sealed record MeTenant(string Id, string Name, TenantStatus Status, bool HasAccess, string Role, bool IsOwner, IReadOnlyList<PermissionKey> Permissions);
+/// <param name="DeletionDueAt">When a leaving company is deleted; empty when it is not leaving or its deletion is on hold.</param>
+/// <param name="DeletionOnHold">True when the company is leaving and no day is set: its deletion is on hold.</param>
+public sealed record MeTenant(
+    string Id, string Name, TenantStatus Status, bool HasAccess, string Role, bool IsOwner, IReadOnlyList<PermissionKey> Permissions,
+    DateTimeOffset? DeletionDueAt, bool DeletionOnHold);
 
 /// <summary>The one admin endpoint that works without a tenant: it is how the client finds out which tenants it may name and what the user may do in each.</summary>
 [TenantAccess(TenantAccessMode.None)]

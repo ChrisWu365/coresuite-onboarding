@@ -11458,6 +11458,85 @@
         }
       }
     },
+    "/api/platform/tenant-deletions": {
+      "get": {
+        "tags": [
+          "TenantDeletions"
+        ],
+        "summary": "The deleted companies, newest first.",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeletedTenant"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeletedTenant"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeletedTenant"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/tenants": {
       "get": {
         "tags": [
@@ -11738,6 +11817,306 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/tenants/{id}/deletion": {
+      "post": {
+        "tags": [
+          "Tenants"
+        ],
+        "summary": "Asks for the deletion of the company: it is closed at once (status `Leaving`) and deleted 90 days later. 400 under `companyName`\nfor a name that does not match (the code is not used up), under `code` for a wrong or used code; 409 `tenant_stale`,\n`tenant_leaving`, `first_company` or `account_locked`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleTenantDeletionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleTenantDeletionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleTenantDeletionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantDetail"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/tenants/{id}/deletion/cancel": {
+      "post": {
+        "tags": [
+          "Tenants"
+        ],
+        "summary": "Cancels the waiting deletion: the company gets the status it had. 404 once it is deleted, 409 `tenant_stale` or `not_leaving`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelTenantDeletionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelTenantDeletionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelTenantDeletionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantDetail"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
                 }
               }
             }
@@ -16128,6 +16507,24 @@
         },
         "description": "The result of a bulk action, or with `validateOnly` what it would do."
       },
+      "CancelTenantDeletionRequest": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The `version` the page was loaded with.",
+            "format": "uint32"
+          }
+        },
+        "description": "Cancel the waiting deletion of a company."
+      },
       "CandidateAgreement": {
         "required": [
           "contractId",
@@ -18177,6 +18574,104 @@
           "Failed"
         ],
         "description": "Serialized by name in JSON and stored by name in the database."
+      },
+      "DeletedRowCount": {
+        "required": [
+          "name",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The table, as `schema.table`."
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The number of rows.",
+            "format": "int64"
+          }
+        },
+        "description": "How many rows of one kind were deleted."
+      },
+      "DeletedTenant": {
+        "required": [
+          "id",
+          "tenantId",
+          "reason",
+          "requestedAt",
+          "requestedBy",
+          "deletedAt",
+          "status",
+          "rowCounts",
+          "fileCount",
+          "filesLeft"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id of the deletion.",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "description": "The id the company had."
+          },
+          "reason": {
+            "description": "Why, from a fixed list.",
+            "$ref": "#/components/schemas/TenantDeletionReason"
+          },
+          "requestedAt": {
+            "type": "string",
+            "description": "When it was asked for.",
+            "format": "date-time"
+          },
+          "requestedBy": {
+            "type": "string",
+            "description": "The account id of the administrator who asked.",
+            "format": "uuid"
+          },
+          "deletedAt": {
+            "type": "string",
+            "description": "When the company's rows were deleted.",
+            "format": "date-time"
+          },
+          "status": {
+            "description": "`DeletingFiles` while files are left, then `Completed`.",
+            "$ref": "#/components/schemas/TenantDeletionStatus"
+          },
+          "rowCounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeletedRowCount"
+            },
+            "description": "Deleted rows per kind of data."
+          },
+          "fileCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many files the company had.",
+            "format": "int32"
+          },
+          "filesLeft": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many of them are still to be deleted.",
+            "format": "int32"
+          }
+        },
+        "description": "The proof that a company was deleted. It holds no name, person or address."
       },
       "DocumentResponse": {
         "required": [
@@ -20500,7 +20995,9 @@
           "hasAccess",
           "role",
           "isOwner",
-          "permissions"
+          "permissions",
+          "deletionDueAt",
+          "deletionOnHold"
         ],
         "type": "object",
         "properties": {
@@ -20534,6 +21031,18 @@
               "$ref": "#/components/schemas/PermissionKey"
             },
             "description": "Every permission the role holds, in this tenant only."
+          },
+          "deletionDueAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When a leaving company is deleted; empty when it is not leaving or its deletion is on hold.",
+            "format": "date-time"
+          },
+          "deletionOnHold": {
+            "type": "boolean",
+            "description": "True when the company is leaving and no day is set: its deletion is on hold."
           }
         },
         "description": "A tenant the user belongs to, with their role there."
@@ -21353,6 +21862,39 @@
         },
         "description": "Step 3: IRD number, IR330 tax code, KiwiSaver and the bank account the wages go to."
       },
+      "ScheduleTenantDeletionRequest": {
+        "required": [
+          "companyName",
+          "reason",
+          "code",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "companyName": {
+            "type": "string",
+            "description": "The company's exact name, typed by hand."
+          },
+          "reason": {
+            "description": "Why, from a fixed list.",
+            "$ref": "#/components/schemas/TenantDeletionReason"
+          },
+          "code": {
+            "type": "string",
+            "description": "A new code of the administrator's authenticator app."
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The `version` the page was loaded with.",
+            "format": "uint32"
+          }
+        },
+        "description": "Ask for the deletion of a company."
+      },
       "SendContractRequest": {
         "required": [
           "expiresOn"
@@ -21948,6 +22490,54 @@
         },
         "description": "The full IRD number, tax code, KiwiSaver status and rate, and bank account."
       },
+      "TenantDeletionReason": {
+        "enum": [
+          "CompanyAsked",
+          "ContractEnded",
+          "TrialEnded",
+          "CreatedByMistake"
+        ],
+        "description": "Why a company is deleted: a fixed list, so that the proof can hold no personal data."
+      },
+      "TenantDeletionState": {
+        "required": [
+          "requestedAt",
+          "dueAt",
+          "reason",
+          "onHold"
+        ],
+        "type": "object",
+        "properties": {
+          "requestedAt": {
+            "type": "string",
+            "description": "When it was asked for.",
+            "format": "date-time"
+          },
+          "dueAt": {
+            "type": "string",
+            "description": "When the company is deleted, 90 days after the request. A deletion on hold is not deleted then.",
+            "format": "date-time"
+          },
+          "reason": {
+            "description": "Why, from a fixed list.",
+            "$ref": "#/components/schemas/TenantDeletionReason"
+          },
+          "onHold": {
+            "type": "boolean",
+            "description": "True after a restore of a backup: the company is never deleted by itself; cancel, and ask again if it really leaves."
+          }
+        },
+        "description": "The waiting deletion of a company."
+      },
+      "TenantDeletionStatus": {
+        "enum": [
+          "Scheduled",
+          "Cancelled",
+          "DeletingFiles",
+          "Completed"
+        ],
+        "description": "Where a deletion stands. Stored as text."
+      },
       "TenantDetail": {
         "required": [
           "id",
@@ -21960,7 +22550,9 @@
           "version",
           "allowedStatuses",
           "owner",
-          "replyTo"
+          "replyTo",
+          "deletion",
+          "canBeDeleted"
         ],
         "type": "object",
         "properties": {
@@ -22028,6 +22620,21 @@
               "string"
             ],
             "description": "The address replies to the company's emails go to; empty when none is set."
+          },
+          "deletion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The waiting deletion; empty when the company is not leaving.",
+                "$ref": "#/components/schemas/TenantDeletionState"
+              }
+            ]
+          },
+          "canBeDeleted": {
+            "type": "boolean",
+            "description": "True when a deletion can be asked for: not the first company and not leaving."
           }
         },
         "description": "One company with what the platform administrator may do next."
@@ -22041,7 +22648,9 @@
           "expiresOn",
           "createdAt",
           "activeMembers",
-          "version"
+          "version",
+          "deletionDueAt",
+          "deletionOnHold"
         ],
         "type": "object",
         "properties": {
@@ -22091,6 +22700,18 @@
             ],
             "description": "The row version. Send it back unchanged with every change so a second administrator's change is noticed.",
             "format": "uint32"
+          },
+          "deletionDueAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When a leaving company is deleted; empty when it is not leaving or its deletion is on hold.",
+            "format": "date-time"
+          },
+          "deletionOnHold": {
+            "type": "boolean",
+            "description": "True when the deletion waits for the administrator after a restore of a backup."
           }
         },
         "description": "One company in the platform list. It holds nothing about the people employed there (AC-34.9)."
@@ -22100,7 +22721,8 @@
           "Trial",
           "Active",
           "PastDue",
-          "Suspended"
+          "Suspended",
+          "Leaving"
         ],
         "description": "Serialized by name in JSON and stored by name in the database."
       },
@@ -22549,6 +23171,9 @@
     },
     {
       "name": "Sites"
+    },
+    {
+      "name": "TenantDeletions"
     },
     {
       "name": "Tenants"

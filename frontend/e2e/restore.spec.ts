@@ -1,6 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { askForDeletion, createCompany, openCompanies } from './support/companies'
 import { completeSteps, fillNewCandidate, publishContractTemplate } from './support/candidate'
+import { openPlatformAdmin } from './support/menus'
 import { signIn } from './support/sign-in'
 
 // AC-36.9 and AC-36.16, in two runs around CI's backup, deletion and restore of the whole stack (ci.yml, job e2e). Only
@@ -23,6 +25,51 @@ test('before the backup: a candidate with personal details, a file and an open l
   const path = new URL(link).pathname
   await completeSteps(request, path.split('/').pop()!)
   writeFileSync(state, JSON.stringify({ name, path }))
+})
+
+// AC-60.21 and AC-60.22. Nobody can wait 90 days here, so the backup holds a company that exists, and CI puts a line about its
+// deletion on the list next to the backup, as if it had been deleted after the backup was made.
+const companiesState = `${state}.companies`
+
+test('before the backup: a company that is deleted later and one that is leaving', async ({ page }) => {
+  test.slow()
+  const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
+  const deleted = `E2E Deleted ${suffix}`
+  const leaving = `E2E Hold ${suffix}`
+  await signIn(page)
+  await openPlatformAdmin(page)
+  const tenantId = await createCompany(page, deleted)
+  await openCompanies(page)
+  await createCompany(page, leaving)
+  await askForDeletion(page, leaving)
+  const day = 24 * 60 * 60 * 1000
+  const line = {
+    id: crypto.randomUUID(),
+    tenantId,
+    reason: 'CompanyAsked',
+    requestedAt: new Date(Date.now() - 91 * day).toISOString(),
+    requestedBy: crypto.randomUUID(),
+    deletedAt: new Date().toISOString(),
+    rowCounts: { 'identity.tenants': 1 },
+    fileCount: 0,
+  }
+  writeFileSync(companiesState, JSON.stringify({ tenantId, deleted, leaving }))
+  writeFileSync(`${state}.jsonl`, `${JSON.stringify(line)}\n`)
+})
+
+test('after the restore: the deleted company is deleted again, and the leaving one is on hold', async ({ page }) => {
+  test.slow()
+  const { tenantId, deleted, leaving } = JSON.parse(readFileSync(companiesState, 'utf8')) as Record<string, string>
+  await signIn(page)
+  await openPlatformAdmin(page)
+  // The first round runs right after the start.
+  await expect(async () => {
+    await page.reload()
+    await expect(page.getByRole('cell', { name: tenantId })).toBeVisible({ timeout: 5_000 })
+  }).toPass({ timeout: 60_000 })
+  await expect(page.getByRole('link', { name: deleted, exact: true })).toHaveCount(0)
+  const row = page.getByRole('row').filter({ has: page.getByRole('link', { name: leaving, exact: true }) })
+  await expect(row.getByText('Deletion on hold')).toBeVisible()
 })
 
 test('after the restore: the sign-in, the link, the personal details and the file still work', async ({ page, browser, baseURL }) => {

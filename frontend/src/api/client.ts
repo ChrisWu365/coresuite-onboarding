@@ -37,10 +37,12 @@ export function setActiveTenant(id: string | null) {
 }
 
 /**
- * Why an admin request was refused for the whole company: its status is Suspended, its expiry has been reached, or the
- * member's own membership is gone (removed, or left; AC-33.23).
+ * Why an admin request was refused for the whole company: its status is Suspended, its expiry has been reached, it is
+ * leaving (AC-60.5), or the member's own membership is gone (removed, or left; AC-33.23).
  */
-export type AccessLostReason = 'tenant_suspended' | 'tenant_expired' | 'tenant_forbidden'
+export type AccessLostReason = 'tenant_suspended' | 'tenant_expired' | 'tenant_leaving' | 'tenant_forbidden'
+
+const accessLostReasons: readonly unknown[] = ['tenant_suspended', 'tenant_expired', 'tenant_leaving', 'tenant_forbidden'] satisfies AccessLostReason[]
 
 const accessLostListeners = new Set<(reason: AccessLostReason) => void>()
 
@@ -70,7 +72,7 @@ async function reportRefusal(request: Request, response: Response) {
   } catch {
     return
   }
-  if (reason === 'tenant_suspended' || reason === 'tenant_expired' || reason === 'tenant_forbidden') for (const listener of accessLostListeners) listener(reason)
+  if (accessLostReasons.includes(reason)) for (const listener of accessLostListeners) listener(reason as AccessLostReason)
   else if (reason === 'permission_denied') for (const listener of permissionListeners) listener()
 }
 

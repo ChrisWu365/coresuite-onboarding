@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Makes one encrypted backup of the running stack (Slice 36): the database, the uploaded files and the sign-in keys.
+# Makes one encrypted backup of the running stack (Slice 36): the database, the uploaded files, the sign-in keys and the list
+# of deleted companies (Slice 60).
 #   nightly:         systemd timer coresuite-backup (installed by deploy/bootstrap-vps.sh)
 #   before a deploy: bash ~/coresuite/backup.sh --deploy      (deploy.yml; an empty server has nothing to back up)
 #
@@ -177,6 +178,14 @@ step="checking that every document has its file"
 step="saving the sign-in keys"
 in_volume keys tar -C /data -cf - . > "$work/keys.tar"
 
+# After the database: a company that is deleted in between is still in the dump, and then also on the list, so a restore
+# deletes it again (AC-60.21). No volume means that no version with the list has run here yet.
+step="saving the list of deleted companies"
+: > "$work/deleted-companies.jsonl"
+if volume_exists deletions; then
+  in_volume deletions sh -c 'cd /data && if [ -f deleted-companies.jsonl ]; then cat deleted-companies.jsonl; fi' > "$work/deleted-companies.jsonl"
+fi
+
 step="describing the backup"
 data_key="$(api_env App__DataEncryptionKey)" || fail "cannot query docker."
 [[ -n $data_key ]] || fail "the api container does not exist, so the encryption key in use is unknown."
@@ -194,7 +203,7 @@ created="$(date -u +%Y%m%dT%H%M%SZ)"
 step="encrypting the backup"
 name="coresuite-$created.tar.age"
 partial="$BACKUP_DIR/.partial-$created"
-tar -C "$work" -cf - manifest document-keys db.dump storage.tar keys.tar | age -R "$recipient" > "$partial"
+tar -C "$work" -cf - manifest document-keys db.dump storage.tar keys.tar deleted-companies.jsonl | age -R "$recipient" > "$partial"
 sync
 (cd "$BACKUP_DIR" && sha256sum < ".partial-$created" | cut -d ' ' -f 1 > "$name.sha256")
 # The final name appears only now: a listing never shows an unfinished backup.

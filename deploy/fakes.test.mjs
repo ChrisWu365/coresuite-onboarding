@@ -54,6 +54,9 @@ case "$1" in
         tar -C "$data" -cf - .
         # A file that only shows up after the first copy.
         if [[ -d $dir/late/$volume ]]; then cp -r "$dir/late/$volume/." "$data"; fi ;;
+      *"stat -c"*) echo 1654:1654 ;;
+      *"cat deleted-companies.jsonl"*) if [[ -f $data/deleted-companies.jsonl ]]; then cat "$data/deleted-companies.jsonl"; fi ;;
+      *"mv new.jsonl"*) mkdir -p "$data"; cat > "$data/deleted-companies.jsonl" ;;
       *"wc -l"*) find "$data" -type f | wc -l ;;
       *"find /data -mindepth"*) rm -rf "$data"; mkdir "$data"; tar -C "$data" -xf - ;;
       *"find . -type f"*) cd "$data" && find . -type f ;;
@@ -61,6 +64,9 @@ case "$1" in
   compose)
     case "$args" in
       *printenv*) value="$(sed -n "s/^\${@: -1}=//p" "$dir/api.env")"; [[ -n $value ]] && echo "$value" ;;
+      *"compose stop"*)
+        # A deletion that the application finished just before it was stopped.
+        if [[ -f $dir/late-line ]]; then mkdir -p "$dir/volumes/coresuite_deletions"; cat "$dir/late-line" >> "$dir/volumes/coresuite_deletions/deleted-companies.jsonl"; fi ;;
       *"ps -q postgres"*) echo id-postgres ;;
       *"FROM pg_tables"*) cat "$dir/existing-tables" ;;
       *"SELECT count"*) table="\${args##* }"; sed -n "s/^$table //p" "$dir/row-counts" ;;

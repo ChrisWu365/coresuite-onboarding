@@ -115,6 +115,31 @@ public class DataExportViewLogTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task A_deadlock_counts_as_a_wait_that_was_too_long_and_ends_with_busy()
+    {
+        var (company, _) = await CompanyWithEmployeeAsync();
+        var app = factory.ExportKestrel(new FaultyStorage(), new ExportLimits { LockTries = 2, LockRetryDelay = TimeSpan.FromMilliseconds(100) });
+        var prepared = await factory.PrepareOkAsync(company);
+        // As PostgreSQL ends one of two transactions that wait for each other (the deletion of the company is the other one).
+        await factory.OwnerExecuteAsync(
+            "CREATE FUNCTION public.test_deadlock() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'deadlock by the test' USING ERRCODE = '40P01'; END $$;"
+            + $"CREATE TRIGGER test_deadlock BEFORE INSERT ON hr.sensitive_views FOR EACH ROW WHEN (NEW.tenant_id = '{company.TenantId}') EXECUTE FUNCTION public.test_deadlock()");
+        try
+        {
+            using var browser = app.CreateClient();
+            using var response = await browser.SendAsync(DataExportHosts.FileRequest(prepared));
+
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        }
+        finally
+        {
+            await factory.OwnerExecuteAsync("DROP TRIGGER test_deadlock ON hr.sensitive_views; DROP FUNCTION public.test_deadlock()");
+        }
+
+        Assert.Equal(["Failed"], await factory.OwnerStringsAsync($"SELECT status FROM hr.data_exports WHERE id = '{prepared.Id}'"));
+    }
+
+    [Fact]
     [Trait("AC", "AC-51.18")]
     public async Task A_new_request_while_the_old_one_is_starting_is_told_that_an_export_is_running()
     {

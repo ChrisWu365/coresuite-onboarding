@@ -126,7 +126,7 @@ A change under `deploy/terraform/` shows its effect on the monthly cost in the r
 
 ## Backups
 
-Every night at 02:30 New Zealand time, and before every deploy, `backup.sh` saves the database, the uploaded files and the sign-in keys into one encrypted file, `~/coresuite-backup/coresuite-<UTC time>.tar.age`. The server keeps those of the last 7 days, and never fewer than 7. Your computer fetches them once a day and keeps the last 14 days plus one per month for 6 months. Up to one day of work can be lost.
+Every night at 02:30 New Zealand time, and before every deploy, `backup.sh` saves the database, the uploaded files, the sign-in keys and the list of deleted companies into one encrypted file, `~/coresuite-backup/coresuite-<UTC time>.tar.age`. The server keeps those of the last 7 days, and never fewer than 7. Your computer fetches them once a day and keeps the last 14 days plus one per month for 6 months. Up to one day of work can be lost.
 
 Metrics, logs and TLS certificates are not in the backup; they build up again by themselves.
 
@@ -220,6 +220,23 @@ It checks the keys and the backup before it changes anything, loads the data, co
 bash ~/coresuite/restore.sh <backup.tar.age> --identity <age private key file> --real-recovery --replace-existing
 shred -u <age private key file>
 ```
+
+**Deleted companies and restores** (Slice 60). A backup made before a company was deleted brings that company back. What happens then:
+
+- The list of deleted companies has its own Docker volume (`deletions`), and `restore.sh` never empties it. A copy is in every backup, and the administrator who asked for a deletion has it by email. `restore.sh` joins three lists: the volume, the backup, and a file `deleted-companies.jsonl` next to the backup.
+- When the application starts, it closes every restored company that is on the list and deletes it again within a few minutes. If it cannot read the list, it does not start; `docker compose logs api` says why.
+- A company that was only waiting for its deletion when the backup was made is **on hold**: it stays closed and is not deleted, because the request may have been cancelled later. On its platform page, cancel the deletion; if the company really leaves, ask for the deletion again.
+- **On a new server, use the newest list**, not only the one of the backup you restore. When you restore an older backup, take the list from the newest one first, in the same folder:
+
+  ```bash
+  age -d -i <age private key file> <newest backup.tar.age> | tar -xO deleted-companies.jsonl > deleted-companies.jsonl
+  ```
+
+  If the server was lost, deletions of the last day can be missing from every backup: compare with the emails "Proof of a deleted company", and ask for the deletion of such a company again.
+- Restore only with `restore.sh`. After any other way of loading a database the application does not act on the list; it only reports the company as an error in its log.
+- A message that a list is damaged names which one. Repair it from the copy in the newest backup or the emails: one JSON object per line. Never just empty it.
+
+**A company was deleted by mistake**: do not restore the server, because every other company would lose its work since the backup. Restore a backup made **before** the deletion in a separate folder, as in the rehearsal below, without a newer list next to it. If the backup was made during the 90 days, the company is on hold there (closed; its owners can export, and an administrator can cancel the deletion); if it is older than the request, the company is simply open. Export its data there and give it to the company. The running server cannot take it back as it was: only its employees can be imported into a new company, from a spreadsheet.
 
 **After a failed migration**: note the name of the backup the failed deploy made (its log shows it). Deploy the previous commit (`-f sha=<commit>`), then restore that backup with the two commands above. Everything entered since that backup is lost.
 

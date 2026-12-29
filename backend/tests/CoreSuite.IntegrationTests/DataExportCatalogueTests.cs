@@ -13,12 +13,11 @@ namespace CoreSuite.IntegrationTests;
 [Trait("AC", "AC-51.9")]
 public class DataExportCatalogueTests(ApiFactory factory)
 {
-    private static readonly Dictionary<string, string> NoTables = new(StringComparer.Ordinal);
 
     [Fact]
     public async Task Every_table_and_column_of_hr_in_the_database_is_exported_or_left_out()
     {
-        var problems = Problems(ExportCatalogue.Tables, NoTables, await DatabaseAsync("hr"));
+        var problems = Problems(ExportCatalogue.Tables, ExportCatalogue.LeftOutTables, await DatabaseAsync("hr"));
 
         Assert.True(problems.Count == 0, string.Join('\n', problems));
     }
@@ -64,7 +63,7 @@ public class DataExportCatalogueTests(ApiFactory factory)
         actual.Add(("sites", "invented_column"));
         actual.Add(("invented_table", "id"));
 
-        var problems = Problems(ExportCatalogue.Tables, NoTables, actual);
+        var problems = Problems(ExportCatalogue.Tables, ExportCatalogue.LeftOutTables, actual);
 
         Assert.Equal(["invented_table: no decision", "sites.invented_column: no decision"], problems);
     }
@@ -76,7 +75,7 @@ public class DataExportCatalogueTests(ApiFactory factory)
         var hr = Model(scope.TenantDb());
         var identity = Model(scope.ServiceProvider.GetRequiredService<IdentityDbContext>());
 
-        Assert.Empty(Problems(ExportCatalogue.Tables, NoTables, hr));
+        Assert.Empty(Problems(ExportCatalogue.Tables, ExportCatalogue.LeftOutTables, hr));
         Assert.Empty(Problems(IdentityExportCatalogue.Tables, IdentityExportCatalogue.LeftOutTables, identity));
     }
 

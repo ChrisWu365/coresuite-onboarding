@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Identity.Members;
 using CoreSuite.Modules.Identity.Platform;
+using CoreSuite.Modules.Identity.Platform.Deletion;
 using CoreSuite.Modules.Identity.Security;
 using CoreSuite.Modules.Identity.Tenants;
 using CoreSuite.SharedKernel;
@@ -20,6 +21,8 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
         ErrorKind.Conflict, "system_role_locked", "A system role cannot be changed or deleted.");
 
     public DbSet<Tenant> Tenants => Set<Tenant>();
+
+    public DbSet<TenantDeletion> TenantDeletions => Set<TenantDeletion>();
 
     public DbSet<TenantMember> TenantMembers => Set<TenantMember>();
 
