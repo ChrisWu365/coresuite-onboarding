@@ -83,7 +83,7 @@ ${when('id.shown', `<div style="display: flex; flex-direction: column; gap: 14px
 // ---------- dashboard (AC-41.7) ----------
 const task = (kind, n, title, detail) => `<div style="display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid #F1F0EC"><span style="width: 32px; height: 32px; flex: none; border-radius: 8px; border: 1px solid ${T[kind][2]}; background: ${T[kind][1]}; color: ${T[kind][0]}; display: flex; align-items: center; justify-content: center; font-weight: 700">${n}</span><span style="display: flex; flex-direction: column"><span style="font-weight: 600">${title}</span><span style="font-size: 13px; color: ${T.muted}">${detail}</span></span></div>`
 const dashboard = `${pageHead({ title: 'Dashboard' })}
-${card({ title: 'Contracts &amp; compliance', pad: false, body: `<div style="margin-top: -1px">${task('bad', 1, 'Work visa expired', 'Sam Patel')}${task('warn', 2, 'Contracts awaiting signature', 'Priya Sharma, Daniel Kim')}</div>` })}
+${card({ title: 'Contracts &amp; compliance', pad: false, body: `<div style="margin-top: -1px">${task('bad', 1, 'Visa expired', 'Sam Patel')}${task('warn', 2, 'Contracts awaiting signature', 'Priya Sharma, Daniel Kim')}</div>` })}
 ${alert('info', 'The visa task no longer states the expiry date', 'The date is one click away on the employee’s page, behind Show, where viewing it is logged. (Prototype note)')}`
 
 const main = `${strip}

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { detailId, employeeDetailOf, serveEmployeeDetail } from '@/test/employees'
 import { renderApp } from '@/test/render-app'
+import { signInAs } from '@/test/roles'
 import { shows } from '@/test/sensitive'
 
 vi.mock('@/auth/userManager')
@@ -26,11 +27,12 @@ const masked = {
   workRightsStatus: 'WorkVisa' as const,
   visaExpiryMasked: '•• ••• 2027',
   visaExpired: false,
+  visaExpiresSoon: false,
 }
-const nothing = { irdNumberMasked: null, taxCodeProvided: null, kiwiSaverProvided: null, bankAccountMasked: null, workRightsStatus: 'NzCitizen' as const, visaExpiryMasked: null, visaExpired: false }
+const nothing = { irdNumberMasked: null, taxCodeProvided: null, kiwiSaverProvided: null, bankAccountMasked: null, workRightsStatus: 'NzCitizen' as const, visaExpiryMasked: null, visaExpired: false, visaExpiresSoon: false }
 
 describe('payroll and right-to-work card', () => {
-  it('AC-17.15a AC-41.3 shows the copied details the way the candidate page does, read-only, masked until Show', async () => {
+  it('AC-17.15a AC-41.3 AC-56.1 shows the copied details the way the candidate page does, masked until Show, tax and bank read-only', async () => {
     const card = await open({ lifecycleStatus: 'Active', payroll: masked })
 
     expect(card.getByText('Work visa')).toBeTruthy()
@@ -38,7 +40,10 @@ describe('payroll and right-to-work card', () => {
     expect(card.getAllByText('•••')).toHaveLength(2) // tax code and KiwiSaver are only "provided" (AC-41.3)
     expect(card.queryByText('M SL')).toBeNull()
     expect(card.queryByRole('textbox')).toBeNull()
-    expect(card.getAllByRole('button').every((button) => /^(Show|Hide) /.test(button.getAttribute('aria-label') ?? ''))).toBe(true) // read-only: the only buttons are reveal toggles
+    expect(card.getAllByRole('button').every((button) => /^(Show|Hide) |^Edit right to work$/.test(button.getAttribute('aria-label') ?? ''))).toBe(true)
+    const taxAndBank = within(card.getByRole('region', { name: 'Tax and bank' }))
+    expect(taxAndBank.getByText('Read-only')).toBeTruthy()
+    expect(taxAndBank.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Show tax and bank details'])
   })
 
   it('AC-41.2 shows the details masked again after leaving the page and coming back, and asks the server on every Show', async () => {
@@ -85,7 +90,7 @@ describe('payroll and right-to-work card', () => {
   it('AC-28.4 offers no Show button when there is nothing to mask', async () => {
     const card = await open({ payroll: nothing })
 
-    expect(card.queryByRole('button')).toBeNull()
+    expect(card.queryByRole('button', { name: /^Show / })).toBeNull()
   })
 
   it('AC-17.15a hides the visa expiry and rate for a citizen and marks absent values as not provided', async () => {
@@ -94,7 +99,7 @@ describe('payroll and right-to-work card', () => {
     expect(card.getByText('New Zealand citizen')).toBeTruthy()
     expect(card.queryByText('Visa expiry date')).toBeNull()
     expect(card.queryByText('KiwiSaver rate')).toBeNull()
-    expect(card.getAllByText('Not provided').length).toBe(4)
+    expect(card.getByText('No payroll details were recorded for this employee.')).toBeTruthy() // AC-56.21
   })
 
   it.each([
@@ -106,10 +111,43 @@ describe('payroll and right-to-work card', () => {
     expect(card.queryByText('Expired') !== null).toBe(flagged)
   })
 
-  it('shows an empty state when the employee has no payroll details', async () => {
+  it('AC-56.1 AC-56.17 AC-56.21 offers Edit and says what is not recorded when nothing is', async () => {
     const card = await open({ payroll: null })
 
-    expect(card.getByText('No payroll or right-to-work details were recorded for this employee.')).toBeTruthy()
+    expect(card.getByText('Not recorded')).toBeTruthy()
+    expect(card.getByText('No payroll details were recorded for this employee.')).toBeTruthy()
+    expect(card.getByRole('button', { name: 'Edit right to work' })).toBeTruthy()
+    expect(card.queryByText(/To enter it, a member needs access/)).toBeNull()
+  })
+
+  it.each([
+    ['sensitive_data.read', ['employees.read', 'sensitive_data.read']],
+    ['employees.manage', ['employees.read', 'employees.manage']],
+  ] as const)('AC-56.6 AC-56.17 offers no Edit with only %s and says which access is needed', async (_only, permissions) => {
+    signInAs('Member', permissions)
+    const card = await open({ payroll: null })
+
+    expect(card.queryByRole('button', { name: 'Edit right to work' })).toBeNull()
+    expect(card.getByText('To enter it, a member needs access to manage employees and to personal details.')).toBeTruthy()
+  })
+
+  it.each([null, masked])('AC-56.21 says tax and bank are not accessible without personal details, recorded or not', async (payroll) => {
+    const card = await open({ payroll, withheld: ['Personal'] })
+
+    const taxAndBank = within(card.getByRole('region', { name: 'Tax and bank' }))
+    expect(taxAndBank.getByText('You do not have access to these details')).toBeTruthy()
+    expect(card.queryByText('No payroll details were recorded for this employee.')).toBeNull()
+    expect(card.queryByRole('button', { name: 'Edit right to work' })).toBeNull()
+  })
+
+  it.each([
+    [true, true],
+    [false, false],
+    [null, false],
+  ])('AC-56.14 marks the visa as expiring soon only when the server says so (%s)', async (visaExpiresSoon, flagged) => {
+    const card = await open({ payroll: { ...masked, visaExpiresSoon } })
+
+    expect(card.queryByText('Expires soon') !== null).toBe(flagged)
   })
 })
 

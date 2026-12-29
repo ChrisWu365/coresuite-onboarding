@@ -18,6 +18,8 @@ const targets: Record<DashboardTaskKind, Target> = {
   ToReview: { person: 'candidate', list: { to: '/app/candidates', search: { status: 'PendingReview' } } },
   ReadyToActivate: { person: 'candidate', list: { to: '/app/candidates', search: { status: 'ReadyForActivation' } } },
   VisaExpired: { person: 'employee', list: { to: '/app/employees', search: { task: 'visa-expired' } }, listNeeds: 'sensitive_data.read' },
+  VisaExpiresSoon: { person: 'employee', list: { to: '/app/employees', search: { task: 'visa-expires-soon' } }, listNeeds: 'sensitive_data.read' },
+  RightToWorkMissing: { person: 'employee', list: { to: '/app/employees', search: { task: 'right-to-work-missing' } } },
   LastDayPassed: { person: 'employee', list: { to: '/app/employees', search: { task: 'last-day-passed' } } },
   ContractsAwaitingSignature: { person: 'employee', list: { to: '/app/employees', search: { task: 'contract-unsigned' } }, listNeeds: 'contracts.read' },
   HsOutstanding: { person: 'employee', list: { to: '/app/employees', search: { task: 'hs-outstanding' } }, listNeeds: 'hs.read' },

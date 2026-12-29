@@ -40,9 +40,9 @@ public sealed record WorkforceSummary(
 /// <param name="Kind">What needs attention.</param>
 /// <param name="Overdue">Whether the task is past its time limit (listed first).</param>
 /// <param name="Count">How many people or items are affected (always above zero). <c>ContractsAwaitingSignature</c> counts employees, not contracts.</param>
-/// <param name="Names">Up to three names, oldest first.</param>
+/// <param name="Names">Up to three names, oldest first; for the two visa tasks the earliest expiry first.</param>
 /// <param name="SubjectId">The candidate or employee when <c>Count</c> is 1, for every kind except <c>EmailFailed</c>; otherwise <c>null</c>.</param>
-/// <param name="Since">When the oldest item started waiting, when that is known.</param>
+/// <param name="Since">When the oldest item started waiting, when that is known; <c>null</c> for the two visa tasks.</param>
 /// <param name="Detail">Short extra wording for the row, when the kind has any.</param>
 public sealed record DashboardTask(
     DashboardTaskKind Kind,
@@ -53,7 +53,11 @@ public sealed record DashboardTask(
     DateTimeOffset? Since,
     string? Detail);
 
-/// <summary>The kinds of dashboard task.</summary>
+/// <summary>
+/// The kinds of dashboard task. <c>VisaExpired</c> and <c>VisaExpiresSoon</c> are about workers who are <c>Active</c> or being
+/// offboarded and need <c>sensitive_data.read</c>: the visa has expired, or it expires from today up to and including the 90th day
+/// from today. <c>RightToWorkMissing</c> lists those workers without a recorded right to work.
+/// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<DashboardTaskKind>))]
 public enum DashboardTaskKind
 {
@@ -61,11 +65,13 @@ public enum DashboardTaskKind
     ToReview,
     ReadyToActivate,
     VisaExpired,
+    VisaExpiresSoon,
     EmailFailed,
     ContractsAwaitingSignature,
     HsOutstanding,
     HsMissing,
     LastDayPassed,
+    RightToWorkMissing,
 }
 
 /// <summary>An active site with the number of active assignments held by <c>Active</c> employees.</summary>

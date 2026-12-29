@@ -1,7 +1,7 @@
 import { Button } from './button'
 
 type Props = Readonly<{
-  /** The filter's name, e.g. "Work visa expired". */
+  /** The filter's name, e.g. "Visa expired". */
   label: string
   /** The rows shown; absent while they load. */
   count: number | undefined

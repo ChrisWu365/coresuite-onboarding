@@ -127,12 +127,13 @@ describe('employee detail columns', () => {
     expect(card.getByText('Moving away')).toBeTruthy()
   })
 
-  it('AC-22.7 shows the payroll and right-to-work values read-only', async () => {
+  it('AC-22.7 AC-56.1 shows the payroll values read-only and offers only Edit for the right to work', async () => {
     await open({
       payroll: {
         workRightsStatus: 'NzCitizen',
         visaExpiryMasked: null,
         visaExpired: false,
+        visaExpiresSoon: false,
         irdNumberMasked: '••••••850',
         taxCodeProvided: true,
         kiwiSaverProvided: true,
@@ -147,7 +148,9 @@ describe('employee detail columns', () => {
     expect(await card.findByText('049091850')).toBeTruthy()
     expect(card.getByText('New Zealand citizen')).toBeTruthy()
     expect(card.queryByRole('textbox')).toBeNull()
-    expect(card.getAllByRole('button').every((button) => /^(Show|Hide) /.test(button.getAttribute('aria-label') ?? ''))).toBe(true) // read-only: the only buttons are reveal toggles
+    expect(card.getAllByRole('button').every((button) => /^(Show|Hide) |^Edit right to work$/.test(button.getAttribute('aria-label') ?? ''))).toBe(true)
+    const taxAndBank = within(card.getByRole('region', { name: 'Tax and bank' }))
+    expect(taxAndBank.getAllByRole('button').every((button) => /^(Show|Hide) /.test(button.getAttribute('aria-label') ?? ''))).toBe(true) // read-only: only reveal toggles
   })
 })
 

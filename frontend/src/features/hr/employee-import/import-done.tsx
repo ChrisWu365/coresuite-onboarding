@@ -28,6 +28,7 @@ function Todo({ label, children }: Readonly<{ label: string; children: ReactNode
 /** Step 3: what was saved, and what the import leaves for HR to do (AC-54.27). */
 export function ImportDone({ result }: Readonly<{ result: ImportResult }>) {
   const canOpenHs = useCan('hs.read')
+  const canOpenEmployees = useCan('employees.read')
   const canOpenSites = useCan('sites.read')
   return (
     <>
@@ -61,7 +62,15 @@ export function ImportDone({ result }: Readonly<{ result: ImportResult }>) {
               )}
             </Todo>
             <Todo label="Agreements">none is recorded. Keep your signed copies: the law asks for them.</Todo>
-            <Todo label="Visas">no visa dates are recorded, so CoreSuite does not warn about them.</Todo>
+            <Todo label="Right to work">
+              none is recorded. The dashboard lists these people until you enter it on their page. CoreSuite can warn you about a visa
+              only when its expiry date is entered.{' '}
+              {canOpenEmployees && (
+                <Link to="/app/employees" search={{ task: 'right-to-work-missing' }} className={linkClass}>
+                  See who is missing
+                </Link>
+              )}
+            </Todo>
             {result.sitesCreated.length > 0 && (
               <Todo label="New sites">
                 add their addresses.{' '}

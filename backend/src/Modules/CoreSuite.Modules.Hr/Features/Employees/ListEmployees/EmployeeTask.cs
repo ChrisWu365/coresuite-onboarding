@@ -7,8 +7,10 @@ namespace CoreSuite.Modules.Hr.Features.Employees.ListEmployees;
 public enum EmployeeTask
 {
     VisaExpired,
+    VisaExpiresSoon,
     LastDayPassed,
     ContractsAwaitingSignature,
     HsOutstanding,
     HsMissing,
+    RightToWorkMissing,
 }

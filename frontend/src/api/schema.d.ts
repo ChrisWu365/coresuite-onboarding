@@ -3306,8 +3306,9 @@ export interface paths {
         /**
          * One page of employees (50 per page), newest first by default, optionally narrowed by lifecycle status, site, dashboard task
          *     and search, with the number each tab would list. `task` lists the people that task counts and also needs the task's own
-         *     permission: `VisaExpired` needs `sensitive_data.read`, `ContractsAwaitingSignature` needs `contracts.read`,
-         *     `HsOutstanding` and `HsMissing` need `hs.read`, `LastDayPassed` needs nothing beyond `employees.read`. Without it the answer
+         *     permission: `VisaExpired` and `VisaExpiresSoon` need `sensitive_data.read`, `ContractsAwaitingSignature` needs
+         *     `contracts.read`, `HsOutstanding` and `HsMissing` need `hs.read`, `LastDayPassed` and
+         *     `RightToWorkMissing` need nothing beyond `employees.read`. Without it the answer
          *     is `403` (`permission_denied`, as for any missing permission). `400` for a `page` outside 1 to 1,000,000, a
          *     `search` over 254 characters or an unknown enum name.
          */
@@ -4676,7 +4677,8 @@ export interface paths {
         /**
          * Shows one card of the employee's personal details in full. Writes one log entry (the member, the card, the purpose, the time)
          *     saved before the values are returned; when the entry cannot be saved nothing is returned. `403` without
-         *     `sensitive_data.read`, before any lookup; `404` for an unknown employee (no entry). The response is never cached.
+         *     `sensitive_data.read`, before any lookup; `404` for an unknown employee (no entry); `400` under `purpose`
+         *     when `EditRightToWork` is sent with a part other than `RightToWork` (no entry). The response is never cached.
          */
         post: {
             parameters: {
@@ -4752,6 +4754,115 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/employees/{id}/right-to-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record or correct an employee's right to work and visa expiry date.
+         * @description Needs `employees.manage` and `sensitive_data.read` (403 `permission_denied`, before any lookup). Works in every
+         *     lifecycle status; the candidate record is never changed. A work or student visa needs an expiry date; the other statuses accept
+         *     none, and changing to one of them removes the stored date. The date may be in the past, but a new one may not be more than 10
+         *     years before or after today. `400` under `workRightsStatus` or `visaExpiryDate`; `404` for an unknown
+         *     employee; `409` under `version` when the employee was changed after that version was read. A request that changes
+         *     nothing writes nothing. The response holds no full expiry date.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateRightToWorkRequest"];
+                    "text/json": components["schemas"]["UpdateRightToWorkRequest"];
+                    "application/*+json": components["schemas"]["UpdateRightToWorkRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EmployeeDetail"];
+                        "application/json": components["schemas"]["EmployeeDetail"];
+                        "text/json": components["schemas"]["EmployeeDetail"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10243,7 +10354,8 @@ export interface components {
          * @description What the wizard collected, as the administrator's candidate detail shows it before "Show" (slice 41): no full value of the
          *     groups `Personal` or `Health`. Everything is `null` until its step is saved. A value of a withheld group (see
          *     `withheld` on the detail) is also `null`. `Personal` covers `visaExpiryMasked` (the year only),
-         *     `visaExpired` (true when the expiry is before today in New Zealand), `irdNumberMasked` (last 3 digits),
+         *     `visaExpired` (true when the expiry date is before today in New Zealand, always false once the candidate is
+         *     `Active`: the employee's page tells from then on), `irdNumberMasked` (last 3 digits),
          *     `taxCodeProvided`, `kiwiSaverProvided` and `bankAccountMasked` (last 4 digits); `Health` covers
          *     `healthProvided` and `healthFollowUpCount` (answers HR should follow up). The full values come from
          *     `POST api/admin/candidates/{id}/personal-details` and `health-details`. The legal names and the work rights status
@@ -10688,7 +10800,7 @@ export interface components {
              * @description How many people or items are affected (always above zero). `ContractsAwaitingSignature` counts employees, not contracts.
              */
             count: number | string;
-            /** @description Up to three names, oldest first. */
+            /** @description Up to three names, oldest first; for the two visa tasks the earliest expiry first. */
             names: string[];
             /**
              * Format: uuid
@@ -10697,17 +10809,19 @@ export interface components {
             subjectId: null | string;
             /**
              * Format: date-time
-             * @description When the oldest item started waiting, when that is known.
+             * @description When the oldest item started waiting, when that is known; `null` for the two visa tasks.
              */
             since: null | string;
             /** @description Short extra wording for the row, when the kind has any. */
             detail: null | string;
         };
         /**
-         * @description The kinds of dashboard task.
+         * @description The kinds of dashboard task. `VisaExpired` and `VisaExpiresSoon` are about workers who are `Active` or being
+         *     offboarded and need `sensitive_data.read`: the visa has expired, or it expires from today up to and including the 90th day
+         *     from today. `RightToWorkMissing` lists those workers without a recorded right to work.
          * @enum {unknown}
          */
-        DashboardTaskKind: "LinkExpired" | "ToReview" | "ReadyToActivate" | "VisaExpired" | "EmailFailed" | "ContractsAwaitingSignature" | "HsOutstanding" | "HsMissing" | "LastDayPassed";
+        DashboardTaskKind: "LinkExpired" | "ToReview" | "ReadyToActivate" | "VisaExpired" | "VisaExpiresSoon" | "EmailFailed" | "ContractsAwaitingSignature" | "HsOutstanding" | "HsMissing" | "LastDayPassed" | "RightToWorkMissing";
         /** @description Metadata of a stored file. The content is served only by the admin download endpoint. */
         DocumentResponse: {
             /** Format: uuid */
@@ -10897,10 +11011,11 @@ export interface components {
          *     `POST api/admin/employees/{id}/personal-details`, which writes a log entry.
          *     `Withheld` lists every group of details the caller's role may not read (empty for full access);
          *     what belongs to those groups is `null`: `Personal` (no `sensitive_data.read`) the masked date of birth and
-         *     address and the IRD number, tax code, KiwiSaver, bank account, visa expiry and `visaExpired` of `payroll`. Names, work rights
-         *     status, phone, emergency contacts, file names and notes typed by HR are always shown. `RehireOf` is the earlier, ended employment this one continues (`null` for a first
+         *     address and the IRD number, tax code, KiwiSaver, bank account, visa expiry, `visaExpired` and
+         *     `visaExpiresSoon` of `payroll`. Names, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown. `RehireOf` is the earlier, ended employment this one continues (`null` for a first
          *     employment); `RehiredAs` is the later employment that continues this ended one (`null` if the person
-         *     was not rehired).
+         *     was not rehired). `Version` changes with every write to the employee; `PUT api/admin/employees/{id}/right-to-work`
+         *     sends it back, so that a change made from a stale page is refused.
          */
         EmployeeDetail: {
             /** Format: uuid */
@@ -10935,6 +11050,8 @@ export interface components {
             rehireOf: null | components["schemas"]["EmployeeLink"];
             rehiredAs: null | components["schemas"]["EmployeeLink"];
             withheld: components["schemas"]["WithheldGroup"][];
+            /** Format: uint32 */
+            version: number | string;
         };
         EmployeeHistoryEntry: {
             action: string;
@@ -11061,12 +11178,14 @@ export interface components {
             counts: components["schemas"]["EmployeeCounts"];
         };
         /**
-         * @description The payroll and right-to-work details copied from the candidate when the worker was activated; read-only, and partly hidden
-         *     like the candidate's: `irdNumberMasked` keeps the last 3 digits, `bankAccountMasked` the last 4,
-         *     `visaExpiryMasked` the year; tax code and KiwiSaver are only flagged as provided.
+         * @description The payroll and right-to-work details of an employee, partly hidden like the candidate's: `irdNumberMasked` keeps the last
+         *     3 digits, `bankAccountMasked` the last 4, `visaExpiryMasked` the year; tax code and KiwiSaver are only flagged as
+         *     provided. They are copied from the candidate when the worker is activated. The payroll details are read-only; the right to work
+         *     and the visa expiry date are recorded and corrected with `PUT api/admin/employees/{id}/right-to-work`.
          *     The whole object is `null` for an employee that has none of them. `VisaExpired` is true when the visa
-         *     expiry date is before today in New Zealand (the same rule as the candidate's `visaExpired`); it is `null` when
-         *     withheld (the caller lacks `sensitive_data.read`).
+         *     expiry date is before today in New Zealand (the same rule as the candidate's `visaExpired`). `VisaExpiresSoon` is
+         *     true when the visa has not expired and its expiry date is at most 90 days after today (the expiry date itself included). Both
+         *     are `null` when withheld (the caller lacks `sensitive_data.read`).
          */
         EmployeePayrollResponse: {
             irdNumberMasked: null | string;
@@ -11076,6 +11195,7 @@ export interface components {
             workRightsStatus: null | components["schemas"]["WorkRightsStatus"];
             visaExpiryMasked: null | string;
             visaExpired: null | boolean;
+            visaExpiresSoon: null | boolean;
         };
         /** @description The part that was asked for is filled; the other parts are `null`. */
         EmployeePersonalDetailsResponse: {
@@ -11131,12 +11251,13 @@ export interface components {
             activeSites: components["schemas"]["ActiveSiteResponse"][];
         };
         /** @enum {unknown} */
-        EmployeeTask: "VisaExpired" | "LastDayPassed" | "ContractsAwaitingSignature" | "HsOutstanding" | "HsMissing";
+        EmployeeTask: "VisaExpired" | "VisaExpiresSoon" | "LastDayPassed" | "ContractsAwaitingSignature" | "HsOutstanding" | "HsMissing" | "RightToWorkMissing";
         /**
-         * @description Why an employee's personal details are loaded: `Show` is the card, `EditProfile` the "Edit employee" form.
+         * @description Why an employee's personal details are loaded: `Show` is the card, `EditProfile` the "Edit employee" form,
+         *     `EditRightToWork` the "Right to work" form (accepted for the part `RightToWork` only).
          * @enum {unknown}
          */
-        EmployeeViewPurpose: "Show" | "EditProfile";
+        EmployeeViewPurpose: "Show" | "EditProfile" | "EditRightToWork";
         EndAssignmentRequest: {
             /** Format: date */
             endDate: string;
@@ -11903,7 +12024,7 @@ export interface components {
             hasMore: boolean;
         };
         /** @enum {unknown} */
-        SensitiveViewPurpose: "Approve" | "EditProfile";
+        SensitiveViewPurpose: "Approve" | "EditProfile" | "EditRightToWork";
         SetContractTemplateActiveRequest: {
             /** @description Required in the payload: a body without it must be rejected, not read as "deactivate". */
             isActive: boolean;
@@ -12190,6 +12311,18 @@ export interface components {
             emergencyContactPhone: null | string;
             emergencyContactRelationship: null | string;
             keepPersonalDetails: boolean;
+        };
+        /**
+         * @description The right to work as it should be recorded. `WorkRightsStatus` is required. `VisaExpiryDate` is required for
+         *     `WorkVisa` and `StudentVisa` and must be `null` for the other statuses. `Version` is required: the
+         *     `version` of the employee detail the change was made from.
+         */
+        UpdateRightToWorkRequest: {
+            workRightsStatus: null | components["schemas"]["WorkRightsStatus"];
+            /** Format: date */
+            visaExpiryDate: null | string;
+            /** Format: uint32 */
+            version: number | string;
         };
         /** @description Change a custom role's name and permissions. */
         UpdateRoleRequest: {

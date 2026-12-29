@@ -5,26 +5,26 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Features.Dashboard.Overview;
 
-/// <summary>The tasks about compliance and delivery: expired visas, failed emails, contracts and H&amp;S acknowledgements.</summary>
+/// <summary>The tasks about compliance and delivery: visas and the right to work, failed emails, contracts and H&amp;S acknowledgements.</summary>
 internal sealed class ComplianceTasks(HrDbContext db, ICurrentMember member)
 {
     // Each task belongs to one area and is looked up only when the member may read it: no query runs for the others (AC-31.10).
     // The visa task states an expiry date and whom it concerns, so it also needs sensitive_data.read (AC-31.22).
-    public async Task<IReadOnlyList<DashboardTask>> LoadAsync(DateOnly today, CancellationToken ct) =>
-        TaskRows.Order(
-            member.Has(PermissionKey.EmployeesRead) && member.Has(PermissionKey.SensitiveDataRead) ? await VisaExpiredAsync(today, ct) : null,
+    public async Task<IReadOnlyList<DashboardTask>> LoadAsync(DateOnly today, CancellationToken ct)
+    {
+        // One read for both visa tasks (AC-56.19), and none for a member who may not see them.
+        var visas = member.Has(PermissionKey.EmployeesRead) && member.Has(PermissionKey.SensitiveDataRead)
+            ? await EmployeeTaskQueries.WithVisaDateAsync(db, ct)
+            : [];
+        return TaskRows.Order(
+            RightToWorkTasks.VisaExpired(visas, today),
             member.Has(PermissionKey.EmployeesRead) ? await LastDayPassedAsync(today, ct) : null,
             member.Has(PermissionKey.EmailsRead) ? await EmailFailedAsync(ct) : null,
+            RightToWorkTasks.VisaExpiresSoon(visas, today),
             member.Has(PermissionKey.ContractsRead) ? await ContractsAwaitingAsync(today, ct) : null,
             member.Has(PermissionKey.HsRead) ? await HsOutstandingAsync(ct) : null,
-            member.Has(PermissionKey.HsRead) ? await HsMissingAsync(ct) : null);
-
-    private async Task<DashboardTask?> VisaExpiredAsync(DateOnly today, CancellationToken ct)
-    {
-        var expired = await EmployeeTaskQueries.VisaExpiredAsync(db, today, ct);
-        // No expiry date (AC-41.7): the task names the person, and the date is a full value that leaves the server only through the log.
-        return TaskRows.Build(
-            DashboardTaskKind.VisaExpired, overdue: true, [.. expired.Select(employee => new TaskSubject(employee.Id, employee.FullName, null))]);
+            member.Has(PermissionKey.HsRead) ? await HsMissingAsync(ct) : null,
+            member.Has(PermissionKey.EmployeesRead) ? await RightToWorkTasks.MissingAsync(db, ct) : null);
     }
 
     private async Task<DashboardTask?> LastDayPassedAsync(DateOnly today, CancellationToken ct)

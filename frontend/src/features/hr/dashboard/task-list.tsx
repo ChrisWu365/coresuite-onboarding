@@ -11,7 +11,10 @@ const titles: Record<DashboardTaskKind, string> = {
   LinkExpired: 'Onboarding link expired',
   ToReview: 'Candidates to review',
   ReadyToActivate: 'Ready to activate',
-  VisaExpired: 'Work visa expired',
+  VisaExpired: 'Visa expired',
+  // 90 days is `WorkRights.ExpiryWarningDays` on the server.
+  VisaExpiresSoon: 'Visa expires within 90 days',
+  RightToWorkMissing: 'Right to work not recorded',
   EmailFailed: 'Email failed to send',
   ContractsAwaitingSignature: 'Contracts awaiting signature',
   HsOutstanding: 'H&S acknowledgements outstanding',

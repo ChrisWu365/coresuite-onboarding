@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { dateOfBirthProblem } from '@/features/hr/shared/date-of-birth'
 import { isIsoDate } from '@/features/hr/shared/iso-date'
 import { nzToday } from '@/features/hr/shared/nz-today'
+import { isTooFarAhead, isVisaStatus, visaDateTooFarMessage } from '@/features/hr/shared/visa-date'
 import { healthQuestions } from '@/features/hr/shared/onboarding-labels'
 import { invalidBankAccountMessage, normalizeBankAccount } from './bank-account'
 import { invalidIrdMessage, normalizeIrd } from './ird-number'
@@ -39,7 +40,7 @@ export const rightToWorkSchema = z
     visaExpiryDate: z.string().trim(),
   })
   .superRefine((value, context) => {
-    if (value.status !== 'WorkVisa' && value.status !== 'StudentVisa') return
+    if (!isVisaStatus(value.status)) return
     const message = visaExpiryProblem(value.visaExpiryDate)
     if (message) context.addIssue({ code: 'custom', path: ['visaExpiryDate'], message })
   })
@@ -49,7 +50,9 @@ export const rightToWorkFields = ['status', 'visaExpiryDate'] as const
 function visaExpiryProblem(value: string): string | undefined {
   if (!value) return 'Visa expiry date is required.'
   if (!isIsoDate(value)) return 'Enter a valid date.'
-  return value < nzToday() ? 'Visa expiry date must be today or later.' : undefined
+  const today = nzToday()
+  if (value < today) return 'Visa expiry date must be today or later.'
+  return isTooFarAhead(value, today) ? visaDateTooFarMessage : undefined
 }
 
 export const taxAndBankSchema = z

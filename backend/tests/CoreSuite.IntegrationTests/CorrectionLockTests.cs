@@ -92,7 +92,7 @@ public class CorrectionLockTests(ApiFactory factory)
         using var response = await factory.SendWhileHeldAsync(
             async db =>
             {
-                var rows = await db.Employees.FromSql($"SELECT * FROM hr.employees WHERE id = {employee.Id} FOR UPDATE").ToListAsync();
+                var rows = await db.Employees.FromSql($"SELECT *, xmin FROM hr.employees WHERE id = {employee.Id} FOR UPDATE").ToListAsync();
                 rows.Single().CompleteOffboarding();
                 await db.SaveChangesAsync();
             },

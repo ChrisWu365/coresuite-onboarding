@@ -29,6 +29,8 @@ function RouteComponent() {
   const activation = useActivationMessage()
   return (
     <EmployeeDetailPage
+      // A move to another record (rehire links, Back) starts fresh: shown values, messages and open dialogs never follow (AC-41.2, AC-56.9).
+      key={employeeId}
       employeeId={employeeId}
       message={(employee) =>
         activation.shown && (

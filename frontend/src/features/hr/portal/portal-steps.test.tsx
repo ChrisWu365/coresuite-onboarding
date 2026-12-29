@@ -4,6 +4,11 @@ import { getAccessToken } from '@/auth/userManager'
 import { emptyOnboarding } from '@/test/onboarding'
 import { completeForm, formAt as at, fill, next, portalForm, serveWizard, token } from '@/test/portal'
 import { renderApp } from '@/test/render-app'
+import { nzToday } from '@/features/hr/shared/nz-today'
+import { shiftYears } from '@/features/hr/shared/visa-date'
+
+// Inside the 10 years a visa date may lie ahead (AC-56.4).
+const laterDate = shiftYears(nzToday(), 5)
 
 vi.mock('@/auth/userManager')
 
@@ -82,7 +87,7 @@ describe('the right to work step', () => {
   it('AC-10.9 AC-10.10 saves the status, uploads the proof as type RightToWork, then opens the next step', async () => {
     const wizard = await open()
     fill('Right to work status', 'WorkVisa')
-    fill('Visa expiry date', '2999-01-01')
+    fill('Visa expiry date', laterDate)
     choose(proofFile())
     wizard.state.form = at(['Identity', 'RightToWork'])
 
@@ -90,7 +95,7 @@ describe('the right to work step', () => {
 
     expect(await screen.findByLabelText('IRD number')).toBeTruthy()
     expect(wizard.saves()[0]!.path).toBe(`/api/public/candidates/${token}/right-to-work`)
-    expect(wizard.saves()[0]!.body).toEqual({ status: 'WorkVisa', visaExpiryDate: '2999-01-01' })
+    expect(wizard.saves()[0]!.body).toEqual({ status: 'WorkVisa', visaExpiryDate: laterDate })
     const upload = wizard.calls.find((call) => call.path.endsWith('/documents'))!
     expect(upload.method).toBe('POST')
   })
@@ -98,7 +103,7 @@ describe('the right to work step', () => {
   it('AC-10.9 sends no expiry date for a citizen even if one was typed for a visa before', async () => {
     const wizard = await open()
     fill('Right to work status', 'StudentVisa')
-    fill('Visa expiry date', '2999-01-01')
+    fill('Visa expiry date', laterDate)
     fill('Right to work status', 'AuCitizen')
     choose(proofFile())
 

@@ -29,12 +29,19 @@ internal static class ListSpeedKit
             for (var index = 0; index < current; index++)
             {
                 var start = new DateOnly(2025, 1, 1).AddDays(index % 400);
+                if (index % 20 == 5)
+                {
+                    // Imported below: without a candidate and without a recorded right to work (slice 56).
+                    continue;
+                }
+
                 people.Add((index % 20) switch
                 {
                     0 => new($"Onboarding {index:D4}", LifecycleStatus.OnboardingInProgress, StartDate: start),
                     1 => new($"Passed {index:D4}", LifecycleStatus.OffboardingInProgress, LastDay: today.AddDays(-3)),
                     2 => new($"Lapsed {index:D4}", VisaExpiry: today.AddDays(-5)),
                     3 => new($"Mail {index:D4}", Email: index == 3 ? email : null),
+                    4 => new($"Expiring {index:D4}", VisaExpiry: today.AddDays(20)),
                     _ => new($"Worker {index:D4}", StartDate: start),
                 });
             }
@@ -44,6 +51,15 @@ internal static class ListSpeedKit
             for (var index = 0; index < applicants; index++)
             {
                 PagedListSeed.AddApplicant(db, $"Applicant {index:D4}", Applicants[index % Applicants.Length], expired: index % 5 == 0);
+            }
+
+            for (var index = 5; index < current; index += 20)
+            {
+                db.Employees.Add(Modules.Hr.Employees.Employee.Import(
+                    $"Imported {index:D4}", $"speed-{Guid.NewGuid():N}@example.com", "Cook",
+                    new Modules.Hr.Employees.EmployeeProfile(null, null, null, null, null, null, new DateOnly(2025, 1, 1)), today));
+                // Keeps the company's candidate count: everyone seeded from a candidate has one, an imported person does not.
+                PagedListSeed.AddApplicant(db, $"Extra {index:D4}", Applicants[index % Applicants.Length], expired: false);
             }
 
             var site = AddSite(db, "Yard");

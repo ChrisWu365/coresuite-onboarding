@@ -84,6 +84,7 @@ internal static class PermissionExpectations
         ["GET api/admin/employees/choices"] = ["employees.read"],
         ["GET api/admin/employees/{id:guid}"] = ["employees.read"],
         ["PUT api/admin/employees/{id:guid}"] = ["employees.manage"],
+        ["PUT api/admin/employees/{id:guid}/right-to-work"] = ["employees.manage", "sensitive_data.read"],
         ["POST api/admin/employees/{id:guid}/offboarding"] = ["employees.manage"],
         ["POST api/admin/employees/{id:guid}/offboarding/complete"] = ["employees.manage"],
         ["POST api/admin/employees/{id:guid}/offboarding/cancel"] = ["employees.manage"],

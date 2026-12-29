@@ -25,6 +25,7 @@ const sentences: Readonly<Record<string, string>> = {
   InductionSigned: 'signed the H&S acknowledgement',
   EmailRetried: 'had a failed email retried',
   ProfileUpdated: 'had the profile updated',
+  RightToWorkUpdated: 'had the right to work updated',
   SiteAssigned: 'was assigned to a site',
   SiteAssignmentEnded: 'had a site assignment ended',
   HsAssigned: 'was assigned an H&S document',

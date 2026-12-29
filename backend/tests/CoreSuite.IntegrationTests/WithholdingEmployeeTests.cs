@@ -205,6 +205,7 @@ public class WithholdingEmployeeTests(ApiFactory factory)
             Assert.Null(detail.Payroll!.IrdNumberMasked);
             Assert.Null(detail.Payroll.BankAccountMasked);
             Assert.Null(detail.Payroll.VisaExpired);
+            Assert.Null(detail.Payroll.VisaExpiresSoon);
             Assert.Equal("Marker offboarding note", detail.OffboardingNotes);
         }
     }

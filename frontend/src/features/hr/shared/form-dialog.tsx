@@ -15,6 +15,8 @@ type Props = Readonly<{
   /** The message about the request as a whole (a 409 `status`, a 502 `detail`), shown as the alert at the top. */
   rootError: string | undefined
   submitting: boolean
+  /** No confirm button while the fields cannot be offered yet (a value that must load first). */
+  notReady?: boolean
   /** The fields hold input that differs from what the dialog opened with: closing asks first (AC-48.14). */
   changed: boolean
   onClose: () => void
@@ -25,7 +27,7 @@ type Props = Readonly<{
 }>
 
 /** The dialog around a react-hook-form form (members: invite, change role; platform: rename, status, last day). Closing is blocked while saving. */
-export function FormDialog({ title, description, confirmLabel, busyLabel, cancelLabel = 'Cancel', tone = 'primary', rootError, submitting, changed, onClose, onSubmit, extra, children }: Props) {
+export function FormDialog({ title, description, confirmLabel, busyLabel, cancelLabel = 'Cancel', tone = 'primary', rootError, submitting, notReady = false, changed, onClose, onSubmit, extra, children }: Props) {
   const requestClose = useUnsaved(changed)
   return (
     <Dialog open onOpenChange={(open) => !open && !submitting && requestClose(onClose)}>
@@ -42,9 +44,11 @@ export function FormDialog({ title, description, confirmLabel, busyLabel, cancel
             <Button type="button" variant="secondary" disabled={submitting} onClick={() => requestClose(onClose)}>
               {cancelLabel}
             </Button>
-            <Button type="submit" variant={tone === 'danger' ? 'danger' : 'primary'} disabled={submitting}>
-              {submitting ? busyLabel : confirmLabel}
-            </Button>
+            {!notReady && (
+              <Button type="submit" variant={tone === 'danger' ? 'danger' : 'primary'} disabled={submitting}>
+                {submitting ? busyLabel : confirmLabel}
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

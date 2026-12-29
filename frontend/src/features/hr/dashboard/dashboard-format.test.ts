@@ -44,6 +44,9 @@ describe('taskNote for visas and emails', () => {
   it('AC-41.7 writes no expiry date for a visa task, with or without the server detail', () => {
     expect(taskNote(task({ kind: 'VisaExpired', detail: '2026-12-02' }), now)).toBeUndefined()
     expect(taskNote(task({ kind: 'VisaExpired', count: 2 }), now)).toBeUndefined()
+    // AC-56.11: no date for the warning either; AC-56.16: "waiting since" for the missing right to work.
+    expect(taskNote(task({ kind: 'VisaExpiresSoon', since: '2026-12-02T00:00:00Z' }), now)).toBeUndefined()
+    expect(taskNote(task({ kind: 'RightToWorkMissing', since: '2026-12-02T00:00:00Z' }), now)).toBe('since 2 Dec 2026')
   })
 
   it('AC-23.4 labels the email kind, and shows no kind without it', () => {

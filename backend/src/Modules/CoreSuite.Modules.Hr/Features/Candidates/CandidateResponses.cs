@@ -142,7 +142,8 @@ public sealed record CandidateDetail(
         [.. history.Select(log => CandidateHistoryEntry.From(log, candidate))],
         documents,
         access.Pay ? candidate.PayRate is not null : null,
-        CandidateOnboardingDetail.From(OnboardingDetails.From(candidate, DateTimeOffset.UtcNow), access),
+        CandidateOnboardingDetail.From(
+            OnboardingDetails.From(candidate, DateTimeOffset.UtcNow), access, candidate.Status == CandidateStatus.Active),
         candidate.StartDate,
         candidate.RequireReviewBeforeContract,
         agreement.Template,

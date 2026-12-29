@@ -19,8 +19,12 @@ public class EmployeeTaskApiTests(ApiFactory factory)
     [InlineData("HsOutstanding", PermissionKey.HsRead)]
     [InlineData("VisaExpired", PermissionKey.EmployeesRead)]
     [InlineData("LastDayPassed", PermissionKey.EmployeesRead)]
+    [InlineData("VisaExpiresSoon", PermissionKey.SensitiveDataRead)]
+    [InlineData("VisaExpiresSoon", PermissionKey.EmployeesRead)]
+    [InlineData("RightToWorkMissing", PermissionKey.EmployeesRead)]
     [Trait("AC", "AC-47.10")]
     [Trait("AC", "AC-47.24")]
+    [Trait("AC", "AC-56.15")]
     public async Task A_task_without_its_permission_is_403(string task, PermissionKey missing)
     {
         using var admin = await AdminAsync();
@@ -37,7 +41,7 @@ public class EmployeeTaskApiTests(ApiFactory factory)
         using var admin = await AdminAsync();
         PermissionKey[] others = [PermissionKey.SensitiveDataRead, PermissionKey.ContractsRead, PermissionKey.HsRead];
 
-        foreach (var url in new[] { Url, $"{Url}?task=LastDayPassed" })
+        foreach (var url in new[] { Url, $"{Url}?task=LastDayPassed", $"{Url}?task=RightToWorkMissing" })
         {
             using var response = await admin.GetWithoutAsync(url, others);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -80,6 +84,11 @@ public class EmployeeTaskApiTests(ApiFactory factory)
         var ids = await factory.QueryAsync(async db =>
         {
             var visa = await AddActiveEmployeeAsync(db, "Tenant visa", today.AddDays(-2));
+            var soon = await AddActiveEmployeeAsync(db, "Tenant soon", today.AddDays(20));
+            var missing = Modules.Hr.Employees.Employee.Import(
+                "Tenant missing", $"{Guid.NewGuid():N}@example.com", "Cook",
+                new Modules.Hr.Employees.EmployeeProfile(null, null, null, null, null, null, new DateOnly(2024, 1, 1)), today);
+            db.Employees.Add(missing);
             var passed = await AddActiveEmployeeAsync(db, "Tenant passed");
             passed.StartOffboarding(today.AddDays(-1), null, today);
             var contract = await AddActiveEmployeeAsync(db, "Tenant contract");
@@ -92,6 +101,8 @@ public class EmployeeTaskApiTests(ApiFactory factory)
             return new Dictionary<string, Guid>
             {
                 ["VisaExpired"] = visa.Id,
+                ["VisaExpiresSoon"] = soon.Id,
+                ["RightToWorkMissing"] = missing.Id,
                 ["LastDayPassed"] = passed.Id,
                 ["ContractsAwaitingSignature"] = contract.Id,
                 ["HsOutstanding"] = hs.Id,

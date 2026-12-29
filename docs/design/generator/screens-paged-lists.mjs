@@ -20,7 +20,7 @@ ${when('failed', `<div role="alert" style="padding: 24px; display: flex; align-i
 
 const MAP = {
   'Employees: first page': {}, 'Employees: last page': { p: 5 }, 'Employees: by name': { sort: 'Name' }, 'Employees: one page, no pager': { q: 'cleaner', site: 'none' }, 'Employees: whole email address': { q: 'person7@example.co.nz' },
-  'Employees: part of an email address': { q: 'person7@' }, 'Employees: opened from a task': { focus: 'Work visa expired' }, 'Employees: task with nobody left': { focus: 'Work visa expired', solved: true }, 'Employees: page past the end': { p: 9 },
+  'Employees: part of an email address': { q: 'person7@' }, 'Employees: opened from a task': { focus: 'Visa expired' }, 'Employees: task with nobody left': { focus: 'Visa expired', solved: true }, 'Employees: page past the end': { p: 9 },
   'Employees: next page loading': { loading: true }, 'Employees: failed': { failed: true }, 'Employees: empty company': { none: true }, 'Candidates: first page': { scr: 'cand' }, 'Candidates: finished, page 2': { scr: 'cand', tab: 'Finished', p: 2 }, 'Candidates: search without result': { scr: 'cand', q: 'xyz' },
 }
 const right = (what, sorts) => search('Search ' + what).replace(`placeholder="Search ${what}"`, 'maxlength="254" placeholder="Search name, position or full email"').replace('width: 250px', 'width: 290px') + when('isEmp', when('open', select('Filter by site', 'site', [['', 'All sites'], ['none', 'Not assigned']]), true), true) + select('Order', 'sort', sorts)

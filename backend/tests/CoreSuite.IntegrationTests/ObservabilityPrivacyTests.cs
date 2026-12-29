@@ -13,6 +13,7 @@ public class ObservabilityPrivacyTests(ApiFactory factory)
 {
     [Fact]
     [Trait("AC", "AC-18.9")]
+    [Trait("AC", "AC-56.8")]
     public async Task No_log_entry_of_the_full_journey_holds_a_token_name_address_phone_ird_bank_account_or_health_text()
     {
         var email = $"privacy-{Guid.NewGuid():N}@example.com";
@@ -24,6 +25,8 @@ public class ObservabilityPrivacyTests(ApiFactory factory)
         // Invite, wizard, submit, signing, induction and activation, all through the real endpoints.
         var (employee, candidateId, token) = await factory.ActivateWorkerAsync(admin, email);
         await factory.DrainOutboxAsync();
+        // Slice 56, AC-56.8: HR records a visa; its expiry date must not reach a log.
+        await admin.RecordAsync(employee.Id, "WorkVisa", new DateOnly(2031, 7, 23));
         using var wrong = await OAuthFlow.PostLoginAsync(browser, new Uri("/account/login", UriKind.Relative), ApiFactory.AdminEmail, "Wrong-Password1!");
         Assert.Equal(HttpStatusCode.OK, wrong.StatusCode);
         // Portal reads with a dead link and a spent one write rejection entries, which must not echo the token either.
@@ -63,6 +66,7 @@ public class ObservabilityPrivacyTests(ApiFactory factory)
             ("bank account", "12-3456-7890123-00"),
             ("bank digits", "7890123"),
             ("health text", "Peanuts"),
+            ("visa expiry", "2031-07-23"),
         };
         var entries = factory.Logs.Entries.ToList();
         Assert.NotEmpty(entries);

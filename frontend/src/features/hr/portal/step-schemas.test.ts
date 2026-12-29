@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { needsFollowUp } from './health'
 import { nzToday } from '@/features/hr/shared/nz-today'
+import { shiftYears } from '@/features/hr/shared/visa-date'
 import { healthSchema, identitySchema, rightToWorkSchema, taxAndBankSchema } from './step-schemas'
 import { kiwiSaverRates, taxCodes } from './tax-codes'
 
@@ -48,7 +49,10 @@ describe('right to work step', () => {
     expect(messages(rightToWorkSchema.safeParse({ status, visaExpiryDate: '2026-02-30' })).visaExpiryDate).toBe('Enter a valid date.')
     expect(messages(rightToWorkSchema.safeParse({ status, visaExpiryDate: '2020-01-01' })).visaExpiryDate).toBe('Visa expiry date must be today or later.')
     expect(rightToWorkSchema.safeParse({ status, visaExpiryDate: nzToday() }).success).toBe(true)
-    expect(rightToWorkSchema.safeParse({ status, visaExpiryDate: '2999-01-01' }).success).toBe(true)
+    expect(rightToWorkSchema.safeParse({ status, visaExpiryDate: shiftYears(nzToday(), 10) }).success).toBe(true)
+    expect(messages(rightToWorkSchema.safeParse({ status, visaExpiryDate: '2999-01-01' })).visaExpiryDate).toBe(
+      'Check the year: the date must be within 10 years of today.',
+    ) // AC-56.4
   })
 
   it('AC-10.9 requires a status', () => {

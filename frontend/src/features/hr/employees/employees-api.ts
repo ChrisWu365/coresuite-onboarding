@@ -25,6 +25,15 @@ export async function updateEmployee(id: string, body: EmployeeUpdate): Promise<
   throw new EmployeeApiError(error, response.status)
 }
 
+export type RightToWorkUpdate = components['schemas']['UpdateRightToWorkRequest']
+
+/** AC-56.2. 400 = `workRightsStatus` / `visaExpiryDate`; 409 = the employee was changed since `version` was read. */
+export async function updateRightToWork(id: string, body: RightToWorkUpdate): Promise<EmployeeDetail> {
+  const { data, error, response } = await api.PUT('/api/admin/employees/{id}/right-to-work', { params: { path: { id } }, body })
+  if (data) return data
+  throw new EmployeeApiError(error, response.status)
+}
+
 export async function uploadEmployeeDocument(id: string, documentTypeId: number, file: File): Promise<EmployeeDocument> {
   const { data, error, response } = await api.POST('/api/admin/employees/{id}/documents', {
     params: { path: { id } },

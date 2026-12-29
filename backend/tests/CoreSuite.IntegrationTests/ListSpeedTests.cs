@@ -22,7 +22,7 @@ public class ListSpeedTests(ApiFactory factory, ITestOutputHelper output)
         {
             "", "?currentOnly=true", "?lifecycleStatus=OnboardingInProgress", "?lifecycleStatus=Active",
             "?lifecycleStatus=OffboardingInProgress", "?lifecycleStatus=Inactive", "?sort=Name", "?sort=StartDate",
-            "?search=work", "?task=VisaExpired", "?task=LastDayPassed", "?task=ContractsAwaitingSignature", "?task=HsOutstanding",
+            "?search=work", "?task=VisaExpired", "?task=VisaExpiresSoon", "?task=RightToWorkMissing", "?task=LastDayPassed", "?task=ContractsAwaitingSignature", "?task=HsOutstanding",
             "?withoutSite=true",
         })
         {
@@ -89,6 +89,7 @@ public class ListSpeedTests(ApiFactory factory, ITestOutputHelper output)
 
     [Fact]
     [Trait("AC", "AC-52.14")]
+    [Trait("AC", "AC-56.19")]
     public async Task Every_list_request_of_a_large_company_answers_within_300_ms_with_no_more_statements_than_a_small_one()
     {
         var (smallTenant, small) = await factory.NewListTenantAsync();

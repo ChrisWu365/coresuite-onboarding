@@ -57,7 +57,7 @@ ${task('warn', 3, 'Candidates to review', 'Jack O’Brien, Ella Hart, Kiri Moana
 ${task('info', 2, 'Ready to activate', 'Zoe Clarke, Leo Fraser', '', 'Candidates.dc.html')}
 </div>` })}
 ${card({ title: 'Contracts & compliance', aside: badge('warn', '8 open', false), pad: false, body: `<div style="margin-top: -1px">
-${task('bad', 1, 'Work visa expired', 'Sam Patel · expired 2 Dec 2026', badge('bad', 'Overdue', false), 'EmployeeDetail.dc.html')}
+${task('bad', 1, 'Visa expired', 'Sam Patel · expired 2 Dec 2026', badge('bad', 'Overdue', false), 'EmployeeDetail.dc.html')}
 ${task('bad', 1, 'Email failed to send', 'Contract to daniel.kim@example.co.nz', '', 'EmailOutbox.dc.html')}
 ${task('warn', 2, 'Contracts awaiting signature', 'Priya Sharma, Daniel Kim · sent 6 days ago', '', 'Main.dc.html')}
 ${task('warn', 4, 'H&S acknowledgements outstanding', 'Site induction v3 · Aroha Ngata, Ana Lemalu and 2 more', '', 'HsDocumentDetail.dc.html')}
@@ -194,7 +194,7 @@ ${card({ title: 'Fields', body: `<dl style="margin: 0; display: grid; grid-templ
 </div>` })}
 ${card({ title: 'File upload', body: `<div style="display: flex; flex-direction: column; gap: 16px">${fileField('File (PDF or Word)', 'PDF or Word (.docx), up to 10 MB')}${fileField('Word file (.docx)', '', { file: 'Standard casual agreement v4.docx', size: '84 KB · Word' })}${fileField('File (PDF or Word)', 'PDF or Word (.docx), up to 10 MB', { file: 'Site induction scan.png', size: '2.4 MB · PNG image', error: 'Only PDF and Word (.docx) files are accepted.' })}</div>
 <p style="margin: 12px 0 0; font-size: 13px; color: ${T.muted}">The whole zone opens the file picker and accepts a dropped file. A chosen file shows its name and size; the client checks type and size, the server checks the content.</p>` })}
-${card({ title: 'Alerts', body: `<div style="display: flex; flex-direction: column; gap: 10px">${alert('info', 'Contract sent', 'Liam will get an email with a signing link.')}${alert('warn', 'Acknowledgement outstanding', 'Site induction v3, assigned 10 Dec 2026.')}${alert('bad', 'Work visa expired', 'Expired 2 Dec 2026. Update the right-to-work details.')}</div>` })}
+${card({ title: 'Alerts', body: `<div style="display: flex; flex-direction: column; gap: 10px">${alert('info', 'Contract sent', 'Liam will get an email with a signing link.')}${alert('warn', 'Acknowledgement outstanding', 'Site induction v3, assigned 10 Dec 2026.')}${alert('bad', 'Visa expired', 'Expired 2 Dec 2026. Update the right-to-work details.')}</div>` })}
 ${card({ title: 'Tabs & empty state', pad: false, body: `<div style="display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid ${T.border}"><span style="display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 10px; font-weight: 600; border-bottom: 2px solid ${T.accent}; margin-bottom: -1px">Current <span style="font-size: 12px; color: ${T.muted}">20</span></span><span style="display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 10px; font-weight: 500; color: ${T.text2}">Inactive <span style="font-size: 12px; color: ${T.muted}">2</span></span></div>
 ${empty('No contracts yet', 'Upload a signed contract or send one from a template.', btn('secondary', 'Upload contract', { size: 'sm', ico: 'plus' }))}` })}
 </div>`

@@ -8,6 +8,7 @@ using CoreSuite.Modules.Hr.Features.Employees.ListSensitiveViews;
 using CoreSuite.Modules.Hr.Features.Employees.Offboarding;
 using CoreSuite.Modules.Hr.Features.Employees.ShowPersonalDetails;
 using CoreSuite.Modules.Hr.Features.Employees.UpdateEmployee;
+using CoreSuite.Modules.Hr.Features.Employees.UpdateRightToWork;
 using CoreSuite.Modules.Hr.Features.Employees.UploadEmployeeDocument;
 using CoreSuite.Modules.Hr.Features.SensitiveViews;
 using CoreSuite.SharedKernel;
@@ -23,8 +24,9 @@ public sealed class EmployeesController : AdminControllerBase
     /// <summary>
     /// One page of employees (50 per page), newest first by default, optionally narrowed by lifecycle status, site, dashboard task
     /// and search, with the number each tab would list. <c>task</c> lists the people that task counts and also needs the task's own
-    /// permission: <c>VisaExpired</c> needs <c>sensitive_data.read</c>, <c>ContractsAwaitingSignature</c> needs <c>contracts.read</c>,
-    /// <c>HsOutstanding</c> and <c>HsMissing</c> need <c>hs.read</c>, <c>LastDayPassed</c> needs nothing beyond <c>employees.read</c>. Without it the answer
+    /// permission: <c>VisaExpired</c> and <c>VisaExpiresSoon</c> need <c>sensitive_data.read</c>, <c>ContractsAwaitingSignature</c> needs
+    /// <c>contracts.read</c>, <c>HsOutstanding</c> and <c>HsMissing</c> need <c>hs.read</c>, <c>LastDayPassed</c> and
+    /// <c>RightToWorkMissing</c> need nothing beyond <c>employees.read</c>. Without it the answer
     /// is <c>403</c> (<c>permission_denied</c>, as for any missing permission). <c>400</c> for a <c>page</c> outside 1 to 1,000,000, a
     /// <c>search</c> over 254 characters or an unknown enum name.
     /// </summary>
@@ -63,6 +65,26 @@ public sealed class EmployeesController : AdminControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EmployeeDetail>> Update(
         Guid id, UpdateEmployeeRequest request, [FromServices] UpdateEmployeeHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(id, request, ct));
+
+    /// <summary>Record or correct an employee's right to work and visa expiry date.</summary>
+    /// <remarks>
+    /// Needs <c>employees.manage</c> and <c>sensitive_data.read</c> (403 <c>permission_denied</c>, before any lookup). Works in every
+    /// lifecycle status; the candidate record is never changed. A work or student visa needs an expiry date; the other statuses accept
+    /// none, and changing to one of them removes the stored date. The date may be in the past, but a new one may not be more than 10
+    /// years before or after today. <c>400</c> under <c>workRightsStatus</c> or <c>visaExpiryDate</c>; <c>404</c> for an unknown
+    /// employee; <c>409</c> under <c>version</c> when the employee was changed after that version was read. A request that changes
+    /// nothing writes nothing. The response holds no full expiry date.
+    /// </remarks>
+    [RequirePermission(PermissionKey.EmployeesManage)]
+    [RequirePermission(PermissionKey.SensitiveDataRead)]
+    [HttpPut("{id:guid}/right-to-work")]
+    [ProducesResponseType<EmployeeDetail>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<EmployeeDetail>> UpdateRightToWork(
+        Guid id, UpdateRightToWorkRequest request, [FromServices] UpdateRightToWorkHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, request, ct));
 
     [RequirePermission(PermissionKey.EmployeesManage)]
@@ -144,7 +166,8 @@ public sealed class EmployeesController : AdminControllerBase
     /// <summary>
     /// Shows one card of the employee's personal details in full. Writes one log entry (the member, the card, the purpose, the time)
     /// saved before the values are returned; when the entry cannot be saved nothing is returned. <c>403</c> without
-    /// <c>sensitive_data.read</c>, before any lookup; <c>404</c> for an unknown employee (no entry). The response is never cached.
+    /// <c>sensitive_data.read</c>, before any lookup; <c>404</c> for an unknown employee (no entry); <c>400</c> under <c>purpose</c>
+    /// when <c>EditRightToWork</c> is sent with a part other than <c>RightToWork</c> (no entry). The response is never cached.
     /// </summary>
     [RequirePermission(PermissionKey.EmployeesRead)]
     [RequirePermission(PermissionKey.SensitiveDataRead)]

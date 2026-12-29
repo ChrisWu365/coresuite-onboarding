@@ -6,6 +6,7 @@ import type { PortalBlock, PortalSummary } from './portal-api'
 import { SignedAcknowledgementDownload, SignedAgreementDownload } from './signed-agreement'
 import { SuccessBanner } from './success-banner'
 import { SummaryRows, type SummaryRow } from './summary-rows'
+import { isVisaStatus } from '@/features/hr/shared/visa-date'
 
 const statusText: Record<PortalSummary['status'], string> = {
   Draft: 'In progress',
@@ -35,7 +36,7 @@ const masked = (bullets: number, last: string | null) => (last ? `${'•'.repeat
  * There is deliberately no form control and no edit or submit button here; the only downloads are the candidate's own signed agreement (AC-14.9) and H&S acknowledgement (AC-16.13).
  */
 export function PortalSummaryView({ token, summary: s, onBlock }: Readonly<{ token: string; summary: PortalSummary; onBlock: (block: PortalBlock) => void }>) {
-  const visaStatus = s.workRightsStatus === 'WorkVisa' || s.workRightsStatus === 'StudentVisa'
+  const visaStatus = isVisaStatus(s.workRightsStatus)
   return (
     <>
       <PortalCard title="Your submitted details">
