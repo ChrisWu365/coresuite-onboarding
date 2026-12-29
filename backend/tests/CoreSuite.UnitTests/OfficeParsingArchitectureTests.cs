@@ -15,12 +15,14 @@ public partial class OfficeParsingArchitectureTests
                 .Select(line => $"{Path.GetFileName(file)}: {line.Trim()}"))
             .ToList();
 
-        // Inside the parsers themselves: the package check reads the parts, the sample check reads the text, the sheet reads the workbook.
-        string[] internalCalls = ["DocxUploadRules.cs: DocxTemplate.CheckParts(", "SampleDocument.cs: return DocxTemplate.ReadText(", "ImportSheet.cs: var read = WorkbookReader.Read("];
+        // Inside the parsers themselves: the package check reads the parts, the sample check reads the text, the sheet reads the workbook,
+        // and one place per format opens the package.
+        string[] internalCalls = ["DocxUploadRules.cs: DocxTemplate.CheckParts(", "SampleDocument.cs: return DocxTemplate.ReadText(", "ImportSheet.cs: var read = WorkbookReader.Read(",
+            "DocxTemplate.cs: Step(() => WordprocessingDocument.Open(", "WorkbookReader.cs: using var document = SpreadsheetDocument.Open("];
 
         Assert.DoesNotContain(offenders, offender => !internalCalls.Any(call => offender.StartsWith(call, StringComparison.Ordinal)));
     }
 
-    [GeneratedRegex(@"\b(DocxTemplate\.(Merge|ReadTokens|ReadText|CheckParts)|PackageProblem\(content|SampleDocument\.IsMarked|ImportSheet\.Read|WorkbookReader\.Read)\(?")]
+    [GeneratedRegex(@"\b(DocxTemplate\.(Merge|ReadTokens|ReadText|CheckParts)|DocxUploadRules\.PackageProblem|(Wordprocessing|Spreadsheet)Document\.Open|SampleDocument\.IsMarked|ImportSheet\.Read|WorkbookReader\.Read)\(?")]
     private static partial Regex ParserCall();
 }
