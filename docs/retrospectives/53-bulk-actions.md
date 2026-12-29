@@ -86,4 +86,17 @@ Tokens of a resumed run are the running total of that agent, as the harness repo
 
 ## 5. Diff Footprint
 
-PENDING_DIFF
+Measured at the first commit of the branch, against `origin/main`.
+
+```text
+Range: origin/main...feat/53-bulk-actions
+
+| Category | Files | Lines + / − |
+|---|---|---|
+| generated | 2 | +1315 / −95 |
+| tests | 29 | +2535 / −20 |
+| docs | 13 | +498 / −15 |
+| production | 67 | +2423 / −342 |
+
+Hand-written production files: 67 (+2423 / −342)
+```
