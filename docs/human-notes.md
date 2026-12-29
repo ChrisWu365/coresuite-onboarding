@@ -7,12 +7,26 @@ What the agents decided while you were away and you may want to know. Newest fir
 - **Legal**: a New Zealand employment lawyer checks every item marked *Legal* below.
 - End autonomous mode (`AGENTS.md` §4).
 
+## Slice 60: Deleting a company that has left (2026-12-30)
+
+- Merged with your approval (pull request #21), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/60-customer-data-deletion.md`. To undo: revert the merge before the first company is being deleted. Later, the older code does not know the status of a leaving company, and going back in the database loses the proofs.
+- **What you can do now**: close a company on its page in Platform Admin, with its typed name, a reason from a list and an authenticator code. For 90 days you can cancel and its Owners can still export; nobody else there sees any data. Then its data and files are deleted for good (*data loss, on purpose*). A proof with numbers and ids, without names, remains.
+- **A suspended or expired company gets its export when you start its deletion**, or when you activate it again.
+- **Accounts that no other company needs are deleted too**, and so are your own notes about the company.
+- **Keep the emails "Proof of a deleted company".** They are the third copy of the proof.
+- **Restoring a backup**: companies already deleted are deleted again by themselves; companies that were waiting are on hold until you cancel, and a new deletion takes 90 new days. Read "Deleted companies and restores" in `deploy/README.md` before a real restore: a new server also needs the newest list.
+- The backups on your computer hold a deleted company for up to about 6 months. The page says so.
+- The first company of an installation cannot be deleted, and a company cannot start its own deletion.
+- Without `RESEND_API_KEY` no email is sent: then nobody is told, and only the page says it.
+- *Legal*, not checked by a lawyer: are 90 days within the purpose; may the ids of the company and the administrator stay in the proof without an end; is "replaced on a schedule" enough for backups; must the contract with a customer name all this?
+- A very small gap: if a restore stops the application between the deletion of a company and the writing of its proof, that proof is lost and the company comes back. Nothing is deleted wrongly.
+- *Not tested*: the Owner's page of a leaving company in a real browser, the steps to get back a company deleted by mistake, and a company with hundreds of accounts and a very long history.
+
 ## Slice 51: Customer data export (2026-12-30)
 
 - Merged with your approval (pull request #19), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/51-customer-data-export-and-deletion.md`. To undo: revert the merge; going back in the database only loses the list of past exports.
 - **What an Owner can do now**: download everything the company has in CoreSuite as one ZIP file, with every table as JSON and CSV and all files. It is made during the download and never stored on the server. It needs a new authenticator code, every Owner gets an email, and the view log gets an entry for every person in it.
-- **Only the export was built.** Deleting a company that has left is slice 60, encrypting the notes HR types is slice 63 (both drafts).
-- **Keep a leaving company open until it has its export.** A suspended or expired company cannot export until slice 60 is built.
+- **Only the export was built.** Deleting a company that has left is slice 60 (above), encrypting the notes HR types is slice 63 (draft).
 - *Permission*: Owners can export, Admins cannot. A custom role can get the right only together with all personal details and the view log.
 - *Legal*, not checked by a lawyer: the company must keep its own records (wages and time 6 years, tax 7 years), and CoreSuite keeps nothing after it leaves. The periods come from official pages, mostly from search excerpts: `docs/rules/reference/data-retention.md`.
 - *Legal*, not checked by a lawyer: your own notes about a company, such as the reason for a suspension, are not in its export. The README in the ZIP says so.
