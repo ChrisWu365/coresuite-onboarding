@@ -7,6 +7,19 @@ What the agents decided while you were away and you may want to know. Newest fir
 - **Legal**: a New Zealand employment lawyer checks every item marked *Legal* below.
 - End autonomous mode (`AGENTS.md` §4).
 
+## Slice 53: Bulk actions for employees (2026-12-29)
+
+- Merged with your approval (pull request #17), not deployed.
+- **What HR can do now**: select up to 500 employees (also over several pages and searches) and assign them to a site, assign them H&S documents, or email them their H&S links. Before anything happens, a check names who is left out and why, and says how many people get an email. The agent made the decisions: "Gate decisions" in `docs/slices/53-bulk-actions.md`. To undo: revert the merge; there is no database change.
+- **New business rule**: "Email H&S links" leaves out people who got a new link in the last 24 hours, by email or copied by HR. After 24 hours the same action emails them again, as a reminder. The 24 hours are one constant (`HsLinkEmails.QuietPeriod`).
+- **Emails to many people take days on the free plan of Resend** (100 a day). H&S link emails now stop at 80 a day and go on the next day, so that sign-in, invitation and candidate emails still go out. 500 people take about a week. Before this slice, everything over the limit ended as "Failed" after about 80 minutes, and password emails stopped too. Nothing needs a paid plan.
+- If you ever move to a Resend plan without a daily limit, restart the api. It then learns the new plan from the first ordinary email.
+- The 80 are shared by all companies on the server. A company that sends to everyone early in the day can use them up; the others go on the next day.
+- *Not proven*: how Resend counts a batch of emails and whether its batch answers carry the daily number is not documented. The code assumes the careful case. No real email was sent.
+- **Activating several candidates at once** was split off as slice 62 (draft).
+- Found, older than this slice and not fixed: with a real Resend key, an api started in Development mode (`dotnet run`, not the Docker stack) may stop with "Cannot resolve scoped service" when it sends its first email. It was seen in a test host only.
+- CI: the largest group of backend tests now runs in two halves, because a run hit its limit of 25 minutes. The likely cause was a slow GitHub machine; a hanging test could not be ruled out. CI now stops and names one.
+
 ## Slice 56: Expiry warnings (2026-12-29)
 
 - Merged with your approval (pull request #15), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/56-expiry-warnings.md`. To undo: revert the merge commit; the migration changes no data.
@@ -30,7 +43,7 @@ What the agents decided while you were away and you may want to know. Newest fir
 - **Every worker needs their own email address**, as everywhere in CoreSuite. A company with workers without email cannot import those.
 - **Right to work and visa dates are not imported.** HR enters them person by person after the import (slice 56). The dashboard lists imported workers without a right to work until that is done; a visa is watched only once its date is entered.
 - **Two additions besides the import**: a dashboard task "Workers missing a mandatory H&S document" (otherwise nobody would notice them; it covers all active workers, so it can also show existing people after a document became mandatory), and set-up step 4 also counts as done once there is an employee.
-- Nobody is emailed by the import. HR assigns H&S documents afterwards, which sends the emails.
+- Nobody is emailed by the import. HR assigns H&S documents afterwards, in one action for up to 500 people (slice 53). That sends the emails; more than 80 people get them over several days.
 - **Who may import**: the four permissions `employees.manage`, `sites.manage`, `sensitive_data.read` and `pay.read` together, because the import chooses the address contracts go to (privacy). Undo: not advised.
 - **Security fix outside the import**: a crafted Word file (template, sample) could keep the server busy for half a minute or longer, or use up its memory. Word files far beyond any real contract are now refused (nested deeper than 256 levels, over 300,000 elements, 10 MB of text and markup, or 10,000 merge tags). A template already stored beyond these limits would fail when an agreement is generated; no normal contract comes near them. Upload a simpler file as a new version in that case.
 - For slice 51 (export and deletion): employees can exist without a candidate.
