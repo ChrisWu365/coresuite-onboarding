@@ -7,9 +7,60 @@ What the agents decided while you were away and you may want to know. Newest fir
 - **Legal**: a New Zealand employment lawyer checks every item marked *Legal* below.
 - End autonomous mode (`AGENTS.md` §4).
 
+## Slice 54: Importing employees from a spreadsheet (2026-12-29)
+
+- Merged with your approval (pull request #13), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/54-spreadsheet-import.md`.
+- **A new way to become an employee.** Until now every employee came from a candidate who signed an agreement and did the H&S induction. An import creates active employees without both. It accepts only people whose start date is today or earlier, and the history says so for each person. Undo before the first import: revert the merge. After an import, neither the database change nor the code can go back to an older version: old code cannot read employees without a candidate.
+- **An import cannot be undone in one step.** People are never deleted; someone imported by mistake can only be offboarded.
+- *Legal*, not checked by a lawyer: the company must keep its signed agreements itself, the app says so. Also to check: whether moving existing staff records into CoreSuite is a "collection" under privacy principle 3A (in force since 1 May 2026). We assume not.
+- **Every worker needs their own email address**, as everywhere in CoreSuite. A company with workers without email cannot import those.
+- **Right to work and visa dates are not imported.** Both are read-only in the app today, so a mistake or a renewed visa could not be corrected. Slice 56 now includes entering and correcting them. Until then an imported worker's visa expiry is not watched; the result page says so.
+- **Two additions besides the import**: a dashboard task "Workers missing a mandatory H&S document" (otherwise nobody would notice them; it covers all active workers, so it can also show existing people after a document became mandatory), and set-up step 4 also counts as done once there is an employee.
+- Nobody is emailed by the import. HR assigns H&S documents afterwards, which sends the emails.
+- **Who may import**: the four permissions `employees.manage`, `sites.manage`, `sensitive_data.read` and `pay.read` together, because the import chooses the address contracts go to (privacy). Undo: not advised.
+- **Security fix outside the import**: a crafted Word file (template, sample) could keep the server busy for half a minute or longer, or use up its memory. Word files far beyond any real contract are now refused (nested deeper than 256 levels, over 300,000 elements, 10 MB of text and markup, or 10,000 merge tags). A template already stored beyond these limits would fail when an agreement is generated; no normal contract comes near them. Upload a simpler file as a new version in that case.
+- For slice 51 (export and deletion): employees can exist without a candidate.
+
+## Slice 61: Safe web server log and honest health check (2026-12-29)
+
+- Merged with your approval (pull request #11), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/61-safe-log-and-health.md`.
+- Privacy: personal links of candidates and H&S readers could be read in the web server's log after a failed request, and in the api's log and Loki when the database was busy. New entries no longer hold them.
+- Old entries: the next deploy replaces the containers, and their logs go with them; Loki deletes after 7 days. A local stack keeps its old entries until its containers are recreated.
+- Links that were logged stay valid until they expire. No server runs, so I replaced none. If a server with real people ever ran an older version, send those people new links.
+- `/api/health` now answers 503 when the database is down. Nobody is told until the outside check is switched on (`deploy/README.md`, "Check from outside").
+- Do not use `/api/health` to restart containers: a database outage would then restart the api again and again.
+
+## Slice 35: Custom roles (2026-12-29)
+
+- Merged with your approval (pull request #9), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/35-custom-roles.md`.
+- Who manages candidates must also hold personal details, health answers and pay rates. Reason: the invited address gets a link that opens all of them. Undo: remove the entry in `PermissionRules.Needs`. (privacy)
+- Changing an employee's email needs `pay.read` and `sensitive_data.read`, because contracts are sent there. (privacy)
+- A member can only be changed or removed by someone who holds every permission of that member's role.
+- AC-31.20 (inviting without seeing pay) can no longer be reached by a stored role.
+- Only an Owner manages roles; an Owner can create a role that may.
+
+## Slice 52: Paged lists (2026-12-29)
+
+- Merged with your approval (pull request #7, #10), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/52-paged-lists-and-global-search.md`.
+- Searching by a part of an email address no longer works; a whole address does. Addresses are encrypted, and matching parts would need weaker protection or decrypting everyone on each search. Undo: not advised.
+- The web server wrote the full address of failed requests to its error log. With search on the server that could hold names, so everything after the "?" is now left out (privacy).
+- "Assign employee" on a site no longer offers people who have left; the server refused them before.
+- Global search is now slice 59 (draft).
+
+## Slice 50: Alerts and outside check (2026-12-29)
+
+- Merged with your approval (pull request #6, #8), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/50-alerts-and-outside-check.md`.
+- Alerts are emailed to `ADMIN_EMAIL` through your Resend account, as soon as `RESEND_API_KEY` and `EMAIL_FROM` are set. This also applies to a local stack with a real key. Undo: remove the `GF_SMTP_*` lines in `docker-compose.yml`.
+- After the first deploy, send a test message from Grafana (`deploy/README.md`, "Alert emails"). Only that proves delivery.
+- The outside check is built and off. To switch it on: `deploy/README.md`, "Check from outside" (a GitHub environment, a new SSH key, five secrets, one variable).
+- Privacy: GitHub gets an SSH key that can only list the names, sizes and checksums of the encrypted backups. When the check is on, its failed runs are public, without names or addresses.
+- GitHub switches the check off after 60 days without activity in the repository.
+- New container `node_exporter` for the disk metric: about 5 MB used, 64 MB limit. The limits now add up to about 3.8 GB of the server's 4 GB.
+- The slow-response alert now needs 20 requests in 10 minutes, so that one slow PDF does not send an email.
+
 ## Slice 49: Closing a candidate after signing (2026-12-29)
 
-- HR can close a candidate who signed, with one of three outcomes. **Waits for your merge**: the background session may not merge or push to `main`, so the work is a draft pull request from `feat/49-closing-after-signing`. Not deployed. To undo after the merge: revert the merge commit; undoing the migration deletes the recorded outcomes (*data loss*).
+- HR can close a candidate who signed, with one of three outcomes. Merged with your approval (pull request #5), not deployed. To undo after the merge: revert the merge commit; undoing the migration deletes the recorded outcomes (*data loss*).
 - *Legal*, not checked by a lawyer: someone who accepted an offer already counts as an employee in New Zealand (Employment Relations Act 2000, sections 5 and 6). The app only records what happened and never says that the agreement ended. The law text was read in search results, not on the official page.
 - *Legal*: "a condition was not met" is only safe when the signed agreement states that condition. The sample agreement now has a heading for it; a company's own template must be checked.
 - *Privacy*: everyone who can open the candidate sees the outcome and the note, for example "right to work". The chosen condition is stored encrypted. Notes are not encrypted, like every note before this slice; for "another condition" the note names it.
