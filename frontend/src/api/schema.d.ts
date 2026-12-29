@@ -2499,6 +2499,154 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/data-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The newest 50 exports of the company, newest first. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DataExportsResponse"];
+                        "application/json": components["schemas"]["DataExportsResponse"];
+                        "text/json": components["schemas"]["DataExportsResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Confirms a new export with a code of the authenticator app. 201 sets a cookie that lets this browser download the file of
+         *     this export once, within 5 minutes, from `GET api/data-exports/{id}/file` (open it as a normal download, not with a
+         *     script request). 400 under `code` for a wrong or used code; 409 under `status` while an export of the company is
+         *     running or the account is locked; 503 when the server is busy. A new request replaces an export not yet started.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateDataExportRequest"];
+                    "text/json": components["schemas"]["CreateDataExportRequest"];
+                    "application/*+json": components["schemas"]["CreateDataExportRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DataExportResponse"];
+                        "application/json": components["schemas"]["DataExportResponse"];
+                        "text/json": components["schemas"]["DataExportResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/documents/{id}/content": {
         parameters: {
             query?: never;
@@ -7516,6 +7664,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data-exports/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The ZIP file `coresuite-export-&lt;date&gt;.zip`, made while it is sent. Once per export. A connection that ends
+         *     early means the file is incomplete. 403 `ticket_invalid` without the cookie of this export, or when the access has
+         *     ended; 409 when the export was already used or it is too late; 503 when the server is busy.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/zip": components["schemas"]["Stream"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/tenants": {
         parameters: {
             query?: never;
@@ -11201,6 +11435,11 @@ export interface components {
             /** Format: uuid */
             contractTemplateId?: null | string;
         };
+        /** @description Confirms an export of the company's data. */
+        CreateDataExportRequest: {
+            /** @description The current 6-digit code of your authenticator app; blanks are ignored. A recovery code does not count. */
+            code: string;
+        };
         /** @description Create a custom role. */
         CreateRoleRequest: {
             /** @description At most 50 characters, without control characters, not used by another role of the tenant (ignoring case). */
@@ -11270,6 +11509,53 @@ export interface components {
          * @enum {unknown}
          */
         DashboardTaskKind: "LinkExpired" | "ToReview" | "ReadyToActivate" | "VisaExpired" | "VisaExpiresSoon" | "EmailFailed" | "ContractsAwaitingSignature" | "HsOutstanding" | "HsMissing" | "LastDayPassed" | "RightToWorkMissing";
+        /** @description One export of the company's data. */
+        DataExportResponse: {
+            /**
+             * Format: uuid
+             * @description The export; also names the file to download.
+             */
+            id: string;
+            /** @description The email of the member who asked for it, as it was then. */
+            requestedByEmail: string;
+            /**
+             * Format: date-time
+             * @description When it was asked for (UTC).
+             */
+            requestedAt: string;
+            /** @description `Prepared`: confirmed, not started yet. `NotStarted`: never started (5 minutes passed, or a newer export replaced it). `Running`: being downloaded. `Completed`: the server sent everything. `Stopped`: cancelled, lost, too slow, or the access ended. `Failed`: the server failed. */
+            status: components["schemas"]["DataExportStatus"];
+            /**
+             * Format: date-time
+             * @description When it ended (UTC); `null` while it has not, and for one that was never started and not replaced.
+             */
+            endedAt: null | string;
+            /**
+             * Format: int32
+             * @description Files in the export; set when `Completed`.
+             */
+            fileCount: null | number | string;
+            /**
+             * Format: int32
+             * @description Files that could not be read; set when `Completed`.
+             */
+            missingFileCount: null | number | string;
+            /**
+             * Format: int64
+             * @description Size of the ZIP file; set when `Completed`.
+             */
+            sizeBytes: null | number | string;
+        };
+        /** @description The exports of the company. */
+        DataExportsResponse: {
+            /** @description The newest 50, newest first. */
+            exports: components["schemas"]["DataExportResponse"][];
+        };
+        /**
+         * @description Serialized by name in JSON and stored by name in the database.
+         * @enum {unknown}
+         */
+        DataExportStatus: "Prepared" | "NotStarted" | "Running" | "Completed" | "Stopped" | "Failed";
         /** @description Metadata of a stored file. The content is served only by the admin download endpoint. */
         DocumentResponse: {
             /** Format: uuid */
@@ -12263,7 +12549,7 @@ export interface components {
          *     value by itself.
          * @enum {unknown}
          */
-        PermissionKey: "candidates.read" | "candidates.manage" | "employees.read" | "employees.manage" | "contracts.read" | "contracts.manage" | "contract_templates.read" | "contract_templates.manage" | "hs.read" | "hs.manage" | "sites.read" | "sites.manage" | "emails.read" | "emails.manage" | "sensitive_data.read" | "health.read" | "pay.read" | "members.read" | "members.invite" | "members.manage" | "roles.manage" | "sensitive_views.read";
+        PermissionKey: "candidates.read" | "candidates.manage" | "employees.read" | "employees.manage" | "contracts.read" | "contracts.manage" | "contract_templates.read" | "contract_templates.manage" | "hs.read" | "hs.manage" | "sites.read" | "sites.manage" | "emails.read" | "emails.manage" | "sensitive_data.read" | "health.read" | "pay.read" | "members.read" | "members.invite" | "members.manage" | "roles.manage" | "sensitive_views.read" | "company_data.export";
         /** @description One member of a company, as the platform administrator sees them. It holds nothing from the company's HR data. */
         PlatformMember: {
             /**

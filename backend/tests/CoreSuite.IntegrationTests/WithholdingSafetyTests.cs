@@ -51,6 +51,7 @@ public class WithholdingSafetyTests(ApiFactory factory)
         ["api/admin/dashboard/activity"] = ["/api/admin/dashboard/activity"],
         ["api/admin/dashboard/setup"] = ["/api/admin/dashboard/setup"],
         ["api/admin/documents/{id:guid}/content"] = [.. documents.Select(id => $"/api/admin/documents/{id}/content")],
+        ["api/admin/data-exports"] = ["/api/admin/data-exports"], // who exported and when; no withheld value
         ["api/admin/email-outbox"] = ["/api/admin/email-outbox"],
         ["api/admin/email-templates"] = ["/api/admin/email-templates"],
         ["api/admin/email-templates/{key}"] = ["/api/admin/email-templates/Invitation"],

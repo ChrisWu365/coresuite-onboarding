@@ -100,7 +100,7 @@ describe('the Members page follows members.read', () => {
 
     expect(linkNames()).toContain('Members')
     // AC-35.1: only who holds `roles.manage` sees Roles, directly under Members.
-    expect(menu().getByText('Settings').parentElement?.textContent).toBe(role === 'Owner' ? 'SettingsMembersRolesEmail log' : 'SettingsMembersEmail log')
+    expect(menu().getByText('Settings').parentElement?.textContent).toBe(role === 'Owner' ? 'SettingsMembersRolesExport dataEmail log' : 'SettingsMembersEmail log')
   })
 
   it('AC-31.15 shows a Member neither the item nor the page', async () => {

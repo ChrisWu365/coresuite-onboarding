@@ -24,6 +24,8 @@ type StatusOf = {
   twoFactor: 'SetUp' | 'NotSetUp'
   // A company on the platform pages. `Expired` is shown next to its status once the last day has passed (AC-34.9).
   tenant: Schemas['TenantStatus'] | 'Expired'
+  // An export of the company's data. `FilesMissing` is a completed one that could not read some files (AC-51.12).
+  dataExport: Schemas['DataExportStatus'] | 'FilesMissing'
 }
 
 export type StatusKind = keyof StatusOf
@@ -81,6 +83,15 @@ const entries: { [K in StatusKind]: Record<StatusOf[K], Entry> } = {
     PastDue: { label: 'Past due', tone: 'warning' },
     Suspended: { label: 'Suspended', tone: 'danger' },
     Expired: { label: 'Expired', tone: 'danger' },
+  },
+  dataExport: {
+    Prepared: { label: 'Starting', tone: 'info' },
+    Running: { label: 'Running', tone: 'info' },
+    Completed: { label: 'Completed', tone: 'success' },
+    FilesMissing: { label: 'Files missing', tone: 'warning' },
+    Stopped: { label: 'Stopped', tone: 'warning' },
+    Failed: { label: 'Failed', tone: 'danger' },
+    NotStarted: { label: 'Not started', tone: 'neutral' },
   },
   email: {
     Pending: { label: 'Pending', tone: 'warning' },

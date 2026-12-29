@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Identity.Export;
 using CoreSuite.Modules.Identity.Features.Me;
 using CoreSuite.Modules.Identity.Features.Members;
 using CoreSuite.Modules.Identity.Features.Members.ChangeMemberRole;
@@ -89,6 +90,9 @@ public static class DependencyInjection
         services.AddScoped<ITenantDirectory, TenantDirectory>();
         services.AddScoped<InvitationAcceptance>();
         services.AddScoped<GetMeHandler>();
+        // Data export (slice 51): the exporting module asks for what it needs of accounts and memberships.
+        services.AddScoped<IDataExportMembers, DataExportMembers>();
+        services.AddScoped<ITenantExportSource, IdentityExportSource>();
 
         // Members slices.
         services.AddScoped<InvitationMail>();

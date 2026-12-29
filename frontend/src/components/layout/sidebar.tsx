@@ -1,6 +1,7 @@
 import { useRouter } from '@tanstack/react-router'
 import {
   Building2,
+  Download,
   UserCog,
   FileSignature,
   FileText,
@@ -41,6 +42,7 @@ const navGroups: { title?: string; items: NavItem[] }[] = [
     items: [
       { label: 'Members', icon: UserCog, to: '/app/members' },
       { label: 'Roles', icon: ShieldUser, to: '/app/roles' },
+      { label: 'Export data', icon: Download, to: '/app/export' },
       { label: 'Email log', icon: Mail, to: '/app/email-outbox' },
     ],
   },

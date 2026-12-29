@@ -2,6 +2,7 @@ using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.ContractTemplates;
 using CoreSuite.Modules.Hr.Contracts;
+using CoreSuite.Modules.Hr.DataExports;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.Modules.Hr.Employees;
@@ -47,6 +48,8 @@ public sealed class HrDbContext : MultiTenantDbContext
 
     public DbSet<ContractTemplateVersion> ContractTemplateVersions => Set<ContractTemplateVersion>();
 
+    public DbSet<DataExport> DataExports => Set<DataExport>();
+
     public DbSet<Document> Documents => Set<Document>();
 
     public DbSet<DocumentType> DocumentTypes => Set<DocumentType>();
@@ -85,6 +88,7 @@ public sealed class HrDbContext : MultiTenantDbContext
         modelBuilder.ApplyConfiguration(new ContractSignatureConfiguration());
         modelBuilder.ApplyConfiguration(new ContractTemplateConfiguration());
         modelBuilder.ApplyConfiguration(new ContractTemplateVersionConfiguration());
+        modelBuilder.ApplyConfiguration(new DataExportConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentTypeConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentConfiguration());
         modelBuilder.ApplyConfiguration(new EmailOutboxConfiguration());

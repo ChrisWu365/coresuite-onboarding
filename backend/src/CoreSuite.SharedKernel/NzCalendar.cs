@@ -5,6 +5,10 @@ public static class NzCalendar
 {
     private static readonly TimeZoneInfo Auckland = TimeZoneInfo.FindSystemTimeZoneById("Pacific/Auckland");
 
+    /// <summary>A moment as New Zealanders read it: <c>4 March 2026 at 14:05</c>.</summary>
+    public static string DateAndTime(DateTimeOffset moment) =>
+        TimeZoneInfo.ConvertTime(moment, Auckland).ToString("d MMMM yyyy 'at' HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>The New Zealand calendar day of the moment.</summary>
     public static DateOnly Today(DateTimeOffset now) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, Auckland).DateTime);
 

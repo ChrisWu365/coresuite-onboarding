@@ -34,11 +34,11 @@ public class TenantRolePermissionTests
     }
 
     [Fact]
-    public void Member_only_reads_and_Admin_lacks_only_role_management_and_the_view_log()
+    public void Member_only_reads_and_Admin_lacks_only_role_management_the_view_log_and_the_data_export()
     {
         Assert.All(RolePermissions.For(SystemRole.Member), permission => Assert.EndsWith("Read", permission.ToString(), StringComparison.Ordinal));
         Assert.DoesNotContain(PermissionKey.SensitiveDataRead, RolePermissions.For(SystemRole.Member));
-        Assert.Equal([PermissionKey.RolesManage, PermissionKey.SensitiveViewsRead], Enum.GetValues<PermissionKey>().Except(RolePermissions.For(SystemRole.Admin)));
+        Assert.Equal([PermissionKey.RolesManage, PermissionKey.SensitiveViewsRead, PermissionKey.CompanyDataExport], Enum.GetValues<PermissionKey>().Except(RolePermissions.For(SystemRole.Admin)));
     }
 
     [Theory]

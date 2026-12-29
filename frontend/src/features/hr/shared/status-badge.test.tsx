@@ -67,6 +67,15 @@ const expected: Record<StatusKind, Row[]> = {
     ['Failed', 'Failed', 'danger'],
     ['Cancelled', 'Cancelled', 'neutral'],
   ],
+  dataExport: [
+    ['Prepared', 'Starting', 'info'],
+    ['Running', 'Running', 'info'],
+    ['Completed', 'Completed', 'success'],
+    ['FilesMissing', 'Files missing', 'warning'],
+    ['Stopped', 'Stopped', 'warning'],
+    ['Failed', 'Failed', 'danger'],
+    ['NotStarted', 'Not started', 'neutral'],
+  ],
 }
 
 const cases = (Object.keys(expected) as StatusKind[]).flatMap((kind) => expected[kind].map((row) => [kind, ...row] as const))

@@ -51,11 +51,12 @@ public class CustomRoleRulesTests
     }
 
     [Fact]
-    [Trait("AC", "AC-35.17")]
-    public void Only_managing_candidates_needs_other_permissions_and_they_are_the_three_details()
+    [Trait("AC", "AC-35.17"), Trait("AC", "AC-51.1")]
+    public void Only_managing_candidates_and_the_data_export_need_other_permissions()
     {
         Assert.Equal([SensitiveDataRead, HealthRead, PayRead], PermissionRules.Needs(CandidatesManage));
-        Assert.All(Enum.GetValues<PermissionKey>().Except([CandidatesManage]), permission => Assert.Empty(PermissionRules.Needs(permission)));
+        Assert.Equal([SensitiveDataRead, HealthRead, PayRead, SensitiveViewsRead], PermissionRules.Needs(CompanyDataExport));
+        Assert.All(Enum.GetValues<PermissionKey>().Except([CandidatesManage, CompanyDataExport]), permission => Assert.Empty(PermissionRules.Needs(permission)));
         Assert.Equal([HealthRead, PayRead], PermissionRules.Missing(new HashSet<PermissionKey> { CandidatesManage, SensitiveDataRead }));
     }
 

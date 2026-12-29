@@ -107,6 +107,7 @@ public static partial class DependencyInjection
 
         AddCandidateSlices(services);
         AddBulkSlices(services);
+        AddDataExports(services);
 
         // Employee slices.
         services.AddSingleton<IValidator<UpdateEmployeeRequest>, UpdateEmployeeValidator>();
@@ -211,10 +212,9 @@ public static partial class DependencyInjection
 
     /// <summary>
     /// Applies pending migrations of the <c>hr</c> schema (which also seed the document types), grants the application role its tables,
-    /// then, for every tenant in its own scope, adds the email templates it lacks and fills the email fingerprints of rows that
-    /// predate them. All of it runs with the owner's connection (Slice 30); the application itself never does.
-    /// Synchronous on purpose: no request is served before it is done, and a duplicate employee email stops the
-    /// application with a message naming the employee ids.
+    /// then, for every tenant in its own scope, adds the email templates it lacks, fills the email fingerprints of rows that predate
+    /// them and fails interrupted exports. All of it runs with the owner's connection (Slice 30); the application itself never does.
+    /// Synchronous on purpose: no request is served before it is done, and a duplicate employee email stops it, naming the ids.
     /// </summary>
     public static async Task InitializeHrModuleAsync(this IServiceProvider services)
     {
@@ -226,7 +226,7 @@ public static partial class DependencyInjection
             var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
             db.UseOwnerConnection(configuration);
             await db.Database.MigrateAsync();
-            await DatabaseRoleSetup.GrantAsync(configuration, HrDbContext.Schema, [PortalLinkTenants.Function], ["sensitive_views"]);
+            await DatabaseRoleSetup.GrantAsync(configuration, HrDbContext.Schema, [PortalLinkTenants.Function], ["sensitive_views"], ["data_exports"]);
         }
 
         await using (var scope = services.CreateAsyncScope())
@@ -242,6 +242,7 @@ public static partial class DependencyInjection
                 db.UseOwnerConnection(configuration);
                 await EmailTemplateSeeder.SeedAsync(db, CancellationToken.None);
                 await EmailFingerprintBackfill.RunAsync(db, provider.GetRequiredService<IFieldProtector>(), CancellationToken.None);
+                await FailInterruptedExportsAsync(db);
             });
         }
     }

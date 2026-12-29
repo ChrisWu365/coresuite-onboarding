@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Net.Http.Headers;
 
@@ -13,9 +14,18 @@ public sealed class NoStoreAttribute : ResultFilterAttribute
 {
     public override void OnResultExecuting(ResultExecutingContext context)
     {
-        var headers = context.HttpContext.Response.Headers;
+        // A streamed download (slice 51) has started its response before the action ends; it has set both itself.
+        if (!context.HttpContext.Response.HasStarted)
+        {
+            Apply(context.HttpContext.Response.Headers);
+        }
+
+        base.OnResultExecuting(context);
+    }
+
+    public static void Apply(IHeaderDictionary headers)
+    {
         headers.CacheControl = "no-store";
         headers[HeaderNames.XContentTypeOptions] = "nosniff";
-        base.OnResultExecuting(context);
     }
 }

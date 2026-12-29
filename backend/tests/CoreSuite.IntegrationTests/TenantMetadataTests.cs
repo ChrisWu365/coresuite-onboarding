@@ -29,6 +29,7 @@ public class TenantMetadataTests(ApiFactory factory)
                 : pattern.StartsWith("api/admin/", StringComparison.OrdinalIgnoreCase) ? TenantAccessMode.Member
                 : pattern.StartsWith("api/platform/", StringComparison.OrdinalIgnoreCase) ? TenantAccessMode.Platform
                 : pattern.StartsWith("api/public/", StringComparison.OrdinalIgnoreCase) ? TenantAccessMode.PortalLink
+                : string.Equals(pattern, "api/data-exports/{id:guid}/file", StringComparison.Ordinal) ? TenantAccessMode.ExportTicket
                 : (TenantAccessMode?)null;
             Assert.True(expected is not null, $"{pattern} is under api/ but is neither an admin, a platform nor a public route.");
             Assert.True(mode == expected, $"{endpoint.DisplayName}: expected {expected}, found {mode?.ToString() ?? "no metadata"}.");
