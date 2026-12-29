@@ -1,5 +1,6 @@
 using CoreSuite.Modules.Identity.Features.Members;
 using CoreSuite.Modules.Identity.Members;
+using CoreSuite.Modules.Identity.Platform.Deletion;
 using CoreSuite.Modules.Identity.Security;
 using CoreSuite.Modules.Identity.Tenants;
 using CoreSuite.SharedKernel;
@@ -20,9 +21,13 @@ public static class PlatformData
     {
         var hasAccess = (await directory.ListIdsWithAccessAsync(ct)).Contains(tenant.Id);
         var members = await db.TenantMembers.CountAsync(member => member.TenantId == tenant.Id, ct);
+        var deletion = await db.TenantDeletions.AsNoTracking()
+            .SingleOrDefaultAsync(row => row.TenantId == tenant.Id && row.Status == TenantDeletionStatus.Scheduled, ct);
         return new TenantDetail(
             tenant.Id, tenant.Name, tenant.Status, hasAccess, tenant.ExpiresOn(), tenant.CreatedAt, members, tenant.Version,
-            tenant.AllowedStatuses(), await db.OwnerOfAsync(tenant.Id, now, ct), tenant.ReplyTo);
+            tenant.AllowedStatuses(), await db.OwnerOfAsync(tenant.Id, now, ct), tenant.ReplyTo,
+            deletion is null ? null : new TenantDeletionState(deletion.RequestedAt, deletion.DueAt, deletion.Reason, deletion.HeldAt is not null),
+            tenant.Status != TenantStatus.Leaving && tenant.Id != DefaultTenant.Id);
     }
 
     /// <summary>An Owner exists, or an Owner invitation is open, or neither (AC-34.26). Every query names the tenant.</summary>

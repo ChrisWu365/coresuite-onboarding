@@ -3,6 +3,9 @@ using Npgsql;
 
 namespace CoreSuite.SharedKernel.Database;
 
+/// <summary>A table on which the application role holds only <paramref name="Rights"/> (a fixed list in SQL, columns included), never a value from outside.</summary>
+public sealed record TableRights(string Table, string Rights);
+
 /// <summary>
 /// Start-up work on the database roles (Slice 30), done with the owner's connection: refuse an unsafe application role, create the
 /// restricted role and set its password (and its three session timeouts, see <c>Timeouts</c>), and grant it the tables of a schema after that schema's migrations. The statements are
@@ -71,10 +74,11 @@ public static class DatabaseRoleSetup
     /// <summary>
     /// Gives the application role the tables and sequences of <paramref name="schema"/> (read and write, but no right on the migration
     /// history, no right to create or alter anything) and the named functions. The tables named in <paramref name="appendOnlyTables"/> lose
-    /// update, delete and truncate again; those in <paramref name="noDeleteTables"/> lose delete and truncate. Run after the schema's migrations, at every start, so a
+    /// update, delete and truncate again; those in <paramref name="noDeleteTables"/> lose delete and truncate; those in
+    /// <paramref name="limitedTables"/> keep only the rights named there. Run after the schema's migrations, at every start, so a
     /// table added by a later migration needs no manual SQL.
     /// </summary>
-    public static async Task GrantAsync(IConfiguration configuration, string schema, string[] functions, string[]? appendOnlyTables = null, string[]? noDeleteTables = null, CancellationToken cancellationToken = default)
+    public static async Task GrantAsync(IConfiguration configuration, string schema, string[] functions, string[]? appendOnlyTables = null, string[]? noDeleteTables = null, TableRights[]? limitedTables = null, CancellationToken cancellationToken = default)
     {
         var role = Quote(DatabaseSettings.Application(configuration).Username);
         var quotedSchema = Quote(schema);
@@ -96,6 +100,13 @@ public static class DatabaseRoleSetup
         {
             // Records whose state changes but that nobody may remove (slice 51, AC-51.13).
             statements.Add($"REVOKE DELETE, TRUNCATE ON TABLE {quotedSchema}.{Quote(table)} FROM {role}");
+        }
+
+        foreach (var (table, rights) in limitedTables ?? [])
+        {
+            // Everything goes (with the column rights), then only what is named comes back (slice 60).
+            statements.Add($"REVOKE ALL ON TABLE {quotedSchema}.{Quote(table)} FROM {role}");
+            statements.Add($"GRANT {rights} ON TABLE {quotedSchema}.{Quote(table)} TO {role}");
         }
 
         foreach (var function in functions)

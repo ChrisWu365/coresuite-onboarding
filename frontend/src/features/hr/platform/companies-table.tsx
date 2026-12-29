@@ -2,6 +2,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { ClickableRow } from '@/components/ui/clickable-row'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatNzDate } from '@/features/hr/shared/format-date-time'
+import { deletionText } from './deletion-text'
 import type { TenantListItem } from './platform-api'
 import { TenantBadges, lastDayText } from './tenant-badges'
 
@@ -30,7 +31,7 @@ export function CompaniesTable({ companies }: Readonly<{ companies: readonly Ten
             <TableCell>
               <TenantBadges company={company} />
             </TableCell>
-            <TableCell>{lastDayText(company.expiresOn)}</TableCell>
+            <TableCell>{company.status === 'Leaving' ? deletionText(company) : lastDayText(company.expiresOn)}</TableCell>
             <TableCell>{formatNzDate(company.createdAt)}</TableCell>
             <TableCell>{Number(company.activeMembers)}</TableCell>
           </ClickableRow>

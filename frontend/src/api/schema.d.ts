@@ -7750,6 +7750,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/tenant-deletions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The deleted companies, newest first. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DeletedTenant"][];
+                        "application/json": components["schemas"]["DeletedTenant"][];
+                        "text/json": components["schemas"]["DeletedTenant"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/tenants": {
         parameters: {
             query?: never;
@@ -7938,6 +7998,201 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/tenants/{id}/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Asks for the deletion of the company: it is closed at once (status `Leaving`) and deleted 90 days later. 400 under `companyName`
+         *     for a name that does not match (the code is not used up), under `code` for a wrong or used code; 409 `tenant_stale`,
+         *     `tenant_leaving`, `first_company` or `account_locked`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ScheduleTenantDeletionRequest"];
+                    "text/json": components["schemas"]["ScheduleTenantDeletionRequest"];
+                    "application/*+json": components["schemas"]["ScheduleTenantDeletionRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TenantDetail"];
+                        "application/json": components["schemas"]["TenantDetail"];
+                        "text/json": components["schemas"]["TenantDetail"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/tenants/{id}/deletion/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancels the waiting deletion: the company gets the status it had. 404 once it is deleted, 409 `tenant_stale` or `not_leaving`. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CancelTenantDeletionRequest"];
+                    "text/json": components["schemas"]["CancelTenantDeletionRequest"];
+                    "application/*+json": components["schemas"]["CancelTenantDeletionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TenantDetail"];
+                        "application/json": components["schemas"]["TenantDetail"];
+                        "text/json": components["schemas"]["TenantDetail"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -10816,6 +11071,14 @@ export interface components {
             /** @description Every distinct id that was sent, once, by name; unknown ones last. */
             people: components["schemas"]["BulkPerson"][];
         };
+        /** @description Cancel the waiting deletion of a company. */
+        CancelTenantDeletionRequest: {
+            /**
+             * Format: uint32
+             * @description The `version` the page was loaded with.
+             */
+            version: number | string;
+        };
         /** @description The unsigned employment agreement generated for a candidate; download the PDF through the document content endpoint. */
         CandidateAgreement: {
             /**
@@ -11556,6 +11819,57 @@ export interface components {
          * @enum {unknown}
          */
         DataExportStatus: "Prepared" | "NotStarted" | "Running" | "Completed" | "Stopped" | "Failed";
+        /** @description How many rows of one kind were deleted. */
+        DeletedRowCount: {
+            /** @description The table, as `schema.table`. */
+            name: string;
+            /**
+             * Format: int64
+             * @description The number of rows.
+             */
+            count: number | string;
+        };
+        /** @description The proof that a company was deleted. It holds no name, person or address. */
+        DeletedTenant: {
+            /**
+             * Format: uuid
+             * @description The id of the deletion.
+             */
+            id: string;
+            /** @description The id the company had. */
+            tenantId: string;
+            /** @description Why, from a fixed list. */
+            reason: components["schemas"]["TenantDeletionReason"];
+            /**
+             * Format: date-time
+             * @description When it was asked for.
+             */
+            requestedAt: string;
+            /**
+             * Format: uuid
+             * @description The account id of the administrator who asked.
+             */
+            requestedBy: string;
+            /**
+             * Format: date-time
+             * @description When the company's rows were deleted.
+             */
+            deletedAt: string;
+            /** @description `DeletingFiles` while files are left, then `Completed`. */
+            status: components["schemas"]["TenantDeletionStatus"];
+            /** @description Deleted rows per kind of data. */
+            rowCounts: components["schemas"]["DeletedRowCount"][];
+            /**
+             * Format: int32
+             * @description How many files the company had.
+             */
+            fileCount: number | string;
+            /**
+             * Format: int32
+             * @description How many of them are still to be deleted.
+             */
+            filesLeft: number | string;
+        };
         /** @description Metadata of a stored file. The content is served only by the admin download endpoint. */
         DocumentResponse: {
             /** Format: uuid */
@@ -12457,6 +12771,13 @@ export interface components {
             isOwner: boolean;
             /** @description Every permission the role holds, in this tenant only. */
             permissions: components["schemas"]["PermissionKey"][];
+            /**
+             * Format: date-time
+             * @description When a leaving company is deleted; empty when it is not leaving or its deletion is on hold.
+             */
+            deletionDueAt: null | string;
+            /** @description True when the company is leaving and no day is set: its deletion is on hold. */
+            deletionOnHold: boolean;
         };
         /** @description Who HR can activate next, and how many are waiting. */
         NextToActivateResponse: {
@@ -12729,6 +13050,20 @@ export interface components {
             kiwiSaverRate: null | number | string;
             bankAccount: null | string;
         };
+        /** @description Ask for the deletion of a company. */
+        ScheduleTenantDeletionRequest: {
+            /** @description The company's exact name, typed by hand. */
+            companyName: string;
+            /** @description Why, from a fixed list. */
+            reason: components["schemas"]["TenantDeletionReason"];
+            /** @description A new code of the administrator's authenticator app. */
+            code: string;
+            /**
+             * Format: uint32
+             * @description The `version` the page was loaded with.
+             */
+            version: number | string;
+        };
         /** @description Body of the send action. */
         SendContractRequest: {
             /**
@@ -12935,6 +13270,33 @@ export interface components {
             kiwiSaverRate: null | number | string;
             bankAccount: null | string;
         };
+        /**
+         * @description Why a company is deleted: a fixed list, so that the proof can hold no personal data.
+         * @enum {unknown}
+         */
+        TenantDeletionReason: "CompanyAsked" | "ContractEnded" | "TrialEnded" | "CreatedByMistake";
+        /** @description The waiting deletion of a company. */
+        TenantDeletionState: {
+            /**
+             * Format: date-time
+             * @description When it was asked for.
+             */
+            requestedAt: string;
+            /**
+             * Format: date-time
+             * @description When the company is deleted, 90 days after the request. A deletion on hold is not deleted then.
+             */
+            dueAt: string;
+            /** @description Why, from a fixed list. */
+            reason: components["schemas"]["TenantDeletionReason"];
+            /** @description True after a restore of a backup: the company is never deleted by itself; cancel, and ask again if it really leaves. */
+            onHold: boolean;
+        };
+        /**
+         * @description Where a deletion stands. Stored as text.
+         * @enum {unknown}
+         */
+        TenantDeletionStatus: "Scheduled" | "Cancelled" | "DeletingFiles" | "Completed";
         /** @description One company with what the platform administrator may do next. */
         TenantDetail: {
             /** @description The company id. */
@@ -12971,6 +13333,9 @@ export interface components {
             owner: components["schemas"]["OwnerState"];
             /** @description The address replies to the company's emails go to; empty when none is set. */
             replyTo: null | string;
+            deletion: null | components["schemas"]["TenantDeletionState"];
+            /** @description True when a deletion can be asked for: not the first company and not leaving. */
+            canBeDeleted: boolean;
         };
         /** @description One company in the platform list. It holds nothing about the people employed there (AC-34.9). */
         TenantListItem: {
@@ -13002,12 +13367,19 @@ export interface components {
              * @description The row version. Send it back unchanged with every change so a second administrator's change is noticed.
              */
             version: number | string;
+            /**
+             * Format: date-time
+             * @description When a leaving company is deleted; empty when it is not leaving or its deletion is on hold.
+             */
+            deletionDueAt: null | string;
+            /** @description True when the deletion waits for the administrator after a restore of a backup. */
+            deletionOnHold: boolean;
         };
         /**
          * @description Serialized by name in JSON and stored by name in the database.
          * @enum {unknown}
          */
-        TenantStatus: "Trial" | "Active" | "PastDue" | "Suspended";
+        TenantStatus: "Trial" | "Active" | "PastDue" | "Suspended" | "Leaving";
         /** @description Where the test email went. */
         TestEmailResponse: {
             /** @description The signed-in admin's own address. */

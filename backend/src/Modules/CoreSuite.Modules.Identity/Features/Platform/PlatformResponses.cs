@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using CoreSuite.Modules.Identity.Platform.Deletion;
 using CoreSuite.Modules.Identity.Tenants;
 
 namespace CoreSuite.Modules.Identity.Features.Platform;
@@ -12,6 +13,8 @@ namespace CoreSuite.Modules.Identity.Features.Platform;
 /// <param name="CreatedAt">When the company was created.</param>
 /// <param name="ActiveMembers">How many people are members of the company now.</param>
 /// <param name="Version">The row version. Send it back unchanged with every change so a second administrator's change is noticed.</param>
+/// <param name="DeletionDueAt">When a leaving company is deleted; empty when it is not leaving or its deletion is on hold.</param>
+/// <param name="DeletionOnHold">True when the deletion waits for the administrator after a restore of a backup.</param>
 public sealed record TenantListItem(
     string Id,
     string Name,
@@ -20,7 +23,9 @@ public sealed record TenantListItem(
     DateOnly? ExpiresOn,
     DateTimeOffset CreatedAt,
     int ActiveMembers,
-    uint Version);
+    uint Version,
+    DateTimeOffset? DeletionDueAt,
+    bool DeletionOnHold);
 
 /// <summary>One company with what the platform administrator may do next.</summary>
 /// <param name="Id">The company id.</param>
@@ -34,6 +39,8 @@ public sealed record TenantListItem(
 /// <param name="AllowedStatuses">The statuses the company may move to from its current one, from the state machine; any other is refused with 409.</param>
 /// <param name="Owner">Whether the company has an Owner, and whether an Owner invitation is open.</param>
 /// <param name="ReplyTo">The address replies to the company's emails go to; empty when none is set.</param>
+/// <param name="Deletion">The waiting deletion; empty when the company is not leaving.</param>
+/// <param name="CanBeDeleted">True when a deletion can be asked for: not the first company and not leaving.</param>
 public sealed record TenantDetail(
     string Id,
     string Name,
@@ -45,7 +52,16 @@ public sealed record TenantDetail(
     uint Version,
     IReadOnlyList<TenantStatus> AllowedStatuses,
     OwnerState Owner,
-    string? ReplyTo);
+    string? ReplyTo,
+    TenantDeletionState? Deletion,
+    bool CanBeDeleted);
+
+/// <summary>The waiting deletion of a company.</summary>
+/// <param name="RequestedAt">When it was asked for.</param>
+/// <param name="DueAt">When the company is deleted, 90 days after the request. A deletion on hold is not deleted then.</param>
+/// <param name="Reason">Why, from a fixed list.</param>
+/// <param name="OnHold">True after a restore of a backup: the company is never deleted by itself; cancel, and ask again if it really leaves.</param>
+public sealed record TenantDeletionState(DateTimeOffset RequestedAt, DateTimeOffset DueAt, TenantDeletionReason Reason, bool OnHold);
 
 /// <summary>Where a company stands on its first Owner.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<OwnerKind>))]

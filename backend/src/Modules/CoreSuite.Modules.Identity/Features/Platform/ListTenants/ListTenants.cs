@@ -1,4 +1,5 @@
 using CoreSuite.SharedKernel;
+using CoreSuite.Modules.Identity.Platform.Deletion;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Identity.Features.Platform.ListTenants;
@@ -15,8 +16,13 @@ public sealed class ListTenantsHandler(IdentityDbContext db, ITenantDirectory di
         var members = await db.TenantMembers.GroupBy(member => member.TenantId).Select(group => new { TenantId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(row => row.TenantId, row => row.Count, ct);
         var open = (await directory.ListIdsWithAccessAsync(ct)).ToHashSet();
-        return [.. tenants.Select(tenant => new TenantListItem(
-            tenant.Id, tenant.Name, tenant.Status, open.Contains(tenant.Id), tenant.ExpiresOn(), tenant.CreatedAt,
-            members.GetValueOrDefault(tenant.Id), tenant.Version))];
+        var deletions = await db.ScheduledDeletionsAsync([.. tenants.Select(tenant => tenant.Id)], ct);
+        return [.. tenants.Select(tenant =>
+        {
+            var deletion = deletions.GetValueOrDefault(tenant.Id);
+            return new TenantListItem(
+                tenant.Id, tenant.Name, tenant.Status, open.Contains(tenant.Id), tenant.ExpiresOn(), tenant.CreatedAt,
+                members.GetValueOrDefault(tenant.Id), tenant.Version, deletion?.ShownDueAt, deletion?.HeldAt is not null);
+        })];
     }
 }

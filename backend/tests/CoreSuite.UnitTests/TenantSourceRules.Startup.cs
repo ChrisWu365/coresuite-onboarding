@@ -20,6 +20,8 @@ internal static partial class TenantSourceRules
         "CoreSuite.SharedKernel/Database/DatabaseRoleSetup.cs",
         "Modules/CoreSuite.Modules.Hr/DependencyInjection.cs",
         "Modules/CoreSuite.Modules.Identity/DependencyInjection.cs",
+        // The step after a restore, before the first request (slice 60).
+        "Modules/CoreSuite.Modules.Identity/Platform/Deletion/RestoredDatabase.cs",
     ];
 
     private static readonly string[] OwnerSettingWords = ["ConnectionStrings:Owner", "GetConnectionString(\"Owner\")", "OwnerConnection"];

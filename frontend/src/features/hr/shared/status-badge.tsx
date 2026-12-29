@@ -83,6 +83,7 @@ const entries: { [K in StatusKind]: Record<StatusOf[K], Entry> } = {
     PastDue: { label: 'Past due', tone: 'warning' },
     Suspended: { label: 'Suspended', tone: 'danger' },
     Expired: { label: 'Expired', tone: 'danger' },
+    Leaving: { label: 'Leaving', tone: 'warning' },
   },
   dataExport: {
     Prepared: { label: 'Starting', tone: 'info' },

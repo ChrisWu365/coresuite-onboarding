@@ -52,4 +52,10 @@ public enum AuditAction
 
     /// <summary>A custom role was deleted; the subject is the role, the note keeps its name.</summary>
     RoleDeleted,
+
+    /// <summary>A platform administrator asked for the deletion of a company (slice 60).</summary>
+    TenantDeletionScheduled,
+
+    /// <summary>A platform administrator cancelled the deletion of a company.</summary>
+    TenantDeletionCancelled,
 }

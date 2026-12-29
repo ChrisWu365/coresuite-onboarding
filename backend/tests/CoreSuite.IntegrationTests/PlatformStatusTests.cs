@@ -20,6 +20,8 @@ public class PlatformStatusTests(ApiFactory factory)
         [TenantStatus.Active] = [TenantStatus.PastDue, TenantStatus.Suspended],
         [TenantStatus.PastDue] = [TenantStatus.Active, TenantStatus.Suspended],
         [TenantStatus.Suspended] = [TenantStatus.Active],
+        // A leaving company is offered no status change (slice 60).
+        [TenantStatus.Leaving] = [],
     };
 
     public static TheoryData<TenantStatus, TenantStatus> Moves()
@@ -47,6 +49,7 @@ public class PlatformStatusTests(ApiFactory factory)
                 case TenantStatus.Active: tenant.Activate(); break;
                 case TenantStatus.PastDue: tenant.Activate(); tenant.MarkPastDue(); break;
                 case TenantStatus.Suspended: tenant.Suspend(); break;
+                case TenantStatus.Leaving: tenant.ScheduleDeletion(); break;
             }
         });
         return await GetAsync(admin, created.Id);
@@ -156,6 +159,6 @@ public class PlatformStatusTests(ApiFactory factory)
         Assert.True(rows.IndexOf(rows.Single(row => row.Id == second.Id)) < rows.IndexOf(rows.Single(row => row.Id == first.Id)), "Newest first.");
         using var document = JsonDocument.Parse(text);
         var names = document.RootElement.EnumerateArray().SelectMany(row => row.EnumerateObject().Select(property => property.Name)).Distinct().Order().ToList();
-        Assert.Equal(["activeMembers", "createdAt", "expiresOn", "hasAccess", "id", "name", "status", "version"], names);
+        Assert.Equal(["activeMembers", "createdAt", "deletionDueAt", "deletionOnHold", "expiresOn", "hasAccess", "id", "name", "status", "version"], names);
     }
 }

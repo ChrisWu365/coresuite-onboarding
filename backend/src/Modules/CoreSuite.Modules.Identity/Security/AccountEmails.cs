@@ -19,6 +19,16 @@ public static class AccountEmailKinds
     public const string TwoFactorReset = "TwoFactorReset";
 
     public const string DataExportStarted = "DataExportStarted";
+
+    public const string CompanyDeletionScheduled = "CompanyDeletionScheduled";
+
+    public const string CompanyDeletionCancelled = "CompanyDeletionCancelled";
+
+    public const string CompanyDeletionReminder = "CompanyDeletionReminder";
+
+    public const string CompanyDeleted = "CompanyDeleted";
+
+    public const string CompanyDeletionProof = "CompanyDeletionProof";
 }
 
 /// <summary>One plain-text account email waiting to be sent.</summary>

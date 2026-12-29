@@ -20,9 +20,10 @@ public sealed class TenantAccessGuard(IdentityDbContext db)
     /// <summary>
     /// The member's access (tenant, role, permissions) when the user is a member and the tenant has access; <see cref="TenantAccessErrors.Required"/> when none is named,
     /// <see cref="TenantAccessErrors.NotAllowed"/> for a non-member (checked first, so a non-member never learns the status),
-    /// then <see cref="TenantAccessErrors.Suspended"/> or <see cref="TenantAccessErrors.Expired"/> (suspended wins).
+    /// then <see cref="TenantAccessErrors.Leaving"/>, <see cref="TenantAccessErrors.Suspended"/> or <see cref="TenantAccessErrors.Expired"/> (suspended wins).
     /// </summary>
-    public async Task<Result<MemberAccess>> CheckAsync(string? userId, string? tenantId, CancellationToken cancellationToken)
+    public async Task<Result<MemberAccess>> CheckAsync(
+        string? userId, string? tenantId, CancellationToken cancellationToken, bool forExport = false)
     {
         if (string.IsNullOrWhiteSpace(tenantId))
         {
@@ -48,13 +49,24 @@ public sealed class TenantAccessGuard(IdentityDbContext db)
         }
 
         var now = DateTimeOffset.UtcNow;
-        if (!found.tenant.IsOpenOn(now))
+        var leaving = found.tenant.Status == TenantStatus.Leaving;
+        if (forExport ? !found.tenant.IsOpenForExportOn(now) : !found.tenant.IsOpenOn(now))
         {
-            return Result.Failure<MemberAccess>(found.tenant.Status == TenantStatus.Suspended ? TenantAccessErrors.Suspended : TenantAccessErrors.Expired);
+            // Leaving first: its expiry may have passed too, and that is not the reason to name.
+            return Result.Failure<MemberAccess>(found.tenant.Status switch
+            {
+                TenantStatus.Leaving => TenantAccessErrors.Leaving,
+                TenantStatus.Suspended => TenantAccessErrors.Suspended,
+                _ => TenantAccessErrors.Expired,
+            });
         }
 
         var summary = new TenantSummary(found.tenant.Id, found.tenant.Name, found.tenant.Status, HasAccess: true);
-        return Result.Success(new MemberAccess(summary, found.role.Permissions));
+        // While leaving, the one permission that still means something is the export (AC-60.6).
+        IReadOnlySet<PermissionKey> permissions = leaving
+            ? found.role.Permissions.Where(permission => permission == PermissionKey.CompanyDataExport).ToHashSet()
+            : found.role.Permissions.ToHashSet();
+        return Result.Success(new MemberAccess(summary, permissions));
     }
 
     /// <summary>

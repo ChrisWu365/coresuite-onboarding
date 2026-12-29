@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Identity.Platform.Deletion;
 using CoreSuite.Modules.Identity.Tenants;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,14 +21,21 @@ public sealed class GetMeHandler(IdentityDbContext db)
                 orderby tenant.Name, tenant.Id
                 select new { tenant, role }).AsNoTracking().ToListAsync(cancellationToken);
             var now = DateTimeOffset.UtcNow;
-            tenants = [.. rows.Select(row => new MeTenant(
-                row.tenant.Id,
-                row.tenant.Name,
-                row.tenant.Status,
-                row.tenant.IsOpenOn(now),
-                row.role.Name,
-                row.role.SystemKey == SystemRole.Owner,
-                [.. row.role.Permissions.Order()]))];
+            var deletions = await db.ScheduledDeletionsAsync([.. rows.Select(row => row.tenant.Id)], cancellationToken);
+            tenants = [.. rows.Select(row =>
+            {
+                var deletion = deletions.GetValueOrDefault(row.tenant.Id);
+                return new MeTenant(
+                    row.tenant.Id,
+                    row.tenant.Name,
+                    row.tenant.Status,
+                    row.tenant.IsOpenOn(now),
+                    row.role.Name,
+                    row.role.SystemKey == SystemRole.Owner,
+                    [.. row.role.Permissions.Order()],
+                    deletion?.ShownDueAt,
+                    deletion?.HeldAt is not null);
+            })];
             isPlatformAdmin = await db.PlatformAdmins.AnyAsync(admin => admin.UserId == user, cancellationToken);
         }
 

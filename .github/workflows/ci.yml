@@ -437,6 +437,8 @@ jobs:
         run: |
           docker compose down -v
           backup=$(ls "$RUNNER_TEMP"/fetched/*.tar.age)
+          # As if a company had been deleted after this backup: the restore must delete it again (AC-60.21).
+          cp "$RUNNER_TEMP/restore-state.json.jsonl" "$RUNNER_TEMP/fetched/deleted-companies.jsonl"
           bash deploy/restore.sh "$backup" --identity "$RUNNER_TEMP/backup-keys/age.txt"
           # Now there is data: a second restore must refuse (AC-36.10).
           if output=$(bash deploy/restore.sh "$backup" --identity "$RUNNER_TEMP/backup-keys/age.txt" 2>&1) || ! grep -q 'already holds data' <<< "$output"; then

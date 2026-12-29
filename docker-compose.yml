@@ -91,6 +91,8 @@ services:
     volumes:
       - storage:/app/storage
       - keys:/app/keys
+      # The list of deleted companies: a volume of its own, because a restore replaces the other two and the database.
+      - deletions:/app/deletions
     mem_limit: 1g
     logging: *default-logging
 
@@ -223,6 +225,7 @@ volumes:
   pgdata:
   storage:
   keys:
+  deletions:
   caddy_data:
   caddy_config:
   prometheus_data:

@@ -1,9 +1,10 @@
+using System.Globalization;
 using CoreSuite.SharedKernel;
 
 namespace CoreSuite.Modules.Identity.Security;
 
 /// <summary>The fixed texts of the account emails (AC-32.1, AC-32.16, AC-38.10). None holds a password or a code; only the reset email holds a link that does anything.</summary>
-public static class AccountEmailTexts
+public static partial class AccountEmailTexts
 {
     public static AccountEmail PasswordReset(string to, string link) => new(
         AccountEmailKinds.PasswordReset,
@@ -108,5 +109,28 @@ public static class AccountEmailTexts
         The next time you sign in with your password, you will be asked to set up two-factor sign-in again with an authenticator app on your phone.
 
         If you did not ask for this, tell your company's Owner. If you think someone else knows your password, choose a new one with "Forgot your password?" on the sign-in page. This email holds no link and no code.
+        """);
+
+    /// <summary>To every member when the deletion is asked for (AC-60.9): the day, how an Owner gets the data, whom to ask. No link.</summary>
+    public static AccountEmail CompanyDeletionScheduled(string to, string companyName, string companyId, DateOnly day) => new(
+        AccountEmailKinds.CompanyDeletionScheduled,
+        to,
+        $"{companyName} and its data will be deleted",
+        $"""
+        {companyName} on CoreSuite is being closed. On {day.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)} (New Zealand time) the company and its data will be deleted for good.
+
+        Until then nobody can read or change anything in it. An Owner can still export all data and files: sign in to CoreSuite and open the data export. The company has to keep its records itself.
+
+        If this is wrong, contact the provider of your CoreSuite service before that day and give them this company id: {companyId}
+        """);
+
+    public static AccountEmail CompanyDeletionCancelled(string to, string companyName, string companyId) => new(
+        AccountEmailKinds.CompanyDeletionCancelled,
+        to,
+        $"{companyName} will not be deleted",
+        $"""
+        The deletion of {companyName} on CoreSuite was cancelled. The company is as it was before.
+
+        If you have questions, contact the provider of your CoreSuite service and give them this company id: {companyId}
         """);
 }

@@ -226,7 +226,7 @@ public static partial class DependencyInjection
             var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
             db.UseOwnerConnection(configuration);
             await db.Database.MigrateAsync();
-            await DatabaseRoleSetup.GrantAsync(configuration, HrDbContext.Schema, [PortalLinkTenants.Function], ["sensitive_views"], ["data_exports"]);
+            await DatabaseRoleSetup.GrantAsync(configuration, HrDbContext.Schema, [PortalLinkTenants.Function, "delete_due_tenant(text)"], ["sensitive_views"], ["data_exports", "audit_logs"], [new TableRights("deleted_files", "SELECT, DELETE")]);
         }
 
         await using (var scope = services.CreateAsyncScope())

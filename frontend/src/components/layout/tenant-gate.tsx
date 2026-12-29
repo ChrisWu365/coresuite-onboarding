@@ -13,13 +13,19 @@ import { useAccessLost } from './use-access-lost'
 import { usePermissionRefresh } from './use-permission-refresh'
 import { useRememberTenant } from './use-remember-tenant'
 
+type GateProps = Readonly<{
+  children: ReactNode
+  /** The page of a leaving company (AC-60.5). The route passes it in: this layer never imports a feature. */
+  leavingPage: (tenant: TenantSummary, lost: boolean) => ReactNode
+}>
+
 /**
  * Holds the whole admin app until the signed-in user is known: the work company is chosen by `chooseTenant`, once per mount
  * of the gate (the console in between unmounts it), and no page query may run before the API client knows it. Opening another
  * company over a used query cache forces a page load (`heldCompany`). A company without access, or one that loses access
- * while a page is open, gets the blocked page instead of the app.
+ * while a page is open, gets the blocked page instead of the app; one that is leaving gets `leavingPage`.
  */
-export function TenantGate({ children }: Readonly<{ children: ReactNode }>) {
+export function TenantGate({ children, leavingPage }: GateProps) {
   const me = useQuery(meQueryOptions)
   const queryClient = useQueryClient()
   // AC-45.11: after a change in the console the cached `me` is out of date until it is read again, and no page may open on
@@ -37,14 +43,18 @@ export function TenantGate({ children }: Readonly<{ children: ReactNode }>) {
     )
   }
 
-  return <GateForUser me={me.data}>{children}</GateForUser>
+  return (
+    <GateForUser me={me.data} leavingPage={leavingPage}>
+      {children}
+    </GateForUser>
+  )
 }
 
 // The company whose data each query cache holds. Query keys carry no tenant, and the gate can mount again over the same
 // cache (workspace, console, workspace: AC-45.11).
 const heldCompany = new WeakMap<QueryClient, string>()
 
-function GateForUser({ me, children }: Readonly<{ me: MeResponse; children: ReactNode }>) {
+function GateForUser({ me, children, leavingPage }: GateProps & Readonly<{ me: MeResponse }>) {
   const { tenants } = me
   // Chosen once per mount: a later list (after "Check again", or a refetch) never switches the company under an open page.
   const [chosenId] = useState(() => chooseTenant(tenants)?.id)
@@ -84,6 +94,14 @@ function GateForUser({ me, children }: Readonly<{ me: MeResponse; children: Reac
 
   const lostHere = lost?.tenantId === tenant.id
   const context = { tenants, active: tenant }
+  // Leaving before everything else: such a company has no access either, and that is not the reason to name.
+  if (tenant.status === 'Leaving' || (lostHere && lost?.reason === 'tenant_leaving')) {
+    return (
+      <TenantContext.Provider value={context}>
+        {leavingPage(tenant, lostHere)}
+      </TenantContext.Provider>
+    )
+  }
   if (lostHere || !tenant.hasAccess) {
     return (
       <TenantContext.Provider value={context}>

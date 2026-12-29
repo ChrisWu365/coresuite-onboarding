@@ -8,6 +8,7 @@ namespace CoreSuite.Modules.Hr.Features.DataExport;
 
 /// <summary>Exports of all data and files of the company.</summary>
 [Route("api/admin/data-exports")]
+[OpenWhileLeaving]
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(StatusCodes.Status403Forbidden)]
 public sealed class DataExportsController : AdminControllerBase

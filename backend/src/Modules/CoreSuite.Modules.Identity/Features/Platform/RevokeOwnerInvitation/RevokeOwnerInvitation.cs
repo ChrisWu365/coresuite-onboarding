@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Identity.Features.Members;
+using CoreSuite.Modules.Identity.Platform;
 using CoreSuite.Modules.Identity.Security;
 using CoreSuite.SharedKernel;
 
@@ -16,6 +17,11 @@ public sealed class RevokeOwnerInvitationHandler(IdentityDbContext db, ICurrentU
         if (locked.IsFailure)
         {
             return Result.Failure<TenantDetail>(locked.Error);
+        }
+
+        if (locked.Value.Tenant.LeavingRefusal() is { } leaving)
+        {
+            return Result.Failure<TenantDetail>(leaving);
         }
 
         var (tenant, invitation) = (locked.Value.Tenant, locked.Value.Invitation);

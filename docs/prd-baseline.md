@@ -57,7 +57,7 @@ Decisions (human, 2026-12-07; they amend §1-§3 where they conflict):
 4. **"Activate Worker" creates the employee directly** (already `Active`) for new onboardings, replacing the separate Approve + Convert steps; it stays a manual, idempotent admin action (§3.1).
 5. **H&S is locked per invite as a set**: the current version of every active mandatory H&S document at invite time; later versions never change an in-flight onboarding. Existing employees keep the H&S link flow for new versions.
 6. **Word templates and PDFs**: `.docx` merge with `DocumentFormat.OpenXml`, `.docx` -> PDF conversion in a Gotenberg sidecar container behind an interface, PDF stamping with PDFsharp, in-browser PDF rendering with `pdfjs-dist` (packages approved 2026-12-07).
-7. **Retention**: nothing is hard-deleted, which meets the ERA 6-year minimum; no purge job.
+7. **Retention**: nothing is hard-deleted, which meets the ERA 6-year minimum; no purge job. Exception since slice 60: a whole company that left, 90 days after the request; its employer keeps the records from the export.
 
 Delivered as slices 10-17 (`docs/slices/10-*.md` ... `17-*.md`).
 
@@ -113,7 +113,7 @@ Other companies want to use the product. It becomes a service for several custom
 Decisions (human, 2026-12-16):
 1. **One shared database**, with every business record marked with its tenant. The application filters by tenant, and PostgreSQL row-level security enforces it a second time.
 2. **Users are global and can belong to several tenants**, with one role in each. The tenant of a request is checked against membership every time, so a removal applies at once.
-3. **Tenant status** is `Trial`, `Active`, `PastDue` or `Suspended`, with an optional expiry date, checked in one central place. `PastDue` keeps access and shows a warning. `Suspended` or expired blocks members; portal links show a neutral "contact your employer" page, and emails wait and are not deleted. Billing, payment webhooks, subscription plans and jobs that expire tenants are out of scope.
+3. **Tenant status** is `Trial`, `Active`, `PastDue`, `Suspended` or (since slice 60) `Leaving`, which is closed like `Suspended` except for the export and ends with the deletion of the company, with an optional expiry date, checked in one central place. `PastDue` keeps access and shows a warning. `Suspended` or expired blocks members; portal links show a neutral "contact your employer" page, and emails wait and are not deleted. Billing, payment webhooks, subscription plans and jobs that expire tenants are out of scope.
 4. **System roles**: `Owner` has every right; `Admin` does all HR work and manages members; `Member` reads HR data without sensitive details. Tenants can add their own roles. The server withholds sensitive details (L2 and L3 of §13) from anyone without the permission; for everyone else the display masking of §13 stays.
 5. **The same person can work for two tenants**, with separate records and no hint to either. The one-email rules of §12 apply inside one tenant.
 6. **The platform administrator** creates and suspends tenants and has no access to their HR data. The first administrator account holds both rights: platform administrator and `Owner` of the first tenant.

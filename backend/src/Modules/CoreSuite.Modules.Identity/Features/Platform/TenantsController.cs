@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Identity.Features.Platform.CancelTenantDeletion;
 using CoreSuite.Modules.Identity.Features.Platform.ChangeTenantExpiry;
 using CoreSuite.Modules.Identity.Features.Platform.ChangeTenantReplyTo;
 using CoreSuite.Modules.Identity.Features.Platform.ChangeTenantStatus;
@@ -10,6 +11,7 @@ using CoreSuite.Modules.Identity.Features.Platform.RenameTenant;
 using CoreSuite.Modules.Identity.Features.Platform.ResendOwnerInvitation;
 using CoreSuite.Modules.Identity.Features.Platform.ResetMemberTwoFactor;
 using CoreSuite.Modules.Identity.Features.Platform.RevokeOwnerInvitation;
+using CoreSuite.Modules.Identity.Features.Platform.ScheduleTenantDeletion;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -135,5 +137,26 @@ public sealed class TenantsController : PlatformControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<TenantDetail>> ChangeReplyTo(string id, ChangeTenantReplyToRequest request, [FromServices] ChangeTenantReplyToHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(id, request, ct));
+
+    /// <summary>
+    /// Asks for the deletion of the company: it is closed at once (status <c>Leaving</c>) and deleted 90 days later. 400 under <c>companyName</c>
+    /// for a name that does not match (the code is not used up), under <c>code</c> for a wrong or used code; 409 <c>tenant_stale</c>,
+    /// <c>tenant_leaving</c>, <c>first_company</c> or <c>account_locked</c>.
+    /// </summary>
+    [HttpPost("{id}/deletion")]
+    [ProducesResponseType<TenantDetail>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<TenantDetail>> ScheduleDeletion(string id, ScheduleTenantDeletionRequest request, [FromServices] ScheduleTenantDeletionHandler handler, CancellationToken ct) =>
+        ToCreatedResult(await handler.HandleAsync(id, request, ct));
+
+    /// <summary>Cancels the waiting deletion: the company gets the status it had. 404 once it is deleted, 409 <c>tenant_stale</c> or <c>not_leaving</c>.</summary>
+    [HttpPost("{id}/deletion/cancel")]
+    [ProducesResponseType<TenantDetail>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<TenantDetail>> CancelDeletion(string id, CancelTenantDeletionRequest request, [FromServices] CancelTenantDeletionHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(id, request, ct));
 }

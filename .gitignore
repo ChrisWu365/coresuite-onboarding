@@ -65,6 +65,7 @@ dist/
 # (anchored: unanchored patterns would also ignore source folders named Storage/ or Keys/)
 /backend/src/CoreSuite.Api/storage/
 /backend/src/CoreSuite.Api/keys/
+/backend/src/CoreSuite.Api/deletions/
 
 # Temporary files for AI agent; the plan file is the versioned hand-over between sessions
 .ai/*

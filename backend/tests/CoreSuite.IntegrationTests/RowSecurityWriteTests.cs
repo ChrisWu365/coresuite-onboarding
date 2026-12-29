@@ -37,9 +37,20 @@ public class RowSecurityWriteTests(ApiFactory factory)
                 continue;
             }
 
-            if (table == "data_exports")
+            if (table == "deleted_files")
             {
-                // Never deleted (slice 51): the application role changes the state of its own entries and has no right to delete any.
+                // The files still to be removed (slice 60): the application role only reads and deletes its own entries.
+                var untouched = await RowSecurityKit.ExecuteAsync(app, $"DELETE FROM hr.{table} WHERE tenant_id = @b", ("b", b.TenantId));
+                var refused = await RowSecurityKit.RefusedAsync(app, $"UPDATE hr.{table} SET tenant_id = tenant_id WHERE tenant_id = @b", ("b", b.TenantId));
+                await transaction.RollbackAsync();
+                Assert.Equal(0, untouched);
+                Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, refused.SqlState);
+                continue;
+            }
+
+            if (table is "data_exports" or "audit_logs")
+            {
+                // Never deleted by the application role (exports slice 51, history slice 60): it may not delete any entry, its own included.
                 var untouched = await RowSecurityKit.ExecuteAsync(app, $"UPDATE hr.{table} SET tenant_id = tenant_id WHERE tenant_id = @b", ("b", b.TenantId));
                 var refused = await RowSecurityKit.RefusedAsync(app, $"DELETE FROM hr.{table} WHERE tenant_id = @b", ("b", b.TenantId));
                 await transaction.RollbackAsync();

@@ -43,7 +43,7 @@ internal static class TenantScenario
         return new TwoTenants(a, b);
     }
 
-    private static async Task<TenantData> FillAsync(ApiFactory factory, string tenantId, HttpClient admin)
+    internal static async Task<TenantData> FillAsync(ApiFactory factory, string tenantId, HttpClient admin)
     {
         using var working = TenantScopeKit.Working(tenantId);
         using (var shared = await admin.PostAsJsonAsync("/api/admin/sites", new { name = TwoTenants.SharedName, address = "" }))

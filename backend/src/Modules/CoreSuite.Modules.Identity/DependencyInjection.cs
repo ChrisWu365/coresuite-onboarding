@@ -13,19 +13,23 @@ using CoreSuite.Modules.Identity.Features.Roles.DeleteRole;
 using CoreSuite.Modules.Identity.Features.Roles.ListRoles;
 using CoreSuite.Modules.Identity.Features.Roles.UpdateRole;
 using CoreSuite.Modules.Identity.Members;
+using CoreSuite.Modules.Identity.Features.Platform.CancelTenantDeletion;
 using CoreSuite.Modules.Identity.Features.Platform.ChangeTenantExpiry;
 using CoreSuite.Modules.Identity.Features.Platform.ChangeTenantReplyTo;
 using CoreSuite.Modules.Identity.Features.Platform.ChangeTenantStatus;
 using CoreSuite.Modules.Identity.Features.Platform.CreateTenant;
 using CoreSuite.Modules.Identity.Features.Platform.GetTenant;
 using CoreSuite.Modules.Identity.Features.Platform.InviteOwner;
+using CoreSuite.Modules.Identity.Features.Platform.ListDeletedTenants;
 using CoreSuite.Modules.Identity.Features.Platform.ListTenantMembers;
 using CoreSuite.Modules.Identity.Features.Platform.ListTenants;
 using CoreSuite.Modules.Identity.Features.Platform.RenameTenant;
 using CoreSuite.Modules.Identity.Features.Platform.ResendOwnerInvitation;
 using CoreSuite.Modules.Identity.Features.Platform.ResetMemberTwoFactor;
 using CoreSuite.Modules.Identity.Features.Platform.RevokeOwnerInvitation;
+using CoreSuite.Modules.Identity.Features.Platform.ScheduleTenantDeletion;
 using CoreSuite.Modules.Identity.Platform;
+using CoreSuite.Modules.Identity.Platform.Deletion;
 using CoreSuite.Modules.Identity.Security;
 using CoreSuite.Modules.Identity.Tenants;
 using CoreSuite.SharedKernel;
@@ -91,6 +95,7 @@ public static class DependencyInjection
         services.AddScoped<InvitationAcceptance>();
         services.AddScoped<GetMeHandler>();
         // Data export (slice 51): the exporting module asks for what it needs of accounts and memberships.
+        services.AddScoped<AuthenticatorCodeCheck>();
         services.AddScoped<IDataExportMembers, DataExportMembers>();
         services.AddScoped<ITenantExportSource, IdentityExportSource>();
 
@@ -130,6 +135,12 @@ public static class DependencyInjection
         services.AddScoped<ListTenantMembersHandler>();
         services.AddScoped<ResetMemberTwoFactorHandler>();
         services.AddScoped<ChangeTenantReplyToHandler>();
+        // Company deletion (slice 60).
+        services.AddSingleton<IValidator<ScheduleTenantDeletionRequest>, ScheduleTenantDeletionValidator>();
+        services.AddScoped<ScheduleTenantDeletionHandler>();
+        services.AddScoped<CancelTenantDeletionHandler>();
+        services.AddScoped<ListDeletedTenantsHandler>();
+        services.AddCompanyDeletion();
         // Validators are found by ValidateRequestAttribute through IValidator<TRequest>.
         services.AddSingleton<IValidator<InviteMemberRequest>, InviteMemberValidator>();
         services.AddSingleton<IValidator<ChangeMemberRoleRequest>, ChangeMemberRoleValidator>();
@@ -150,6 +161,8 @@ public static class DependencyInjection
             await scope.ServiceProvider.GetRequiredService<IdentitySeeder>().RunAsync();
         }
 
-        await DatabaseRoleSetup.GrantAsync(configuration, IdentityDbContext.Schema, [], ["audit_logs"]);
+        await DatabaseRoleSetup.GrantAsync(
+            configuration, IdentityDbContext.Schema, TenantDeletionDatabase.Functions, ["audit_logs"], ["tenants", "AspNetUsers"],
+            [TenantDeletionDatabase.Rights]);
     }
 }

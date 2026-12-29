@@ -39,6 +39,29 @@ public static class PlatformErrors
         ErrorKind.Conflict, "two_factor_not_set_up", "This person has no second sign-in step to reset.", "status",
         new Dictionary<string, object?> { [ResultControllerBase.ReasonExtension] = "two_factor_not_set_up" });
 
+    public static readonly Error CompanyNameMismatch = new(
+        ErrorKind.Validation, "company_name_mismatch", "That is not the company's name.", "companyName");
+
+    public static readonly Error WrongCode = new(
+        ErrorKind.Validation, "wrong_code", "That code is not correct or was already used.", "code");
+
+    public static readonly Error AccountLocked = new(
+        ErrorKind.Conflict, "account_locked", "Your account is locked after too many wrong codes. Try again later.", "status",
+        new Dictionary<string, object?> { [ResultControllerBase.ReasonExtension] = "account_locked" });
+
+    /// <summary>The company is waiting to be deleted: nothing of it can be changed (AC-60.3, AC-60.8).</summary>
+    public static readonly Error TenantLeaving = new(
+        ErrorKind.Conflict, "tenant_leaving", "This company is waiting to be deleted. Cancel the deletion first.", "status",
+        new Dictionary<string, object?> { [ResultControllerBase.ReasonExtension] = "tenant_leaving" });
+
+    public static readonly Error FirstCompany = new(
+        ErrorKind.Conflict, "first_company", "The first company of the installation cannot be deleted.", "status",
+        new Dictionary<string, object?> { [ResultControllerBase.ReasonExtension] = "first_company" });
+
+    public static readonly Error NotLeaving = new(
+        ErrorKind.Conflict, "not_leaving", "No deletion of this company is waiting.", "status",
+        new Dictionary<string, object?> { [ResultControllerBase.ReasonExtension] = "not_leaving" });
+
     public static readonly Error TenantNotOpen = new(
         ErrorKind.Conflict, "tenant_not_open", "The company is suspended or expired. Reactivate it or change its last day first.", "email");
 

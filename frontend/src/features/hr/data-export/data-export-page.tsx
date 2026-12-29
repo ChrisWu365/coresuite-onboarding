@@ -9,8 +9,8 @@ import { ExportHistory } from './export-history'
 
 const pollMs = 3000
 
-/** AC-51.22: the export of all data of the company. */
-export function DataExportPage() {
+/** AC-51.22: the export of all data of the company. `embedded` in the page of a leaving company, which has its own title. */
+export function DataExportPage({ embedded = false }: Readonly<{ embedded?: boolean }>) {
   const queryClient = useQueryClient()
   const list = useQuery({
     queryKey: dataExportsQueryKey,
@@ -49,7 +49,7 @@ export function DataExportPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Export data" />
+      {!embedded && <PageHeader title="Export data" />}
       {shown && <ExportBanner entry={shown} />}
       <ExportContentsCard running={newest?.status === 'Running'} onExport={() => setConfirming(true)} />
       <ExportHistory exports={list.data} failed={list.isError} onRetry={() => void list.refetch()} />

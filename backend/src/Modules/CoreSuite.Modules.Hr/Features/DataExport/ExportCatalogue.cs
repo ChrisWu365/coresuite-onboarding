@@ -29,5 +29,11 @@ public static partial class ExportCatalogue
 
     public static readonly IReadOnlyList<ExportTableSpec> Tables = [.. People(), .. Company()];
 
+    /// <summary>Tables of HR that the export leaves out whole.</summary>
+    public static readonly IReadOnlyDictionary<string, string> LeftOutTables = new Dictionary<string, string>
+    {
+        ["deleted_files"] = "files of a deleted company that are still to be removed",
+    };
+
     private static ExportTableSpec Table(string name, string description, string columns) => new(name, name, description, columns.Split(' '));
 }

@@ -27,4 +27,7 @@ The Employment Leave Act 2026 replaces the Holidays Act on 6 August 2028 (S: [MB
 ## What follows for the product
 - The export and its screen say that the company must keep these records itself, and for how long, before its data is deleted.
 - No automatic deletion of single records exists. **Gap**: a company cannot delete an applicant it did not employ, which principle 9 asks of it. It has no slice yet.
+- **Deleting a company** (slice 60): 90 days after the request everything of the company is deleted, by the database functions `hr.delete_due_tenant` and `identity.delete_due_tenant`, which check themselves that it is due. **A slice that adds a table, a column that names a stored file, or a place that stores files must add it to these functions** (a new migration with `CREATE OR REPLACE FUNCTION`); a test fails until it does. It must also decide what the export does with it.
+- The proof of a deletion (`identity.tenant_deletions` and the list outside the database) names no person and no company, only ids, and has no end date. Not checked by a lawyer.
+- An account goes with its company when no other company has it as a member or in its history and it holds no platform right.
 - Backups are outside every deletion for a while: at least 7 days on the server (the last 7 are never deleted, however old), and on the operator's computer 14 days plus one per month for 6 months (`deploy/README.md`, "Backups").

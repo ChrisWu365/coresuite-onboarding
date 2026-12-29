@@ -19,6 +19,8 @@ internal static partial class TenantSourceRules
     [
         ("Modules/CoreSuite.Modules.Hr/Tenancy/TenantScope.cs", "IMultiTenantContextSetter"),
         ("Modules/CoreSuite.Modules.Hr/DependencyInjection.cs", "TenantScope.RunAsync"),
+        // The files of a deleted company, listed and removed in that company's own scope (slice 60).
+        ("Modules/CoreSuite.Modules.Hr/DataDeletion/TenantDataEraser.cs", "TenantScope.RunAsync"),
         ("Modules/CoreSuite.Modules.Hr/Outbox/EmailOutboxTurns.cs", "TenantScope.RunAsync"),
         // Slice 51: the view log and the outcome of a download are saved in scopes of their own, of the request's tenant.
         ("Modules/CoreSuite.Modules.Hr/Features/DataExport/ExportStart.cs", "TenantScope.RunAsync"),
@@ -90,6 +92,8 @@ internal static partial class TenantSourceRules
         var found = new List<string>();
         // The one function that reads across tenants (AC-30.9): it returns a tenant id and nothing else, and is not a table.
         var sql = PortalFunctionPattern().Replace(statement, "(portal link function)(");
+        // The deletion of one company (slice 60): a function, not a table. It takes the company id and checks itself that it is due.
+        sql = DeletionFunctionPattern().Replace(sql, "(company deletion function)(");
         // The SET clause writes values, it does not limit rows: "SET tenant_id = {t}" is no condition.
         var conditionText = SetClausePattern().Replace(sql, "SET ");
         var inserted = InsertPattern().Matches(sql).Select(insert => insert.Groups["table"].Index).ToHashSet();
@@ -196,6 +200,9 @@ internal static partial class TenantSourceRules
 
     [GeneratedRegex(@"\bhr\.tenant_of_portal_link\(")]
     private static partial Regex PortalFunctionPattern();
+
+    [GeneratedRegex(@"\b(?:hr|identity)\.delete_due_tenant\(")]
+    private static partial Regex DeletionFunctionPattern();
 
     [GeneratedRegex(@"\bSET\b.*?(?=\bWHERE\b|\bFROM\b|\bRETURNING\b|$)", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
     private static partial Regex SetClausePattern();

@@ -114,6 +114,21 @@ describe('backup.sh', () => {
     assert.doesNotMatch(calls, /coresuite_(storage|keys):\/data /);
   });
 
+  it('AC-60.20 saves the list of deleted companies, read after the database so that a deletion in between is on it', () => {
+    box.write('bin/volumes/coresuite_deletions/deleted-companies.jsonl', '{"tenantId":"gone"}\n');
+    assert.equal(backup().code, 0);
+    const file = box.read(`coresuite-backup/${complete()[0]}`);
+    assert.ok(file.includes('deleted-companies.jsonl') && file.includes('{"tenantId":"gone"}'));
+    const calls = box.read('bin/calls.log');
+    assert.ok(calls.indexOf('pg_dump') < calls.indexOf('coresuite_deletions:/data:ro'));
+  });
+
+  it('AC-60.20 saves an empty list when no version with the volume has run yet, and does not create the volume', () => {
+    assert.equal(backup().code, 0);
+    assert.ok(box.read(`coresuite-backup/${complete()[0]}`).includes('deleted-companies.jsonl'));
+    assert.doesNotMatch(box.read('bin/calls.log'), /coresuite_deletions:/);
+  });
+
   it('AC-36.2 starts again when a document was replaced during the copy, and succeeds when all files are there', () => {
     box.remove('bin/volumes/coresuite_storage/2026/12/bbb');
     box.write('bin/late/coresuite_storage/2026/12/bbb', 'file b');

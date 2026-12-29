@@ -104,14 +104,18 @@ public class BackupRestoreTests(ApiFactory factory)
     {
         await using var owner = new NpgsqlConnection(ownerConnection);
         await owner.OpenAsync();
-        // All 20 tenant tables have row-level security and the policy, and the application role is a plain one.
-        Assert.Equal(20, await RowSecurityKit.CountAsync(owner, "SELECT count(*) FROM pg_class WHERE relnamespace = 'hr'::regnamespace AND relrowsecurity"));
-        Assert.Equal(20, await RowSecurityKit.CountAsync(owner, "SELECT count(*) FROM pg_policy WHERE polname = 'tenant_isolation'"));
+        // All 21 tenant tables have row-level security and the policy, and the application role is a plain one.
+        Assert.Equal(21, await RowSecurityKit.CountAsync(owner, "SELECT count(*) FROM pg_class WHERE relnamespace = 'hr'::regnamespace AND relrowsecurity"));
+        Assert.Equal(21, await RowSecurityKit.CountAsync(owner, "SELECT count(*) FROM pg_policy WHERE polname = 'tenant_isolation'"));
         Assert.Equal(1, await RowSecurityKit.CountAsync(owner,
             "SELECT count(*) FROM pg_roles WHERE rolname = @r AND NOT rolsuper AND NOT rolbypassrls", ("r", ApiFactory.AppRole)));
         // The start-up took the default EXECUTE away from PUBLIC again; the application role keeps it.
         Assert.False(await PublicMayRunPortalFunctionAsync(ownerConnection));
         Assert.Equal(1, await RowSecurityKit.CountAsync(owner, $"SELECT CASE WHEN has_function_privilege(@r, '{PortalFunction}', 'EXECUTE') THEN 1 ELSE 0 END", ("r", ApiFactory.AppRole)));
+        // AC-60.17: nor may PUBLIC run any other function, the ones that delete a company included, and their trigger came back.
+        Assert.Equal(0, await RowSecurityKit.CountAsync(owner,
+            "SELECT count(*) FROM pg_proc WHERE pronamespace IN ('hr'::regnamespace, 'identity'::regnamespace) AND has_function_privilege('public', oid, 'EXECUTE')"));
+        Assert.Equal(1, await RowSecurityKit.CountAsync(owner, "SELECT count(*) FROM pg_trigger WHERE tgname = 'tenant_deletions_guard' AND tgenabled = 'O'"));
         var tables = await RowSecurityKit.TenantTablesAsync(owner);
 
         foreach (var tenant in tenants)

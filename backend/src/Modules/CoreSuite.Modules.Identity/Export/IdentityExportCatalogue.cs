@@ -22,7 +22,12 @@ public static class IdentityExportCatalogue
 
     public static readonly ExportTableSpec Company = new("company", "tenants", "The company.", ["id", "name", "status", "reply_to", "expires_at", "created_at", "updated_at"])
     {
-        LeftOut = new Dictionary<string, string> { ["created_by"] = "the operator's record", ["updated_by"] = "the operator's record" },
+        LeftOut = new Dictionary<string, string>
+        {
+            ["created_by"] = "the operator's record",
+            ["updated_by"] = "the operator's record",
+            ["status_before_leaving"] = "the operator's record",
+        },
     };
 
     public static readonly ExportTableSpec Members = new("members", "tenant_members", "Members of the company (user_id, role_id).", ["user_id", "role_id", "created_at"])
@@ -73,6 +78,7 @@ public static class IdentityExportCatalogue
         ["AspNetUserTokens"] = "two-factor secrets and recovery codes",
         ["authenticator_steps"] = Account,
         ["platform_admins"] = "the operator's record",
+        ["tenant_deletions"] = "the operator's record",
         ["OpenIddictApplications"] = "sign-in of the application",
         ["OpenIddictAuthorizations"] = "sign-in of the application",
         ["OpenIddictScopes"] = "sign-in of the application",
@@ -91,6 +97,7 @@ public static class IdentityExportCatalogue
     {
         AuditAction.TenantCreated, AuditAction.TenantRenamed, AuditAction.TenantActivated, AuditAction.TenantMarkedPastDue,
         AuditAction.TenantSuspended, AuditAction.TenantExpiryChanged, AuditAction.TenantReplyToChanged,
+        AuditAction.TenantDeletionScheduled, AuditAction.TenantDeletionCancelled,
     }.ToDictionary(action => action, _ => CompanyRecord)).ToDictionary();
 
     public static readonly IReadOnlyDictionary<AuditAction, HistoryTreatment> History = Sorted();

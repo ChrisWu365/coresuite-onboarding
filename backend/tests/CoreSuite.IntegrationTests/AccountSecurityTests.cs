@@ -82,7 +82,8 @@ public class AccountSecurityTests(ApiFactory factory)
         var email = await CreateUserAsync();
         using var browser = factory.CreateBrowser();
         var tokens = await OAuthFlow.SignInAsync(browser, email, Password);
-        await ChangeUserAsync(email, (users, user) => users.DeleteAsync(user));
+        // Only the owner of the database may delete an account since slice 60.
+        await factory.OwnerExecuteAsync($"DELETE FROM identity.\"AspNetUsers\" WHERE \"NormalizedEmail\" = '{email.ToUpperInvariant()}'");
 
         using var response = await SignOutKit.RefreshAsync(browser, tokens);
 

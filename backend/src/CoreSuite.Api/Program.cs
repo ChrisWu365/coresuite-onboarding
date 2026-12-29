@@ -5,6 +5,7 @@ using CoreSuite.Api.Observability;
 using CoreSuite.Api.Tenancy;
 using CoreSuite.Modules.Hr;
 using CoreSuite.Modules.Identity;
+using CoreSuite.Modules.Identity.Platform.Deletion;
 using CoreSuite.SharedKernel;
 using CoreSuite.SharedKernel.Database;
 
@@ -53,6 +54,8 @@ if (!AuthSetup.IsOpenApiBuild)
     await DatabaseRoleSetup.PrepareAsync(app.Configuration);
     await app.Services.InitializeIdentityModuleAsync();
     await app.Services.InitializeHrModuleAsync();
+    // After a restore the deleted companies are blocked again before the first request (slice 60).
+    await app.Services.ApplyRestoredDeletionsAsync();
     StartupSummary.Write(app);
 }
 

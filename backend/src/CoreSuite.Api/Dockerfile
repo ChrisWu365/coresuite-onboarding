@@ -24,8 +24,8 @@ WORKDIR /app
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 
-# Uploaded files and signing/data-protection keys live on mounted volumes; the non-root app user must own them.
-RUN mkdir -p /app/storage /app/keys && chown -R $APP_UID:$APP_UID /app/storage /app/keys
+# Uploaded files, signing/data-protection keys and the list of deleted companies (Slice 60) live on mounted volumes; the non-root app user must own them.
+RUN mkdir -p /app/storage /app/keys /app/deletions && chown -R $APP_UID:$APP_UID /app/storage /app/keys /app/deletions
 
 COPY --from=build /app/publish .
 USER $APP_UID

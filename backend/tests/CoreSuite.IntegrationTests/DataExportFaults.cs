@@ -1,3 +1,4 @@
+using System.Data.Common;
 using CoreSuite.Modules.Identity.Export;
 using CoreSuite.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,7 +33,14 @@ internal sealed class FaultyStorage : IFileStorageService
         return Missing.Contains(storageKey) ? throw new FileNotFoundException() : Watched(await Inner.GetStreamAsync(storageKey, ct));
     }
 
-    public Task DeleteAsync(string storageKey, CancellationToken ct) => Inner.DeleteAsync(storageKey, ct);
+    /// <summary>Runs before every delete; a test makes it throw for a file that cannot be deleted.</summary>
+    public Action<string>? BeforeDelete { get; set; }
+
+    public Task DeleteAsync(string storageKey, CancellationToken ct)
+    {
+        BeforeDelete?.Invoke(storageKey);
+        return Inner.DeleteAsync(storageKey, ct);
+    }
 
     private Stream Watched(Stream content) => DuringRead is { } during ? new SecondReadStream(content, during) : content;
 }
@@ -116,6 +124,8 @@ internal sealed class HookedMembers(IServiceProvider services, StartHook hook) :
     }
 
     public Task<string?> SecurityStampAsync(Guid userId, CancellationToken ct) => _real.SecurityStampAsync(userId, ct);
+
+    public Task<bool> LockCompanyAsync(string tenantId, DbTransaction transaction, CancellationToken ct) => _real.LockCompanyAsync(tenantId, transaction, ct);
 
     public async Task<bool> MayExportAsync(Guid userId, string tenantId, CancellationToken ct)
     {

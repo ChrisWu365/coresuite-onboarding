@@ -1,4 +1,5 @@
 import { Outlet, createFileRoute, useLocation, useRouterState } from '@tanstack/react-router'
+import { lazy, Suspense } from 'react'
 import { useAttentionCounts } from '@/api/attention-counts-api'
 import { requireSignIn } from '@/auth/require-sign-in'
 import { AppShell } from '@/components/layout/app-shell'
@@ -6,12 +7,23 @@ import { canOpen } from '@/components/layout/area-access'
 import { NoAccessPage } from '@/components/layout/no-access-page'
 import { useTenants } from '@/components/layout/tenant-context'
 import { TenantGate } from '@/components/layout/tenant-gate'
+import type { TenantSummary } from '@/api/me-api'
+import { Loading } from '@/components/ui/loading'
+
+// The page of a leaving company with the export page inside it (AC-60.6), composed here; both are loaded only there.
+const LeavingPage = lazy(async () => ({ default: (await import('@/features/hr/leaving/leaving-page')).LeavingPage }))
+const LeavingExport = lazy(async () => ({ default: (await import('@/features/hr/data-export/data-export-page')).DataExportPage }))
+const leavingPage = (tenant: TenantSummary, lost: boolean) => (
+  <Suspense fallback={<Loading>Loading your company…</Loading>}>
+    <LeavingPage tenant={tenant} lost={lost} exportPage={<LeavingExport embedded />} />
+  </Suspense>
+)
 
 /** The company workspace: sign-in, then the company, then the page's permission, inside the company shell. */
 export const Route = createFileRoute('/app')({
   beforeLoad: requireSignIn,
   component: () => (
-    <TenantGate>
+    <TenantGate leavingPage={leavingPage}>
       <Workspace />
     </TenantGate>
   ),

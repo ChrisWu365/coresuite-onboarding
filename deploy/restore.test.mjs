@@ -144,6 +144,60 @@ describe('restore.sh', () => {
     assert.equal(restore('--real-recovery').code, 0);
   });
 
+  const line = (id) => `{"id":"${id}","tenantId":"company-${id}"}`;
+  const list = 'bin/volumes/coresuite_deletions/deleted-companies.jsonl';
+
+  it('AC-60.21 joins the lists of the volume, the backup and the file next to it, and never empties the volume', () => {
+    box.write(list, `${line(1)}\n`);
+    // The last line has no line break, and the file from Windows has carriage returns.
+    box.write('bundle/deleted-companies.jsonl', `${line(1)}\n${line(2)}`);
+    box.write('deleted-companies.jsonl', `${line(3)}\r\n`);
+    pack();
+    const r = restore();
+    assert.equal(r.code, 0, r.output);
+    assert.equal(box.read(list), `${line(1)}\n${line(2)}\n${line(3)}\n`);
+    assert.match(r.stdout, /3 deleted companies are on the list/);
+    // The application runs as another user than the containers of this script.
+    assert.match(box.read('bin/calls.log'), /chown 1654:1654/);
+    assert.doesNotMatch(box.read('bin/calls.log'), /coresuite_deletions:\/data .*-delete/);
+  });
+
+  it('AC-60.21 a backup from before the list existed leaves an empty list, not a missing one', () => {
+    const r = restore();
+    assert.equal(r.code, 0, r.output);
+    assert.equal(box.read(list), '');
+  });
+
+  it('AC-60.21 AC-60.22 marks the restored database before it becomes the one in use, so the start-up checks the list', () => {
+    assert.equal(restore().code, 0);
+    const calls = box.read('bin/calls.log');
+    const marked = calls.search(/-d coresuite_restore .*CREATE TABLE IF NOT EXISTS restore\.marker/);
+    assert.ok(marked > calls.indexOf('pg_restore'));
+    assert.ok(marked < calls.indexOf('RENAME TO coresuite'));
+  });
+
+  it('AC-60.21 keeps a deletion that the application finished while the backup was being loaded', () => {
+    box.write(list, `${line(1)}\n`);
+    box.write('bin/late-line', `${line(2)}\n`);
+    const r = restore();
+    assert.equal(r.code, 0, r.output);
+    assert.equal(box.read(list), `${line(1)}\n${line(2)}\n`);
+    assert.match(r.stdout, /2 deleted companies are on the list/);
+  });
+
+  it('AC-60.21 refuses a damaged first line of a long list', () => {
+    box.write('deleted-companies.jsonl', `half a li\n${`${line(3)}\n`.repeat(5000)}`);
+    assertUnchanged(restore(), /next to the backup is damaged/);
+  });
+
+  it('AC-60.21 refuses a list with a damaged line before any change', () => {
+    box.write('deleted-companies.jsonl', `${line(3)}\n{"id":"4","tena\n`);
+    assertUnchanged(restore(), /list of deleted companies next to the backup is damaged/);
+    box.remove('deleted-companies.jsonl');
+    box.write(list, 'half a li');
+    assertUnchanged(restore(), /list of deleted companies in the volume is damaged/);
+  });
+
   it('shows how to use it when an argument is missing', () => {
     const r = box.run('./restore.sh', []);
     assert.equal(r.code, 2);

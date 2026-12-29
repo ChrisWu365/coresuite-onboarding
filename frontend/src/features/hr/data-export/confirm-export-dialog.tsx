@@ -1,27 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { ApiFieldError, errorMessage } from '@/api/api-field-error'
+import { ApiFieldError } from '@/api/api-field-error'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { codeRefusal, oneTimeCode, useSendOnce } from '@/features/hr/shared/one-time-code'
 import { TextField } from '@/features/hr/shared/text-field'
 import type { DataExport } from './data-export-api'
 
-// Authenticator apps show the code in two groups, so pasted blanks are removed.
-const schema = z.object({
-  code: z
-    .string()
-    .transform((value) => value.replaceAll(/\s/g, ''))
-    .pipe(z.string().regex(/^\d{6}$/, 'Type the 6 digits your authenticator app shows.')),
-})
-
-// The 409 message is under `status`; a 503 may carry only its title.
-function refusal(error: unknown) {
-  if (error instanceof ApiFieldError && error.status === 503) return error.fieldErrors.status?.[0] ?? error.message
-  return errorMessage(error)
-}
+const schema = z.object({ code: oneTimeCode })
 
 type Props = Readonly<{
   confirm: (code: string) => Promise<DataExport>
@@ -33,8 +21,7 @@ type Props = Readonly<{
 export function ConfirmExportDialog({ confirm, onClose, onStarted }: Props) {
   const form = useForm({ resolver: zodResolver(schema), defaultValues: { code: '' } })
   const { errors, isSubmitting } = form.formState
-  // Set before anything is awaited, so a double click sends one request: a second one would use up the code.
-  const sending = useRef(false)
+  const sendOnce = useSendOnce()
 
   async function send({ code }: { code: string }) {
     try {
@@ -42,7 +29,7 @@ export function ConfirmExportDialog({ confirm, onClose, onStarted }: Props) {
     } catch (error) {
       const wrongCode = error instanceof ApiFieldError ? error.fieldErrors.code?.[0] : undefined
       if (wrongCode) form.setError('code', { message: wrongCode })
-      else form.setError('root', { message: refusal(error) })
+      else form.setError('root', { message: codeRefusal(error) })
     }
   }
 
@@ -54,14 +41,7 @@ export function ConfirmExportDialog({ confirm, onClose, onStarted }: Props) {
         <form
           noValidate
           className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (sending.current) return
-            sending.current = true
-            void submit().finally(() => {
-              sending.current = false
-            })
-          }}
+          onSubmit={(event) => sendOnce(event, submit)}
         >
           <DialogHeader>
             <DialogTitle>Confirm that it is you</DialogTitle>
