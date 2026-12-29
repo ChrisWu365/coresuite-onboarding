@@ -2,8 +2,8 @@ namespace CoreSuite.IntegrationTests;
 
 // The suite runs as three xUnit collections. Collections run in parallel, each with its own ApiFactory and so its own PostgreSQL
 // container, database, storage folder and fakes. Tests inside one collection run serially and share that database, so a test may
-// rely on the single-writer assumptions it always had; it never sees another collection's data. Pick the collection by area, and
-// keep the three at roughly equal total time (about 5.5 min each at the 2026-12-13 baseline).
+// rely on the single-writer assumptions it always had; it never sees another collection's data. Pick the collection by area.
+// CI splits the largest one over two runners (docs/rules/03-verification.md).
 
 /// <summary>Candidate invitation, portal and onboarding, agreements and inductions, contracts and templates, document files, public rate limits.</summary>
 [CollectionDefinition(Name)]
@@ -28,7 +28,7 @@ public sealed class ComplianceApiDefinition : ICollectionFixture<ApiFactory>
 
 /// <summary>
 /// Names for <c>[Collection]</c>, so a typo cannot silently create a fourth collection with a fourth container. Every test class
-/// also carries <c>[Trait(ApiCollections.Trait, &lt;the same name&gt;)]</c>: CI runs each collection on its own runner with
+/// also carries <c>[Trait(ApiCollections.Trait, &lt;the same name&gt;)]</c>: CI selects each collection with
 /// <c>dotnet test --filter Collection=&lt;name&gt;</c>, and xUnit exposes traits, not collections, to that filter.
 /// <c>CollectionTraitTests</c> fails for a class whose trait is missing or differs, which CI would otherwise never run.
 /// </summary>

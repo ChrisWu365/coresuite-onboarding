@@ -33,6 +33,8 @@ First audit: 2 must-fix, 7 should-fix, 8 nits. Second: 1 must-fix, 3 should-fix,
 
 **Found by the first CI run** (E2E, flaky): a click on a checkbox straight after typing a search was lost, because the press took the focus out of the field, which sent the search and disabled the box. A real user would have lost the click too. Fixed in the page: the boxes are off until the rows are those of the typed search; the spec is unchanged. The audit of that fix (no must-fix) found one more: "Clear" while the list loads lost the focus; fixed.
 
+**The second CI run was cancelled**: the test shard "compliance" passed its 25 minutes without naming a test. Measured locally: all 904 tests pass, none takes over 31 s, together 19.5 minutes (this slice: 25 tests, 52 s). On CI the shard needed 13 to 20 minutes before, and that runner also built about 50 % slower. So the likely cause is a slow runner on a shard that was too full; a hang on that runner cannot be ruled out, because CI had no hang guard and printed no test names. Changed: the shard runs on two runners (9 and 10 minutes locally), with a line per test and the hang guard, which will name the test if it was a hang after all. The limit was not raised.
+
 **Lock tests seen failing without their lock** (`docs/rules/03` §3): employee lock and site lock of the site action, document lock, queue lock in bulk links, assignments, single email, copied link and both retries, the old activation loop (`40P01: deadlock detected`), the id order of people and documents (reversed order: `55P03`), and the three sender cycles against the old order (500 instead of 200).
 
 ## 3. Drift & Tech Debt Watch
@@ -79,10 +81,12 @@ Tokens of a resumed run are the running total of that agent, as the harness repo
 | `code-auditor` | Opus | second audit (resumed) | 1:49 | 369,202 | 10 |
 | `backend-dev` | Sonnet | last test fixes (resumed) | 8:17 | 179,573 | 4 |
 | `code-auditor` | Opus | audit of the CI fix (fresh) | 1:07 | 61,655 | 5 |
+| `code-auditor` | Opus | last fixes (resumed) | 1:38 | 120,728 | 6 |
+| `code-auditor` | Opus | split of the CI shard (resumed) | 2:58 | 187,965 | 11 |
 
 ### Improvement
 
-- **Rework share**: 38 % = 467,222 / 1,237,228 sub-agent tokens, without `gate-reviewer` and `web-fetch` (slice 56: 32 %, slice 54: 60 %).
+- **Rework share**: 44 % = 593,532 / 1,363,538 sub-agent tokens, without `gate-reviewer` and `web-fetch` (slice 56: 32 %, slice 54: 60 %).
 - **Largest avoidable cost**: the sender deadlocks (most of the 179,573 tokens of backend fixes and of the second audit). The design named the lock order of the requests, but not what the background sender holds while it waits. Two rounds of gate review missed it too; the audit found it.
 - **Result of the last change** (`frontend-dev` item 6, browser behaviour first): one more slice; 4 defects of this kind (Back while saving, focus on a button that was gone, a click lost to a blur, focus after "Clear"); audits found three, CI one. The change proposed in slice 56 (a detail page is keyed by its id) did not apply.
 - **One change for the next slice**: proposed, not made: "a design that adds a lock has a table of every path, background workers included, that takes or waits for it: what it holds, what it waits for, and for how long". File: `docs/rules/06-gate-decisions.md`. Judge it by deadlock findings after the design.

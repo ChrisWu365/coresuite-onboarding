@@ -133,6 +133,8 @@ describe('selecting employees', () => {
     expect(rowBox('Person 001').disabled).toBe(true)
     const release = holdRequests()
     fireEvent.blur(screen.getByRole('searchbox', { name: 'Search employees' }))
+    // The search is on its way: from here the rows are the previous ones.
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input instanceof Request ? input.url : input).includes('search='))).toBe(true))
     expect(headerBox().disabled).toBe(true)
     release()
     await waitFor(() => expect(screen.queryByText('Person 001')).toBeNull())

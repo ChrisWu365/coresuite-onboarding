@@ -208,3 +208,22 @@ test('AC-50.10 the list key is limited in its own line on the server, whatever v
   const script = readFileSync(new URL('../deploy/bootstrap-vps.sh', import.meta.url), 'utf8');
   assert.match(script, /restrict,command=\\"SSH_ORIGINAL_COMMAND=list bash \$1\/coresuite\/backup-serve\.sh\\" \$2 coresuite-backup-list/);
 });
+
+test('slice 53: every backend test runs in exactly one shard, and a hanging one is named', () => {
+  const job = block(read('ci.yml'), 2, 'backend-tests');
+  const shards = [...job.matchAll(/- shard: (\S+)\n\s+project: (\S+)\n\s+filter: (.+)/g)];
+  const filters = Object.fromEntries(shards.map((m) => [m[1], m[3].trim()]));
+  for (const [, shard, project] of shards) {
+    assert.equal(project, shard === 'unit' ? 'backend/CoreSuite.slnx' : 'backend/tests/CoreSuite.IntegrationTests', shard);
+  }
+  assert.equal(filters.unit, 'Collection!=onboarding&Collection!=workforce&Collection!=compliance');
+  assert.equal(filters.onboarding, 'Collection=onboarding');
+  assert.equal(filters.workforce, 'Collection=workforce');
+  const [, people] = /^Collection=compliance&\((.+)\)$/.exec(filters['compliance-people']) ?? [];
+  assert.ok(people, 'the first half names its classes');
+  // "not (a or b)" is "not a and not b": the second half is the exact rest of the first.
+  const rest = people.split('|').map((term) => term.replace('~', '!~')).join('&');
+  assert.equal(filters['compliance-platform'], `Collection=compliance&${rest}`);
+  assert.equal(Object.keys(filters).length, 5);
+  assert.match(job, /--blame-hang-timeout 5m/);
+});

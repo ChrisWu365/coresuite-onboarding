@@ -3,7 +3,7 @@ using System.Reflection;
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>
-/// CI runs each collection on its own runner, selected by the <see cref="ApiCollections.Trait"/> trait (ApiCollections.cs). A test
+/// CI runs the collections on separate runners, selected by the <see cref="ApiCollections.Trait"/> trait (ApiCollections.cs). A test
 /// class without that trait, or with one that names another collection, would run in no shard or in the wrong one, silently.
 /// </summary>
 [Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]

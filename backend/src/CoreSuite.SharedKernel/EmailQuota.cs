@@ -22,7 +22,8 @@ public sealed class EmailQuotaExceededException : Exception
 /// What is known about the email provider's daily limit, shared by the sender and the outbox. All of it lives in memory: it is learned
 /// again from the provider's answers. After a restart the emails sent earlier that day are unknown until the next answer with a
 /// number, so link emails can use up part or all of the reserve. After moving to a paid plan, restart: the
-/// batch endpoint may send no header, so a limit once seen is kept. Used today = the last reported number + what was sent since
+/// batch endpoint may send no header, so a limit once seen is kept. The count is an estimate: requests that overlap can put it off by one
+/// turn until the next number, which the reserve covers. Used today = the last reported number + what was sent since
 /// without a report of its own. A moment passed in for an answer is the one taken before its request.
 /// </summary>
 public sealed class EmailQuota
