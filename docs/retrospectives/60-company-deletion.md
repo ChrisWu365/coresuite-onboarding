@@ -37,6 +37,8 @@ First audit: 1 must-fix, 6 should-fix, 8 nits. Second: passed, 5 nits.
 
 **Found by the wide local run, not by an audit**: `RowSecurityWriteTests` relied on a right that this slice takes away, and five table counts in three test classes were still 20. The second is the lesson of slice 51, used in time.
 
+**Found by the first CI run**: all tests passed, E2E and the real restore cycle included (coverage of new code 93 %). SonarCloud failed on one finding, S3453: a class with only a private constructor, which EF Core alone uses; it takes its value through the constructor now. Copying the private constructor of older entities brings the finding back when nothing else in the class creates it.
+
 **Seen failing without their protection**: `FOR KEY SHARE` for the export request and the two-factor reset, the second check of the accounts, the check of revoke, the cut of a running export, the tripwire for a new table and for a new file column. **Not seen failing**: the refusals of the database and the machine tests, which were written after the contract freeze had built them.
 
 ## 3. Drift & Tech Debt Watch

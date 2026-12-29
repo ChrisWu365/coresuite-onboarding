@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.RegularExpressions;
 using CoreSuite.Modules.Identity.Features.Me;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Routing;
@@ -9,7 +10,7 @@ namespace CoreSuite.IntegrationTests;
 
 /// <summary>A company that is leaving is closed to everything but its export (slice 60).</summary>
 [Collection(ApiCollections.Compliance), Trait(ApiCollections.Trait, ApiCollections.Compliance)]
-public class TenantDeletionGuardTests(ApiFactory factory)
+public partial class TenantDeletionGuardTests(ApiFactory factory)
 {
     [Fact]
     [Trait("AC", "AC-60.5")]
@@ -26,7 +27,7 @@ public class TenantDeletionGuardTests(ApiFactory factory)
 
         foreach (var (method, route) in routes)
         {
-            var url = "/" + System.Text.RegularExpressions.Regex.Replace(route, @"\{[^}]+\}", Guid.NewGuid().ToString());
+            var url = "/" + RouteParameter().Replace(route, Guid.NewGuid().ToString());
             using var response = await SendAsync(company.Client, method, url);
             var body = await response.Content.ReadAsStringAsync();
             if (response.StatusCode != HttpStatusCode.Forbidden || !body.Contains("tenant_leaving", StringComparison.Ordinal))
@@ -38,6 +39,9 @@ public class TenantDeletionGuardTests(ApiFactory factory)
         Assert.True(routes.Count > 50);
         Assert.Equal(["GET api/admin/data-exports", "POST api/admin/data-exports"], open.Order(StringComparer.Ordinal));
     }
+
+    [GeneratedRegex(@"\{[^}]+\}")]
+    private static partial Regex RouteParameter();
 
     // An upload route takes only a multipart body: with another one it is not reached at all (415).
     private static async Task<HttpResponseMessage> SendAsync(HttpClient client, string method, string url)
