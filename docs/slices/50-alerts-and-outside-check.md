@@ -37,7 +37,7 @@ Status: **CONFIRMED** (gate policy, 2026-12-29; autonomous mode, not the human's
 - **AC-50.13** `deploy/README.md` says how alerts arrive, that a test message is sent after the first deploy and after each change of the key or sender, how to switch the outside check on and off, and what neither of them sees.
 
 ### Gaps
-- **GAP-50.1** `/api/health` answers 200 while the database is down, so the outside check does not see that. Scheduled → slice 53 (the next one with backend work): a database check behind `/api/health`, no contract change. This slice was kept out of the backend because slice 52 ran in parallel.
+- **GAP-50.1** `/api/health` answers 200 while the database is down, so the outside check does not see that. Fixed in slice 61: a database check behind `/api/health`, no contract change. This slice was kept out of the backend because slice 52 ran in parallel.
 - **GAP-50.2** If Grafana, the Resend key or Resend itself stops working, nothing reports it. Scheduled → slice 57 (sign-up, before the first customers): a watchdog that the outside check reads.
 
 ## Design (Gate 1b)

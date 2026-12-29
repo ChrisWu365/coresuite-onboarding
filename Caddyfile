@@ -1,10 +1,13 @@
 {
-	# A failed request is written to the error log with its full address. The query can hold a person's name or email address
-	# (list search), and the referring page a name filter, so everything after the "?" is left out (AC-52.11).
+	# A failed request is written to the error log with its full address and the page it came from. Left out of both:
+	# - the link token of the portal pages and the public api, whatever it looks like (AC-61.1);
+	# - anything else as long as a link token (43 characters; an id has 36) (AC-61.2);
+	# - everything after the "?": a name or email address searched for, or the token of an invitation or password reset (AC-52.11).
+	# scripts/caddyfile.test.mjs runs this expression and fails for a new page or route with a token that it does not cover.
 	log {
 		format filter {
-			request>uri regexp "\?.*$" ""
-			request>headers>Referer regexp "\?.*$" ""
+			request>uri regexp "(?i)(/(?:onboard|hs|apply|api/public/[^/?]+)/+)[^/?]+|[\w-]{40,}|\?.*$" "${1}"
+			request>headers>Referer regexp "(?i)(/(?:onboard|hs|apply|api/public/[^/?]+)/+)[^/?]+|[\w-]{40,}|\?.*$" "${1}"
 		}
 	}
 }

@@ -300,17 +300,56 @@ jobs:
         run: |
           set -a; . ../.env; set +a
           E2E_FRESH_STACK=1 npm run e2e
-      # A failed request must reach the web server's error log without the text searched for (AC-52.11). The entry itself must
-      # be there: a log without it would prove nothing.
-      - name: Check that the web server logs no search text
+      # A failed request must reach the web server's error log without the text searched for (AC-52.11) and without a link token,
+      # in the address or in the page it came from (AC-61.1). The entries themselves must be there: a log without them would
+      # prove nothing.
+      - name: Check that the web server logs no search text and no link token
         run: |
+          token="ci-token-marker-$(printf 'a%.0s' {1..27})"
           docker compose stop api
           curl -ks -o /dev/null 'https://localhost/api/admin/employees?search=ci-search-marker' || true
+          curl -ks -o /dev/null -H "Referer: https://localhost/onboard/$token" "https://localhost/api/public/candidates/$token/identity" || true
+          curl -ks -o /dev/null -H "Referer: https://localhost/hs/$token" "https://localhost/api/public/hs/$token" || true
           docker compose start api
           logs=$(docker compose logs --no-color web)
-          grep -q 'http.log.error.*"uri":"/api/admin/employees"' <<< "$logs" || { echo "::error::The failed request is not in the log."; exit 1; }
-          if grep -q 'ci-search-marker' <<< "$logs"; then
-            echo "::error::The web server logs the search text."
+          for uri in /api/admin/employees /api/public/candidates//identity /api/public/hs/; do
+            grep -q "http.log.error.*\"uri\":\"$uri\"" <<< "$logs" || { echo "::error::The failed request to $uri is not in the log."; exit 1; }
+          done
+          if grep -qE 'ci-(search|token)-marker' <<< "$logs"; then
+            echo "::error::The web server logs the search text or a link token."
+            exit 1
+          fi
+      # A database outage is reported (AC-61.5), restarts no container (AC-61.8), and ends without one (AC-61.11). A portal request that
+      # fails meanwhile leaves its token in no log (AC-61.3).
+      - name: Check that a database outage is reported
+        run: |
+          token="ci-token-marker-$(printf 'b%.0s' {1..27})"
+          wait_for() {
+            for i in $(seq 1 60); do
+              status=$(curl -ks -o "$RUNNER_TEMP/health.txt" -w '%{http_code}' https://localhost/api/health || true)
+              if [ "$status" = "$1" ]; then return 0; fi
+              sleep 2
+            done
+            echo "::error::/api/health answered $status, not $1."
+            exit 1
+          }
+          runs() { docker inspect --format '{{.RestartCount}} {{.State.StartedAt}}' "$(docker compose ps -q api)"; }
+          wait_for 200
+          before=$(runs)
+          docker compose stop postgres
+          wait_for 503
+          if [ "$(cat "$RUNNER_TEMP/health.txt")" != Unhealthy ]; then echo "::error::/api/health says more than one word."; exit 1; fi
+          failed=$(curl -ks -o /dev/null -w '%{http_code}' "https://localhost/api/public/candidates/$token" || true)
+          if [ "$failed" -lt 500 ]; then echo "::error::The portal request answered $failed without a database."; exit 1; fi
+          docker compose start postgres
+          wait_for 200
+          if [ "$(runs)" != "$before" ]; then echo "::error::The api was restarted."; exit 1; fi
+          logs=$(docker compose logs --no-color)
+          for entry in 'The database does not answer' 'The database answers again' 'An unhandled exception has occurred'; do
+            grep -q "$entry" <<< "$logs" || { echo "::error::The api did not log: $entry"; exit 1; }
+          done
+          if grep -q 'ci-token-marker' <<< "$logs"; then
+            echo "::error::A log holds a link token."
             exit 1
           fi
       # After the specs the api has served requests and started once: both must have reached Prometheus and Loki,
