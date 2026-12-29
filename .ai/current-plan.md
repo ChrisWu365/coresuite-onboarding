@@ -70,7 +70,7 @@ Slices 26-27 deliver PRD §12 (split at Gate 1b, human 2026-12-14): 26 rehire an
 - [x] 61 Safe web server log and honest health check — `DONE`, pull request #11 ([doc](../docs/slices/61-safe-log-and-health.md), [retro](../docs/retrospectives/61-safe-log-and-health.md), [state and design](slices/61.md))
 - [ ] 55 Site supervisors — `TODO` ([doc](../docs/slices/55-site-supervisors.md))
 - [x] 56 Expiry warnings — `DONE`, pull request #15, built before 51, 53 and 55 (human, 2026-12-29) ([doc](../docs/slices/56-expiry-warnings.md), [retro](../docs/retrospectives/56-expiry-warnings.md), [state and design](slices/56.md))
-- [ ] 60 Deleting a company that has left — `TODO`, split from 51 ([doc](../docs/slices/60-customer-data-deletion.md))
+- [x] 60 Deleting a company that has left — `DONE`, pull request #21, split from 51 ([doc](../docs/slices/60-customer-data-deletion.md), [retro](../docs/retrospectives/60-company-deletion.md), [state and design](slices/60.md))
 - [ ] 59 Global search — `TODO`, split from 52 ([doc](../docs/slices/59-global-search.md))
 - [ ] 62 Activating several candidates — `TODO`, split from 53 ([doc](../docs/slices/62-bulk-activation.md))
 - [ ] 63 Encrypted notes — `TODO`, split from 51 ([doc](../docs/slices/63-encrypted-notes.md))
@@ -122,6 +122,8 @@ Proposed, not made yet (slice 53 retrospective §4): a design that adds a lock h
 
 Proposed, not made yet (slice 51 retrospective §4): `backend-dev` hands over a lock test only with the failure seen without its lock; without it the test counts as missing. The lock table proposed after slice 53 was used in slice 51: no deadlock was found after the design.
 
+Proposed, not made yet (slice 60 retrospective §4): a slice that takes a right from the application role, or adds a table, runs every test class that names `RowSecurity`, `Database` or `BackupRestore`. The slice 51 proposal (a lock test is handed over with the failure seen without its lock) was used in slice 60 through the brief: no lock test was found that passes without its lock.
+
 ## Open items
 
 ### For the human to read first (2026-12-29, slice 48)
@@ -141,11 +143,13 @@ Still for the human:
 ### CI and human steps
 
 - Main after the slice 48 fixes (774ce67, 2026-12-29): run 52351026194 green. Two fixes came after the merge: port 443 in the CI `e2e` job (GitHub's proxy held 127.0.0.2:443; cause and fix in `docs/rules/reference/operations.md`, also closes the slice 46 item below) and wrong fake-server answers in the frontend tests.
-- Slices 49, 50, 52, 35, 61, 54, 56, 53 and 51 are merged (2026-12-29 and 2026-12-30, pull requests #5 to #19, each merge approved by the human). Main after slice 61 (8eb5ed4): run 52416869682 green. Main after slice 54 (a36505c): run 52440787167 green. Main after slice 56 (6ae2c77): run 52467456383 green. Main after slice 53 (4de08fc): run 52513478548 green. Main after slice 51 (c4f4e5d): check run 52601564129. SonarCloud now also runs on pull requests, so it reports before the merge.
+- Slices 49, 50, 52, 35, 61, 54, 56, 53, 51 and 60 are merged (2026-12-29 and 2026-12-30, pull requests #5 to #21, each merge approved by the human). Main after slice 61 (8eb5ed4): run 52416869682 green. Main after slice 54 (a36505c): run 52440787167 green. Main after slice 56 (6ae2c77): run 52467456383 green. Main after slice 53 (4de08fc): run 52513478548 green. Main after slice 51 (c4f4e5d): run 52601564129 green. Main after slice 60 (ab1620d): check run 52638601663. SonarCloud now also runs on pull requests, so it reports before the merge.
 - Postponed for slices 50, 52, 35, 61 and 54, not dropped: the comparison with other products; the board `Import` on the live design canvas (54).
 - Email log: Next loses the keyboard focus, because its table disappears while the next page loads. Fix: keep the previous rows, as the two paged lists do (found in slice 52, older).
 - Slice 51, at its **deploy**: migration `Slice51DataExports` (Hr; one new table, no existing data changed); backend and frontend go out together. Then cancel one export in the browser and try one in Firefox: neither was tested through Caddy.
-- Until slice 60, a suspended or expired company cannot export: keep a leaving company open until it has its export.
+- Slice 60, at its **deploy**: migrations `Slice60TenantDeletion` (Identity and Hr; no existing data changed) and a new Docker volume `deletions`, created by itself; no new setting or secret. Backend, frontend and the scripts in `deploy/` go out together. Read "Deleted companies and restores" in `deploy/README.md` before the first real restore. While a company is leaving, the code cannot go back to an older version, which does not know the status.
+- Slice 60, not tested: the owner's page of a leaving company in a real browser (the E2E stack sends no email, so no owner can join); the runbook part "get back a company that was deleted by mistake"; a company with hundreds of accounts and a very long history (`subject_id` has no index; look again when a deletion takes more than a minute).
+- Slice 60, rest risk, not accepted by the human: `restore.sh --replace-existing` can lose one proof when it stops the application between the deletion and the writing of its line. The company then comes back on hold or open; nothing is deleted wrongly.
 - A company cannot delete a single applicant it did not employ (found in slice 51). No slice covers it.
 - Slice 53, at its **deploy**: no migration; backend and frontend go out together. Watch the first real send: how Resend counts a batch, and whether its batch answers carry the daily number, is not documented (`.ai/slices/53.md`).
 - Older than slice 53, not fixed: with a real Resend key, an api started in Development mode (`dotnet run`, not the Docker stack) may stop with "Cannot resolve scoped service" at its first email, because the Resend client needs a scope and the sender is a singleton. Seen in a test host only. Trigger: the next slice that touches email.
@@ -200,7 +204,8 @@ Still for the human:
 
 ### Facts the next slices depend on
 
-- Slice 51 facts (2026-12-30): every new table, column, document type and audit action needs an entry in the export catalogue (`Features/DataExport/`), or a test fails; slice 60 can reuse the catalogue. An export takes key-share locks on many people in one statement, ordered by id, candidates before employees: a path that locks several people `FOR UPDATE` (slice 62) must be checked against it. Retention periods: `docs/rules/reference/data-retention.md`.
+- Slice 60 facts (2026-12-30): a new table, a column that names a stored file, or a new place that stores files goes into the functions `hr.delete_due_tenant` / `identity.delete_due_tenant` by a new migration, or a test fails (`docs/rules/reference/data-retention.md`). `Tenant.IsOpenOn` is false for the status `Leaving`; only the export endpoints let it through. The application role can no longer delete rows of `identity.tenants`, `identity."AspNetUsers"` and `hr.audit_logs`. The list of deleted companies in the volume `deletions` must survive a restore.
+- Slice 51 facts (2026-12-30): every new table, column, document type and audit action needs an entry in the export catalogue (`Features/DataExport/`), or a test fails. An export takes key-share locks on many people in one statement, ordered by id, candidates before employees: a path that locks several people `FOR UPDATE` (slice 62) must be checked against it. Retention periods: `docs/rules/reference/data-retention.md`.
 - Slice 53 facts (2026-12-30): the lock order for H&S links and their emails is document, employees, existing outbox rows, link queue lock, inserts; the email sender locks people before it claims their jobs, in two transactions (`docs/rules/01-backend-dotnet.md` §5). H&S link emails stop at 80 a day on a plan with a daily limit (`EmailQuota`, in memory). The selection, the check before an action and the result list can be shared with slice 62.
 - Slice 56 facts (2026-12-29): `Employee.Version` (`xmin`) is a concurrency token on every employee save, so a new path that saves an employee takes the row lock first, or a clash ends in a `500`. The warning time is `WorkRights.ExpiryWarningDays` (90). An overwritten visa date is not kept anywhere.
 - Slice 54 facts (2026-12-29): an employee may have no candidate (`Employee.CandidateId` is `Guid?`), so 51 must not reach people through candidates only. The import takes no right to work and no visa date; HR enters and corrects both on the employee page (slice 56). Office uploads go through `OfficeXmlGuard` and the gate of two files at a time.
