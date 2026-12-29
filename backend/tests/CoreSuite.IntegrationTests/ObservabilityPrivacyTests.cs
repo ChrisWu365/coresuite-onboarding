@@ -1,5 +1,6 @@
 using System.Net;
 using CoreSuite.Modules.Hr.Documents;
+using CoreSuite.SharedKernel;
 using Microsoft.Extensions.Logging;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.PortalTestKit;
@@ -150,5 +151,31 @@ public class ObservabilityPrivacyTests(ApiFactory factory)
         {
             Assert.DoesNotContain(entries, entry => entry.AllText.Contains(value, StringComparison.OrdinalIgnoreCase));
         }
+    }
+
+    [Theory]
+    [Trait("AC", "AC-61.3")]
+    [InlineData("api/public/candidates")]
+    [InlineData("api/public/hs")]
+    public async Task No_log_entry_of_a_portal_request_during_a_busy_database_holds_the_link_token(string area)
+    {
+        var token = LinkToken.Generate();
+        using var client = factory.CreateClient();
+        using var capture = factory.Logs.Start();
+        factory.Faults.Table = "tenant_of_portal_link";
+        try
+        {
+            using var busy = await client.GetAsync($"/{area}/{token}");
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, busy.StatusCode);
+        }
+        finally
+        {
+            factory.Faults.Table = null;
+        }
+
+        var entries = factory.Logs.Entries.ToList();
+        var entry = Assert.Single(entries, entry => entry.Values.ContainsKey("SqlState"));
+        Assert.Contains("Controller", entry.Values["Endpoint"], StringComparison.Ordinal);
+        Assert.DoesNotContain(entries, item => item.AllText.Contains(token, StringComparison.Ordinal));
     }
 }

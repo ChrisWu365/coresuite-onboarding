@@ -34,6 +34,7 @@ public class OfficeParsingBusyTests(ApiFactory factory)
         var (id, token) = await factory.InviteAndFillAsync(admin, requireReview: false);
         var contracts = await factory.ContractCountAsync();
         var before = await factory.SnapshotAsync();
+        using var capture = factory.Logs.Start();
 
         await AssertBusyAsync(client =>
         {
@@ -44,6 +45,11 @@ public class OfficeParsingBusyTests(ApiFactory factory)
         Assert.Equal(before, await factory.SnapshotAsync());
         Assert.Equal(contracts, await factory.ContractCountAsync());
         Assert.Empty(await factory.ContractsOfCandidateAsync(id));
+        // The path of a portal request holds the link token (AC-61.3).
+        var entries = factory.Logs.Entries.ToList();
+        var busy = Assert.Single(entries, entry => entry.Message.StartsWith("The server was busy", StringComparison.Ordinal));
+        Assert.Contains("Controller", busy.Values["Endpoint"], StringComparison.Ordinal);
+        Assert.DoesNotContain(entries, entry => entry.AllText.Contains(token, StringComparison.Ordinal));
         using var again = factory.CreateClient();
         using var submitted = await PortalTestKit.PostSubmitAsync(again, token);
         Assert.Equal(HttpStatusCode.OK, submitted.StatusCode);

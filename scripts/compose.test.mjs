@@ -40,6 +40,13 @@ test('AC-30.6 the api works as the restricted database role and has the owner on
   assert.match(api, /ConnectionStrings__Owner:.*Username=coresuite;Password=\$\{POSTGRES_PASSWORD\}/);
 });
 
+test('AC-61.8 no container is restarted because the database is down: the api has no container health check', () => {
+  // /api/health includes the database. As a container health check it would make every tool that restarts unhealthy containers
+  // restart the api for as long as the database is down.
+  assert.doesNotMatch(block(block(compose, 0, 'services'), 2, 'api'), /healthcheck:/);
+  assert.doesNotMatch(compose, /api\/health|autoheal/);
+});
+
 const services = () => block(compose, 0, 'services');
 const serviceNames = () => [...services().matchAll(/^ {2}([a-z_]+):\s*$/gm)].map((m) => m[1]);
 const networksOf = (service) => [...block(service, 4, 'networks').matchAll(/^\s+- (\S+)/gm)].map((m) => m[1]);

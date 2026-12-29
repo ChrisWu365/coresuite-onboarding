@@ -30,14 +30,15 @@ public sealed partial class DatabaseTimeoutExceptionHandler(IProblemDetailsServi
             return false;
         }
 
-        var endpoint = httpContext.GetEndpoint()?.DisplayName ?? httpContext.Request.Path.Value;
+        // The endpoint and the SQLSTATE only: the exception text carries the statement and its parameters, and the request path the token
+        // of a portal link (AC-61.3). The endpoint comes from the feature: the context's own is cleared before an exception handler runs.
+        var endpoint = httpContext.Features.Get<IExceptionHandlerFeature>()?.Endpoint?.DisplayName ?? "unknown";
         if (timeout is null)
         {
             LogServerBusy(logger, endpoint);
         }
         else
         {
-            // The endpoint and the SQLSTATE only: the exception text carries the statement and its parameters.
             LogBusy(logger, endpoint, timeout.SqlState);
         }
 
@@ -69,8 +70,8 @@ public sealed partial class DatabaseTimeoutExceptionHandler(IProblemDetailsServi
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The database was busy for {Endpoint} (SQLSTATE {SqlState}): answered 503.")]
-    private static partial void LogBusy(ILogger logger, string? endpoint, string sqlState);
+    private static partial void LogBusy(ILogger logger, string endpoint, string sqlState);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The server was busy for {Endpoint}: answered 503.")]
-    private static partial void LogServerBusy(ILogger logger, string? endpoint);
+    private static partial void LogServerBusy(ILogger logger, string endpoint);
 }

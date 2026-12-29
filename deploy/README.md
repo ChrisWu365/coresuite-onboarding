@@ -258,7 +258,7 @@ An alert is emailed when it has lasted 2 minutes, again every 12 hours while it 
 
 ### Check from outside
 
-The server cannot report that it is down itself. The workflow `outside-check.yml` runs on GitHub about every 30 minutes and fails when `https://<DOMAIN>/api/health` does not answer (three tries, one minute apart), or when the newest backup on the server is 36 hours old or cannot be listed. GitHub emails you the failed run. **It is switched off** until a server runs permanently.
+The server cannot report that it is down itself. The workflow `outside-check.yml` runs on GitHub about every 30 minutes and fails when `https://<DOMAIN>/api/health` does not answer 200 (three tries, one minute apart), or when the newest backup on the server is 36 hours old or cannot be listed. GitHub emails you the failed run. What the run says about the site: `HTTP 503` means that the database does not answer (`docker compose ps postgres`, `docker compose logs --tail 50 postgres`), `HTTP 502` that the api is down (`docker compose logs --tail 50 api`), and `no answer` that the web server or the whole server is. **It is switched off** until a server runs permanently.
 
 Switch it on, in PowerShell:
 

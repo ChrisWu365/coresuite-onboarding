@@ -52,6 +52,12 @@ describe('outside-check.mjs', () => {
     assert.deepEqual(r.calls.waits, [60_000, 60_000]);
   });
 
+  it('AC-61.10 reports a site whose database is down: its health page answers 503', async () => {
+    const r = await check({ answers: [503] });
+    assert.equal(r.code, 1);
+    assert.match(r.text, /::error::The site is down: .*HTTP 503/);
+  });
+
   it('AC-50.7 reports a site that is down, with the last answer', async () => {
     const r = await check({ answers: [502] });
     assert.equal(r.code, 1);
