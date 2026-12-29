@@ -18,13 +18,17 @@ public static class PermissionRules
         [EmailsRead] = [EmployeesRead, CandidatesRead],
         [HsRead] = [EmployeesRead],
         [CandidatesManage] = [ContractTemplatesRead],
+        // The export holds every area (slice 51, AC-51.1).
+        [CompanyDataExport] = [CandidatesRead, EmployeesRead, ContractsRead, ContractTemplatesRead, HsRead, SitesRead, EmailsRead, MembersRead],
     };
 
     // Whoever invites a candidate chooses the address that gets a link opening all three groups of details (AC-35.17), so they
-    // are chosen on purpose and never added silently.
+    // are chosen on purpose and never added silently. The
+    // same for the export of the company's data, which holds those details and the log of who viewed them (AC-51.1).
     private static readonly Dictionary<PermissionKey, PermissionKey[]> Required = new()
     {
         [CandidatesManage] = [SensitiveDataRead, HealthRead, PayRead],
+        [CompanyDataExport] = [SensitiveDataRead, HealthRead, PayRead, SensitiveViewsRead],
     };
 
     /// <summary>Everything the permission brings with it, directly or through another one, without itself.</summary>

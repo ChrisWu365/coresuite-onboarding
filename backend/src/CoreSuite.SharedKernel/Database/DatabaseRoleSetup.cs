@@ -71,10 +71,10 @@ public static class DatabaseRoleSetup
     /// <summary>
     /// Gives the application role the tables and sequences of <paramref name="schema"/> (read and write, but no right on the migration
     /// history, no right to create or alter anything) and the named functions. The tables named in <paramref name="appendOnlyTables"/> lose
-    /// update, delete and truncate again. Run after the schema's migrations, at every start, so a
+    /// update, delete and truncate again; those in <paramref name="noDeleteTables"/> lose delete and truncate. Run after the schema's migrations, at every start, so a
     /// table added by a later migration needs no manual SQL.
     /// </summary>
-    public static async Task GrantAsync(IConfiguration configuration, string schema, string[] functions, string[]? appendOnlyTables = null, CancellationToken cancellationToken = default)
+    public static async Task GrantAsync(IConfiguration configuration, string schema, string[] functions, string[]? appendOnlyTables = null, string[]? noDeleteTables = null, CancellationToken cancellationToken = default)
     {
         var role = Quote(DatabaseSettings.Application(configuration).Username);
         var quotedSchema = Quote(schema);
@@ -90,6 +90,12 @@ public static class DatabaseRoleSetup
         {
             // Entries that can only be added and read (slice 41, AC-41.12): taken away again after the broad grant at every start.
             statements.Add($"REVOKE UPDATE, DELETE, TRUNCATE ON TABLE {quotedSchema}.{Quote(table)} FROM {role}");
+        }
+
+        foreach (var table in noDeleteTables ?? [])
+        {
+            // Records whose state changes but that nobody may remove (slice 51, AC-51.13).
+            statements.Add($"REVOKE DELETE, TRUNCATE ON TABLE {quotedSchema}.{Quote(table)} FROM {role}");
         }
 
         foreach (var function in functions)

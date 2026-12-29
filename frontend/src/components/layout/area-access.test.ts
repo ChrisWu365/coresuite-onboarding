@@ -38,6 +38,7 @@ describe('AC-45.5 the access each company page declares', () => {
       '/app/email-templates/$key': 'emails.read',
       '/app/members': 'members.read',
       '/app/roles': 'roles.manage',
+      '/app/export': 'company_data.export',
     })
   })
 

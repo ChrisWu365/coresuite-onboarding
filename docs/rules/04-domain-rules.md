@@ -16,3 +16,4 @@
 5. **Timezone & Audit**:
    - Store all timestamps in UTC (`timestamptz`). Display in `Pacific/Auckland` on the frontend.
    - Every state transition on Candidate, Employee, Contract, and HSAcknowledgement must write an entry to `AuditLog`.
+6. **Retention**: before changing anything that deletes, exports or keeps personal data, read [data-retention.md](reference/data-retention.md): how long each record is kept, and that the company, not CoreSuite, must keep it (not checked by a lawyer).

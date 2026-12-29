@@ -12,6 +12,12 @@ public enum TenantAccessMode
     /// <summary>The operator's area (<c>api/platform</c>): no tenant, but the account must hold the platform right, checked on every request.</summary>
     Platform,
 
+    /// <summary>
+    /// A browser download without a bearer token (the file of a data export): the member and the tenant come from a short-lived
+    /// ticket in a cookie, checked like <see cref="Member"/>; without a good ticket 403 <c>ticket_invalid</c>. The header is ignored.
+    /// </summary>
+    ExportTicket,
+
     /// <summary>The endpoint needs no tenant (for example <c>GET /api/admin/me</c>, which lists the user's tenants).</summary>
     None,
 }

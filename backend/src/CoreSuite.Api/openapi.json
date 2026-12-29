@@ -3672,6 +3672,224 @@
         }
       }
     },
+    "/api/admin/data-exports": {
+      "get": {
+        "tags": [
+          "DataExports"
+        ],
+        "summary": "The newest 50 exports of the company, newest first.",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "DataExports"
+        ],
+        "summary": "Confirms a new export with a code of the authenticator app. 201 sets a cookie that lets this browser download the file of\nthis export once, within 5 minutes, from `GET api/data-exports/{id}/file` (open it as a normal download, not with a\nscript request). 400 under `code` for a wrong or used code; 409 under `status` while an export of the company is\nrunning or the account is locked; 503 when the server is busy. A new request replaces an export not yet started.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDataExportRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDataExportRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDataExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/documents/{id}/content": {
       "get": {
         "tags": [
@@ -11129,6 +11347,117 @@
         }
       }
     },
+    "/api/data-exports/{id}/file": {
+      "get": {
+        "tags": [
+          "DataExportFile"
+        ],
+        "summary": "The ZIP file `coresuite-export-&lt;date&gt;.zip`, made while it is sent. Once per export. A connection that ends\nearly means the file is incomplete. 403 `ticket_invalid` without the cookie of this export, or when the access has\nended; 409 when the export was already used or it is too late; 503 when the server is busy.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/tenants": {
       "get": {
         "tags": [
@@ -17551,6 +17880,19 @@
         },
         "description": "The recruiter's invite. `FullName` is the candidate's preferred name (the candidate enters the legal names\nin the wizard) and `PositionTitle` the job role; `PayRate` is NZD per hour and `StartDate` the first\nworking day (today or later, New Zealand date). `RequireReviewBeforeContract` sends the details to HR before the\nagreement is generated. `ContractTemplateId` picks the agreement template; empty means the most recently changed\nactive one. The template's current version is locked to the candidate. `PayRate` must not be sent without\n`pay.read` (403 `permission_denied`); with it, a missing pay rate is a 400 under `payRate`."
       },
+      "CreateDataExportRequest": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The current 6-digit code of your authenticator app; blanks are ignored. A recovery code does not count."
+          }
+        },
+        "description": "Confirms an export of the company's data."
+      },
       "CreateRoleRequest": {
         "required": [
           "name",
@@ -17736,6 +18078,105 @@
           "RightToWorkMissing"
         ],
         "description": "The kinds of dashboard task. `VisaExpired` and `VisaExpiresSoon` are about workers who are `Active` or being\noffboarded and need `sensitive_data.read`: the visa has expired, or it expires from today up to and including the 90th day\nfrom today. `RightToWorkMissing` lists those workers without a recorded right to work."
+      },
+      "DataExportResponse": {
+        "required": [
+          "id",
+          "requestedByEmail",
+          "requestedAt",
+          "status",
+          "endedAt",
+          "fileCount",
+          "missingFileCount",
+          "sizeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The export; also names the file to download.",
+            "format": "uuid"
+          },
+          "requestedByEmail": {
+            "type": "string",
+            "description": "The email of the member who asked for it, as it was then."
+          },
+          "requestedAt": {
+            "type": "string",
+            "description": "When it was asked for (UTC).",
+            "format": "date-time"
+          },
+          "status": {
+            "description": "`Prepared`: confirmed, the download has not started. `NotStarted`: it never started (5 minutes passed, or a newer\r\n        export replaced it). `Running`: being downloaded. `Completed`: the server sent everything. `Stopped`: the\r\n        download was cancelled, lost or too slow, or the access ended. `Failed`: the server failed.",
+            "$ref": "#/components/schemas/DataExportStatus"
+          },
+          "endedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it ended (UTC); `null` while it has not, and for one that was never started and not replaced.",
+            "format": "date-time"
+          },
+          "fileCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Files in the export; set when `Completed`.",
+            "format": "int32"
+          },
+          "missingFileCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Files that could not be read; set when `Completed`.",
+            "format": "int32"
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Size of the ZIP file; set when `Completed`.",
+            "format": "int64"
+          }
+        },
+        "description": "One export of the company's data."
+      },
+      "DataExportsResponse": {
+        "required": [
+          "exports"
+        ],
+        "type": "object",
+        "properties": {
+          "exports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataExportResponse"
+            },
+            "description": "The newest 50, newest first."
+          }
+        },
+        "description": "The exports of the company."
+      },
+      "DataExportStatus": {
+        "enum": [
+          "Prepared",
+          "NotStarted",
+          "Running",
+          "Completed",
+          "Stopped",
+          "Failed"
+        ],
+        "description": "Serialized by name in JSON and stored by name in the database."
       },
       "DocumentResponse": {
         "required": [
@@ -20370,7 +20811,8 @@
           "members.invite",
           "members.manage",
           "roles.manage",
-          "sensitive_views.read"
+          "sensitive_views.read",
+          "company_data.export"
         ],
         "description": "What a member may do in a tenant (slice 31). Serialized by its wire name (`candidates.read`); the wire name is also\nwhat the client compares against. A `Manage` permission includes the `Read` of its area; in a custom role some\npermissions include or need others too (`PermissionRules` in the Identity module). The permissions of the system roles\nare mapped in that module: add a value here and, if a system role should hold it, there; the `Owner` role holds every\nvalue by itself."
       },
@@ -22068,6 +22510,12 @@
     },
     {
       "name": "Dashboard"
+    },
+    {
+      "name": "DataExportFile"
+    },
+    {
+      "name": "DataExports"
     },
     {
       "name": "Documents"

@@ -17,6 +17,8 @@ public static class AccountEmailKinds
     public const string OwnerReplacementInvited = "OwnerReplacementInvited";
 
     public const string TwoFactorReset = "TwoFactorReset";
+
+    public const string DataExportStarted = "DataExportStarted";
 }
 
 /// <summary>One plain-text account email waiting to be sent.</summary>

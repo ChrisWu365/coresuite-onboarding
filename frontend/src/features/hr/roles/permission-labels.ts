@@ -35,6 +35,12 @@ export const permissionLabels: Record<PermissionKey, Label> = {
   'health.read': { group: sensitive, label: 'See health answers', text: 'Reveals health answers and the topics to follow up' },
   'pay.read': { group: sensitive, label: 'See pay rates', text: 'Reveals pay rates and the agreements and contracts that state them' },
   'sensitive_views.read': { group: sensitive, label: 'See who viewed sensitive details', text: 'The list of views on a candidate or employee' },
+  'company_data.export': {
+    group: sensitive,
+    label: 'Export all company data',
+    text: 'Downloads everything of the company: every record and file, with bank details, IRD numbers, health answers and pay rates in readable form',
+    needsReason: 'The file holds all of these.',
+  },
   'contracts.read': see('Contracts', 'contracts'),
   'contracts.manage': manage('Contracts', 'contracts'),
   'contract_templates.read': see('Contract templates', 'contract templates'),

@@ -15,7 +15,7 @@ internal static class PermissionExpectations
         Areas.SelectMany(area => new[] { $"{area}.read", $"{area}.manage" })
             .Concat(["sensitive_data.read", "health.read", "pay.read", "members.read", "members.invite", "members.manage"]));
 
-    public static readonly IReadOnlySet<string> Owner = new HashSet<string>(Admin) { "roles.manage", "sensitive_views.read" };
+    public static readonly IReadOnlySet<string> Owner = new HashSet<string>(Admin) { "roles.manage", "sensitive_views.read", "company_data.export" };
 
     public static IReadOnlySet<string> Of(string role) => role switch
     {
@@ -71,6 +71,8 @@ internal static class PermissionExpectations
         ["GET api/admin/dashboard/activity"] = [],
         ["GET api/admin/dashboard/setup"] = [],
         ["GET api/admin/documents/{id:guid}/content"] = [], // any member: the handler decides by the kind of file (slice 40, AC-31.12)
+        ["GET api/admin/data-exports"] = ["company_data.export"],
+        ["POST api/admin/data-exports"] = ["company_data.export"],
         ["GET api/admin/email-outbox"] = ["emails.read"],
         ["POST api/admin/email-outbox/{id:guid}/retry"] = ["emails.manage"],
         ["POST api/admin/email-outbox/retry-failed"] = ["emails.manage"],

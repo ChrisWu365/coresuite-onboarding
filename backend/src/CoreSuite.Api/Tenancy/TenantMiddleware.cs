@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.Features.DataExport;
 using CoreSuite.Modules.Hr.Tenancy;
 using CoreSuite.Modules.Identity.Platform;
 using CoreSuite.Modules.Identity.Tenants;
@@ -52,13 +53,13 @@ public sealed class TenantMiddleware(RequestDelegate next)
             return;
         }
 
-        if (mode != TenantAccessMode.Member)
+        if (mode is not (TenantAccessMode.Member or TenantAccessMode.ExportTicket))
         {
             await next(context);
             return;
         }
 
-        var result = await Resolve(context, guard, currentUser);
+        var result = mode == TenantAccessMode.ExportTicket ? await ResolveTicketAsync(context, guard) : await Resolve(context, guard, currentUser);
         if (result.IsFailure)
         {
             await WriteForbiddenAsync(context, result.Error);
@@ -76,6 +77,23 @@ public sealed class TenantMiddleware(RequestDelegate next)
         currentMember.SetTenant(member.Tenant.Id);
         context.SetTenantInfo(new TenantInfo { Id = member.Tenant.Id, Identifier = member.Tenant.Id, Name = member.Tenant.Name }, resetServiceProviderScope: false);
         await next(context);
+    }
+
+    // A browser download has no bearer token: the cookie names the member and the company, and the same guard decides. The
+    // header and any session are ignored. The services are resolved here, before the tenant is set, like the guard.
+    private static async Task<Result<MemberAccess>> ResolveTicketAsync(HttpContext context, TenantAccessGuard guard)
+    {
+        var tickets = context.RequestServices.GetRequiredService<ExportTickets>();
+        var ticket = Guid.TryParse(context.Request.RouteValues["id"] as string, out var exportId) ? tickets.Read(context.Request, exportId) : null;
+        if (ticket is null)
+        {
+            return Result.Failure<MemberAccess>(DataExportErrors.TicketInvalid);
+        }
+
+        var members = context.RequestServices.GetRequiredService<IDataExportMembers>();
+        return await members.SecurityStampAsync(ticket.UserId, context.RequestAborted) == ticket.SecurityStamp
+            ? await guard.CheckAsync(ticket.UserId.ToString(), ticket.TenantId, context.RequestAborted)
+            : Result.Failure<MemberAccess>(DataExportErrors.TicketInvalid);
     }
 
     // Every permission an endpoint names is needed (all of them). An endpoint that names none and is not [AnyMember] is refused:

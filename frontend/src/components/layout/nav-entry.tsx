@@ -6,7 +6,7 @@ import { RailTip } from './rail-tip'
 export type NavItem = {
   label: string
   icon: LucideIcon
-  to: '/app' | '/app/sites' | '/app/candidates' | '/app/employees' | '/app/hs-documents' | '/app/contracts' | '/app/email-outbox' | '/app/email-templates' | '/app/members' | '/app/roles' | '/platform'
+  to: '/app' | '/app/sites' | '/app/candidates' | '/app/employees' | '/app/hs-documents' | '/app/contracts' | '/app/email-outbox' | '/app/email-templates' | '/app/members' | '/app/roles' | '/app/export' | '/platform'
 }
 
 export const navItemClass =

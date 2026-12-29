@@ -184,4 +184,6 @@ Change (agent, autonomous mode, 2026-12-29, slice 56): HR can enter and correct 
 
 Change (agent, autonomous mode, 2026-12-29, slice 53): bulk actions start with employees: assign a site, assign H&S documents, email H&S links. Activating several candidates became slice 62. Emails in the background respect the daily limit of the email provider's free plan, so no paid plan is needed.
 
+Change (agent, autonomous mode, 2026-12-30, slice 51): slice 51 is the export only. Deleting a company that has left became slice 60, and encrypting the notes HR types slice 63. The company, not CoreSuite, must keep its records; the periods and their sources are in `docs/rules/reference/data-retention.md` (not checked by a lawyer).
+
 Launch steps for the human that are not slices: terms, data processing agreement, data breach plan and the lawyer's review (§14), and a decision on a larger server, because the container limits already add up to 3.75 GB of 4 GB.

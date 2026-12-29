@@ -1,3 +1,5 @@
+using CoreSuite.SharedKernel;
+
 namespace CoreSuite.Modules.Identity.Security;
 
 /// <summary>The fixed texts of the account emails (AC-32.1, AC-32.16, AC-38.10). None holds a password or a code; only the reset email holds a link that does anything.</summary>
@@ -80,6 +82,19 @@ public static class AccountEmailTexts
         You are receiving this because you are an Owner of {companyName}. Your own access and that of the other Owners has not changed.
 
         If you do not expect this person, open the Members page of {companyName} in CoreSuite and revoke the invitation there. The invitation does nothing until its link is opened.
+        """);
+
+    /// <summary>Tells an Owner that an export of the company's data started (AC-51.15). No link and no data.</summary>
+    public static AccountEmail DataExportStarted(string to, string companyName, string requestedBy, DateTimeOffset at) => new(
+        AccountEmailKinds.DataExportStarted,
+        to,
+        $"The data of {companyName} is being exported from CoreSuite",
+        $"""
+        {requestedBy} started an export of all data and files of {companyName} on {NzCalendar.DateAndTime(at)} (New Zealand time).
+
+        You are receiving this because you are an Owner of {companyName}. If you do not expect this export, open the Members page of {companyName} in CoreSuite and check who has access.
+
+        This email holds no link and no data.
         """);
 
     /// <summary>Tells a user that a platform administrator reset their second sign-in step (AC-34.24). No link and no code: they sign in with their password and set it up again.</summary>

@@ -77,4 +77,7 @@ public enum PermissionKey
 
     [JsonStringEnumMemberName("sensitive_views.read")]
     SensitiveViewsRead,
+
+    [JsonStringEnumMemberName("company_data.export")]
+    CompanyDataExport,
 }

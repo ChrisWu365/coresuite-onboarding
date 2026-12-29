@@ -20,6 +20,9 @@ internal static partial class TenantSourceRules
         ("Modules/CoreSuite.Modules.Hr/Tenancy/TenantScope.cs", "IMultiTenantContextSetter"),
         ("Modules/CoreSuite.Modules.Hr/DependencyInjection.cs", "TenantScope.RunAsync"),
         ("Modules/CoreSuite.Modules.Hr/Outbox/EmailOutboxTurns.cs", "TenantScope.RunAsync"),
+        // Slice 51: the view log and the outcome of a download are saved in scopes of their own, of the request's tenant.
+        ("Modules/CoreSuite.Modules.Hr/Features/DataExport/ExportStart.cs", "TenantScope.RunAsync"),
+        ("Modules/CoreSuite.Modules.Hr/Features/DataExport/DownloadDataExport/DownloadDataExport.cs", "TenantScope.RunAsync"),
         ("CoreSuite.Api/Tenancy/TenantMiddleware.cs", "SetTenantInfo"),
     ];
 
