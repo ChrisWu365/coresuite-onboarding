@@ -7,6 +7,20 @@ What the agents decided while you were away and you may want to know. Newest fir
 - **Legal**: a New Zealand employment lawyer checks every item marked *Legal* below.
 - End autonomous mode (`AGENTS.md` §4).
 
+## Slice 51: Customer data export (2026-12-30)
+
+- Merged with your approval (pull request #19), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/51-customer-data-export-and-deletion.md`. To undo: revert the merge; going back in the database only loses the list of past exports.
+- **What an Owner can do now**: download everything the company has in CoreSuite as one ZIP file, with every table as JSON and CSV and all files. It is made during the download and never stored on the server. It needs a new authenticator code, every Owner gets an email, and the view log gets an entry for every person in it.
+- **Only the export was built.** Deleting a company that has left is slice 60, encrypting the notes HR types is slice 63 (both drafts).
+- **Keep a leaving company open until it has its export.** A suspended or expired company cannot export until slice 60 is built.
+- *Permission*: Owners can export, Admins cannot. A custom role can get the right only together with all personal details and the view log.
+- *Legal*, not checked by a lawyer: the company must keep its own records (wages and time 6 years, tax 7 years), and CoreSuite keeps nothing after it leaves. The periods come from official pages, mostly from search excerpts: `docs/rules/reference/data-retention.md`.
+- *Legal*, not checked by a lawyer: your own notes about a company, such as the reason for a suspension, are not in its export. The README in the ZIP says so.
+- *Privacy*: a company still cannot delete a single applicant it did not employ. No slice covers this yet.
+- An export that ends before its first byte leaves entries in the view log although nothing was sent, and sends no email.
+- Known limits: a broken download starts again from the beginning; two slow downloads block a third company until they end; a table over about 30 MB (compressed) fails on a very slow connection; a complete file can in rare cases be listed as "Failed".
+- *Not tested*: cancelling a download through the real web server (Caddy), and Firefox.
+
 ## Slice 53: Bulk actions for employees (2026-12-29)
 
 - Merged with your approval (pull request #17), not deployed.

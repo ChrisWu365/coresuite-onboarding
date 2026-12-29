@@ -62,7 +62,7 @@ Slices 26-27 deliver PRD §12 (split at Gate 1b, human 2026-12-14): 26 rehire an
 - [x] 48 First-run set-up and work flow — `DONE`, Gate 2 decided by the agent under the human's delegation ([doc](../docs/slices/48-first-run-setup-and-work-flow.md), [retro](../docs/retrospectives/48-first-run-setup-and-work-flow.md))
 - [x] 49 Closing a candidate after signing — `DONE`, Gate 2 decided by the agent in autonomous mode ([doc](../docs/slices/49-closing-after-signing.md), [retro](../docs/retrospectives/49-closing-after-signing.md))
 - [x] 50 Alerts and outside check — `DONE`, pull requests #6 and #8 ([doc](../docs/slices/50-alerts-and-outside-check.md), [retro](../docs/retrospectives/50-alerts-and-outside-check.md), [state and design](slices/50.md))
-- [ ] 51 Customer data export and deletion — `TODO`, the agent decides retention from official sources and notes it ([doc](../docs/slices/51-customer-data-export-and-deletion.md))
+- [x] 51 Customer data export — `DONE`, pull request #19; deleting a company became slice 60, encrypting typed notes slice 63 ([doc](../docs/slices/51-customer-data-export-and-deletion.md), [retro](../docs/retrospectives/51-customer-data-export.md), [state and design](slices/51.md))
 - [x] 52 Paged lists — `DONE`, pull requests #7 and #10; global search became slice 59 ([doc](../docs/slices/52-paged-lists-and-global-search.md), [retro](../docs/retrospectives/52-paged-lists-and-global-search.md), [state and design](slices/52.md))
 - [x] 53 Bulk actions for employees — `DONE`, pull request #17 ([doc](../docs/slices/53-bulk-actions.md), [retro](../docs/retrospectives/53-bulk-actions.md), [state and design](slices/53.md))
 - [x] 54 Spreadsheet import — `DONE`, pull request #13 ([doc](../docs/slices/54-spreadsheet-import.md), [retro](../docs/retrospectives/54-spreadsheet-import.md), [state and design](slices/54.md))
@@ -70,8 +70,10 @@ Slices 26-27 deliver PRD §12 (split at Gate 1b, human 2026-12-14): 26 rehire an
 - [x] 61 Safe web server log and honest health check — `DONE`, pull request #11 ([doc](../docs/slices/61-safe-log-and-health.md), [retro](../docs/retrospectives/61-safe-log-and-health.md), [state and design](slices/61.md))
 - [ ] 55 Site supervisors — `TODO` ([doc](../docs/slices/55-site-supervisors.md))
 - [x] 56 Expiry warnings — `DONE`, pull request #15, built before 51, 53 and 55 (human, 2026-12-29) ([doc](../docs/slices/56-expiry-warnings.md), [retro](../docs/retrospectives/56-expiry-warnings.md), [state and design](slices/56.md))
+- [ ] 60 Deleting a company that has left — `TODO`, split from 51 ([doc](../docs/slices/60-customer-data-deletion.md))
 - [ ] 59 Global search — `TODO`, split from 52 ([doc](../docs/slices/59-global-search.md))
 - [ ] 62 Activating several candidates — `TODO`, split from 53 ([doc](../docs/slices/62-bulk-activation.md))
+- [ ] 63 Encrypted notes — `TODO`, split from 51 ([doc](../docs/slices/63-encrypted-notes.md))
 - [ ] 57 Sign-up and trial — `TODO`, after a few customers set up by hand ([doc](../docs/slices/57-sign-up-and-trial.md))
 - [ ] 58 Subscriptions and billing — `TODO`, after a few customers set up by hand ([doc](../docs/slices/58-subscriptions-and-billing.md))
 
@@ -81,7 +83,7 @@ Slices 43-44 deliver PRD §15 (on-demand test servers with Terraform; human, 202
 
 Slices 45-49 deliver PRD §16 (workspaces, navigation and user flows; human, 2026-12-28), in number order.
 
-Slices 50-58 and 35 deliver PRD §17 (companies with 10 to 200 workers; human, 2026-12-28), in the list order above. Their docs are drafts for the human to review. Slices 59 (split from 52) and 61 (two defects found in 50 and 52) were added on 2026-12-29, and 62 (split from 53).
+Slices 50-58 and 35 deliver PRD §17 (companies with 10 to 200 workers; human, 2026-12-28), in the list order above. Their docs are drafts for the human to review. Slices 59 (split from 52) and 61 (two defects found in 50 and 52) were added on 2026-12-29, and 62 (split from 53). Slices 60 and 63 (split from 51) were added on 2026-12-30.
 
 Slices that run in parallel keep their state and design in `.ai/slices/NN.md` instead of this file; the coordinator brings the plan up to date after the merges.
 
@@ -118,6 +120,8 @@ Proposed, not made yet (slice 56 retrospective §4): a detail page is keyed by t
 
 Proposed, not made yet (slice 53 retrospective §4): a design that adds a lock has a table of every path, background workers included, that takes or waits for it: what it holds, what it waits for, and for how long.
 
+Proposed, not made yet (slice 51 retrospective §4): `backend-dev` hands over a lock test only with the failure seen without its lock; without it the test counts as missing. The lock table proposed after slice 53 was used in slice 51: no deadlock was found after the design.
+
 ## Open items
 
 ### For the human to read first (2026-12-29, slice 48)
@@ -137,9 +141,12 @@ Still for the human:
 ### CI and human steps
 
 - Main after the slice 48 fixes (774ce67, 2026-12-29): run 52351026194 green. Two fixes came after the merge: port 443 in the CI `e2e` job (GitHub's proxy held 127.0.0.2:443; cause and fix in `docs/rules/reference/operations.md`, also closes the slice 46 item below) and wrong fake-server answers in the frontend tests.
-- Slices 49, 50, 52, 35, 61, 54, 56 and 53 are merged (2026-12-29 and 2026-12-30, pull requests #5 to #17, each merge approved by the human). Main after slice 61 (8eb5ed4): run 52416869682 green. Main after slice 54 (a36505c): run 52440787167 green. Main after slice 56 (6ae2c77): run 52467456383 green. Main after slice 53 (4de08fc): check run 52513478548. SonarCloud now also runs on pull requests, so it reports before the merge.
+- Slices 49, 50, 52, 35, 61, 54, 56, 53 and 51 are merged (2026-12-29 and 2026-12-30, pull requests #5 to #19, each merge approved by the human). Main after slice 61 (8eb5ed4): run 52416869682 green. Main after slice 54 (a36505c): run 52440787167 green. Main after slice 56 (6ae2c77): run 52467456383 green. Main after slice 53 (4de08fc): run 52513478548 green. Main after slice 51 (c4f4e5d): check run 52601564129. SonarCloud now also runs on pull requests, so it reports before the merge.
 - Postponed for slices 50, 52, 35, 61 and 54, not dropped: the comparison with other products; the board `Import` on the live design canvas (54).
 - Email log: Next loses the keyboard focus, because its table disappears while the next page loads. Fix: keep the previous rows, as the two paged lists do (found in slice 52, older).
+- Slice 51, at its **deploy**: migration `Slice51DataExports` (Hr; one new table, no existing data changed); backend and frontend go out together. Then cancel one export in the browser and try one in Firefox: neither was tested through Caddy.
+- Until slice 60, a suspended or expired company cannot export: keep a leaving company open until it has its export.
+- A company cannot delete a single applicant it did not employ (found in slice 51). No slice covers it.
 - Slice 53, at its **deploy**: no migration; backend and frontend go out together. Watch the first real send: how Resend counts a batch, and whether its batch answers carry the daily number, is not documented (`.ai/slices/53.md`).
 - Older than slice 53, not fixed: with a real Resend key, an api started in Development mode (`dotnet run`, not the Docker stack) may stop with "Cannot resolve scoped service" at its first email, because the Resend client needs a scope and the sender is a singleton. Seen in a test host only. Trigger: the next slice that touches email.
 - CI run 52502138993 (slice 53) was cancelled at the 25-minute limit of the compliance tests. Likely a slow runner on a full shard; a hang could not be ruled out. The shard is now split and the hang guard names a waiting test: if it fires, fix that test.
@@ -151,7 +158,7 @@ Still for the human:
 - Slice 50, at its **deploy**: new container `node_exporter`; alert emails go to `ADMIN_EMAIL` once the Resend values are set. Send a test message from Grafana (`deploy/README.md`, "Alert emails").
 - Slice 49, at its **deploy**: migration `Slice49ClosingAfterSigning` (four nullable columns and a check constraint on `hr.candidates`); backend and frontend go out together (the close request and `closing`).
 - Work in a git worktree (background sessions): `scripts/e2e.mjs` finds the main checkout's `.env` and stack by itself. The harness may stop background commands when memory is low: run the gates one at a time in the foreground.
-- Notes (`review_note`, `audit_logs.reason`) are plain text: decide in slice 51 whether they stay so.
+- Notes (`review_note`, typed `audit_logs.reason`) are plain text until slice 63 encrypts them (decided in slice 51).
 - Main after the slice 47 merge (2851a6f, 2026-12-28): run 52252599439 green on attempt 1, every job including `sonar`.
 - Main after the slice 46 merge (10b472b, 2026-12-28): run 52228462791 green on attempt 2. Attempt 1 failed in `e2e` before any test ran: host port 443 was already in use on the GitHub runner when `web` started; cause unknown, no CI or Compose file had changed. If it happens again, print `sudo ss -ltnp` in that step and fix the cause.
 - Slice 47, at its **deploy**: backend and frontend go out together (`candidatesToReview` became `candidatesNeedingYou`); no migration.
@@ -193,6 +200,7 @@ Still for the human:
 
 ### Facts the next slices depend on
 
+- Slice 51 facts (2026-12-30): every new table, column, document type and audit action needs an entry in the export catalogue (`Features/DataExport/`), or a test fails; slice 60 can reuse the catalogue. An export takes key-share locks on many people in one statement, ordered by id, candidates before employees: a path that locks several people `FOR UPDATE` (slice 62) must be checked against it. Retention periods: `docs/rules/reference/data-retention.md`.
 - Slice 53 facts (2026-12-30): the lock order for H&S links and their emails is document, employees, existing outbox rows, link queue lock, inserts; the email sender locks people before it claims their jobs, in two transactions (`docs/rules/01-backend-dotnet.md` §5). H&S link emails stop at 80 a day on a plan with a daily limit (`EmailQuota`, in memory). The selection, the check before an action and the result list can be shared with slice 62.
 - Slice 56 facts (2026-12-29): `Employee.Version` (`xmin`) is a concurrency token on every employee save, so a new path that saves an employee takes the row lock first, or a clash ends in a `500`. The warning time is `WorkRights.ExpiryWarningDays` (90). An overwritten visa date is not kept anywhere.
 - Slice 54 facts (2026-12-29): an employee may have no candidate (`Employee.CandidateId` is `Guid?`), so 51 must not reach people through candidates only. The import takes no right to work and no visa date; HR enters and corrects both on the employee page (slice 56). Office uploads go through `OfficeXmlGuard` and the gate of two files at a time.
