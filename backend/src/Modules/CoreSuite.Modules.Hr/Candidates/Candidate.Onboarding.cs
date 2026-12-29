@@ -197,6 +197,11 @@ public sealed partial class Candidate
             missing.Add((OnboardingStep.RightToWork, "visaExpiryDate", "Visa expiry date must be today or later."));
         }
 
+        if (visa && VisaExpiryDate is { } visaExpiry && WorkRights.IsTooFarAhead(visaExpiry, today))
+        {
+            missing.Add((OnboardingStep.RightToWork, "visaExpiryDate", WorkRights.ImplausibleExpiryMessage));
+        }
+
         Need(OnboardingStep.RightToWork, "rightToWorkDocument", "A right-to-work document", hasRightToWorkDocument);
         Need(OnboardingStep.TaxAndBank, "irdNumber", "IRD number", Has(IrdNumber));
         Need(OnboardingStep.TaxAndBank, "taxCode", "Tax code", Has(TaxCode));

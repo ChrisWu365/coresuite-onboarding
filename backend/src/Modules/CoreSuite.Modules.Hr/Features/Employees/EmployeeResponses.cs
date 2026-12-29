@@ -51,10 +51,11 @@ public sealed record EmployeeLink(Guid Id, string FullName, DateOnly? StartDate,
 /// <c>POST api/admin/employees/{id}/personal-details</c>, which writes a log entry.
 /// <c>Withheld</c> lists every group of details the caller's role may not read (empty for full access);
 /// what belongs to those groups is <c>null</c>: <c>Personal</c> (no <c>sensitive_data.read</c>) the masked date of birth and
-/// address and the IRD number, tax code, KiwiSaver, bank account, visa expiry and <c>visaExpired</c> of <c>payroll</c>. Names, work rights
-/// status, phone, emergency contacts, file names and notes typed by HR are always shown. <c>RehireOf</c> is the earlier, ended employment this one continues (<c>null</c> for a first
+/// address and the IRD number, tax code, KiwiSaver, bank account, visa expiry, <c>visaExpired</c> and
+/// <c>visaExpiresSoon</c> of <c>payroll</c>. Names, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown. <c>RehireOf</c> is the earlier, ended employment this one continues (<c>null</c> for a first
 /// employment); <c>RehiredAs</c> is the later employment that continues this ended one (<c>null</c> if the person
-/// was not rehired).
+/// was not rehired). <c>Version</c> changes with every write to the employee; <c>PUT api/admin/employees/{id}/right-to-work</c>
+/// sends it back, so that a change made from a stale page is refused.
 /// </summary>
 public sealed record EmployeeDetail(
     Guid Id,
@@ -81,7 +82,8 @@ public sealed record EmployeeDetail(
     EmployeePayrollResponse? Payroll,
     EmployeeLink? RehireOf,
     EmployeeLink? RehiredAs,
-    IReadOnlyList<WithheldGroup> Withheld)
+    IReadOnlyList<WithheldGroup> Withheld,
+    uint Version)
 {
     internal static EmployeeDetail From(
         Employee employee,
@@ -115,16 +117,19 @@ public sealed record EmployeeDetail(
         EmployeePayrollResponse.From(employee, DateTimeOffset.UtcNow, access),
         rehireOf,
         rehiredAs,
-        access.Withheld());
+        access.Withheld(),
+        employee.Version);
 }
 
 /// <summary>
-/// The payroll and right-to-work details copied from the candidate when the worker was activated; read-only, and partly hidden
-/// like the candidate's: <c>irdNumberMasked</c> keeps the last 3 digits, <c>bankAccountMasked</c> the last 4,
-/// <c>visaExpiryMasked</c> the year; tax code and KiwiSaver are only flagged as provided.
+/// The payroll and right-to-work details of an employee, partly hidden like the candidate's: <c>irdNumberMasked</c> keeps the last
+/// 3 digits, <c>bankAccountMasked</c> the last 4, <c>visaExpiryMasked</c> the year; tax code and KiwiSaver are only flagged as
+/// provided. They are copied from the candidate when the worker is activated. The payroll details are read-only; the right to work
+/// and the visa expiry date are recorded and corrected with <c>PUT api/admin/employees/{id}/right-to-work</c>.
 /// The whole object is <c>null</c> for an employee that has none of them. <c>VisaExpired</c> is true when the visa
-/// expiry date is before today in New Zealand (the same rule as the candidate's <c>visaExpired</c>); it is <c>null</c> when
-/// withheld (the caller lacks <c>sensitive_data.read</c>).
+/// expiry date is before today in New Zealand (the same rule as the candidate's <c>visaExpired</c>). <c>VisaExpiresSoon</c> is
+/// true when the visa has not expired and its expiry date is at most 90 days after today (the expiry date itself included). Both
+/// are <c>null</c> when withheld (the caller lacks <c>sensitive_data.read</c>).
 /// </summary>
 public sealed record EmployeePayrollResponse(
     string? IrdNumberMasked,
@@ -133,7 +138,8 @@ public sealed record EmployeePayrollResponse(
     string? BankAccountMasked,
     WorkRightsStatus? WorkRightsStatus,
     string? VisaExpiryMasked,
-    bool? VisaExpired)
+    bool? VisaExpired,
+    bool? VisaExpiresSoon)
 {
     // Without Personal, whether the object exists follows the visible work rights status alone: an object that is there with
     // nothing visible in it would reveal that a withheld value exists.
@@ -152,7 +158,8 @@ public sealed record EmployeePayrollResponse(
                 access.Personal && employee.BankAccount is { } bank ? SensitiveMask.Digits(bank, 4) : null,
                 employee.WorkRightsStatus,
                 access.Personal && employee.VisaExpiryDate is { } visaExpiry ? SensitiveMask.Date(visaExpiry) : null,
-                access.Personal ? WorkRights.VisaExpiredOn(employee.VisaExpiryDate, WorkCalendar.Today(now)) : null);
+                access.Personal ? WorkRights.VisaExpiredOn(employee.VisaExpiryDate, WorkCalendar.Today(now)) : null,
+                access.Personal ? WorkRights.VisaExpiresSoonOn(employee.VisaExpiryDate, WorkCalendar.Today(now)) : null);
 }
 
 /// <summary>Expected business failures of the employee slices; the controller maps each to its HTTP status.</summary>
@@ -163,6 +170,9 @@ internal static class EmployeeErrors
     // AC-03.33: reported under "email" so the edit form shows it next to the field.
     public static readonly Error EmailTaken = new(
         ErrorKind.Conflict, "employee_email_taken", "Another employee or candidate with this email already exists.", "email");
+
+    public static readonly Error VersionConflict = new(
+        ErrorKind.Conflict, "employee_changed", "This employee was changed after you opened the page. Nothing was saved.", "version");
 }
 
 internal static class EmployeeQueries

@@ -21,6 +21,9 @@ public sealed partial class Employee : AuditableEntity
 
     private const string IsoDate = "yyyy-MM-dd";
 
+    private const string WorkRightsColumn = "work_rights_status";
+    private const string VisaExpiryColumn = "visa_expiry_date";
+
     /// <summary>The state every new employee starts in, before the activation that follows at once.</summary>
     public const LifecycleStatus InitialLifecycleStatus = LifecycleStatus.OnboardingInProgress;
 
@@ -53,11 +56,18 @@ public sealed partial class Employee : AuditableEntity
             (employee, value) => employee.KiwiSaverStatus = value is null ? null : Enum.Parse<KiwiSaverStatus>(value)),
         new("kiwisaver_rate", Required: false, employee => employee.KiwiSaverRate?.ToString(CultureInfo.InvariantCulture),
             (employee, value) => employee.KiwiSaverRate = value is null ? null : decimal.Parse(value, CultureInfo.InvariantCulture)),
-        new("work_rights_status", Required: false, employee => employee.WorkRightsStatus?.ToString(),
+        new(WorkRightsColumn, Required: false, employee => employee.WorkRightsStatus?.ToString(),
             (employee, value) => employee.WorkRightsStatus = value is null ? null : Enum.Parse<WorkRightsStatus>(value)),
-        new("visa_expiry_date", Required: false, employee => employee.VisaExpiryDate?.ToString(IsoDate, CultureInfo.InvariantCulture),
+        new(VisaExpiryColumn, Required: false, employee => employee.VisaExpiryDate?.ToString(IsoDate, CultureInfo.InvariantCulture),
             (employee, value) => employee.VisaExpiryDate = value is null ? null : DateOnly.ParseExact(value, IsoDate, CultureInfo.InvariantCulture)),
     ];
+
+    // The two columns a query narrows by (only whether they are null: the values are encrypted).
+    internal static string WorkRightsCiphertext => Ciphertext(WorkRightsColumn);
+
+    internal static string VisaExpiryCiphertext => Ciphertext(VisaExpiryColumn);
+
+    private static string Ciphertext(string column) => ProtectedFields.Single(field => field.Column == column).ShadowProperty;
 
     // Used by EF Core when it materializes a row.
     private Employee()
@@ -65,6 +75,9 @@ public sealed partial class Employee : AuditableEntity
     }
 
     public Guid Id { get; private set; }
+
+    /// <summary>PostgreSQL's <c>xmin</c>: changes with every write, so a save from a stale copy is refused.</summary>
+    public uint Version { get; private set; }
 
     /// <summary>The candidate this employee was activated from; <c>null</c> for an imported employee, who never had one.</summary>
     public Guid? CandidateId { get; private set; }

@@ -138,7 +138,7 @@ public class DashboardOverviewSeededTests(ApiFactory factory)
             await AddActiveEmployeeAsync(db, "Visa-3", today.AddDays(-3));
             await AddActiveEmployeeAsync(db, "Visa-9", today.AddDays(-9));
             await AddOffboardingEmployeeAsync(db, "Visa-7-leaving", today.AddDays(10), today.AddDays(-7));
-            // Expiry today is still valid, and a later expiry is no warning.
+            // Expiry today is still valid; it and one within 90 days are warned about, not counted as expired (slice 56).
             await AddActiveEmployeeAsync(db, "Visa-today", today);
             await AddActiveEmployeeAsync(db, "Visa-later", today.AddDays(30));
             await AddActiveEmployeeAsync(db, "No-visa");
@@ -147,8 +147,9 @@ public class DashboardOverviewSeededTests(ApiFactory factory)
         });
 
         var kinds = overview.Compliance.Select(task => task.Kind).ToList();
-        Assert.Equal([DashboardTaskKind.VisaExpired, DashboardTaskKind.EmailFailed], kinds);
-        Assert.All(overview.Compliance, task => Assert.True(task.Overdue));
+        Assert.Equal([DashboardTaskKind.VisaExpired, DashboardTaskKind.EmailFailed, DashboardTaskKind.VisaExpiresSoon], kinds);
+        Assert.Equal([true, true, false], overview.Compliance.Select(task => task.Overdue));
+        Assert.Equal((2, "Visa-today"), (overview.Compliance[2].Count, overview.Compliance[2].Names[0]));
         var visa = overview.Compliance[0];
         Assert.Equal(4, visa.Count);
         Assert.Equal(3, visa.Names.Count);

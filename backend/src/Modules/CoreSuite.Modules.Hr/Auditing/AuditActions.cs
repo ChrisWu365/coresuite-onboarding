@@ -57,6 +57,9 @@ public static class CandidateAuditActions
 /// <summary>Action names written to <c>audit_logs.action</c> for employees.</summary>
 public static class EmployeeAuditActions
 {
+    /// <summary>HR changed the right to work; the detail names the changed fields, never their values.</summary>
+    public const string RightToWorkUpdated = "RightToWorkUpdated";
+
     /// <summary>The profile was replaced. Records that it happened, never what the values were: no personal data in the log.</summary>
     public const string ProfileUpdated = "ProfileUpdated";
 

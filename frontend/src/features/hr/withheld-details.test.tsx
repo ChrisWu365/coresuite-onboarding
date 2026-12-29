@@ -160,11 +160,11 @@ describe('AC-31.11 AC-31.13 a candidate with a group withheld', () => {
 const employeeWith = (...groups: WithheldGroup[]) =>
   employeeDetailOf({
     lifecycleStatus: 'Active',
-    payroll: { irdNumberMasked: '•••-•••-789', taxCodeProvided: true, kiwiSaverProvided: true, bankAccountMasked: '••-••••-•••••23-00', workRightsStatus: 'WorkVisa', visaExpiryMasked: '•• ••• 2027', visaExpired: false },
+    payroll: { irdNumberMasked: '•••-•••-789', taxCodeProvided: true, kiwiSaverProvided: true, bankAccountMasked: '••-••••-•••••23-00', workRightsStatus: 'WorkVisa', visaExpiryMasked: '•• ••• 2027', visaExpired: false, visaExpiresSoon: false },
     ...(groups.includes('Personal') && {
       dateOfBirthMasked: null,
       addressMasked: null,
-      payroll: { irdNumberMasked: null, taxCodeProvided: null, kiwiSaverProvided: null, bankAccountMasked: null, workRightsStatus: 'WorkVisa' as const, visaExpiryMasked: null, visaExpired: null },
+      payroll: { irdNumberMasked: null, taxCodeProvided: null, kiwiSaverProvided: null, bankAccountMasked: null, workRightsStatus: 'WorkVisa' as const, visaExpiryMasked: null, visaExpired: null, visaExpiresSoon: null },
     }),
     withheld: groups,
   })

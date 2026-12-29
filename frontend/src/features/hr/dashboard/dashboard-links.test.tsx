@@ -30,6 +30,8 @@ const cases: [DashboardTaskKind, string, string][] = [
   ['ToReview', `/app/candidates/${person}`, '/app/candidates?status=PendingReview'],
   ['ReadyToActivate', `/app/candidates/${person}`, '/app/candidates?status=ReadyForActivation'],
   ['VisaExpired', `/app/employees/${person}`, '/app/employees?task=visa-expired'],
+  ['VisaExpiresSoon', `/app/employees/${person}`, '/app/employees?task=visa-expires-soon'],
+  ['RightToWorkMissing', `/app/employees/${person}`, '/app/employees?task=right-to-work-missing'],
   ['LastDayPassed', `/app/employees/${person}`, '/app/employees?task=last-day-passed'],
   ['ContractsAwaitingSignature', `/app/employees/${person}`, '/app/employees?task=contract-unsigned'],
   ['HsOutstanding', `/app/employees/${person}`, '/app/employees?task=hs-outstanding'],
@@ -52,6 +54,7 @@ describe('dashboard links', () => {
   it.each([
     ['ToReview', 1, ['employees.read']],
     ['VisaExpired', 2, ['employees.read']],
+    ['VisaExpiresSoon', 2, ['employees.read']],
     ['ContractsAwaitingSignature', 2, ['employees.read']],
     ['HsOutstanding', 2, ['employees.read']],
     ['HsMissing', 2, ['employees.read']],

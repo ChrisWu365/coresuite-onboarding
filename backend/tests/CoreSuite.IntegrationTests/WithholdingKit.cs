@@ -22,7 +22,7 @@ internal sealed record Worker(Guid CandidateId, Guid EmployeeId, string LegalNam
     public const string SignerIp = "203.0.113.77";
     public const string Address = "7 Marker Street, Wellington";
     public const string BirthDate = "1987-03-21";
-    public const string VisaExpiry = "2088-04-02";
+    public const string VisaExpiry = "2034-04-02";
     public const string HealthText = "Kiwifruit marker allergy";
     public const string InvitedRate = "25.50";
     public const string ApprovedRate = "31.37";

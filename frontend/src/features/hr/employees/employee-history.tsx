@@ -5,6 +5,7 @@ import type { EmployeeHistoryEntry } from './employees-api'
 
 const actionLabels: Record<string, string> = {
   ProfileUpdated: 'Profile updated',
+  RightToWorkUpdated: 'Right to work updated',
   DocumentUploaded: 'Document uploaded',
   SiteAssigned: 'Assigned to a site',
   SiteAssignmentEnded: 'Site assignment ended',
@@ -28,6 +29,8 @@ function detail(entry: EmployeeHistoryEntry): string | null {
   switch (entry.action) {
     case 'EmployeeImported':
       return entry.reason // a whole sentence: what was not on record
+    case 'RightToWorkUpdated':
+      return `Changed: ${entry.reason}` // field names only (AC-56.7)
     case 'DocumentUploaded':
       return `Document type: ${documentTypeLabelByCode(entry.reason)}`
     case 'OffboardingStarted':

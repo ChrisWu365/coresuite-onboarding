@@ -60,5 +60,5 @@ test('AC-54.32 the admin downloads the template, fixes an error, imports a worke
   const history = page.getByRole('list', { name: 'History' })
   await expect(history.getByText('Imported from a spreadsheet', { exact: true })).toBeVisible()
   await expect(history.getByText(`Site: ${site}`, { exact: true })).toBeVisible()
-  await expect(page.getByText('No payroll or right-to-work details were recorded for this employee.')).toBeVisible()
+  await expect(page.getByText('No payroll details were recorded for this employee.')).toBeVisible()
 })

@@ -1066,6 +1066,12 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("updated_by");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<string>("address_ciphertext")
                         .HasColumnType("text")
                         .HasColumnName("address");

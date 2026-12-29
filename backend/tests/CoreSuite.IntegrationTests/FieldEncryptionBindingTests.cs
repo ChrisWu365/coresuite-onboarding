@@ -177,9 +177,9 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
             .ToList()));
 
         // The complete list of employee columns stored as plain text. A new personal field must not be added
-        // here: list it in Employee.ProtectedFields and ignore the property in EmployeeConfiguration instead.
+        // here: list it in Employee.ProtectedFields and ignore the property in EmployeeConfiguration instead. Version is PostgreSQL's xmin, not a column of ours.
         Assert.Equal(
-            ["CandidateId", "CreatedAt", "CreatedBy", "EndDate", "FullName", "Id", "LifecycleStatus", "OffboardingDate", "PositionTitle", "PreviousEmployeeId", "StartDate", "StatusBeforeOffboarding", "UpdatedAt", "UpdatedBy"],
+            ["CandidateId", "CreatedAt", "CreatedBy", "EndDate", "FullName", "Id", "LifecycleStatus", "OffboardingDate", "PositionTitle", "PreviousEmployeeId", "StartDate", "StatusBeforeOffboarding", "UpdatedAt", "UpdatedBy", "Version"],
             properties.Where(property => !property.Shadow).Select(property => property.Name).Order(StringComparer.Ordinal));
 
         // Every other column is a text shadow property that only FieldEncryptionInterceptor writes.

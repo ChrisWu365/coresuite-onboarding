@@ -23,6 +23,7 @@ internal static class TenantRoutes
             ["POST api/admin/candidates/{id:guid}/close"] = (c, t) => ReviewTestKit.PostReviewAsync(c, t.CandidateId, ReviewTestKit.Close, ReviewTestKit.BodyFor(ReviewTestKit.Close)),
             ["PUT api/admin/candidates/{id:guid}/invitation"] = (c, t) => CorrectionKit.CorrectAsync(c, t.CandidateId, new { fullName = "Other Tenant", email = "other-tenant@example.com", positionTitle = "Cook" }),
             ["POST api/admin/employees/{id:guid}/offboarding/cancel"] = (c, t) => CorrectionKit.CancelAsync(c, t.EmployeeId),
+            ["PUT api/admin/employees/{id:guid}/right-to-work"] = (c, t) => c.PutAsJsonAsync(RightToWorkKit.Url(t.EmployeeId), RightToWorkKit.Body("NzCitizen", null, 1)),
             ["PUT api/admin/employees/{id:guid}/offboarding"] = (c, t) => CorrectionKit.ChangeLastDayAsync(c, t.EmployeeId, OffboardingDate),
             ["POST api/admin/candidates/{id:guid}/documents"] = (c, t) => ReviewTestKit.PostAdminUploadAsync(c, t.CandidateId, PortalTestKit.Pdf(), 6),
             ["GET api/admin/candidates/{id:guid}/hs-acknowledgement"] = (c, t) => c.GetAsync($"/api/admin/candidates/{t.CandidateId}/hs-acknowledgement"),

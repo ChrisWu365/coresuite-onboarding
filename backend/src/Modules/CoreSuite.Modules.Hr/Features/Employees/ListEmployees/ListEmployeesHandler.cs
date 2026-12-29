@@ -111,16 +111,20 @@ public sealed class ListEmployeesHandler(HrDbContext db, ICurrentMember member, 
 
     private static PermissionKey? RequiredFor(EmployeeTask task) => task switch
     {
-        EmployeeTask.VisaExpired => PermissionKey.SensitiveDataRead,
+        EmployeeTask.VisaExpired or EmployeeTask.VisaExpiresSoon => PermissionKey.SensitiveDataRead,
         EmployeeTask.ContractsAwaitingSignature => PermissionKey.ContractsRead,
         EmployeeTask.HsOutstanding or EmployeeTask.HsMissing => PermissionKey.HsRead,
         _ => null,
     };
 
+    private static List<Guid> Ids(List<Employee> employees) => [.. employees.Select(employee => employee.Id)];
+
     /// <summary>The people of a task, by the same queries the dashboard counts with.</summary>
     private async Task<List<Guid>> TaskIdsAsync(EmployeeTask task, DateOnly today, CancellationToken ct) => task switch
     {
-        EmployeeTask.VisaExpired => [.. (await EmployeeTaskQueries.VisaExpiredAsync(db, today, ct)).Select(employee => employee.Id)],
+        EmployeeTask.VisaExpired => Ids(EmployeeTaskQueries.VisaExpired(await EmployeeTaskQueries.WithVisaDateAsync(db, ct), today)),
+        EmployeeTask.VisaExpiresSoon => Ids(EmployeeTaskQueries.VisaExpiresSoon(await EmployeeTaskQueries.WithVisaDateAsync(db, ct), today)),
+        EmployeeTask.RightToWorkMissing => await EmployeeTaskQueries.RightToWorkMissing(db).Select(employee => employee.Id).ToListAsync(ct),
         EmployeeTask.LastDayPassed => await EmployeeTaskQueries.LastDayPassed(db, today).Select(employee => employee.Id).ToListAsync(ct),
         EmployeeTask.ContractsAwaitingSignature => [.. (await EmployeeTaskQueries.ContractsAwaitingAsync(db, today, ct)).Select(row => row.EmployeeId)],
         EmployeeTask.HsOutstanding => await EmployeeTaskQueries.HsOutstanding(db).Select(row => row.EmployeeId).Distinct().ToListAsync(ct),

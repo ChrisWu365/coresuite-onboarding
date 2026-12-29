@@ -52,12 +52,16 @@ public enum PayRatePurpose
     Approve,
 }
 
-/// <summary>Why an employee's personal details are loaded: <c>Show</c> is the card, <c>EditProfile</c> the "Edit employee" form.</summary>
+/// <summary>
+/// Why an employee's personal details are loaded: <c>Show</c> is the card, <c>EditProfile</c> the "Edit employee" form,
+/// <c>EditRightToWork</c> the "Right to work" form (accepted for the part <c>RightToWork</c> only).
+/// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<EmployeeViewPurpose>))]
 public enum EmployeeViewPurpose
 {
     Show,
     EditProfile,
+    EditRightToWork,
 }
 
 /// <summary>The card to show. <c>Part</c> is required.</summary>

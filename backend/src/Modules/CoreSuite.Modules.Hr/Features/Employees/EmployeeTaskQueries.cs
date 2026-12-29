@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.Employees;
@@ -12,18 +13,37 @@ namespace CoreSuite.Modules.Hr.Features.Employees;
 /// </summary>
 internal static class EmployeeTaskQueries
 {
+    // People who still work or are leaving.
+    private static readonly Expression<Func<Employee, bool>> IsCurrentWorker = employee =>
+        employee.LifecycleStatus == LifecycleStatus.Active || employee.LifecycleStatus == LifecycleStatus.OffboardingInProgress;
+
     /// <summary>
-    /// People who still work or are leaving and whose visa lapsed, longest first. The expiry is encrypted at rest, so it cannot be
-    /// compared in SQL: they are read (which decrypts them in memory) and filtered here. A visa expiring today is still valid.
+    /// The current workers with a visa expiry date. The date is encrypted at rest, so it cannot be compared in SQL: they are
+    /// read (which decrypts them in memory) and filtered by <see cref="VisaExpired"/> and <see cref="VisaExpiresSoon"/>. One read serves both.
     /// </summary>
-    public static async Task<List<Employee>> VisaExpiredAsync(HrDbContext db, DateOnly today, CancellationToken ct)
+    public static Task<List<Employee>> WithVisaDateAsync(HrDbContext db, CancellationToken ct)
     {
-        var employees = await db.Employees.AsNoTracking()
-            .Where(employee => employee.LifecycleStatus == LifecycleStatus.Active || employee.LifecycleStatus == LifecycleStatus.OffboardingInProgress)
+        var column = Employee.VisaExpiryCiphertext;
+        return db.Employees.AsNoTracking().Where(IsCurrentWorker)
+            .Where(employee => EF.Property<string?>(employee, column) != null)
             .ToListAsync(ct);
-        return [.. employees
-            .Where(employee => WorkRights.VisaExpiredOn(employee.VisaExpiryDate, today))
-            .OrderBy(employee => employee.VisaExpiryDate).ThenBy(employee => employee.Id)];
+    }
+
+    /// <summary>Lapsed visas, longest first. A visa expiring today is still valid.</summary>
+    public static List<Employee> VisaExpired(IEnumerable<Employee> workers, DateOnly today) =>
+        SoonestFirst(workers.Where(employee => WorkRights.VisaExpiredOn(employee.VisaExpiryDate, today)));
+
+    public static List<Employee> VisaExpiresSoon(IEnumerable<Employee> workers, DateOnly today) =>
+        SoonestFirst(workers.Where(employee => WorkRights.VisaExpiresSoonOn(employee.VisaExpiryDate, today)));
+
+    private static List<Employee> SoonestFirst(IEnumerable<Employee> employees) =>
+        [.. employees.OrderBy(employee => employee.VisaExpiryDate).ThenBy(employee => employee.Id)];
+
+    /// <summary>Current workers without a recorded right to work: imported people and records from before it was asked for.</summary>
+    public static IQueryable<Employee> RightToWorkMissing(HrDbContext db)
+    {
+        var column = Employee.WorkRightsCiphertext;
+        return db.Employees.AsNoTracking().Where(IsCurrentWorker).Where(employee => EF.Property<string?>(employee, column) == null);
     }
 
     /// <summary>Past means before today in New Zealand: on the last day itself the person still works.</summary>

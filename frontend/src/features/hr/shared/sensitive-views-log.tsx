@@ -11,7 +11,7 @@ import { Loading } from '@/components/ui/loading'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDateTime } from './format-date-time'
 
-const purposeText = { Approve: 'Approve', EditProfile: 'Edit profile' } as const
+const purposeText = { Approve: 'Approve', EditProfile: 'Edit profile', EditRightToWork: 'Edit right to work' } as const
 
 const groupsOf = (e: SensitiveViewEntry) => [e.personal && 'Personal', e.health && 'Health', e.pay && 'Pay'].filter(Boolean).join(', ')
 

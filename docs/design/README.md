@@ -46,6 +46,7 @@ This folder holds the approved UI redesign (PRD §11). Implementation slices rea
 | `prototype/Setup.dc.html` | Set-up checklist, H&S warning on an invitation, message after an activation, "Discard changes?", declaration without documents (State tweak, click-through, prototype strip for member, loading, sign-out, reload and session end) | 48 |
 | `prototype/Import.dc.html` | Import employees from a spreadsheet: choose a file, preview with problems per row, result has changed, connection lost, server busy, result, employee list, dashboard task and imported employee (State tweak, click-through, prototype strip for access, the next file and the next import) | 54 |
 | `prototype/PagedLists.dc.html` | Employees and candidates in pages: search, order, site filter and counts together, whole email address, page past the end, loading, failed and empty states (State tweak, prototype strip with the address and the next load) | 52 |
+| `prototype/ExpiryWarnings.dc.html` | Visa and right-to-work tasks, their lists, the employee's right to work, its dialog with every state, and the import result (State tweak, click-through, prototype strip for access, loading and the next save) | 56 |
 | `prototype/canvas.json` | Board layout of the canvas, in fourteen pages (one per slice area) | n/a |
 | `generator/build.mjs` | Tokens and component helpers every prototype is built from | n/a |
 | `generator/pages.mjs` | Design system, employees and dashboard screens with their mock data | n/a |
@@ -137,6 +138,7 @@ No form gets a bespoke layout: each is built from one of the patterns above. The
 | Upload H&S document, Publish new version (`hs-documents/upload-hs-document-dialog`, `publish-version-dialog`) | Sheet with sections and the quiz editor (today a dialog: becomes a sheet, the longest form in the app) | `HsUpload` |
 | Assign H&S document (`hs-documents/assign-hs-document-dialog`) | Dialog with a choice and an employee checklist, then result | `HsAssign` |
 | Import employees (`employee-import/import-page`) | Page with three steps, not a sheet: the preview is a wide table | `Import` |
+| Edit right to work (`employees/right-to-work-dialog`) | Dialog with two fields; the stored date loads first | `ExpiryWarnings` |
 | Retry all failed emails (`email-outbox/retry-all-failed-dialog`) | Dialog | `Forms` |
 | Deactivate site (`sites/deactivate-site-dialog`) | Danger dialog (today a primary button: changed by the redesign, it ends assignments) | `Forms` |
 | Contract template preview (`contract-templates/contract-template-preview-dialog`) | Wide dialog showing the document, Close only | `Forms` |

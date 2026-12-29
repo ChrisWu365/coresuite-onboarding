@@ -1,9 +1,20 @@
 using CoreSuite.Modules.Hr.Features.SensitiveViews;
 using CoreSuite.Modules.Hr.SensitiveViews;
 using CoreSuite.SharedKernel;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreSuite.Modules.Hr.Features.Employees.ShowPersonalDetails;
+
+// The log says what was done, so the right to work purpose goes with that card only (AC-56.22).
+public sealed class ShowEmployeePersonalDetailsValidator : AbstractValidator<ShowEmployeePersonalDetailsRequest>
+{
+    public ShowEmployeePersonalDetailsValidator() =>
+        RuleFor(request => request.Purpose)
+            .Must(purpose => purpose != EmployeeViewPurpose.EditRightToWork)
+            .WithMessage("This purpose applies to the right to work details only.")
+            .When(request => request.Part != EmployeePersonalPart.RightToWork);
+}
 
 /// <summary>
 /// Shows one card of an employee's personal details (slice 41). The entry is saved before the answer is built, so when it cannot be
@@ -29,7 +40,12 @@ public sealed class ShowEmployeePersonalDetailsHandler(HrDbContext db, ICurrentU
                 employee.IrdNumber, employee.TaxCode, employee.KiwiSaverStatus, employee.KiwiSaverRate, employee.BankAccount))),
         };
 
-        var purpose = request.Purpose is EmployeeViewPurpose.EditProfile ? SensitiveViewPurpose.EditProfile : (SensitiveViewPurpose?)null;
+        SensitiveViewPurpose? purpose = request.Purpose switch
+        {
+            EmployeeViewPurpose.EditProfile => SensitiveViewPurpose.EditProfile,
+            EmployeeViewPurpose.EditRightToWork => SensitiveViewPurpose.EditRightToWork,
+            _ => null,
+        };
         await db.LogViewAsync(user, null, id, true, false, false, item, purpose, ct);
         return Result.Success(response);
     }

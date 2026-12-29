@@ -91,6 +91,10 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.HasIndex([PersonEmails.IndexColumn], InactiveEmailIndex).HasDatabaseName(InactiveEmailIndex)
             .HasFilter("lifecycle_status = 'Inactive'");
 
+        // A lost update matters here (docs/rules/01-backend-dotnet.md section 5): a stale page must not remove a visa date unseen.
+        builder.Property(employee => employee.Version).HasColumnName("xmin").HasColumnType("xid")
+            .ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+
         builder.Property(employee => employee.CreatedAt).HasColumnName("created_at");
         builder.Property(employee => employee.CreatedBy).HasColumnName("created_by").HasMaxLength(100);
         builder.Property(employee => employee.UpdatedAt).HasColumnName("updated_at");

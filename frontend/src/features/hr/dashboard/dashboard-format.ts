@@ -36,6 +36,7 @@ export function namesText(names: readonly string[], count: number): string {
 export function taskNote(task: DashboardTask, now = Date.now()): string | undefined {
   switch (task.kind) {
     case 'VisaExpired':
+    case 'VisaExpiresSoon':
       return undefined // AC-41.7: the expiry date is behind Show on the employee's page
     case 'EmailFailed':
       return task.detail ? emailKindLabels[task.detail as EmailOutboxKind] : undefined
@@ -45,6 +46,7 @@ export function taskNote(task: DashboardTask, now = Date.now()): string | undefi
   if (!task.since) return undefined
   switch (task.kind) {
     case 'HsMissing': // since the employee was created in CoreSuite
+    case 'RightToWorkMissing':
     case 'LastDayPassed':
       return `since ${formatNzDate(task.since)}`
     case 'LinkExpired':

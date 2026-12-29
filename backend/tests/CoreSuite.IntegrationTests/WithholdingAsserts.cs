@@ -37,6 +37,7 @@ internal static class WithholdingAsserts
         ["addressMasked"] = WithheldGroup.Personal,
         ["visaExpiryMasked"] = WithheldGroup.Personal,
         ["visaExpired"] = WithheldGroup.Personal,
+        ["visaExpiresSoon"] = WithheldGroup.Personal,
         ["irdNumberMasked"] = WithheldGroup.Personal,
         ["taxCodeProvided"] = WithheldGroup.Personal,
         ["kiwiSaverProvided"] = WithheldGroup.Personal,
@@ -123,7 +124,7 @@ internal static class WithholdingAsserts
     {
         Assert.Equal(access.Withheld, detail.Withheld);
         var payroll = Assert.IsType<EmployeePayrollResponse>(detail.Payroll);
-        AssertGroup(access.Holds(WithheldGroup.Personal), detail.DateOfBirthMasked, detail.AddressMasked, payroll.VisaExpiryMasked, payroll.VisaExpired,
+        AssertGroup(access.Holds(WithheldGroup.Personal), detail.DateOfBirthMasked, detail.AddressMasked, payroll.VisaExpiryMasked, payroll.VisaExpired, payroll.VisaExpiresSoon,
             payroll.IrdNumberMasked, payroll.TaxCodeProvided, payroll.KiwiSaverProvided, payroll.BankAccountMasked);
         Assert.NotNull(payroll.WorkRightsStatus);
         Assert.NotNull(detail.Phone);

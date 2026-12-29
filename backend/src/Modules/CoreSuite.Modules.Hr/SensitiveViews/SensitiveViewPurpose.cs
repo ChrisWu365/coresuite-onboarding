@@ -14,4 +14,7 @@ public enum SensitiveViewPurpose
 
     /// <summary>The personal details were loaded into the "Edit employee" form.</summary>
     EditProfile,
+
+    /// <summary>The visa expiry date was loaded into the "Right to work" form.</summary>
+    EditRightToWork,
 }

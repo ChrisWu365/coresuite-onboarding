@@ -167,7 +167,9 @@ describe('AC-47.16 search text', () => {
 
 describe('employees list', () => {
   it.each([
-    ['visa-expired', 'VisaExpired', 'Work visa expired'],
+    ['visa-expired', 'VisaExpired', 'Visa expired'],
+    ['visa-expires-soon', 'VisaExpiresSoon', 'Visa expires within 90 days'], // AC-56.11
+    ['right-to-work-missing', 'RightToWorkMissing', 'Right to work not recorded'], // AC-56.16
     ['last-day-passed', 'LastDayPassed', 'Last day has passed'],
     ['contract-unsigned', 'ContractsAwaitingSignature', 'Contract awaiting signature'],
     ['hs-outstanding', 'HsOutstanding', 'H&S acknowledgement outstanding'],
@@ -187,7 +189,7 @@ describe('employees list', () => {
   })
 
   // Visa needs `sensitive_data.read`, the contract `contracts.read`, H&S `hs.read`.
-  it.each(['visa-expired', 'contract-unsigned', 'hs-outstanding'])('AC-47.10 without its permission ?task=%s shows the default list and asks for no filter', async (slug) => {
+  it.each(['visa-expired', 'visa-expires-soon', 'contract-unsigned', 'hs-outstanding'])('AC-47.10 without its permission ?task=%s shows the default list and asks for no filter', async (slug) => {
     signInAs('Member', ['employees.read'])
     const asked = serveLists()
     renderApp(`/app/employees?task=${slug}`)

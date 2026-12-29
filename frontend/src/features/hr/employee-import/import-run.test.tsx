@@ -36,7 +36,8 @@ describe('import: confirming', () => {
     expect(screen.getByRole('link', { name: 'Go to sites' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Open employees' }).getAttribute('href')).toBe('/app/employees')
     expect(screen.getByText(/Keep your signed copies/)).toBeTruthy()
-    expect(screen.getByText(/no visa dates are recorded/)).toBeTruthy()
+    expect(screen.getByText(/CoreSuite can warn you about a visa only when its expiry date is entered/)).toBeTruthy() // AC-56.18
+    expect(screen.getByRole('link', { name: 'See who is missing' }).getAttribute('href')).toBe('/app/employees?task=right-to-work-missing')
     for (const queryKey of [['employees'], ['sites'], ['dashboard']]) expect(invalidate).toHaveBeenCalledWith({ queryKey })
     expect(document.activeElement?.textContent).toContain('2 people imported')
   })

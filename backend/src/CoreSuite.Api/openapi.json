@@ -4843,7 +4843,7 @@
         "tags": [
           "Employees"
         ],
-        "summary": "One page of employees (50 per page), newest first by default, optionally narrowed by lifecycle status, site, dashboard task\nand search, with the number each tab would list. `task` lists the people that task counts and also needs the task's own\npermission: `VisaExpired` needs `sensitive_data.read`, `ContractsAwaitingSignature` needs `contracts.read`,\n`HsOutstanding` and `HsMissing` need `hs.read`, `LastDayPassed` needs nothing beyond `employees.read`. Without it the answer\nis `403` (`permission_denied`, as for any missing permission). `400` for a `page` outside 1 to 1,000,000, a\n`search` over 254 characters or an unknown enum name.",
+        "summary": "One page of employees (50 per page), newest first by default, optionally narrowed by lifecycle status, site, dashboard task\nand search, with the number each tab would list. `task` lists the people that task counts and also needs the task's own\npermission: `VisaExpired` and `VisaExpiresSoon` need `sensitive_data.read`, `ContractsAwaitingSignature` needs\n`contracts.read`, `HsOutstanding` and `HsMissing` need `hs.read`, `LastDayPassed` and\n`RightToWorkMissing` need nothing beyond `employees.read`. Without it the answer\nis `403` (`permission_denied`, as for any missing permission). `400` for a `page` outside 1 to 1,000,000, a\n`search` over 254 characters or an unknown enum name.",
         "parameters": [
           {
             "name": "lifecycleStatus",
@@ -6929,7 +6929,7 @@
         "tags": [
           "Employees"
         ],
-        "summary": "Shows one card of the employee's personal details in full. Writes one log entry (the member, the card, the purpose, the time)\nsaved before the values are returned; when the entry cannot be saved nothing is returned. `403` without\n`sensitive_data.read`, before any lookup; `404` for an unknown employee (no entry). The response is never cached.",
+        "summary": "Shows one card of the employee's personal details in full. Writes one log entry (the member, the card, the purpose, the time)\nsaved before the values are returned; when the entry cannot be saved nothing is returned. `403` without\n`sensitive_data.read`, before any lookup; `404` for an unknown employee (no entry); `400` under `purpose`\nwhen `EditRightToWork` is sent with a part other than `RightToWork` (no entry). The response is never cached.",
         "parameters": [
           {
             "name": "id",
@@ -7058,6 +7058,168 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/employees/{id}/right-to-work": {
+      "put": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "Record or correct an employee's right to work and visa expiry date.",
+        "description": "Needs `employees.manage` and `sensitive_data.read` (403 `permission_denied`, before any lookup). Works in every\nlifecycle status; the candidate record is never changed. A work or student visa needs an expiry date; the other statuses accept\nnone, and changing to one of them removes the stored date. The date may be in the past, but a new one may not be more than 10\nyears before or after today. `400` under `workRightsStatus` or `visaExpiryDate`; `404` for an unknown\nemployee; `409` under `version` when the employee was changed after that version was read. A request that changes\nnothing writes nothing. The response holds no full expiry date.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRightToWorkRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRightToWorkRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRightToWorkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeDetail"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
                 }
               }
             }
@@ -15652,7 +15814,7 @@
             "format": "int32"
           }
         },
-        "description": "What the wizard collected, as the administrator's candidate detail shows it before \"Show\" (slice 41): no full value of the\ngroups `Personal` or `Health`. Everything is `null` until its step is saved. A value of a withheld group (see\n`withheld` on the detail) is also `null`. `Personal` covers `visaExpiryMasked` (the year only),\n`visaExpired` (true when the expiry is before today in New Zealand), `irdNumberMasked` (last 3 digits),\n`taxCodeProvided`, `kiwiSaverProvided` and `bankAccountMasked` (last 4 digits); `Health` covers\n`healthProvided` and `healthFollowUpCount` (answers HR should follow up). The full values come from\n`POST api/admin/candidates/{id}/personal-details` and `health-details`. The legal names and the work rights status\nare always shown. The candidate's own form uses `OnboardingDetails`, which never withholds."
+        "description": "What the wizard collected, as the administrator's candidate detail shows it before \"Show\" (slice 41): no full value of the\ngroups `Personal` or `Health`. Everything is `null` until its step is saved. A value of a withheld group (see\n`withheld` on the detail) is also `null`. `Personal` covers `visaExpiryMasked` (the year only),\n`visaExpired` (true when the expiry date is before today in New Zealand, always false once the candidate is\n`Active`: the employee's page tells from then on), `irdNumberMasked` (last 3 digits),\n`taxCodeProvided`, `kiwiSaverProvided` and `bankAccountMasked` (last 4 digits); `Health` covers\n`healthProvided` and `healthFollowUpCount` (answers HR should follow up). The full values come from\n`POST api/admin/candidates/{id}/personal-details` and `health-details`. The legal names and the work rights status\nare always shown. The candidate's own form uses `OnboardingDetails`, which never withholds."
       },
       "CandidatePage": {
         "required": [
@@ -16796,7 +16958,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Up to three names, oldest first."
+            "description": "Up to three names, oldest first; for the two visa tasks the earliest expiry first."
           },
           "subjectId": {
             "type": [
@@ -16811,7 +16973,7 @@
               "null",
               "string"
             ],
-            "description": "When the oldest item started waiting, when that is known.",
+            "description": "When the oldest item started waiting, when that is known; `null` for the two visa tasks.",
             "format": "date-time"
           },
           "detail": {
@@ -16830,13 +16992,15 @@
           "ToReview",
           "ReadyToActivate",
           "VisaExpired",
+          "VisaExpiresSoon",
           "EmailFailed",
           "ContractsAwaitingSignature",
           "HsOutstanding",
           "HsMissing",
-          "LastDayPassed"
+          "LastDayPassed",
+          "RightToWorkMissing"
         ],
-        "description": "The kinds of dashboard task."
+        "description": "The kinds of dashboard task. `VisaExpired` and `VisaExpiresSoon` are about workers who are `Active` or being\noffboarded and need `sensitive_data.read`: the visa has expired, or it expires from today up to and including the 90th day\nfrom today. `RightToWorkMissing` lists those workers without a recorded right to work."
       },
       "DocumentResponse": {
         "required": [
@@ -17278,7 +17442,8 @@
           "payroll",
           "rehireOf",
           "rehiredAs",
-          "withheld"
+          "withheld",
+          "version"
         ],
         "type": "object",
         "properties": {
@@ -17429,9 +17594,17 @@
             "items": {
               "$ref": "#/components/schemas/WithheldGroup"
             }
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
           }
         },
-        "description": "An employee detail. It holds no full value of the group `Personal` (slice 41): only partly hidden text\n(`dateOfBirthMasked`, `addressMasked` and the masked fields of `payroll`) and flags. The full values come from\n`POST api/admin/employees/{id}/personal-details`, which writes a log entry.\n`Withheld` lists every group of details the caller's role may not read (empty for full access);\nwhat belongs to those groups is `null`: `Personal` (no `sensitive_data.read`) the masked date of birth and\naddress and the IRD number, tax code, KiwiSaver, bank account, visa expiry and `visaExpired` of `payroll`. Names, work rights\nstatus, phone, emergency contacts, file names and notes typed by HR are always shown. `RehireOf` is the earlier, ended employment this one continues (`null` for a first\nemployment); `RehiredAs` is the later employment that continues this ended one (`null` if the person\nwas not rehired)."
+        "description": "An employee detail. It holds no full value of the group `Personal` (slice 41): only partly hidden text\n(`dateOfBirthMasked`, `addressMasked` and the masked fields of `payroll`) and flags. The full values come from\n`POST api/admin/employees/{id}/personal-details`, which writes a log entry.\n`Withheld` lists every group of details the caller's role may not read (empty for full access);\nwhat belongs to those groups is `null`: `Personal` (no `sensitive_data.read`) the masked date of birth and\naddress and the IRD number, tax code, KiwiSaver, bank account, visa expiry, `visaExpired` and\n`visaExpiresSoon` of `payroll`. Names, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown. `RehireOf` is the earlier, ended employment this one continues (`null` for a first\nemployment); `RehiredAs` is the later employment that continues this ended one (`null` if the person\nwas not rehired). `Version` changes with every write to the employee; `PUT api/admin/employees/{id}/right-to-work`\nsends it back, so that a change made from a stale page is refused."
       },
       "EmployeeHistoryEntry": {
         "required": [
@@ -17806,7 +17979,8 @@
           "bankAccountMasked",
           "workRightsStatus",
           "visaExpiryMasked",
-          "visaExpired"
+          "visaExpired",
+          "visaExpiresSoon"
         ],
         "type": "object",
         "properties": {
@@ -17855,9 +18029,15 @@
               "null",
               "boolean"
             ]
+          },
+          "visaExpiresSoon": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
-        "description": "The payroll and right-to-work details copied from the candidate when the worker was activated; read-only, and partly hidden\nlike the candidate's: `irdNumberMasked` keeps the last 3 digits, `bankAccountMasked` the last 4,\n`visaExpiryMasked` the year; tax code and KiwiSaver are only flagged as provided.\nThe whole object is `null` for an employee that has none of them. `VisaExpired` is true when the visa\nexpiry date is before today in New Zealand (the same rule as the candidate's `visaExpired`); it is `null` when\nwithheld (the caller lacks `sensitive_data.read`)."
+        "description": "The payroll and right-to-work details of an employee, partly hidden like the candidate's: `irdNumberMasked` keeps the last\n3 digits, `bankAccountMasked` the last 4, `visaExpiryMasked` the year; tax code and KiwiSaver are only flagged as\nprovided. They are copied from the candidate when the worker is activated. The payroll details are read-only; the right to work\nand the visa expiry date are recorded and corrected with `PUT api/admin/employees/{id}/right-to-work`.\nThe whole object is `null` for an employee that has none of them. `VisaExpired` is true when the visa\nexpiry date is before today in New Zealand (the same rule as the candidate's `visaExpired`). `VisaExpiresSoon` is\ntrue when the visa has not expired and its expiry date is at most 90 days after today (the expiry date itself included). Both\nare `null` when withheld (the caller lacks `sensitive_data.read`)."
       },
       "EmployeePersonalDetailsResponse": {
         "required": [
@@ -18054,18 +18234,21 @@
       "EmployeeTask": {
         "enum": [
           "VisaExpired",
+          "VisaExpiresSoon",
           "LastDayPassed",
           "ContractsAwaitingSignature",
           "HsOutstanding",
-          "HsMissing"
+          "HsMissing",
+          "RightToWorkMissing"
         ]
       },
       "EmployeeViewPurpose": {
         "enum": [
           "Show",
-          "EditProfile"
+          "EditProfile",
+          "EditRightToWork"
         ],
-        "description": "Why an employee's personal details are loaded: `Show` is the card, `EditProfile` the \"Edit employee\" form."
+        "description": "Why an employee's personal details are loaded: `Show` is the card, `EditProfile` the \"Edit employee\" form,\n`EditRightToWork` the \"Right to work\" form (accepted for the part `RightToWork` only)."
       },
       "EndAssignmentRequest": {
         "required": [
@@ -20066,7 +20249,8 @@
       "SensitiveViewPurpose": {
         "enum": [
           "Approve",
-          "EditProfile"
+          "EditProfile",
+          "EditRightToWork"
         ]
       },
       "SetContractTemplateActiveRequest": {
@@ -20851,6 +21035,42 @@
           }
         },
         "description": "Whole-object replace: an optional field that is null, missing or blank is cleared. Exception: without\n`sensitive_data.read`, a null `dateOfBirth` or `address` keeps the stored value, and a non-null one is\nrefused with 403 `permission_denied`. `KeepPersonalDetails` is required: a request without it is 400, so a client\nthat does not know the flag cannot erase the two values by leaving it out. True keeps both stored values whatever the caller\nmay read: a form that did not offer the two fields sends true, so a permission granted while the form was open cannot turn\n\"not offered\" into \"clear\". True together with a non-null `dateOfBirth` or `address` is 400. A changed\n`email` (more than case or surrounding spaces) needs `pay.read` and `sensitive_data.read`, otherwise 403\n`permission_denied`, because contracts are sent to that address."
+      },
+      "UpdateRightToWorkRequest": {
+        "required": [
+          "workRightsStatus",
+          "visaExpiryDate",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "workRightsStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkRightsStatus"
+              }
+            ]
+          },
+          "visaExpiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          }
+        },
+        "description": "The right to work as it should be recorded. `WorkRightsStatus` is required. `VisaExpiryDate` is required for\n`WorkVisa` and `StudentVisa` and must be `null` for the other statuses. `Version` is required: the\n`version` of the employee detail the change was made from."
       },
       "UpdateRoleRequest": {
         "required": [

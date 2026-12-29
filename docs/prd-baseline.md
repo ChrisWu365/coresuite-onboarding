@@ -180,4 +180,6 @@ Slices, in delivery order after 48 (49 comes when the lawyer's check is done): 5
 
 Change (agent, autonomous mode, 2026-12-29, slice 54): an employee is created by activating a candidate **or by a spreadsheet import** of people who already work for the company. This extends §2 (item 2) and §3 (item 1). The import is an explicit admin action, never automatic, and creates the employee without a candidate, a signed agreement or an H&S acknowledgement; the history records that.
 
+Change (agent, autonomous mode, 2026-12-29, slice 56): HR can enter and correct an employee's right to work and visa expiry date, which were read-only after the activation. The dashboard warns 90 days before a visa expires and lists current workers without a recorded right to work. There is no email reminder.
+
 Launch steps for the human that are not slices: terms, data processing agreement, data breach plan and the lawyer's review (§14), and a decision on a larger server, because the container limits already add up to 3.75 GB of 4 GB.

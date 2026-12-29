@@ -38,6 +38,8 @@ using CoreSuite.Modules.Hr.Features.Employees.Import.RunImport;
 using CoreSuite.Modules.Hr.Features.Employees.ListEmployeeChoices;
 using CoreSuite.Modules.Hr.Features.Employees.ListEmployees;
 using CoreSuite.Modules.Hr.Features.Employees.UpdateEmployee;
+using CoreSuite.Modules.Hr.Features.SensitiveViews;
+using CoreSuite.Modules.Hr.Features.Employees.UpdateRightToWork;
 using CoreSuite.Modules.Hr.Features.Employees.UploadEmployeeDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments.AssignHsDocument;
 using CoreSuite.Modules.Hr.Features.HsDocuments.CreateHsDocument;
@@ -111,6 +113,9 @@ public static partial class DependencyInjection
         services.AddScoped<ListEmployeeChoicesHandler>();
         services.AddScoped<GetEmployeeHandler>();
         services.AddScoped<UpdateEmployeeHandler>();
+        services.AddSingleton<IValidator<UpdateRightToWorkRequest>, UpdateRightToWorkValidator>();
+        services.AddSingleton<IValidator<ShowEmployeePersonalDetailsRequest>, ShowEmployeePersonalDetailsValidator>();
+        services.AddScoped<UpdateRightToWorkHandler>();
         services.AddScoped<ShowEmployeePersonalDetailsHandler>();
         services.AddScoped<ListEmployeeSensitiveViewsHandler>();
         services.AddSingleton<IValidator<UploadEmployeeDocumentRequest>, UploadEmployeeDocumentValidator>();

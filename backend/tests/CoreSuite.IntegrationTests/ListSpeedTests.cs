@@ -22,7 +22,7 @@ public class ListSpeedTests(ApiFactory factory, ITestOutputHelper output)
         {
             "", "?currentOnly=true", "?lifecycleStatus=OnboardingInProgress", "?lifecycleStatus=Active",
             "?lifecycleStatus=OffboardingInProgress", "?lifecycleStatus=Inactive", "?sort=Name", "?sort=StartDate",
-            "?search=work", "?task=VisaExpired", "?task=LastDayPassed", "?task=ContractsAwaitingSignature", "?task=HsOutstanding",
+            "?search=work", "?task=VisaExpired", "?task=VisaExpiresSoon", "?task=RightToWorkMissing", "?task=LastDayPassed", "?task=ContractsAwaitingSignature", "?task=HsOutstanding",
             "?withoutSite=true",
         })
         {
