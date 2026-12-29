@@ -39,7 +39,7 @@ public class DataExportRulesTests
     [InlineData(" .hidden. ", "hidden")]
     [InlineData("CON", "_CON")]
     [InlineData("com1.pdf", "_com1.pdf")]
-    [InlineData("a‮b\u0001c", "a_b_c")]
+    [InlineData("a\u202Eb\u0001c", "a_b_c")]
     [InlineData("...", "unnamed")]
     public void A_name_cannot_leave_its_folder_or_be_refused_by_Windows(string name, string safe) => Assert.Equal(safe, ExportPaths.Segment(name, 60));
 

@@ -119,7 +119,7 @@ public class DataExportGapTests(ApiFactory factory)
         var company = await factory.NewExportCompanyAsync();
         using var working = TenantScopeKit.Working(company.TenantId);
         var employee = await factory.NewActiveEmployeeAsync(company.Client);
-        string[] names = ["../../../evil.pdf", "..\\..\\evil.pdf", "CON.pdf", "a<b>c:d|e?f*.pdf", "x‮fdp.pdf", new string('n', 200) + ".pdf", "same.pdf", "SAME.pdf", "..."];
+        string[] names = ["../../../evil.pdf", "..\\..\\evil.pdf", "CON.pdf", "a<b>c:d|e?f*.pdf", "x\u202Efdp.pdf", new string('n', 200) + ".pdf", "same.pdf", "SAME.pdf", "..."];
         foreach (var name in names)
         {
             using var upload = await EmployeeUploadKit.PostEmployeeUploadAsync(company.Client, employee.Id, PortalTestKit.Pdf(), 6);
@@ -142,7 +142,7 @@ public class DataExportGapTests(ApiFactory factory)
             Assert.All(parts, part =>
             {
                 Assert.False(part is "" or "." or ".." || part.EndsWith('.') || part.EndsWith(' '), path);
-                Assert.True(part.IndexOfAny(['<', '>', ':', '"', '\\', '|', '?', '*', '‮']) < 0, path);
+                Assert.True(part.IndexOfAny(['<', '>', ':', '"', '\\', '|', '?', '*', '\u202E']) < 0, path);
                 Assert.True(part.Length <= 180, path);
             });
         });

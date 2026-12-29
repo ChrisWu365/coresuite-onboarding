@@ -32,9 +32,13 @@ First audit: 3 must-fix, 9 should-fix, 10 nits. Second: 3 should-fix, 6 nits, an
 | nit | table over 30 MB at the minimum speed (N10) | One statement may last 10 minutes | kept as a rest risk, see §3; not accepted by the human |
 | nit | the other 19 | Texts, names, comments, a shutdown recorded as "Stopped", a changed password that did not end a download | fixed |
 
-**After the third audit** one line of production code changed (the loser of two simultaneous requests is ended at once); it has a test and was read by the Main Session, not by the auditor.
+**After the third audit** one line of production code changed (the loser of two simultaneous requests is ended at once); it has a test, and the last audit check read it.
 
 **Found by the first CI run** (E2E passed): the committed `openapi.json` was not the one Linux builds, because a `<param>` text over several lines gets Windows line breaks from the compiler; the rule in `docs/rules/01` now says one line. And three tests that count the tables with row-level security (`DatabaseStartupTests`, `BackupRestoreTests`) still expected 19: they were not among the tests named for the local runs. The next slice that adds a table runs them too.
+
+**Found by the second CI run** (all tests and E2E passed, coverage of new code 96 %): SonarCloud S6389, three times: a test wrote an invisible direction character directly into the source. It is an escape now (`\u202E`).
+
+**Last audit check** (the CI fix and the line changed after the third audit): passed, two nits about a comment and a rule sentence, fixed. The test shard `compliance-platform` now takes 13 of its 25 minutes (before: 8).
 
 **Tests that proved nothing**: the first lock test of the view log passed without the timeouts and without the retry, and the first lock test of the start passed without the lock. Only the mutation runs showed it.
 
@@ -86,10 +90,11 @@ Figures as the harness reported them; a resumed run may count its earlier contex
 | `backend-dev` | Sonnet | second fixes, faster tests (resumed) | 108:28 in all | 324,822 | 104 in all |
 | `code-auditor` | Opus | third audit (resumed) | 2:25 | 86,342 | 9 |
 | `backend-dev` | Sonnet | last lock tests (fresh) | 7:50 | 84,569 | 11 |
+| `code-auditor` | Opus | CI fix (resumed) | 0:33 | 103,390 | 4 |
 
 ### Improvement
 
-- **Rework share**: 62 % = 1,114,710 / 1,784,088 sub-agent tokens, without `gate-reviewer` (slice 53: 44 %, slice 56: 32 %).
+- **Rework share**: 65 % = 1,218,100 / 1,887,478 sub-agent tokens, without `gate-reviewer` (slice 53: 44 %, slice 56: 32 %).
 - **Largest avoidable cost**: the audit fix run of 86 minutes. The test kit started every company of the test database again for each test (45 to 100 s per test), and the first implementation run ended with the lock mutations and five groups of tests missing. After the change of the kit the export tests take 163 s instead of 466 s.
 - **Result of the last change** (a table of every path that takes or waits for a lock): keep. No deadlock was found after the design (slice 53: three). The table was wrong in two places at first (how long a PDF holds a row, who waits for the export), and the gate review could see it because there was a table.
 - **One change for the next slice**: proposed, not made: "a lock test is handed over with the failure seen without its lock; without it the test counts as missing". File: `.claude/agents/backend-dev.md`. Judge it by lock tests that later prove to pass without their lock (this slice: two).

@@ -58,7 +58,8 @@ public sealed class PrepareDataExportHandler(
             recorded = true;
             if (!slots.Confirm(tenantId, export.Id))
             {
-                // Recorded, but without a cookie nobody can download it: it ends now.
+                // Recorded, but without a cookie nobody can download it: it ends now. No row lock: only the request that took the
+                // place can touch this row, and it would set the same state.
                 export.Expire(DateTimeOffset.UtcNow);
                 await db.SaveChangesAsync(CancellationToken.None);
                 return Result.Failure<DataExportResponse>(DataExportErrors.ExportRunning);
