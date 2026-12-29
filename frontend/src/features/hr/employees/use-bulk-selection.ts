@@ -10,8 +10,12 @@ export function useBulkSelection(hasActions: boolean) {
   const cardId = useId()
   const may = useBulkPermissions()
   const canTick = hasActions && (may.site || may.hs)
-  // With nothing listed, or no right to tick, there is no header checkbox.
-  const focusList = () => (document.getElementById(headerId) ?? document.getElementById(cardId))?.focus()
+  // With nothing listed, or no right to tick, there is no header checkbox; while the list loads it cannot take the focus.
+  const focusList = () => {
+    const header = document.getElementById(headerId)
+    const target = header?.matches(':enabled') ? header : document.getElementById(cardId)
+    target?.focus()
+  }
 
   return {
     ids: selection.ids,
@@ -23,7 +27,7 @@ export function useBulkSelection(hasActions: boolean) {
       selection.clear()
       focusList()
     },
-    /** What the table needs to show its checkboxes; `disabled` while the rows are the previous ones. */
+    /** What the table needs to show its checkboxes; `disabled` until the rows are those of the search typed. */
     table: (disabled: boolean): TableSelection | undefined => (canTick ? { ...selection, headerId, disabled } : undefined),
   }
 }

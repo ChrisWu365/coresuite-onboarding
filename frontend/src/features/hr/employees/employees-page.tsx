@@ -101,6 +101,8 @@ export function EmployeesPage({ status, onStatusChange, site, onSiteChange, task
 
   const { data } = employees
   const selection = useBulkSelection(bulkBar !== undefined)
+  // The rows are those of the text typed. A click on a box takes the focus out of the field, which sends the search at once: a
+  // box that was still on would then act on the previous rows, or lose the click.
   const ready = !employees.isPlaceholderData && search.text.trim() === term
   const stale = data?.countsFor !== countsFor
   // The selected tab's count; under a task, everything the task lists.
@@ -150,7 +152,7 @@ export function EmployeesPage({ status, onStatusChange, site, onSiteChange, task
           {(items: Employee[]) => (
             <EmployeesTable
               employees={items}
-              selection={selection.table(employees.isPlaceholderData)}
+              selection={selection.table(!ready)}
             />
           )}
         </PagedList>

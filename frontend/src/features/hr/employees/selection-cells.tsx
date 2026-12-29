@@ -6,7 +6,7 @@ export type TableSelection = Readonly<{
   remove: (ids: readonly string[]) => void
   /** The header checkbox, so that the focus can be sent to it. */
   headerId: string
-  /** The rows shown are the previous ones while the next load: they cannot be ticked (AC-53.3). */
+  /** The rows shown are not yet those of the typed search, page or filter: they cannot be ticked (AC-53.3). */
   disabled: boolean
 }>
 

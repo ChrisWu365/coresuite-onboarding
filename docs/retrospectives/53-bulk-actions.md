@@ -31,6 +31,8 @@ First audit: 2 must-fix, 7 should-fix, 8 nits. Second: 1 must-fix, 3 should-fix,
 | should-fix | frontend limits and form fields, `docs/rules/01` | Limits written three times, copied form fields, rule texts that contradicted the code | fixed |
 | nit | 10 places, mostly the bar and the dialog | Wrong text for nobody done, lost focus after a 403, a failure alert that stayed for another list, leaving the page while saving, and others | fixed |
 
+**Found by the first CI run** (E2E, flaky): a click on a checkbox straight after typing a search was lost, because the press took the focus out of the field, which sent the search and disabled the box. A real user would have lost the click too. Fixed in the page: the boxes are off until the rows are those of the typed search; the spec is unchanged. The audit of that fix (no must-fix) found one more: "Clear" while the list loads lost the focus; fixed.
+
 **Lock tests seen failing without their lock** (`docs/rules/03` §3): employee lock and site lock of the site action, document lock, queue lock in bulk links, assignments, single email, copied link and both retries, the old activation loop (`40P01: deadlock detected`), the id order of people and documents (reversed order: `55P03`), and the three sender cycles against the old order (500 instead of 200).
 
 ## 3. Drift & Tech Debt Watch
@@ -76,12 +78,13 @@ Tokens of a resumed run are the running total of that agent, as the harness repo
 | `frontend-dev` | Sonnet | audit fixes (fresh) | 14:09 | 122,880 | 23 |
 | `code-auditor` | Opus | second audit (resumed) | 1:49 | 369,202 | 10 |
 | `backend-dev` | Sonnet | last test fixes (resumed) | 8:17 | 179,573 | 4 |
+| `code-auditor` | Opus | audit of the CI fix (fresh) | 1:07 | 61,655 | 5 |
 
 ### Improvement
 
-- **Rework share**: 34 % = 405,567 / 1,175,573 sub-agent tokens, without `gate-reviewer` and `web-fetch` (slice 56: 32 %, slice 54: 60 %).
+- **Rework share**: 38 % = 467,222 / 1,237,228 sub-agent tokens, without `gate-reviewer` and `web-fetch` (slice 56: 32 %, slice 54: 60 %).
 - **Largest avoidable cost**: the sender deadlocks (most of the 179,573 tokens of backend fixes and of the second audit). The design named the lock order of the requests, but not what the background sender holds while it waits. Two rounds of gate review missed it too; the audit found it.
-- **Result of the last change** (`frontend-dev` item 6, browser behaviour first): one more slice; 2 defects of this kind (Back while saving, focus on a button that was gone), both found in the audit. The change proposed in slice 56 (a detail page is keyed by its id) did not apply.
+- **Result of the last change** (`frontend-dev` item 6, browser behaviour first): one more slice; 4 defects of this kind (Back while saving, focus on a button that was gone, a click lost to a blur, focus after "Clear"); audits found three, CI one. The change proposed in slice 56 (a detail page is keyed by its id) did not apply.
 - **One change for the next slice**: proposed, not made: "a design that adds a lock has a table of every path, background workers included, that takes or waits for it: what it holds, what it waits for, and for how long". File: `docs/rules/06-gate-decisions.md`. Judge it by deadlock findings after the design.
 
 ## 5. Diff Footprint

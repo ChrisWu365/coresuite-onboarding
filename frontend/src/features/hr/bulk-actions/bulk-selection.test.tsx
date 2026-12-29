@@ -76,6 +76,22 @@ describe('selecting employees', () => {
     expect(document.activeElement).toBe(headerBox())
   })
 
+  it('AC-53.2 Clear while the list loads moves the focus to the list', async () => {
+    serveBulk(people(60))
+    renderApp('/app/employees')
+    await shown()
+    fireEvent.click(rowBox('Person 001'))
+
+    const release = holdRequests()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await waitFor(() => expect(headerBox().disabled).toBe(true))
+    fireEvent.click(bar().getByRole('button', { name: 'Clear' }))
+    expect(document.activeElement).not.toBe(document.body)
+    expect(document.activeElement?.contains(headerBox())).toBe(true)
+    release()
+    await screen.findByText('Person 051')
+  })
+
   it('AC-53.3 keeps the selection over a search and over opening an employee', async () => {
     serveBulk()
     const router = renderApp('/app/employees')
@@ -104,6 +120,25 @@ describe('selecting employees', () => {
     release()
     await screen.findByText('Person 051')
     expect(rowBox('Person 051').disabled).toBe(false)
+  })
+
+  it('AC-53.3 nobody can be ticked from typing a search until its answer is shown', async () => {
+    serveBulk()
+    renderApp('/app/employees')
+    await shown()
+
+    // In a browser the press on a box takes the focus out of the field, which sends the search and loses the click.
+    type('Person 002')
+    expect(headerBox().disabled).toBe(true)
+    expect(rowBox('Person 001').disabled).toBe(true)
+    const release = holdRequests()
+    fireEvent.blur(screen.getByRole('searchbox', { name: 'Search employees' }))
+    expect(headerBox().disabled).toBe(true)
+    release()
+    await waitFor(() => expect(screen.queryByText('Person 001')).toBeNull())
+    expect(headerBox().disabled).toBe(false)
+    fireEvent.click(headerBox())
+    expect(count()).toBe('1 person selected')
   })
 
   it('AC-53.4 a click in the tick cell does not open the employee, a click on the row does', async () => {
