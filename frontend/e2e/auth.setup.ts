@@ -1,7 +1,6 @@
 import { writeFile } from 'node:fs/promises'
 import { type BrowserContext, expect, test as setup } from '@playwright/test'
-import { adminCredentials, passTwoFactor, recordStep, saveKey, signIn, storageStatePath, submitPassword } from './support/sign-in'
-import { codeForStep, stepAt } from './support/totp'
+import { adminCredentials, passTwoFactor, recordStep, saveKey, setUpTwoFactor, signIn, storageStatePath, submitPassword } from './support/sign-in'
 
 // AC-38.13: signs the seeded admin in once and sets up two-factor from the key the page shows (the same thing a member does),
 // then saves a browser state that carries only the "trust this browser" cookie, so the other specs start from the login
@@ -19,21 +18,11 @@ setup('the admin turns on two-factor sign-in and the trust cookie is saved', asy
   await setUp.or(enterCode).first().waitFor()
 
   if (await setUp.isVisible()) {
-    // The key is text on the page (in groups of four), or the value of a read-only field.
-    const field = page.getByLabel('Setup key')
-    const key = (await field.textContent()) || (await field.inputValue())
-    const bare = key.replaceAll(/\s/g, '')
-    expect(bare).toMatch(/^[A-Z2-7]+$/i)
-    await saveKey(bare)
-    // The step of the first code: the sign-in below must use a later one, and nextCode() reads this file.
-    const step = stepAt(Date.now())
-    await recordStep(step)
-    await page.getByLabel('Code', { exact: true }).fill(codeForStep(bare, step))
-    await page.getByRole('button', { name: 'Turn on two-factor sign-in' }).click()
-
-    await expect(page.getByRole('heading', { name: 'Your recovery codes' })).toBeVisible()
-    await page.getByLabel('I have stored my recovery codes').check()
-    await page.getByRole('link', { name: 'Continue to CoreSuite' }).click()
+    // nextCode() reads both files.
+    await setUpTwoFactor(page, async (key, step) => {
+      await saveKey(key)
+      await recordStep(step)
+    })
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
     // Start over in a new browser context, to receive the trust cookie through a real second-step sign-in. Clearing the
     // cookies is not enough: the app keeps its tokens in session storage and would still be signed in.

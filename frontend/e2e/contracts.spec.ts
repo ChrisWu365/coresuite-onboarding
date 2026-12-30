@@ -5,9 +5,9 @@ import { signIn } from './support/sign-in'
 // The smallest body the server accepts as a PDF: it only checks the "%PDF-" signature.
 const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n')
 
-// The stack has no mail sink (the sender always uses STARTTLS with certificate validation), so sending fails
-// with the 502 and the contract stays ready to send. The signed upload is covered by integration and component tests.
-test('the admin uploads a contract, the send fails without a mail server and the unsigned PDF downloads', async ({ page, request }) => {
+// The mailbox refuses this worker's address (AC-64.2), so sending fails with the 502 and the contract stays ready to send. The
+// signed upload is covered by integration and component tests.
+test('the admin uploads a contract, the send fails when the email is refused and the unsigned PDF downloads', async ({ page, request }) => {
   // The database is shared and never reset: every run needs its own names.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const candidateName = `E2E Contract Worker ${suffix}`
@@ -17,7 +17,7 @@ test('the admin uploads a contract, the send fails without a mail server and the
   await expect(page).toHaveURL(/\/app$/)
 
   // An employee exists only through the activation.
-  await onboardWorker(page, request, { name: candidateName, email: `e2e-contract-${suffix}@example.com`, role: 'Site Supervisor' })
+  await onboardWorker(page, request, { name: candidateName, email: `e2e-undeliverable-contract-${suffix}@example.com`, role: 'Site Supervisor' })
 
   // Upload the contract PDF: it is created ready to send.
   const contracts = page.getByRole('region', { name: 'Contracts' })
@@ -30,7 +30,7 @@ test('the admin uploads a contract, the send fails without a mail server and the
   const row = contracts.getByRole('row', { name: new RegExp(title) })
   await expect(row.getByText('Ready to send')).toBeVisible()
 
-  // Sending needs a mail server, which the test stack does not have: the 502 message shows and nothing changes.
+  // The email is refused: the 502 message shows and nothing changes.
   await row.getByRole('button', { name: `Send ${title}` }).click()
   const sendDialog = page.getByRole('dialog', { name: 'Send contract' })
   await sendDialog.getByRole('button', { name: 'Send', exact: true }).click()

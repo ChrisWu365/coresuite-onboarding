@@ -4,7 +4,7 @@ import { fillNewCandidate, publishContractTemplate } from './support/candidate'
 import { signAgreement } from './support/onboard-worker'
 import { signIn } from './support/sign-in'
 
-// AC-49.8. The E2E stack sends no email, so the link is read from the page.
+// AC-49.8
 test('AC-49.8 HR closes a candidate who has signed as withdrawn and keeps the signed agreement', async ({ page, request, browser, baseURL }) => {
   test.slow() // the agreement is generated and signed first
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`

@@ -45,7 +45,7 @@ test('the administrator sets and clears a company reply-to address', async ({ pa
   await expect(settings.getByText('None: replies are not delivered anywhere')).toBeVisible()
 })
 
-// AC-34.17, AC-34.24. A company that has owners takes a replacement owner only with a reason. The E2E stack sends no email, so the
+// AC-34.17, AC-34.24. A company that has owners takes a replacement owner only with a reason. The mailbox refuses the address (AC-64.2), so the
 // server answers 502 and saves nothing (AC-34.8): the card says so and no invitation is listed. The administrator's own row has no reset.
 test('the administrator invites a replacement owner with a reason, and cannot reset their own two-factor', async ({ page }) => {
   await openPlatform(page)
@@ -60,7 +60,7 @@ test('the administrator invites a replacement owner with a reason, and cannot re
 
   await page.getByRole('button', { name: 'Invite a replacement owner' }).click()
   const dialog = page.getByRole('dialog', { name: 'Invite a replacement owner' })
-  await dialog.getByLabel('Email').fill(`e2e-replacement-${unique()}@example.com`)
+  await dialog.getByLabel('Email').fill(`e2e-undeliverable-${unique()}@example.com`)
   await dialog.getByRole('button', { name: 'Send invitation' }).click()
   await expect(dialog.getByText('Give a reason.')).toBeVisible()
   await dialog.getByLabel('Reason').fill('E2E check')

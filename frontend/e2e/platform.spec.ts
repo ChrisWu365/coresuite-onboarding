@@ -3,7 +3,7 @@ import { openPlatformAdmin } from './support/menus'
 import { signIn } from './support/sign-in'
 
 // AC-34.16. The administrator creates a company, sees it in the list, suspends and reactivates it; the first company keeps working.
-// The stack's seeded account holds the platform right (AC-34.1). The stack sends no email, so the owner invitation is not part of this journey.
+// The stack's seeded account holds the platform right (AC-34.1). The owner invitation is in leaving-company.spec.ts.
 test('the administrator creates a company, suspends and reactivates it, and the first company keeps working', async ({ page }) => {
   const name = `E2E Crew ${Date.now()}-${Math.floor(Math.random() * 10_000)}`
 

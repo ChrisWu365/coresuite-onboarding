@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
 import { adminCredentials, signIn } from './support/sign-in'
 
-// AC-33.22. The E2E stack sends no email, so accepting an invitation is covered by integration and component tests.
-test('the owner sees themselves as the last owner and gets a clear message when email is switched off', async ({ page }) => {
+// AC-33.22
+test('the owner sees themselves as the last owner and gets a clear message when the email cannot be sent', async ({ page }) => {
   const { email } = adminCredentials()
-  const invitee = `e2e-invitee-${Date.now()}-${Math.floor(Math.random() * 10_000)}@example.com`
+  const invitee = `e2e-undeliverable-${Date.now()}-${Math.floor(Math.random() * 10_000)}@example.com`
 
   await signIn(page)
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Members' }).click()
@@ -16,7 +16,7 @@ test('the owner sees themselves as the last owner and gets a clear message when 
   await expect(own.getByText('Last owner', { exact: true })).toBeVisible()
   await expect(own.getByRole('button')).toHaveCount(0)
 
-  // AC-33.2: with email off the server answers 502, the dialog says so, and no invitation appears.
+  // AC-33.2: the mailbox refuses the address (AC-64.2), so the server answers 502, the dialog says so, and no invitation appears.
   await page.getByRole('button', { name: 'Invite member' }).click()
   const dialog = page.getByRole('dialog', { name: 'Invite member' })
   await dialog.getByLabel('Email').fill(invitee)

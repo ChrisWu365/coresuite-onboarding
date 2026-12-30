@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { completeSteps, fillNewCandidate, publishContractTemplate } from './support/candidate'
+import { waitForEmail } from './support/mailbox'
 import { signIn } from './support/sign-in'
 
 // AC-13.22 / AC-14.13: invite with review off, the candidate completes step 1, downloads the unsigned draft, signs at step 2
@@ -9,6 +10,7 @@ test('the candidate who needs no review gets the agreement right after step 1, s
   // The database is shared and never reset: every run needs its own names.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const name = `E2E Agreement Worker ${suffix}`
+  const email = `e2e-agreement-${suffix}@example.com`
 
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await signIn(page)
@@ -19,7 +21,7 @@ test('the candidate who needs no review gets the agreement right after step 1, s
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Candidates' }).click()
   await page.getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })
-  await fillNewCandidate(createSheet, { name, email: `e2e-agreement-${suffix}@example.com`, role: 'Site Supervisor' })
+  await fillNewCandidate(createSheet, { name, email, role: 'Site Supervisor' })
   await createSheet.getByRole('button', { name: 'Create candidate' }).click()
 
   // The link is copied from the UI, as the recruiter would send it.
@@ -81,14 +83,18 @@ test('the candidate who needs no review gets the agreement right after step 1, s
     await expect(signButton).toBeEnabled()
     await signButton.click()
 
-    // AC-14.9 / AC-16.1: step 3 opens with the signed agreement and the sealed PDF (the E2E stack sends no mail, so the copy notice shows too).
+    // AC-14.9 / AC-16.1: step 3 opens with the signed agreement and the sealed PDF and the copy that was emailed.
     await expect(candidate.getByRole('heading', { name: 'Your agreement is signed' })).toBeVisible({ timeout: 60_000 })
+    await expect(candidate.getByText('We could not email you a copy of the signed agreement', { exact: false })).toHaveCount(0)
+    const copy = await waitForEmail(email, 'Your signed employment agreement')
+    expect(copy.attachments).toHaveLength(1)
     const [signedDownload] = await Promise.all([
       candidate.waitForEvent('download'),
       candidate.getByRole('button', { name: 'Download signed agreement' }).click(),
     ])
     const signedPdf = await readFile(await signedDownload.path())
     expect(signedPdf.subarray(0, 5).toString()).toBe('%PDF-')
+    expect(copy.attachments[0].size).toBe(signedPdf.length)
 
     // Reopening the link lands on step 3, which keeps the signed agreement and its download.
     await candidate.reload()

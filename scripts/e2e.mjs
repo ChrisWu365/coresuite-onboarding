@@ -23,7 +23,7 @@ import path from 'node:path'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const E2E_PROJECT = 'coresuite-e2e'
-// The E2E stack layers docker-compose.e2e.yml (higher public rate limits: every spec calls from one client IP).
+// The E2E stack layers docker-compose.e2e.yml (higher public rate limits: every spec calls from one client IP; a test mailbox).
 const E2E_COMPOSE = ['compose', '-p', E2E_PROJECT, '-f', 'docker-compose.yml', '-f', 'docker-compose.e2e.yml']
 
 // In a worktree `.git` is a file that names <main checkout>/.git/worktrees/<name>. Compose reads both variables; what the
@@ -62,6 +62,15 @@ function run(command, args, options = {}) {
     return 1
   }
   return result.status ?? 1
+}
+
+// The address of the test mailbox on this machine; Docker chose the port (docker-compose.e2e.yml).
+function mailboxUrl() {
+  const [command, ...args] = ['docker', ...E2E_COMPOSE, 'port', 'mailbox', '8025']
+  const result = spawnSync(command, args, { cwd: repoRoot, encoding: 'utf8' })
+  const address = result.stdout?.trim()
+  if (result.status !== 0 || !address) throw new Error('The test mailbox of the E2E stack does not run.')
+  return `http://${address}`
 }
 
 // The admin account exactly as Compose resolves it for the api service. The output holds secrets: never printed.
@@ -124,11 +133,11 @@ const localWasRunning = localServices.length > 0
 let exitCode = 1
 try {
   if (localWasRunning && run('docker', ['compose', 'stop']) !== 0) throw new Error('Could not stop the local stack.')
-  // RESEND_API_KEY is forced empty (a shell variable beats .env in Compose): the E2E stack never sends real mail, so the
-  // background sender cannot issue a fresh H&S link behind a test's back and the run stays deterministic.
+  // The E2E stack never sends real mail: docker-compose.e2e.yml gives the api the test mailbox and switches Grafana's email
+  // off. Empty here too (a shell variable beats .env in Compose), so the real key is not even at hand while it starts.
   // Grafana is only read by the check below, so its host port is whatever is free.
   const grafanaPort = String(await freePort())
-  const upEnv = { ...process.env, RESEND_API_KEY: '', GRAFANA_PORT: grafanaPort }
+  const upEnv = { ...process.env, RESEND_API_KEY: '', EMAIL_FROM: '', GRAFANA_PORT: grafanaPort }
   if (run('docker', [...E2E_COMPOSE, 'up', '-d', '--build'], { env: upEnv }) !== 0) throw new Error('Could not start the E2E stack.')
   console.log(`Waiting for ${HEALTH_URL} ...`)
   if (!(await waitForHealth())) {
@@ -137,7 +146,7 @@ try {
   exitCode = run('npm', ['run', 'e2e'], {
     cwd: path.join(repoRoot, 'frontend'),
     // The database is new, so the spec that needs an empty company can run (frontend/playwright.config.ts, `first-run`).
-    env: { ...process.env, ADMIN_EMAIL: admin.ADMIN_EMAIL, ADMIN_PASSWORD: admin.ADMIN_PASSWORD, E2E_FRESH_STACK: '1' },
+    env: { ...process.env, ADMIN_EMAIL: admin.ADMIN_EMAIL, ADMIN_PASSWORD: admin.ADMIN_PASSWORD, E2E_FRESH_STACK: '1', E2E_MAILBOX_URL: mailboxUrl() },
   })
   if (exitCode === 0) {
     // The api writes its startup entry only when it starts, and its first start raced Loki's readiness (export never
