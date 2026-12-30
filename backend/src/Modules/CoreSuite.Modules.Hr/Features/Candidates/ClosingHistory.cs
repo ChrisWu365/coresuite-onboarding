@@ -6,7 +6,8 @@ namespace CoreSuite.Modules.Hr.Features.Candidates;
 /// <summary>The history sentence of a closing after signing. It records what happened and never says that an agreement ended.</summary>
 internal static class ClosingHistory
 {
-    /// <summary>What the history row holds: the unmet condition is personal and is left out, because the column is plain text.</summary>
+    /// <summary>What the history row holds: the unmet condition is left out. The history shows it from the candidate
+    /// row, which is the one place it is stored.</summary>
     public static string Stored(Candidate candidate) => Sentence(candidate, condition: null);
 
     /// <summary>

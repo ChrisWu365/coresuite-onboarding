@@ -13,13 +13,19 @@ internal static class AuditLogBulkInsert
             return;
         }
 
+        // This insert goes around EF and so around the interceptor that encrypts: it takes fixed texts only.
+        if (audits.FirstOrDefault(audit => audit.PersonalReason is not null) is { } personal)
+        {
+            throw new InvalidOperationException($"A personal history text ({personal.Action}) cannot be inserted in bulk: it would be stored unencrypted.");
+        }
+
         var ids = audits.Select(audit => audit.Id).ToArray();
         var types = audits.Select(audit => audit.EntityType).ToArray();
         var entities = audits.Select(audit => audit.EntityId).ToArray();
         var actions = audits.Select(audit => audit.Action).ToArray();
         var from = audits.Select(audit => audit.FromStatus).ToArray();
         var to = audits.Select(audit => audit.ToStatus).ToArray();
-        var reasons = audits.Select(audit => audit.Reason).ToArray();
+        var reasons = audits.Select(audit => audit.FixedReason).ToArray();
         var actors = audits.Select(audit => audit.Actor).ToArray();
         var times = audits.Select(audit => audit.OccurredAt).ToArray();
         await db.Database.ExecuteSqlAsync($"""

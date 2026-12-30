@@ -46,6 +46,7 @@ public sealed partial class Candidate : AuditableEntity
             candidate => candidate.EmergencyContactRelationship, (candidate, value) => candidate.EmergencyContactRelationship = value),
         .. OnboardingFields(),
         .. ClosingFields(),
+        new("review_note_encrypted", Required: false, candidate => candidate.ReviewNote, (candidate, value) => candidate.ReviewNote = value),
     ];
 
     private const string IsoDate = "yyyy-MM-dd";

@@ -240,6 +240,14 @@ shred -u <age private key file>
 
 **After a failed migration**: note the name of the backup the failed deploy made (its log shows it). Deploy the previous commit (`-f sha=<commit>`), then restore that backup with the two commands above. Everything entered since that backup is lost.
 
+**Encrypted notes, one-time change at the first start** (Slice 63). The first start of a version with slice 63 encrypts the notes HR typed before and removes their readable text. The site answers nobody until it is done.
+
+- **Before**: the deploy makes a backup by itself. Check that it did (`~/coresuite-backup`), and that you hold the `DATA_ENCRYPTION_KEY`.
+- **No way back to an older version.** Older code would run, but show no notes. To go back, deploy the older commit and restore the backup from before, as after a failed migration (above). Everything entered since is lost. If people already worked with older code on the changed data, do not simply start the newer version again: notes that were answered or removed in between come back. Restore the backup, or check every candidate changed in that time.
+- **The api does not start and names `App:DataEncryptionKey`**: the key in `.env` is not the one that encrypted the data. No note was changed. Put the right key back. Never delete anything to get past this message.
+- **A warning says that the clean-up of old copies failed**: the notes are encrypted, but old copies may still lie in the table files. The next start tries again: `docker compose restart api`, not while a backup runs.
+- **What stays readable**: backups from before, until they are deleted (7 days on the server, up to about 6 months on your computer; they are encrypted with `age`), PostgreSQL's write-ahead log until its files are reused, freed disk space until it is overwritten, and emails that were sent. A restored old backup is encrypted again by itself at its first start.
+
 ### Rehearsal
 
 Do this once before relying on the backups, and again after larger changes.

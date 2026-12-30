@@ -51,6 +51,11 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("entity_type");
 
+                    b.Property<string>("FixedReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
                     b.Property<string>("FromStatus")
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
@@ -59,11 +64,6 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("occurred_at");
-
-                    b.Property<string>("Reason")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("reason");
 
                     b.Property<string>("TenantId")
                         .IsRequired()
@@ -75,6 +75,10 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("to_status");
+
+                    b.Property<string>("reason_encrypted_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("reason_encrypted");
 
                     b.HasKey("Id");
 
@@ -140,11 +144,6 @@ namespace CoreSuite.Modules.Hr.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false)
                         .HasColumnName("require_review_before_contract");
-
-                    b.Property<string>("ReviewNote")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("review_note");
 
                     b.Property<DateOnly?>("StartDate")
                         .HasColumnType("date")
@@ -260,6 +259,10 @@ namespace CoreSuite.Modules.Hr.Migrations
                     b.Property<string>("phone_ciphertext")
                         .HasColumnType("text")
                         .HasColumnName("phone");
+
+                    b.Property<string>("review_note_encrypted_ciphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("review_note_encrypted");
 
                     b.Property<string>("tax_code_ciphertext")
                         .HasColumnType("text")

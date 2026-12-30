@@ -1,17 +1,6 @@
 using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.Modules.Hr.Encryption;
 using CoreSuite.Modules.Hr.Features.Documents;
-using CoreSuite.Modules.Hr.Features.ContractTemplates.CreateContractTemplate;
-using CoreSuite.Modules.Hr.Features.ContractTemplates.GetContractTemplate;
-using CoreSuite.Modules.Hr.Features.ContractTemplates.ListContractTemplates;
-using CoreSuite.Modules.Hr.Features.ContractTemplates.PreviewContractTemplate;
-using CoreSuite.Modules.Hr.Features.ContractTemplates.PublishContractTemplateVersion;
-using CoreSuite.Modules.Hr.Features.ContractTemplates.SetContractTemplateActive;
-using CoreSuite.Modules.Hr.Features.Contracts.CancelContract;
-using CoreSuite.Modules.Hr.Features.Contracts.CreateContract;
-using CoreSuite.Modules.Hr.Features.Contracts.ListContracts;
-using CoreSuite.Modules.Hr.Features.Contracts.SendContract;
-using CoreSuite.Modules.Hr.Features.Contracts.SignContract;
 using CoreSuite.Modules.Hr.Features.Dashboard.Activity;
 using CoreSuite.Modules.Hr.Features.Dashboard.AttentionCounts;
 using CoreSuite.Modules.Hr.Features.Dashboard.Overview;
@@ -68,6 +57,7 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace CoreSuite.Modules.Hr;
 
@@ -145,25 +135,7 @@ public static partial class DependencyInjection
         services.AddScoped<RecentActivityHandler>();
         services.AddScoped<SetupStatusHandler>();
 
-        // Contract slices.
-        services.AddSingleton<IValidator<CreateContractRequest>, CreateContractValidator>();
-        services.AddSingleton<IValidator<SignContractRequest>, SignContractValidator>();
-        services.AddScoped<ListContractsHandler>();
-        services.AddScoped<CreateContractHandler>();
-        services.AddScoped<CancelContractHandler>();
-        services.AddScoped<SendContractHandler>();
-        services.AddScoped<SignContractHandler>();
-
-        // Contract template slices.
-        services.AddSingleton<IValidator<CreateContractTemplateRequest>, CreateContractTemplateValidator>();
-        services.AddSingleton<IValidator<PublishContractTemplateVersionRequest>, PublishContractTemplateVersionValidator>();
-        services.AddSingleton<IValidator<PreviewContractTemplateRequest>, PreviewContractTemplateValidator>();
-        services.AddScoped<ListContractTemplatesHandler>();
-        services.AddScoped<GetContractTemplateHandler>();
-        services.AddScoped<CreateContractTemplateHandler>();
-        services.AddScoped<PublishContractTemplateVersionHandler>();
-        services.AddScoped<SetContractTemplateActiveHandler>();
-        services.AddScoped<PreviewContractTemplateHandler>();
+        AddContractSlices(services);
 
         // H&S document slices.
         services.AddSingleton<IValidator<CreateHsDocumentRequest>, CreateHsDocumentValidator>();
@@ -212,8 +184,9 @@ public static partial class DependencyInjection
 
     /// <summary>
     /// Applies pending migrations of the <c>hr</c> schema (which also seed the document types), grants the application role its tables,
-    /// then, for every tenant in its own scope, adds the email templates it lacks, fills the email fingerprints of rows that predate
-    /// them and fails interrupted exports. All of it runs with the owner's connection (Slice 30); the application itself never does.
+    /// then, for every tenant in its own scope, encrypts notes that are still plain (slice 63), adds the email templates it lacks, fills
+    /// the email fingerprints of rows that predate them and fails interrupted exports; last, removes the old plain copies of the notes. All of it
+    /// runs with the owner's connection (Slice 30); the application itself never does.
     /// Synchronous on purpose: no request is served before it is done, and a duplicate employee email stops it, naming the ids.
     /// </summary>
     public static async Task InitializeHrModuleAsync(this IServiceProvider services)
@@ -240,10 +213,22 @@ public static partial class DependencyInjection
             {
                 var db = provider.GetRequiredService<HrDbContext>();
                 db.UseOwnerConnection(configuration);
+                await NoteEncryption.RunAsync(db, provider.GetRequiredService<IFieldProtector>(), LoggerOf(provider, nameof(NoteEncryption)), CancellationToken.None);
                 await EmailTemplateSeeder.SeedAsync(db, CancellationToken.None);
                 await EmailFingerprintBackfill.RunAsync(db, provider.GetRequiredService<IFieldProtector>(), CancellationToken.None);
                 await FailInterruptedExportsAsync(db);
             });
         }
+
+        // After the last tenant: the clean-up rewrites whole tables.
+        await using (var scope = services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HrDbContext>();
+            db.UseOwnerConnection(configuration);
+            await NoteCleanUp.RunAsync(db, LoggerOf(scope.ServiceProvider, nameof(NoteCleanUp)), CancellationToken.None);
+        }
     }
+
+    private static ILogger LoggerOf(IServiceProvider services, string name) =>
+        services.GetRequiredService<ILoggerFactory>().CreateLogger($"CoreSuite.Modules.Hr.{name}");
 }

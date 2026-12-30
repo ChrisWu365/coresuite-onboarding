@@ -94,6 +94,8 @@ internal static partial class TenantSourceRules
         var sql = PortalFunctionPattern().Replace(statement, "(portal link function)(");
         // The deletion of one company (slice 60): a function, not a table. It takes the company id and checks itself that it is due.
         sql = DeletionFunctionPattern().Replace(sql, "(company deletion function)(");
+        // Statements about a whole table, which no condition can limit (slice 63).
+        sql = WholeTablePattern().Replace(sql, "(clean-up of plain notes)");
         // The SET clause writes values, it does not limit rows: "SET tenant_id = {t}" is no condition.
         var conditionText = SetClausePattern().Replace(sql, "SET ");
         var inserted = InsertPattern().Matches(sql).Select(insert => insert.Groups["table"].Index).ToHashSet();
@@ -203,6 +205,11 @@ internal static partial class TenantSourceRules
 
     [GeneratedRegex(@"\b(?:hr|identity)\.delete_due_tenant\(")]
     private static partial Regex DeletionFunctionPattern();
+
+    // Exactly these two statements of the notes' clean-up, each as the whole text: VACUUM of the two tables, and the marker comment.
+    // They read and change no row. Anything before or after them leaves the statement to the rules.
+    [GeneratedRegex(@"\A\s*(?:VACUUM \(FULL, ANALYZE\) hr\.(?:candidates|audit_logs)|COMMENT ON TABLE hr\.audit_logs IS (?:NULL|'clean-up of plain notes pending'))\s*\z")]
+    private static partial Regex WholeTablePattern();
 
     [GeneratedRegex(@"\bSET\b.*?(?=\bWHERE\b|\bFROM\b|\bRETURNING\b|$)", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
     private static partial Regex SetClausePattern();

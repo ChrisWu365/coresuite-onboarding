@@ -2,6 +2,7 @@ using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Contracts;
 using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.Modules.Hr.Employees;
+using CoreSuite.Modules.Hr.Encryption;
 
 namespace CoreSuite.Modules.Hr.Auditing;
 
@@ -30,6 +31,19 @@ public sealed class AuditLog
     /// <summary>Actor recorded when an employee acts through their emailed H&amp;S link.</summary>
     public const string EmployeeLinkActor = "employee-link";
 
+    /// <summary>
+    /// The one encrypted column (slice 63): a text that says something about a person (<see cref="AuditReasons"/>), bound to its row
+    /// and written and read by <see cref="FieldEncryptionInterceptor"/>.
+    /// </summary>
+    internal static readonly IReadOnlyList<ProtectedField<AuditLog>> ProtectedFields =
+        [new("reason_encrypted", Required: false, log => log.PersonalReason, (log, value) => log.PersonalReason = value)];
+
+    // Used by EF Core when it materializes a row.
+    private AuditLog()
+    {
+        EntityType = Action = Actor = string.Empty;
+    }
+
     public AuditLog(
         string entityType, Guid entityId, string action, string? fromStatus, string? toStatus, string? reason, string actor, DateTimeOffset occurredAt)
     {
@@ -39,7 +53,15 @@ public sealed class AuditLog
         Action = action;
         FromStatus = fromStatus;
         ToStatus = toStatus;
-        Reason = reason;
+        if (AuditReasons.IsPersonal(action))
+        {
+            PersonalReason = reason;
+        }
+        else
+        {
+            FixedReason = reason;
+        }
+
         Actor = actor;
         OccurredAt = occurredAt;
     }
@@ -56,7 +78,14 @@ public sealed class AuditLog
 
     public string? ToStatus { get; private set; }
 
-    public string? Reason { get; private set; }
+    /// <summary>The detail or reason of the entry: of the two columns, the one that is set.</summary>
+    public string? Reason => PersonalReason ?? FixedReason;
+
+    /// <summary>A fixed text (ids, names of steps and sites, dates), stored readable in <c>reason</c>.</summary>
+    internal string? FixedReason { get; private set; }
+
+    /// <summary>A text about a person, stored encrypted in <c>reason_encrypted</c>.</summary>
+    internal string? PersonalReason { get; private set; }
 
     public string Actor { get; private set; }
 
@@ -83,8 +112,8 @@ internal static class AuditLogExtensions
     /// <summary>
     /// Queues the audit row of an action that leaves the status as it is; no statuses are recorded.
     /// <paramref name="detail"/> says what the action applied to (for a document, its type code; for a conversion,
-    /// the id of the employee it created) and is stored in
-    /// the <c>reason</c> column, the one free-text column of the log, so the history can show it.
+    /// the id of the employee it created) and is stored as
+    /// the entry's reason, so the history can show it.
     /// </summary>
     public static void AddCandidateAction(
         this HrDbContext db, Candidate candidate, string action, string actor, DateTimeOffset now, string? detail = null) =>
@@ -97,7 +126,7 @@ internal static class AuditLogExtensions
 
     /// <summary>
     /// Queues the audit row of an action on an employee; no statuses are recorded. <paramref name="detail"/> is
-    /// stored in the <c>reason</c> column, the one free-text column of the log, and must hold no personal data.
+    /// stored as the entry's reason. It is stored readable unless <see cref="AuditReasons"/> says the action is personal.
     /// </summary>
     public static void AddEmployeeAction(
         this HrDbContext db, Employee employee, string action, string actor, DateTimeOffset now, string? detail = null) =>
@@ -105,7 +134,7 @@ internal static class AuditLogExtensions
 
     /// <summary>
     /// Queues the audit row of an employee's lifecycle change; <paramref name="employee"/> already holds the new status.
-    /// <paramref name="reason"/> goes to the free-text <c>reason</c> column and holds no personal data.
+    /// <paramref name="reason"/> is stored encrypted when <see cref="AuditReasons"/> says the action is personal.
     /// </summary>
     public static void AddEmployeeTransition(
         this HrDbContext db, Employee employee, string action, LifecycleStatus fromStatus, string actor, DateTimeOffset now, string? reason = null) =>

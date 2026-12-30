@@ -48,7 +48,8 @@ internal sealed class HrExportSource(HrDbContext db)
         var paths = files.ToDictionary(file => file.DocumentId, file => file.Path);
         var sources = new Dictionary<string, Func<ExportTableSpec, ExportTable>>(StringComparer.Ordinal)
         {
-            ["candidates"] = spec => Table(spec, db.Candidates, Candidate.ProtectedFields),
+            // review_note and reason are read from the entity: their stored form is in another column (slice 63).
+            ["candidates"] = spec => Table(spec, db.Candidates, Candidate.ProtectedFields, named: ("review_note", row => row.ReviewNote)),
             ["employees"] = spec => Table(spec, db.Employees, Employee.ProtectedFields),
             ["employee_sites"] = spec => Table(spec, db.EmployeeSites),
             ["contracts"] = spec => Table(spec, db.Contracts),
@@ -57,7 +58,7 @@ internal sealed class HrExportSource(HrDbContext db)
             ["candidate_hs_versions"] = spec => Table(spec, db.CandidateHsVersions),
             ["hs_acknowledgements"] = spec => Table(spec, db.HsAcknowledgements),
             ["sensitive_views"] = spec => Table(spec, db.SensitiveViews),
-            ["audit_logs"] = spec => Table(spec, db.AuditLogs),
+            ["audit_logs"] = spec => Table(spec, db.AuditLogs, named: ("reason", row => row.Reason)),
             ["sites"] = spec => Table(spec, db.Sites),
             ["documents"] = spec => Table(spec, db.Documents, derived: document => paths.GetValueOrDefault(document.Id)),
             ["document_types"] = spec => Table(spec, db.DocumentTypes),
@@ -74,11 +75,12 @@ internal sealed class HrExportSource(HrDbContext db)
     }
 
     private ExportTable Table<T>(
-        ExportTableSpec spec, IQueryable<T> set, IReadOnlyList<ProtectedField<T>>? encrypted = null, Func<T, object?>? derived = null)
+        ExportTableSpec spec, IQueryable<T> set, IReadOnlyList<ProtectedField<T>>? encrypted = null, Func<T, object?>? derived = null,
+        (string Column, Func<T, object?> Read)? named = null)
         where T : class
     {
         var entity = db.Model.FindEntityType(typeof(T))!;
-        var readers = spec.Columns.Select(column => Reader(entity, column, encrypted)).ToList();
+        var readers = spec.Columns.Select(column => column == named?.Column ? named.Value.Read : Reader(entity, column, encrypted)).ToList();
         if (derived is not null)
         {
             readers.Add(derived);

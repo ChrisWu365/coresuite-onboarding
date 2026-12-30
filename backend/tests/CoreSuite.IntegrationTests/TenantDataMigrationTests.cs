@@ -55,6 +55,9 @@ public class TenantDataMigrationTests(ApiFactory factory)
         // The comparison above leaves the closing columns of slice 49 out: an upgraded candidate has nothing in them.
         Assert.Equal(0L, await ScalarAsync(connection,
             "SELECT count(*) FROM hr.candidates WHERE num_nonnulls(closing_outcome, withdrew_on, withdrew_by, unmet_condition) > 0"));
+        // The same for the encrypted columns of slice 63: a schema change fills nothing (the start-up does, with the key).
+        Assert.Equal(0L, await ScalarAsync(connection, "SELECT count(*) FROM hr.candidates WHERE review_note_encrypted IS NOT NULL"));
+        Assert.Equal(0L, await ScalarAsync(connection, "SELECT count(*) FROM hr.audit_logs WHERE reason_encrypted IS NOT NULL"));
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
         // The upgraded database is the one a new installation gets, and the model matches the snapshot.
         Assert.False(db.Database.HasPendingModelChanges());

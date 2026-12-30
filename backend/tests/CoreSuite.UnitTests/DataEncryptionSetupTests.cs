@@ -54,6 +54,7 @@ public class DataEncryptionSetupTests
     [InlineData("", false)]
     [InlineData("not-base64!", false)]
     [InlineData("AAAA", true)]
+    [Trait("AC", "AC-63.11")]
     public void A_missing_or_malformed_key_still_stops_startup(string? configured, bool isDevelopment)
     {
         var exception = Assert.Throws<InvalidOperationException>(() => DataEncryptionSetup.CreateProtector(configured, isDevelopment));
