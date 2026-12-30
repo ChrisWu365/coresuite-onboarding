@@ -7308,6 +7308,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SearchResponse"];
+                        "application/json": components["schemas"]["SearchResponse"];
+                        "text/json": components["schemas"]["SearchResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/sites": {
         parameters: {
             query?: never;
@@ -11355,6 +11427,13 @@ export interface components {
             /** Format: date-time */
             occurredAt: string;
         };
+        CandidateHit: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+            positionTitle: string;
+            status: components["schemas"]["CandidateStatus"];
+        };
         /**
          * @description The evidence of the candidate's signed H&amp;S declaration, present once the candidate has signed. The per-version outcome
          *     (quiz passed or read confirmed, when, attempts) is on each locked H&amp;S item of the candidate detail. Download the
@@ -11974,6 +12053,12 @@ export interface components {
              */
             filesLeft: number | string;
         };
+        DocumentHit: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            isActive: boolean;
+        };
         /** @description Metadata of a stored file. The content is served only by the admin download endpoint. */
         DocumentResponse: {
             /** Format: uuid */
@@ -12217,6 +12302,13 @@ export interface components {
             actor: string;
             /** Format: date-time */
             occurredAt: string;
+        };
+        EmployeeHit: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+            positionTitle: string;
+            lifecycleStatus: components["schemas"]["LifecycleStatus"];
         };
         /** @description One H&amp;S document version an employee has to acknowledge, or has acknowledged. */
         EmployeeHsAcknowledgementResponse: {
@@ -13201,6 +13293,77 @@ export interface components {
              */
             version: number | string;
         };
+        /** @description The first results of one area and how many records match there. */
+        SearchGroupOfCandidateHit: {
+            /** @description At most 5 results, the best first. */
+            items: components["schemas"]["CandidateHit"][];
+            /**
+             * Format: int32
+             * @description The matches that are current: not former, finished or inactive.
+             */
+            current: number | string;
+            /**
+             * Format: int32
+             * @description The matches that are former employees, finished candidates, or inactive sites or documents.
+             */
+            past: number | string;
+        };
+        /** @description The first results of one area and how many records match there. */
+        SearchGroupOfDocumentHit: {
+            /** @description At most 5 results, the best first. */
+            items: components["schemas"]["DocumentHit"][];
+            /**
+             * Format: int32
+             * @description The matches that are current: not former, finished or inactive.
+             */
+            current: number | string;
+            /**
+             * Format: int32
+             * @description The matches that are former employees, finished candidates, or inactive sites or documents.
+             */
+            past: number | string;
+        };
+        /** @description The first results of one area and how many records match there. */
+        SearchGroupOfEmployeeHit: {
+            /** @description At most 5 results, the best first. */
+            items: components["schemas"]["EmployeeHit"][];
+            /**
+             * Format: int32
+             * @description The matches that are current: not former, finished or inactive.
+             */
+            current: number | string;
+            /**
+             * Format: int32
+             * @description The matches that are former employees, finished candidates, or inactive sites or documents.
+             */
+            past: number | string;
+        };
+        /** @description The first results of one area and how many records match there. */
+        SearchGroupOfSiteHit: {
+            /** @description At most 5 results, the best first. */
+            items: components["schemas"]["SiteHit"][];
+            /**
+             * Format: int32
+             * @description The matches that are current: not former, finished or inactive.
+             */
+            current: number | string;
+            /**
+             * Format: int32
+             * @description The matches that are former employees, finished candidates, or inactive sites or documents.
+             */
+            past: number | string;
+        };
+        /**
+         * @description What the global search found (slice 59). A group is null when the member lacks the area's read permission: nothing was
+         *     read for it.
+         */
+        SearchResponse: {
+            employees: null | components["schemas"]["SearchGroupOfEmployeeHit"];
+            candidates: null | components["schemas"]["SearchGroupOfCandidateHit"];
+            sites: null | components["schemas"]["SearchGroupOfSiteHit"];
+            hsDocuments: null | components["schemas"]["SearchGroupOfDocumentHit"];
+            contractTemplates: null | components["schemas"]["SearchGroupOfDocumentHit"];
+        };
         /** @description Body of the send action. */
         SendContractRequest: {
             /**
@@ -13379,6 +13542,13 @@ export interface components {
             /** @description The site's name. */
             name: string;
             /** @description False for a deactivated site; a member limited to it sees nobody there. */
+            isActive: boolean;
+        };
+        SiteHit: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            address: string;
             isActive: boolean;
         };
         SiteResponse: {

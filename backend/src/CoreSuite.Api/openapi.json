@@ -10766,6 +10766,104 @@
         }
       }
     },
+    "/api/admin/search": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/sites": {
       "get": {
         "tags": [
@@ -17244,6 +17342,30 @@
           }
         }
       },
+      "CandidateHit": {
+        "required": [
+          "id",
+          "fullName",
+          "positionTitle",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "positionTitle": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CandidateStatus"
+          }
+        }
+      },
       "CandidateInduction": {
         "required": [
           "signedAt",
@@ -18834,6 +18956,26 @@
         },
         "description": "The proof that a company was deleted. It holds no name, person or address."
       },
+      "DocumentHit": {
+        "required": [
+          "id",
+          "title",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
       "DocumentResponse": {
         "required": [
           "id",
@@ -19484,6 +19626,30 @@
           "occurredAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "EmployeeHit": {
+        "required": [
+          "id",
+          "fullName",
+          "positionTitle",
+          "lifecycleStatus"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "positionTitle": {
+            "type": "string"
+          },
+          "lifecycleStatus": {
+            "$ref": "#/components/schemas/LifecycleStatus"
           }
         }
       },
@@ -22154,6 +22320,213 @@
         },
         "description": "Ask for the deletion of a company."
       },
+      "SearchGroupOfCandidateHit": {
+        "required": [
+          "items",
+          "current",
+          "past"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateHit"
+            },
+            "description": "At most 5 results, the best first."
+          },
+          "current": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The matches that are current: not former, finished or inactive.",
+            "format": "int32"
+          },
+          "past": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The matches that are former employees, finished candidates, or inactive sites or documents.",
+            "format": "int32"
+          }
+        },
+        "description": "The first results of one area and how many records match there."
+      },
+      "SearchGroupOfDocumentHit": {
+        "required": [
+          "items",
+          "current",
+          "past"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentHit"
+            },
+            "description": "At most 5 results, the best first."
+          },
+          "current": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The matches that are current: not former, finished or inactive.",
+            "format": "int32"
+          },
+          "past": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The matches that are former employees, finished candidates, or inactive sites or documents.",
+            "format": "int32"
+          }
+        },
+        "description": "The first results of one area and how many records match there."
+      },
+      "SearchGroupOfEmployeeHit": {
+        "required": [
+          "items",
+          "current",
+          "past"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmployeeHit"
+            },
+            "description": "At most 5 results, the best first."
+          },
+          "current": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The matches that are current: not former, finished or inactive.",
+            "format": "int32"
+          },
+          "past": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The matches that are former employees, finished candidates, or inactive sites or documents.",
+            "format": "int32"
+          }
+        },
+        "description": "The first results of one area and how many records match there."
+      },
+      "SearchGroupOfSiteHit": {
+        "required": [
+          "items",
+          "current",
+          "past"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteHit"
+            },
+            "description": "At most 5 results, the best first."
+          },
+          "current": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The matches that are current: not former, finished or inactive.",
+            "format": "int32"
+          },
+          "past": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The matches that are former employees, finished candidates, or inactive sites or documents.",
+            "format": "int32"
+          }
+        },
+        "description": "The first results of one area and how many records match there."
+      },
+      "SearchResponse": {
+        "required": [
+          "employees",
+          "candidates",
+          "sites",
+          "hsDocuments",
+          "contractTemplates"
+        ],
+        "type": "object",
+        "properties": {
+          "employees": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SearchGroupOfEmployeeHit"
+              }
+            ]
+          },
+          "candidates": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SearchGroupOfCandidateHit"
+              }
+            ]
+          },
+          "sites": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SearchGroupOfSiteHit"
+              }
+            ]
+          },
+          "hsDocuments": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SearchGroupOfDocumentHit"
+              }
+            ]
+          },
+          "contractTemplates": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SearchGroupOfDocumentHit"
+              }
+            ]
+          }
+        },
+        "description": "What the global search found (slice 59). A group is null when the member lacks the area's read permission: nothing was\nread for it."
+      },
       "SendContractRequest": {
         "required": [
           "expiresOn"
@@ -22626,6 +22999,30 @@
           }
         },
         "description": "A site a member can be limited to."
+      },
+      "SiteHit": {
+        "required": [
+          "id",
+          "name",
+          "address",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
       },
       "SiteResponse": {
         "required": [
@@ -23475,6 +23872,9 @@
     },
     {
       "name": "Roles"
+    },
+    {
+      "name": "Search"
     },
     {
       "name": "Sites"

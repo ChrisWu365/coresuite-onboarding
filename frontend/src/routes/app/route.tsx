@@ -9,6 +9,7 @@ import { useTenants } from '@/components/layout/tenant-context'
 import { TenantGate } from '@/components/layout/tenant-gate'
 import type { TenantSummary } from '@/api/me-api'
 import { Loading } from '@/components/ui/loading'
+import { useSearchBox } from '@/features/hr/search/use-search-box'
 
 // The page of a leaving company with the export page inside it (AC-60.6), composed here; both are loaded only there.
 const LeavingPage = lazy(async () => ({ default: (await import('@/features/hr/leaving/leaving-page')).LeavingPage }))
@@ -37,14 +38,17 @@ function Workspace() {
   // The declaration of the matched route, not the URL text: the router matches case-insensitively.
   const access = useRouterState({ select: (state) => state.matches.at(-1)?.staticData.access })
   const allowed = canOpen(useTenants()?.active.permissions, access)
+  const search = useSearchBox()
   return (
     <AppShell
+      search={search.slot}
       navCounts={{
         '/app/candidates': Number(counts?.candidatesNeedingYou) || 0,
         '/app/email-outbox': Number(counts?.failedEmails) || 0,
       }}
     >
       {allowed ? <Outlet /> : <NoAccessPage />}
+      {search.element}
     </AppShell>
   )
 }

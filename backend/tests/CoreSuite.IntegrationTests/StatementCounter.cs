@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
@@ -10,6 +11,9 @@ public sealed class StatementCounter : DbCommandInterceptor
 
     public int Count => Volatile.Read(ref _count);
 
+    /// <summary>While a test sets it, the text of every reading command is added. Reset it to null when done.</summary>
+    public ConcurrentQueue<string>? Texts { get; set; }
+
     private int _reads;
 
     /// <summary>The statements that only read (they start with SELECT or WITH): a save's INSERT batches grow with what is saved.</summary>
@@ -19,6 +23,7 @@ public sealed class StatementCounter : DbCommandInterceptor
         DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
     {
         Interlocked.Increment(ref _count);
+        Texts?.Enqueue(command.CommandText);
         var text = command.CommandText.TrimStart();
         if (text.StartsWith("SELECT", StringComparison.OrdinalIgnoreCase) || text.StartsWith("WITH", StringComparison.OrdinalIgnoreCase))
         {

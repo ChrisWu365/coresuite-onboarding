@@ -41,6 +41,7 @@ using CoreSuite.Modules.Hr.Features.HsDocuments.SetHsDocumentActive;
 using CoreSuite.Modules.Hr.Features.HsPortal.AcknowledgeHsPortalItem;
 using CoreSuite.Modules.Hr.Features.HsPortal.DownloadHsPortalContent;
 using CoreSuite.Modules.Hr.Features.HsPortal.GetHsPortal;
+using CoreSuite.Modules.Hr.Features.Search.GlobalSearch;
 using CoreSuite.Modules.Hr.Features.SensitiveViews;
 using CoreSuite.Modules.Hr.Features.Sites.CreateSite;
 using CoreSuite.Modules.Hr.Features.Sites.GetSite;
@@ -130,6 +131,8 @@ public static partial class DependencyInjection
         services.AddScoped<PreviewImportHandler>();
         services.AddSingleton<IValidator<RunImportRequest>, RunImportValidator>();
         services.AddScoped<RunImportHandler>();
+
+        services.AddScoped<GlobalSearchHandler>();
 
         // Dashboard slices (read only).
         services.AddScoped<DashboardOverviewHandler>();

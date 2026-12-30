@@ -15,6 +15,7 @@ import {
 import { canOpen } from './area-access'
 import { CompanySwitcher } from './company-switcher'
 import { NavEntry, type NavItem } from './nav-entry'
+import type { SearchSlot } from './search-slot'
 import { SidebarFrame, type SidebarView } from './sidebar-frame'
 import { useTenants } from './tenant-context'
 
@@ -52,7 +53,7 @@ const navGroups: { title?: string; items: NavItem[] }[] = [
 export type NavCounts = Readonly<Partial<Record<NavItem['to'], number>>>
 
 /** The company workspace's sidebar. */
-export function Sidebar({ counts, ...view }: SidebarView & Readonly<{ counts?: NavCounts }>) {
+export function Sidebar({ counts, search, ...view }: SidebarView & Readonly<{ counts?: NavCounts; search?: SearchSlot }>) {
   const { collapsed = false, onNavigate } = view
   // AC-31.15: an item follows the access its page declares, and a group left with no item loses its heading too.
   const held = useTenants()?.active.permissions
@@ -62,7 +63,16 @@ export function Sidebar({ counts, ...view }: SidebarView & Readonly<{ counts?: N
     .map((group) => ({ ...group, items: group.items.filter((item) => canOpen(held, accessOf(item.to))) }))
     .filter((group) => group.items.length > 0)
   return (
-    <SidebarFrame {...view} label="Main" top={<CompanySwitcher variant={collapsed ? 'rail' : 'full'} />}>
+    <SidebarFrame
+      {...view}
+      label="Main"
+      top={
+        <>
+          <CompanySwitcher variant={collapsed ? 'rail' : 'full'} />
+          {search?.(collapsed ? 'rail' : 'full')}
+        </>
+      }
+    >
       {groups.map((group) => (
         <div key={group.items[0]!.to} className="flex flex-col gap-0.5">
           {!collapsed && group.title && <p className="px-2.5 pb-1 text-xs font-semibold text-muted-foreground">{group.title}</p>}
