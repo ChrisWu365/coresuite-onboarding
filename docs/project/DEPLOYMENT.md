@@ -57,7 +57,7 @@ GitHub Actions runs two workflows. They follow "build once, deploy the tested ar
 **CI** ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) runs on every push to `main` and on pull requests. Its jobs start in parallel:
 
 1. **backend:** zero-warning build, and a check that the committed `openapi.json` is current.
-2. **backend-tests:** five runners at once. One runs the unit tests, and the other four run the three integration-test collections, the largest of them on two runners, each against its own PostgreSQL container. Each uploads its coverage.
+2. **backend-tests:** six runners at once. One runs the unit tests, and the other five run the three integration-test collections, the largest of them on three runners, each against its own PostgreSQL container. Each uploads its coverage.
 3. **frontend:** lint, type-check, build, and a check that the generated files are current.
 4. **frontend-tests** and **scripts-tests:** Vitest and the deploy-script tests, with coverage.
 5. **e2e:** builds the api and web images (layers cached between runs), starts the full stack, runs Playwright, then checks that telemetry arrives.
