@@ -51,7 +51,6 @@ public sealed partial class Candidate
         return WorkRights.VisaExpiredOn(VisaExpiryDate, today) ? RightToWorkExpired : null;
     }
 
-
     /// <summary>
     /// Creates the employee of this candidate already <see cref="LifecycleStatus.Active"/>, remembers it and makes the
     /// candidate <see cref="CandidateStatus.Active"/>: <see cref="CandidateStatus.ReadyForActivation"/> is the only way in.

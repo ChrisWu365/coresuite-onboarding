@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using CoreSuite.SharedKernel;
+using CoreSuite.SharedKernel.Database;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Npgsql;
 
 namespace CoreSuite.Modules.Hr.Features.Candidates.BulkActivate;
 
@@ -35,14 +35,29 @@ public sealed partial class BulkActivateHandler(
         {
             // A browser that has gone stops the run here, between two people.
             ct.ThrowIfCancellationRequested();
-            var (outcome, queued) = !names.ContainsKey(id) ? (ActivationOutcome.NotFound, false)
-                : people.Count > 0 && watch.Elapsed > limits.Budget ? (ActivationOutcome.NotTried, false)
-                : await ActivateOneAsync(id, ct);
+            var outOfTime = people.Count > 0 && watch.Elapsed > limits.Budget;
+            var (outcome, queued) = await OutcomeOfAsync(id, names.ContainsKey(id), outOfTime, ct);
             emails += queued ? 1 : 0;
             people.Add(new BulkActivationPerson(id, names.GetValueOrDefault(id), outcome));
         }
 
         return new BulkActivationResult(people.Count(person => person.Outcome == ActivationOutcome.Done), emails, people);
+    }
+
+    private async Task<(ActivationOutcome Outcome, bool EmailQueued)> OutcomeOfAsync(
+        Guid id, bool known, bool outOfTime, CancellationToken ct)
+    {
+        if (!known)
+        {
+            return (ActivationOutcome.NotFound, false);
+        }
+
+        if (outOfTime)
+        {
+            return (ActivationOutcome.NotTried, false);
+        }
+
+        return await ActivateOneAsync(id, ct);
     }
 
     private async Task<(ActivationOutcome Outcome, bool EmailQueued)> ActivateOneAsync(Guid id, CancellationToken ct)
@@ -52,6 +67,13 @@ public sealed partial class BulkActivateHandler(
         {
             await ResetAsync();
             var result = await activation.ActivateAsync(id, attempt, ct);
+            // The name was read, so the row exists: not finding it now is as unexpected as an error.
+            if (result.IsFailure && result.Error == CandidateErrors.NotFound)
+            {
+                LogFailed(logger, id, nameof(CandidateErrors.NotFound));
+                return await ReadAgainAsync(id, attempt);
+            }
+
             if (result.IsFailure)
             {
                 return (ActivationOutcomes.Of(result.Error), false);
@@ -61,11 +83,12 @@ public sealed partial class BulkActivateHandler(
                 ? (ActivationOutcome.AlreadyActivated, false)
                 : (ActivationOutcome.Done, result.Value.EmailQueued);
         }
-        catch (Exception exception) when (!ct.IsCancellationRequested && IsBusy(exception))
+        catch (Exception exception) when (!ct.IsCancellationRequested && exception.BusyCause() is not null)
         {
             return (ActivationOutcome.Busy, false);
         }
-        catch (Exception exception) when (!ct.IsCancellationRequested && exception is not OperationCanceledException)
+        // Also a cancellation that is not the request's own.
+        catch (Exception exception) when (!ct.IsCancellationRequested)
         {
             // The type only: the text of a database error can carry personal values.
             LogFailed(logger, id, exception.GetType().Name);
@@ -74,7 +97,8 @@ public sealed partial class BulkActivateHandler(
     }
 
     // A clean context for the next read. A transaction whose disposal failed (a dead connection) is let go of, or every
-    // later person would meet it.
+    // later person would meet it. The connection is closed (nothing to do when it already is), so the next use opens it
+    // again and sets the tenant: without it row-level security hides every row.
     private async Task ResetAsync()
     {
         db.ChangeTracker.Clear();
@@ -82,6 +106,8 @@ public sealed partial class BulkActivateHandler(
         {
             await db.Database.UseTransactionAsync(null);
         }
+
+        await db.Database.CloseConnectionAsync();
     }
 
     // The error may have come from the COMMIT, so the database is asked what is true.
@@ -90,8 +116,14 @@ public sealed partial class BulkActivateHandler(
         try
         {
             await ResetAsync();
-            var employeeId = await activation.ReadConvertedAsync(id, attempt.LockTimeout, CancellationToken.None);
-            if (employeeId is null)
+            var read = await activation.ReadConvertedAsync(id, attempt.LockTimeout, CancellationToken.None);
+            if (read is null)
+            {
+                LogNotRead(logger, id, nameof(CandidateErrors.NotFound));
+                return (ActivationOutcome.Unknown, false);
+            }
+
+            if (read.EmployeeId is not { } employeeId)
             {
                 return (ActivationOutcome.Failed, false);
             }
@@ -105,23 +137,6 @@ public sealed partial class BulkActivateHandler(
             LogNotRead(logger, id, exception.GetType().Name);
             return (ActivationOutcome.Unknown, false);
         }
-    }
-
-    private static readonly string[] BusyStates =
-        [PostgresErrorCodes.LockNotAvailable, PostgresErrorCodes.DeadlockDetected, PostgresErrorCodes.QueryCanceled];
-
-    // A lock or statement timeout or a deadlock, also wrapped by EF Core: nothing was saved and the person can be tried again.
-    private static bool IsBusy(Exception? exception)
-    {
-        for (; exception is not null; exception = exception.InnerException)
-        {
-            if (exception is PostgresException postgres && BusyStates.Contains(postgres.SqlState))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The activation of candidate {CandidateId} failed ({Failure}).")]

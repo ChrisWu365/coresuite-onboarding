@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { CandidateBar } from '@/features/hr/bulk-actions/candidate-bar'
 import { candidateTabs, type CandidateView } from '@/features/hr/candidates/candidate-filter'
 import { CandidatesPage } from '@/features/hr/candidates/candidates-page'
 import { candidateStatuses } from '@/features/hr/candidates/candidates-api'
@@ -28,6 +29,7 @@ function RouteComponent() {
   const change = (search: CandidatesSearch) => void navigate({ search, state: true })
   return (
     <CandidatesPage
+      bulkBar={(list) => <CandidateBar {...list} />}
       view={view}
       onViewChange={(next) => change({ ...next, sort })}
       sort={sort}

@@ -9,8 +9,12 @@ namespace CoreSuite.IntegrationTests;
 
 /// <summary>A bulk activation ends as a single one, and counts the emails it queues (AC-62.9, 62.18).</summary>
 [Collection(ApiCollections.Onboarding), Trait(ApiCollections.Trait, ApiCollections.Onboarding)]
-public class BulkActivationStateTests(ApiFactory factory)
+public class BulkActivationStateTests(ApiFactory factory) : IAsyncLifetime
 {
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public Task DisposeAsync() => factory.EmptyEmailOutboxAsync();
+
     [Fact]
     [Trait("AC", "AC-62.9")]
     [Trait("AC", "AC-62.18")]
@@ -43,6 +47,12 @@ public class BulkActivationStateTests(ApiFactory factory)
         var single = await SnapshotAsync(ids[0]);
         var bulk = await SnapshotAsync(ids[1]);
         Assert.Equal(single, bulk);
+        // Two equal but empty parts would prove nothing.
+        foreach (var kind in new[] { "document ", "contract ", "ack ", "audit " })
+        {
+            Assert.Contains($"\n{kind}", bulk);
+        }
+
         Assert.Contains("job HsLink Pending", bulk);
         Assert.Contains("continues a former employment: True", bulk);
 

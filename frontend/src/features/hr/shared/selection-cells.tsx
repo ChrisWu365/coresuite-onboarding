@@ -43,14 +43,21 @@ function Tick({ label, checked, partly = false, disabled, id, onChange }: TickPr
   )
 }
 
-export function SelectPageCell({ selection, pageIds }: Readonly<{ selection: TableSelection; pageIds: string[] }>) {
+type PageCellProps = Readonly<{
+  selection: TableSelection
+  /** The rows of the page that can be ticked. */
+  pageIds: string[]
+  label?: string
+}>
+
+export function SelectPageCell({ selection, pageIds, label = 'Select everyone on this page' }: PageCellProps) {
   const selected = new Set(selection.ids)
   const here = pageIds.filter((id) => selected.has(id)).length
   const all = pageIds.length > 0 && here === pageIds.length
   return (
     <TableHead className="relative w-11 p-0">
       <Tick
-        label="Select everyone on this page"
+        label={label}
         checked={all}
         partly={here > 0 && !all}
         disabled={selection.disabled}

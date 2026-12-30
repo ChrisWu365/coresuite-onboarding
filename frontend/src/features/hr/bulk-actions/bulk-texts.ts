@@ -1,7 +1,6 @@
+import { gets, later, some } from './bulk-counts'
 import type { BulkOutcome, BulkResult } from './bulk-actions-api'
 import type { Step } from './use-bulk-flow'
-
-export const some = (count: number) => `${count} ${count === 1 ? 'person' : 'people'}`
 
 /** What one action says about its check and its result. */
 export type ActionTexts = Readonly<{
@@ -15,26 +14,18 @@ export type ActionTexts = Readonly<{
   alreadyAssigned: string
 }>
 
-/** AC-53.19: over 80 a day, the rest may follow on later days. */
-function later(result: BulkResult): string {
-  return Number(result.emailCount) > 80 ? ' If your email account has a daily limit, the rest go out on the following days.' : ''
-}
-
-function gets(emails: number): string {
-  return `${some(emails)} ${emails === 1 ? 'gets' : 'get'} one email with a link.`
-}
-
 /** AC-53.17: how many emails an assignment sends. */
 export function emailText(result: BulkResult): string {
   const emails = Number(result.emailCount)
   if (emails === 0) return 'Nobody gets a new email: a link email to them is already waiting.'
-  return `${gets(emails)}${later(result)}`
+  return `${gets(emails)}${later(emails)}`
 }
 
 /** AC-53.18: a new link replaces the earlier ones. */
 export function linkEmailText(result: BulkResult): string {
   const warning = 'Their earlier links stop working. If someone needs a link sooner, copy one on their own page.'
-  return `${gets(Number(result.emailCount))} ${warning}${later(result)}`
+  const emails = Number(result.emailCount)
+  return `${gets(emails)} ${warning}${later(emails)}`
 }
 
 const outcomes: Record<Exclude<BulkOutcome, 'Done' | 'AlreadyAssigned'>, string> = {

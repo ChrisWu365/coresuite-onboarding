@@ -11,8 +11,13 @@ namespace CoreSuite.IntegrationTests;
 
 /// <summary>500 ready candidates with documents, an agreement and two completed H&amp;S versions each (AC-62.19).</summary>
 [Collection(ApiCollections.Onboarding), Trait(ApiCollections.Trait, ApiCollections.Onboarding), Trait("AC", "AC-62.19")]
-public class BulkActivationSpeedTests(ApiFactory factory, ITestOutputHelper output)
+public class BulkActivationSpeedTests(ApiFactory factory, ITestOutputHelper output) : IAsyncLifetime
 {
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    // More than 500 queued emails: removed, not sent, so no later test's sender run works through them.
+    public Task DisposeAsync() => factory.EmptyEmailOutboxAsync();
+
     private const int Repeats = 3;
 
     [Fact]
@@ -69,7 +74,7 @@ public class BulkActivationSpeedTests(ApiFactory factory, ITestOutputHelper outp
         output.WriteLine($"SPEED the remaining {rest.Length} in parts of 25: {run.Elapsed.TotalSeconds:F1} s");
         output.WriteLine($"SPEED list meanwhile: {meanwhile.Count} answers, median {Median(meanwhile).TotalMilliseconds:F0} ms, "
             + $"max {meanwhile.Max().TotalMilliseconds:F0} ms");
-        Assert.True(meanwhile.Max() < TimeSpan.FromSeconds(3), $"A list request took {meanwhile.Max()} during the run.");
+        Assert.True(Median(meanwhile) < TimeSpan.FromSeconds(1), $"The median list request took {Median(meanwhile)} during the run.");
         Assert.Equal(500, (await factory.EmployeesFromAsync(ids)).Count);
     }
 

@@ -74,4 +74,24 @@ public class ActivationCheckTests
 
         Assert.Equal([missing.Id], found.Select(document => document.Id));
     }
+
+    [Fact]
+    [Trait("AC", "AC-62.7")]
+    public void Every_refusal_the_activation_can_return_has_its_outcome_and_an_unknown_code_throws()
+    {
+        var notReady = InStatus(CandidateStatus.PendingReview).ActivationRefusal(Today)!;
+        CoreSuite.SharedKernel.Error[] refusals =
+        [
+            CandidateErrors.NotFound, Candidate.AlreadyConverted, Candidate.RightToWorkExpired,
+            CandidateErrors.EmployeeEmailTaken, CandidateErrors.FormerEmployeeRehired, notReady,
+        ];
+
+        Assert.Equal(
+            [
+                ActivationOutcome.NotFound, ActivationOutcome.AlreadyActivated, ActivationOutcome.VisaExpired,
+                ActivationOutcome.EmailTaken, ActivationOutcome.AlreadyRehired, ActivationOutcome.NotReady,
+            ],
+            refusals.Select(ActivationOutcomes.Of));
+        Assert.Throws<InvalidOperationException>(() => ActivationOutcomes.Of(notReady with { Code = "something_new" }));
+    }
 }

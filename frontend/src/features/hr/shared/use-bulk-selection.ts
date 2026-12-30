@@ -1,15 +1,12 @@
 import { useId } from 'react'
-import { useBulkPermissions } from '@/features/hr/shared/use-bulk-permissions'
 import type { TableSelection } from './selection-cells'
 import { useSelection } from './use-selection'
 
 /** The list's side of the bulk actions: who is ticked, whether the list can be, and where the focus goes back to. */
-export function useBulkSelection(hasActions: boolean) {
-  const selection = useSelection()
+export function useBulkSelection(canTick: boolean, key?: readonly string[]) {
+  const selection = useSelection(key)
   const headerId = useId()
   const cardId = useId()
-  const may = useBulkPermissions()
-  const canTick = hasActions && (may.site || may.hs)
   // With nothing listed, or no right to tick, there is no header checkbox; while the list loads it cannot take the focus.
   const focusList = () => {
     const header = document.getElementById(headerId)
@@ -20,6 +17,7 @@ export function useBulkSelection(hasActions: boolean) {
   return {
     ids: selection.ids,
     add: selection.add,
+    remove: selection.remove,
     cardId,
     focusList,
     /** AC-53.2 */

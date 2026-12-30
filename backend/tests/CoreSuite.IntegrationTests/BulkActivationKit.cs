@@ -5,7 +5,6 @@ using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Features.Candidates.BulkActivate;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -75,7 +74,9 @@ internal static class BulkActivationKit
             .Where(employee => employee.CandidateId != null && candidateIds.Contains(employee.CandidateId.Value))
             .ToListAsync());
 
-    public static BulkActivationLimits Limits(this ApiFactory factory) => factory.Services.GetRequiredService<BulkActivationLimits>();
+    /// <summary>Removes the queued emails of every company, so a later test's sender run does not meet them.</summary>
+    public static Task EmptyEmailOutboxAsync(this ApiFactory factory) =>
+        factory.OwnerQueryAsync(db => db.Database.ExecuteSqlRawAsync("DELETE FROM hr.email_outbox"));
 }
 
 /// <summary>A company of its own with everything the real invitation needs.</summary>

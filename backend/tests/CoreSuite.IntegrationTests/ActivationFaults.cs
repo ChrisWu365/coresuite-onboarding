@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Npgsql;
 
 namespace CoreSuite.IntegrationTests;
 
@@ -14,6 +15,9 @@ public sealed class ActivationFaults : DbCommandInterceptor, IDbTransactionInter
     public Func<Task>? BeforeCommit { get; set; }
 
     public Func<Task>? AfterCommit { get; set; }
+
+    /// <summary>The database process of the connection whose COMMIT was last about to be sent.</summary>
+    public int CommittingBackend { get; private set; }
 
     public void Reset() => (BeforeCommand, BeforeCommit, AfterCommit) = (null, null, null);
 
@@ -34,6 +38,7 @@ public sealed class ActivationFaults : DbCommandInterceptor, IDbTransactionInter
     public async ValueTask<InterceptionResult> TransactionCommittingAsync(
         DbTransaction transaction, TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
     {
+        CommittingBackend = (transaction.Connection as NpgsqlConnection)?.ProcessID ?? 0;
         if (BeforeCommit is { } hook)
         {
             await hook();

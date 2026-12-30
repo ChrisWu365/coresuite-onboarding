@@ -6,18 +6,23 @@ using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Features.Candidates.BulkActivate;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using static CoreSuite.IntegrationTests.InductionKit;
 
 namespace CoreSuite.IntegrationTests;
 
 /// <summary>The row locks of an activation and the order they are taken in (AC-62.11, 62.16, AC-17.7).</summary>
 [Collection(ApiCollections.Onboarding), Trait(ApiCollections.Trait, ApiCollections.Onboarding)]
-public class BulkActivationWaitTests(ApiFactory factory) : IDisposable
+public class BulkActivationWaitTests(ApiFactory factory) : IAsyncLifetime, IDisposable
 {
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public Task DisposeAsync() => factory.EmptyEmailOutboxAsync();
+
     public void Dispose()
     {
         factory.ActivationFaults.Reset();
-        factory.Limits().LockTimeout = TimeSpan.FromSeconds(3);
+        factory.ActivationLimits = new();
         GC.SuppressFinalize(this);
     }
 
@@ -27,6 +32,22 @@ public class BulkActivationWaitTests(ApiFactory factory) : IDisposable
     {
         await BlockedRequest.WaitAsync(request, TimeSpan.FromSeconds(2));
         Assert.False(request.IsCompleted, "The request did not wait.");
+    }
+
+    private async Task WaitForDocumentWaitersAsync(int count, Task request)
+    {
+        await using var connection = new NpgsqlConnection(factory.OwnerConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' "
+            + "AND query LIKE '%hs_documents%' AND pid <> pg_backend_pid()", connection);
+        var watch = Stopwatch.StartNew();
+        while ((long)(await command.ExecuteScalarAsync())! < count)
+        {
+            Assert.False(request.IsCompleted, "A request ended without waiting.");
+            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), $"Fewer than {count} requests wait for a document.");
+            await Task.Delay(TimeSpan.FromMilliseconds(20));
+        }
     }
 
     [Fact]
@@ -51,7 +72,7 @@ public class BulkActivationWaitTests(ApiFactory factory) : IDisposable
     [Trait("AC", "AC-62.10")]
     public async Task A_candidate_closed_while_it_is_waited_for_is_not_activated()
     {
-        factory.Limits().LockTimeout = TimeSpan.FromSeconds(20);
+        factory.ActivationLimits = new() { LockTimeout = TimeSpan.FromSeconds(20) };
         using var company = await factory.CompanyAsync();
         using var working = company.Enter();
         var ids = await factory.SeedReadyAsync(new ReadyPerson("Ann Closing"));
@@ -71,7 +92,7 @@ public class BulkActivationWaitTests(ApiFactory factory) : IDisposable
     [Trait("AC", "AC-62.16")]
     public async Task Two_candidates_with_one_address_wait_for_its_lock_and_only_one_is_activated()
     {
-        factory.Limits().LockTimeout = TimeSpan.FromSeconds(20);
+        factory.ActivationLimits = new() { LockTimeout = TimeSpan.FromSeconds(20) };
         using var company = await factory.CompanyAsync();
         using var working = company.Enter();
         var ids = await factory.SeedReadyAsync(new("Ann Twin", "twin@example.com"), new("Bea Twin", "twin@example.com"));
@@ -102,7 +123,8 @@ public class BulkActivationWaitTests(ApiFactory factory) : IDisposable
 
         var one = ActivationKit.PostActivateAsync(company.Admin, first);
         var two = ActivationKit.PostActivateAsync(company.Admin, second);
-        await StillWaitingAsync(Task.WhenAny(one, two));
+        // Both, or the one that came late would only meet a document that is free again.
+        await WaitForDocumentWaitersAsync(2, Task.WhenAny(one, two));
         await held.ReleaseAsync();
         using var a = await one;
         using var b = await two;
@@ -114,7 +136,7 @@ public class BulkActivationWaitTests(ApiFactory factory) : IDisposable
     [Trait("AC", "AC-62.16")]
     public async Task A_completed_document_that_is_no_longer_mandatory_is_locked_before_its_result_is_written()
     {
-        factory.Limits().LockTimeout = TimeSpan.FromSeconds(20);
+        factory.ActivationLimits = new() { LockTimeout = TimeSpan.FromSeconds(20) };
         using var company = await factory.NewSiteCompanyForActivationAsync();
         using var working = company.Enter();
         var completed = (await MandatoryDocumentAsync(company.Admin, "Completed then optional")).Id;
@@ -122,8 +144,8 @@ public class BulkActivationWaitTests(ApiFactory factory) : IDisposable
         await factory.QueryAsync(db => db.Database.ExecuteSqlAsync($"UPDATE hr.hs_documents SET is_mandatory = false WHERE id = {completed}"));
         var mandatory = (await MandatoryDocumentAsync(company.Admin, "Newer mandatory")).Id;
         var employee = await factory.PeopleAsync(new Person("Existing Worker"));
-        var reached = new TaskCompletionSource();
-        var release = new TaskCompletionSource();
+        var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var paused = 0;
         factory.ActivationFaults.BeforeCommand = async text =>
         {
@@ -135,10 +157,17 @@ public class BulkActivationWaitTests(ApiFactory factory) : IDisposable
         };
 
         var activation = company.Admin.ActivateAllAsync(candidate);
-        await reached.Task.WaitAsync(TimeSpan.FromSeconds(20));
-        var assign = company.Admin.PostAsJsonAsync(BulkKit.DocumentsUrl, BulkKit.DocumentsBody(employee, [completed, mandatory], false));
-        await StillWaitingAsync(assign);
-        release.SetResult();
+        Task<HttpResponseMessage> assign;
+        try
+        {
+            await reached.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            assign = company.Admin.PostAsJsonAsync(BulkKit.DocumentsUrl, BulkKit.DocumentsBody(employee, [completed, mandatory], false));
+            await StillWaitingAsync(assign);
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
 
         var done = await activation;
         using var assigned = await assign;
@@ -149,7 +178,7 @@ public class BulkActivationWaitTests(ApiFactory factory) : IDisposable
     [Trait("AC", "AC-62.16")]
     public async Task Waiting_for_the_former_employee_holds_no_document()
     {
-        factory.Limits().LockTimeout = TimeSpan.FromSeconds(20);
+        factory.ActivationLimits = new() { LockTimeout = TimeSpan.FromSeconds(20) };
         using var company = await factory.NewSiteCompanyForActivationAsync();
         using var working = company.Enter();
         var former = (await factory.PeopleAsync(new Person("Old Self", LifecycleStatus.Inactive, Email: "back@example.com")))[0];
@@ -171,7 +200,7 @@ public class BulkActivationWaitTests(ApiFactory factory) : IDisposable
     [Trait("AC", "AC-62.9")]
     public async Task A_former_record_that_changed_while_it_was_waited_for_is_chosen_again()
     {
-        factory.Limits().LockTimeout = TimeSpan.FromSeconds(20);
+        factory.ActivationLimits = new() { LockTimeout = TimeSpan.FromSeconds(20) };
         using var company = await factory.CompanyAsync();
         using var working = company.Enter();
         var former = (await factory.PeopleAsync(new Person("Old Self", LifecycleStatus.Inactive, Email: "moved@example.com")))[0];

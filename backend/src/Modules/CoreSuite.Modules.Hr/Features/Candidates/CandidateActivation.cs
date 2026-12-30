@@ -10,7 +10,10 @@ using Npgsql;
 namespace CoreSuite.Modules.Hr.Features.Candidates;
 
 /// <summary>The employee an activation answers with. <see cref="AlreadyActivated"/>: it existed and nothing was written.</summary>
-public sealed record ActivatedCandidate(Employee Employee, bool AlreadyActivated, bool EmailQueued, string FullName);
+public sealed record ActivatedCandidate(Employee Employee, bool AlreadyActivated, bool EmailQueued);
+
+/// <summary>A candidate row that could be seen, with the employee it has, if any.</summary>
+public sealed record ConvertedRead(Guid? EmployeeId);
 
 /// <summary>
 /// One attempt: how long it waits for a lock, and what it was about to save, so a caller whose COMMIT failed can tell
@@ -52,7 +55,7 @@ public sealed class CandidateActivation(HrDbContext db, ICurrentUser currentUser
         if (candidate.ConvertedEmployeeId is { } existing)
         {
             var found = await db.Employees.AsNoTracking().SingleAsync(row => row.Id == existing, ct);
-            return Already(found, candidate.FullName);
+            return Already(found);
         }
 
         var today = WorkCalendar.Today(now);
@@ -127,17 +130,19 @@ public sealed class CandidateActivation(HrDbContext db, ICurrentUser currentUser
 
         // Not cancellable: once COMMIT is on its way, abandoning it would leave the outcome unknown.
         await transaction.CommitAsync(CancellationToken.None);
-        return Result.Success(new ActivatedCandidate(employee, false, queued, candidate.FullName));
+        return Result.Success(new ActivatedCandidate(employee, false, queued));
     }
 
     /// <summary>
     /// The candidate's employee read under a share lock of the candidate row, so a COMMIT that the old connection is still
-    /// finishing is waited for. Null when there is none.
+    /// finishing is waited for. Null when the row is not visible, which says nothing about an employee: candidates are not
+    /// deleted singly, so the connection is then not the one it should be.
     /// </summary>
-    public async Task<Guid?> ReadConvertedAsync(Guid id, TimeSpan? lockTimeout, CancellationToken ct)
+    public async Task<ConvertedRead?> ReadConvertedAsync(Guid id, TimeSpan? lockTimeout, CancellationToken ct)
     {
         await using var transaction = await BeginAsync(lockTimeout, ct);
-        return (await db.LockCandidateForUseAsync(id, ct))?.ConvertedEmployeeId;
+        var candidate = await db.LockCandidateForUseAsync(id, ct);
+        return candidate is null ? null : new ConvertedRead(candidate.ConvertedEmployeeId);
     }
 
     private async Task<IDbContextTransaction> BeginAsync(TimeSpan? lockTimeout, CancellationToken ct)
@@ -188,11 +193,11 @@ public sealed class CandidateActivation(HrDbContext db, ICurrentUser currentUser
         var winner = await db.Employees.AsNoTracking().SingleOrDefaultAsync(row => row.CandidateId == candidate.Id, ct);
         return winner is null
             ? Result.Failure<ActivatedCandidate>(Candidate.AlreadyConverted)
-            : Already(winner, candidate.FullName);
+            : Already(winner);
     }
 
-    private static Result<ActivatedCandidate> Already(Employee employee, string fullName) =>
-        Result.Success(new ActivatedCandidate(employee, true, false, fullName));
+    private static Result<ActivatedCandidate> Already(Employee employee) =>
+        Result.Success(new ActivatedCandidate(employee, true, false));
 
     private static bool Violates(DbUpdateException exception, string index) =>
         exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } violation

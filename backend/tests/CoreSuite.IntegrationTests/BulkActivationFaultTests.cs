@@ -1,5 +1,8 @@
+using System.Diagnostics;
 using System.Net;
 using CoreSuite.Modules.Hr.Features.Candidates.BulkActivate;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace CoreSuite.IntegrationTests;
@@ -11,7 +14,7 @@ public class BulkActivationFaultTests(ApiFactory factory) : IDisposable
     public void Dispose()
     {
         factory.ActivationFaults.Reset();
-        factory.Limits().Budget = TimeSpan.FromSeconds(20);
+        factory.ActivationLimits = new();
         GC.SuppressFinalize(this);
     }
 
@@ -60,8 +63,32 @@ public class BulkActivationFaultTests(ApiFactory factory) : IDisposable
         Assert.Equal([ids[0], ids[2]], await ActivatedAsync(company, ids));
         var entry = Assert.Single(factory.Logs.Entries, log => log.Values.ContainsKey("CandidateId"));
         Assert.Equal((Microsoft.Extensions.Logging.LogLevel.Error, ids[1].ToString()), (entry.Level, entry.Values["CandidateId"]));
-        Assert.DoesNotContain("personal@example.com", entry.AllText);
-        Assert.DoesNotContain("Bea", entry.AllText);
+        AssertNoPersonalValues();
+    }
+
+    // Every entry, not only the handler's own: whatever else was logged on the way must not name the person either.
+    private void AssertNoPersonalValues() => Assert.All(factory.Logs.Entries, log =>
+    {
+        Assert.DoesNotContain("personal@example.com", log.AllText);
+        Assert.DoesNotContain("Bea Two", log.AllText);
+    });
+
+    [Fact]
+    [Trait("AC", "AC-62.11")]
+    public async Task A_failure_inside_the_save_loses_only_that_person()
+    {
+        var (company, ids) = await ThreeAsync();
+        using var owned = company;
+        // The insert of the employee fails like a refusal of the database, so the error arrives through SaveChanges.
+        factory.ActivationFaults.BeforeCommand = AtStatement(
+            "INSERT INTO hr.employees", 2, () => throw new PostgresException("boom", "ERROR", "ERROR", PostgresErrorCodes.CheckViolation));
+        using var capture = factory.Logs.Start();
+
+        var done = await company.Admin.ActivateAllAsync(ids);
+
+        Assert.Equal([ActivationOutcome.Done, ActivationOutcome.Failed, ActivationOutcome.Done], done.Outcomes());
+        Assert.Equal([ids[0], ids[2]], await ActivatedAsync(company, ids));
+        AssertNoPersonalValues();
     }
 
     [Fact]
@@ -146,13 +173,13 @@ public class BulkActivationFaultTests(ApiFactory factory) : IDisposable
     {
         var (company, ids) = await ThreeAsync();
         using var owned = company;
-        factory.Limits().Budget = TimeSpan.Zero;
+        factory.ActivationLimits = new() { Budget = TimeSpan.Zero };
 
         var done = await company.Admin.ActivateAllAsync(ids);
 
         Assert.Equal([ActivationOutcome.Done, ActivationOutcome.NotTried, ActivationOutcome.NotTried], done.Outcomes());
         Assert.Equal([ids[0]], await ActivatedAsync(company, ids));
-        factory.Limits().Budget = TimeSpan.FromSeconds(20);
+        factory.ActivationLimits = new();
         var again = await company.Admin.ActivateAllAsync(ids);
         Assert.Equal([ActivationOutcome.AlreadyActivated, ActivationOutcome.Done, ActivationOutcome.Done], again.Outcomes());
     }
@@ -164,10 +191,16 @@ public class BulkActivationFaultTests(ApiFactory factory) : IDisposable
         var (company, ids) = await ThreeAsync();
         using var owned = company;
         using var gone = new CancellationTokenSource();
+        var request = Guid.NewGuid().ToString("N");
+        company.Admin.DefaultRequestHeaders.Add(ClientAddressFilter.IdHeader, request);
         factory.ActivationFaults.BeforeCommit = At(1, async () =>
         {
+            // The server's own token: only once it has fired does the server know that the browser is gone.
+            var server = factory.Services.GetRequiredService<IHttpContextAccessor>().HttpContext!.RequestAborted;
+            var aborted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            await using var registration = server.Register(() => aborted.TrySetResult());
             await gone.CancelAsync();
-            await Task.Delay(TimeSpan.FromMilliseconds(200));
+            await aborted.Task.WaitAsync(TimeSpan.FromSeconds(20));
         });
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
@@ -175,7 +208,14 @@ public class BulkActivationFaultTests(ApiFactory factory) : IDisposable
             using var response = await company.Admin.PostActivationAsync(ids, false, gone.Token);
             Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
         });
-        await Task.Delay(TimeSpan.FromSeconds(2));
+
+        // The server has finished the request, so nobody can be activated after this.
+        var watch = Stopwatch.StartNew();
+        while (!factory.ClientAddress.Seen.ContainsKey(request))
+        {
+            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(20), "The server did not finish the request.");
+            await Task.Delay(TimeSpan.FromMilliseconds(20));
+        }
 
         Assert.Equal([ids[0]], await ActivatedAsync(company, ids));
     }

@@ -27,10 +27,17 @@ public sealed class ClientAddressFilter : IStartupFilter
         {
             var header = context.Request.Headers[RemoteIpHeader].ToString();
             context.Connection.RemoteIpAddress = IPAddress.TryParse(header, out var ip) ? ip : IPAddress.Loopback;
-            await pipeline();
-            if (context.Request.Headers[IdHeader].ToString() is { Length: > 0 } id)
+            try
             {
-                Seen[id] = new SeenClient(context.Connection.RemoteIpAddress, context.Request.Scheme);
+                await pipeline();
+            }
+            finally
+            {
+                // Also for a request that failed or was aborted: a test can wait for its end.
+                if (context.Request.Headers[IdHeader].ToString() is { Length: > 0 } id)
+                {
+                    Seen[id] = new SeenClient(context.Connection.RemoteIpAddress, context.Request.Scheme);
+                }
             }
         });
         next(app);
