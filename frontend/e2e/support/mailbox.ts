@@ -31,7 +31,8 @@ export async function emailsTo(address: string): Promise<Email[]> {
 
 /**
  * Waits for an email to `address` with this subject and returns the newest one: an earlier link may be dead. For an address that
- * several tests share (the admin's), or a second email with the same subject to one address, `after` is the number of emails it had before the step under test.
+ * several tests share (the admin's), or a second email with the same subject to one address, `after` is the number of emails it
+ * had before the step under test.
  */
 export async function waitForEmail(address: string, subject: string | RegExp, { after = 0, within = WAIT_MS }: WaitOptions = {}): Promise<Email> {
   const matches = (email: Email) => (typeof subject === 'string' ? email.subject === subject : subject.test(email.subject))
