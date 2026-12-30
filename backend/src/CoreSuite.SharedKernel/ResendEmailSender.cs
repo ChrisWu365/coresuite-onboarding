@@ -17,7 +17,7 @@ public sealed record ResendSettings(string ApiKey, string From)
     public const string TestMailboxKey = "coresuite-e2e-mailbox";
 
     /// <summary>The service `mailbox` of the browser test stack. The name exists only inside that stack's own Compose network.</summary>
-    public static readonly string TestMailboxUrl = new UriBuilder(Uri.UriSchemeHttp, "mailbox", 8025).Uri.ToString();
+    public const string TestMailboxUrl = "http://mailbox:8025/";
 
     public bool UsesTestMailbox => ApiKey == TestMailboxKey;
 

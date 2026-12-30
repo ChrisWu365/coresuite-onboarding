@@ -29,7 +29,7 @@ test('an unknown H&S link shows that it is not valid, without any sign-in', asyn
 })
 
 // Assigning queues an email with a link of its own. The link copied afterwards replaces it, so the email is awaited first.
-test('the employee acknowledges an H&S document through the link and the admin sees it', async ({ page, browser, baseURL, request }) => {
+test('AC-64.11 the employee acknowledges an H&S document through the link and the admin sees it', async ({ page, browser, baseURL, request }) => {
   test.slow() // a whole onboarding, then the outbox, which looks for work every 5 seconds
   // The database is shared and never reset: every run needs its own names.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
@@ -69,8 +69,11 @@ test('the employee acknowledges an H&S document through the link and the admin s
   const mailedLink = linkIn(await waitForEmail(email, 'Your health and safety documents'))
   const byEmail = await newEmployeePage(browser, baseURL)
   try {
-    await byEmail.goto(mailedLink)
-    await expect(byEmail.getByRole('listitem').filter({ hasText: title }).getByText('Pending', { exact: true })).toBeVisible()
+    // The outbox stores the link only after the provider took the email, so for a moment the email is there and its link is not valid.
+    await expect(async () => {
+      await byEmail.goto(mailedLink)
+      await expect(byEmail.getByRole('listitem').filter({ hasText: title }).getByText('Pending', { exact: true })).toBeVisible({ timeout: 2_000 })
+    }).toPass({ timeout: 15_000 })
   } finally {
     await byEmail.context().close()
   }

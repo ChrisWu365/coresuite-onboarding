@@ -7,6 +7,7 @@ import { signIn } from './support/sign-in'
 // AC-13.22 / AC-14.13: invite with review off, the candidate completes step 1, downloads the unsigned draft, signs at step 2
 // and downloads the signed copy; the admin sees ContractSigned and the signature details.
 test('the candidate who needs no review gets the agreement right after step 1, signs it and the admin sees the signature', async ({ page, browser, baseURL }) => {
+  test.slow() // much happens before the wait for the email
   // The database is shared and never reset: every run needs its own names.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const name = `E2E Agreement Worker ${suffix}`

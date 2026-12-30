@@ -54,7 +54,7 @@ Status: **CONFIRMED** (human, 2026-12-18, Gate 1a; drafted 2026-12-16, revised f
 ### History and access
 - **AC-33.20** Invited, resent, revoked, accepted, role changed, removed and left each write one `identity.audit_logs` row with tenant, actor and subject.
 - **AC-33.21** Members and invitations of another tenant are `404`. Without the permission `403`; not signed in `401`.
-- **AC-33.22** Browser: the owner opens Members, sees themselves as the last owner without a way to remove themselves, and gets a clear message when email is switched off. The E2E stack sends no email, so accepting is covered by integration tests (the recording sender holds the link) and component tests.
+- **AC-33.22** Browser: the owner opens Members, sees themselves as the last owner without a way to remove themselves, and gets a clear message when email is switched off. The E2E stack sends no email, so accepting is covered by integration tests (the recording sender holds the link) and component tests. Since slice 64 a browser test covers accepting too (AC-64.12).
 
 ## Decisions at Gate 1a (human, 2026-12-18)
 1. The link goes by email only; there is no "copy link" button, because a copied link would let the inviter create an account in someone else's name.
@@ -64,4 +64,4 @@ Status: **CONFIRMED** (human, 2026-12-18, Gate 1a; drafted 2026-12-16, revised f
 5. A member who loses access while a page is open, and a user with no company left, get the pages of AC-33.23.
 
 ## Before the first outside customer
-No browser test accepts an invitation, because the E2E stack sends no email. The human accepts one invitation by hand with a real email address, once for a new account and once for an existing one.
+Since slice 64 browser tests accept an invitation for a new and for an existing account, against a stand-in for the email service. The human accepts one invitation by hand with a real email address, once for a new account and once for an existing one.

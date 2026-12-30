@@ -7,7 +7,7 @@ const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\nt
 
 // The mailbox refuses this worker's address (AC-64.2), so sending fails with the 502 and the contract stays ready to send. The
 // signed upload is covered by integration and component tests.
-test('the admin uploads a contract, the send fails when the email is refused and the unsigned PDF downloads', async ({ page, request }) => {
+test('AC-64.10 the admin uploads a contract, the send fails when the email is refused and the unsigned PDF downloads', async ({ page, request }) => {
   // The database is shared and never reset: every run needs its own names.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const candidateName = `E2E Contract Worker ${suffix}`

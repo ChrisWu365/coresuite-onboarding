@@ -4,7 +4,7 @@ import { emailsTo, waitForEmail } from './support/mailbox'
 import { adminCredentials, nextCode, signIn } from './support/sign-in'
 
 // AC-51.3, AC-51.13, AC-51.22. "No menu entry without the permission" (AC-51.1) is in custom-role-member.spec.ts.
-test('AC-51.3 AC-51.13 AC-51.15 the owner exports the company data, gets a ZIP and the list says Completed', async ({ page }) => {
+test('AC-51.3 AC-51.13 AC-51.15 AC-64.16 the owner exports the company data, gets a ZIP and the list says Completed', async ({ page }) => {
   // A code counts once, so the test may wait for the next 30-second step, for the sign-in and again for the export.
   test.slow()
   await signIn(page)

@@ -69,7 +69,8 @@ test('HR closes an invited candidate and invites the same email again', async ({
   expect(second).not.toBe(link)
 })
 
-test('HR corrects a mistyped email: the old link stops working and the new one opens', async ({ page, browser, baseURL }) => {
+test('AC-64.11 HR corrects a mistyped email: the old link stops working and the new one opens', async ({ page, browser, baseURL }) => {
+  test.slow() // much happens before the wait for the email
   const id = suffix()
   const name = `E2E Corrected ${id}`
   await signIn(page)
@@ -90,7 +91,7 @@ test('HR corrects a mistyped email: the old link stops working and the new one o
   // AC-64.11: the corrected address gets the new link, the mistyped one only ever had the first.
   const newLink = linkIn(await waitForEmail(fixed, 'Please complete your candidate details'))
   expect(newLink).toBe(new URL(await result.getByLabel('Submission link').inputValue()).pathname)
-  expect((await emailsTo(typo)).map(linkIn)).toEqual([oldLink])
+  expect((await emailsTo(typo)).map((email) => linkIn(email))).toEqual([oldLink])
   expect(newLink).not.toBe(oldLink)
   await result.getByRole('button', { name: 'Done' }).click()
   await showAllHistory(page)

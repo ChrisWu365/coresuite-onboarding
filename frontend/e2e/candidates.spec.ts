@@ -6,7 +6,7 @@ import { signIn } from './support/sign-in'
 // The smallest body the server accepts as a PDF: it only checks the "%PDF-" signature.
 const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n')
 
-test('the admin takes a candidate from the invite through review to a generated agreement', async ({ page, request }) => {
+test('AC-64.10 the admin takes a candidate from the invite through review to a generated agreement', async ({ page, request }) => {
   // The database is shared and never reset: every run needs its own candidate.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const name = `E2E Candidate ${suffix}`

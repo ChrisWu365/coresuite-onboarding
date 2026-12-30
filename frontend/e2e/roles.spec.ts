@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { signIn } from './support/sign-in'
 
-// AC-35.15. The E2E stack sends no email and has only the Owner, so partial access is covered by component and integration tests.
+// AC-35.15. What a member with such a role sees is in custom-role-member.spec.ts.
 test('AC-35.15 the owner creates a role, edits its permissions, is offered it when inviting, and deletes it', async ({ page }) => {
   const name = `E2E role ${Date.now()}`
   const menu = page.getByRole('navigation', { name: 'Main' })

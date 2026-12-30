@@ -66,8 +66,7 @@ function run(command, args, options = {}) {
 
 // The address of the test mailbox on this machine; Docker chose the port (docker-compose.e2e.yml).
 function mailboxUrl() {
-  const [command, ...args] = ['docker', ...E2E_COMPOSE, 'port', 'mailbox', '8025']
-  const result = spawnSync(command, args, { cwd: repoRoot, encoding: 'utf8' })
+  const result = spawnSync('docker', [...E2E_COMPOSE, 'port', 'mailbox', '8025'], { cwd: repoRoot, encoding: 'utf8' })
   const address = result.stdout?.trim()
   if (result.status !== 0 || !address) throw new Error('The test mailbox of the E2E stack does not run.')
   return `http://${address}`

@@ -6,7 +6,7 @@
 # Email (Slice 64): the api runs its real Resend sender, but against the service `mailbox` below, which its fixed test key
 # selects (ResendSettings.TestMailboxKey). Every value here is fixed: whatever RESEND_API_KEY and EMAIL_FROM the machine
 # holds, no container of this stack gets them, and nothing is sent to a real person.
-# Nothing else may differ from production here (scripts/compose.test.mjs lists every line).
+# Nothing else may differ from production here (scripts/compose-e2e.test.mjs lists every line).
 services:
   api:
     environment:

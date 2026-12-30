@@ -52,7 +52,8 @@ test('an unknown link shows that it is not valid, without any sign-in', async ({
   }
 })
 
-test('the candidate completes the wizard on a phone, the admin reviews and generates the agreement', async ({ page, browser, baseURL }) => {
+test('AC-64.11 the candidate completes the wizard on a phone, the admin reviews and generates the agreement', async ({ page, browser, baseURL }) => {
+  test.slow() // much happens before the wait for the email
   // The database is shared and never reset: every run needs its own candidate.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const email = `e2e-portal-${suffix}@example.com`

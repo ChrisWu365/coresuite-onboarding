@@ -16,7 +16,7 @@ import { createServer } from 'node:http';
 import { argv } from 'node:process';
 import { pathToFileURL } from 'node:url';
 
-/** ResendSettings.TestMailboxKey; compose.test.mjs compares the two. */
+/** ResendSettings.TestMailboxKey; compose-e2e.test.mjs compares the two. */
 export const TEST_KEY = 'coresuite-e2e-mailbox';
 export const PORT = 8025;
 
@@ -41,7 +41,7 @@ export function createMailbox() {
   function keep(email) {
     const { from, subject, text } = email;
     const id = randomUUID();
-    kept.push({ id, to: list(email.to), from, replyTo: list(email.reply_to), subject, text, attachments: list(email.attachments).map(attachmentOf) });
+    kept.push({ id, to: list(email.to), from, replyTo: list(email.reply_to), subject, text, attachments: list(email.attachments).map((attachment) => attachmentOf(attachment)) });
     return { id };
   }
 
@@ -76,7 +76,11 @@ export function createMailbox() {
   return createServer((request, response) => {
     answer(request).then(
       ([status, body]) => response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body)),
-      () => response.destroy(),
+      (error) => {
+        // The kind only: the message could hold part of an email.
+        console.error(`The test mailbox failed: ${error?.name}`);
+        response.destroy();
+      },
     );
   });
 }
