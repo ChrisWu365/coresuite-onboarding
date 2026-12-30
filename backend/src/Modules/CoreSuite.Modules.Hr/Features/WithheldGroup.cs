@@ -17,4 +17,10 @@ public enum WithheldGroup
 
     /// <summary>The caller lacks <c>pay.read</c>: the pay rate is <c>null</c> and amounts in the history reason are replaced by "Pay rate changed.".</summary>
     Pay,
+
+    /// <summary>The caller is limited to sites: documents, history, payroll and work rights, offboarding notes, the candidate id and links to other employments are <c>null</c> or empty.</summary>
+    Records,
+
+    /// <summary>The caller is limited to sites and the person has not started at one of them yet: phone and emergency contact are <c>null</c> until <c>contactFrom</c>.</summary>
+    Contact,
 }

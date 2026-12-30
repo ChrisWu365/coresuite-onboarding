@@ -15,6 +15,7 @@ namespace CoreSuite.Modules.Hr.Features.Sites;
 public sealed class SitesController : AdminControllerBase
 {
     [RequirePermission(PermissionKey.SitesRead)]
+    [OpenToSiteLimited]
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<SiteResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<SiteResponse>>> List(
@@ -22,6 +23,7 @@ public sealed class SitesController : AdminControllerBase
         Ok(await handler.HandleAsync(includeInactive, ct));
 
     [RequirePermission(PermissionKey.SitesRead)]
+    [OpenToSiteLimited]
     [HttpGet("{id:guid}")]
     [ProducesResponseType<SiteResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -30,6 +32,7 @@ public sealed class SitesController : AdminControllerBase
 
     [RequirePermission(PermissionKey.SitesRead)]
     [RequirePermission(PermissionKey.EmployeesRead)]
+    [OpenToSiteLimited]
     [HttpGet("{id:guid}/assignments")]
     [ProducesResponseType<IReadOnlyList<SiteAssignmentResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

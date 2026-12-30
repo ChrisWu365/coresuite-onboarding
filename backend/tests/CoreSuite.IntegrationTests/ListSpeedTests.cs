@@ -111,4 +111,58 @@ public class ListSpeedTests(ApiFactory factory, ITestOutputHelper output)
         Assert.Equal(200, many.Single(row => row.Name == "choices").Rows);
         Assert.Equal(few.Select(row => (row.Name, row.Statements)), many.Select(row => (row.Name, row.Statements)));
     }
+
+    [Fact]
+    [Trait("AC", "AC-55.23")]
+    public async Task The_lists_of_a_limited_member_of_a_large_company_answer_within_300_ms()
+    {
+        var (tenant, owner) = await factory.NewListTenantAsync();
+        var company = await factory.SeedCompanyAsync(tenant, 200, 1800, 1000);
+        var supervisor = await factory.CreateMemberAsync(tenant, CoreSuite.Modules.Identity.Tenants.SystemRole.Admin);
+        var client = await factory.SignInAsync(supervisor, tenant);
+        await factory.WriteLimitAsync(tenant, supervisor.Id, true, [company.SiteId]);
+        string[] open =
+        [
+            "", "?currentOnly=true", "?lifecycleStatus=Active", "?sort=Name", "?sort=StartDate", "?search=work",
+            "?task=HsOutstanding", "?withoutSite=true", $"?siteId={company.SiteId}",
+        ];
+        List<(string Name, string Url)> requests =
+            [.. open.Select(query => ($"limited employees{query}", $"{PagedListKit.Employees}{query}")), ("limited choices", PagedListKit.Choices)];
+
+        foreach (var (name, url) in requests)
+        {
+            var row = await MeasureAsync(client, name, url);
+            output.WriteLine($"SPEED {row.Name}: {row.Milliseconds:F1} ms, {row.Statements} statements, {row.Rows} rows");
+            Assert.True(row.Milliseconds < Target.TotalMilliseconds, $"{row.Name} took {row.Milliseconds:F0} ms.");
+        }
+
+        Assert.InRange((await client.EmployeePageAsync()).TotalCount, 1, 200);
+        Assert.Equal(2000, (await owner.EmployeePageAsync()).TotalCount);
+        await ExplainAsync(tenant, company.SiteId);
+    }
+
+    // The plans of the list's page and of a count, without and with a limit, as the application's role sees them.
+    private async Task ExplainAsync(string tenant, Guid siteId)
+    {
+        await using var connection = await factory.OpenAppAsync(tenant);
+        foreach (var access in new[] { "all", "sites" })
+        {
+            await RowSecurityKit.ExecuteAsync(connection,
+                "SELECT set_config('app.site_access', @access, false), set_config('app.site_ids', @ids, false)",
+                ("access", access), ("ids", $"{{{siteId}}}"));
+            foreach (var query in new[] { "SELECT *", "SELECT count(*)" })
+            {
+                var page = query == "SELECT *" ? " ORDER BY created_at DESC, id DESC LIMIT 50" : string.Empty;
+                await using var command = new Npgsql.NpgsqlCommand(
+                    $"EXPLAIN (ANALYZE, BUFFERS) {query} FROM hr.employees WHERE tenant_id = @tenant{page}", connection);
+                command.Parameters.AddWithValue("tenant", tenant);
+                await using var reader = await command.ExecuteReaderAsync();
+                output.WriteLine($"PLAN {access} {query}");
+                while (await reader.ReadAsync())
+                {
+                    output.WriteLine($"PLAN   {reader.GetString(0)}");
+                }
+            }
+        }
+    }
 }

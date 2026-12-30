@@ -16,15 +16,17 @@ internal sealed class ComplianceTasks(HrDbContext db, ICurrentMember member)
         var visas = member.Has(PermissionKey.EmployeesRead) && member.Has(PermissionKey.SensitiveDataRead)
             ? await EmployeeTaskQueries.WithVisaDateAsync(db, ct)
             : [];
+        // Right to work and a passed last day are records a limited member does not see (AC-55.17).
+        var records = member.Has(PermissionKey.EmployeesRead) && !member.SiteLimited;
         return TaskRows.Order(
             RightToWorkTasks.VisaExpired(visas, today),
-            member.Has(PermissionKey.EmployeesRead) ? await LastDayPassedAsync(today, ct) : null,
+            records ? await LastDayPassedAsync(today, ct) : null,
             member.Has(PermissionKey.EmailsRead) ? await EmailFailedAsync(ct) : null,
             RightToWorkTasks.VisaExpiresSoon(visas, today),
             member.Has(PermissionKey.ContractsRead) ? await ContractsAwaitingAsync(today, ct) : null,
             member.Has(PermissionKey.HsRead) ? await HsOutstandingAsync(ct) : null,
             member.Has(PermissionKey.HsRead) ? await HsMissingAsync(ct) : null,
-            member.Has(PermissionKey.EmployeesRead) ? await RightToWorkTasks.MissingAsync(db, ct) : null);
+            records ? await RightToWorkTasks.MissingAsync(db, ct) : null);
     }
 
     private async Task<DashboardTask?> LastDayPassedAsync(DateOnly today, CancellationToken ct)

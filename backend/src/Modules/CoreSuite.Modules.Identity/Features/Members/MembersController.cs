@@ -5,6 +5,7 @@ using CoreSuite.Modules.Identity.Features.Members.ListMembers;
 using CoreSuite.Modules.Identity.Features.Members.RemoveMember;
 using CoreSuite.Modules.Identity.Features.Members.ResendInvitation;
 using CoreSuite.Modules.Identity.Features.Members.RevokeInvitation;
+using CoreSuite.Modules.Identity.Features.Members.SetMemberSites;
 using CoreSuite.SharedKernel;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -70,6 +71,20 @@ public sealed class MembersController : AdminControllerBase
         Guid userId, ChangeMemberRoleRequest request, [FromServices] ChangeMemberRoleHandler handler, CancellationToken ct) =>
         ToActionResult(await handler.HandleAsync(userId, request, ct));
 
+    /// <summary>
+    /// Limits a member to some sites or removes the limit; it applies to their next request. 400 under <c>siteIds</c> for more than
+    /// 100 sites, sites without a limit or an unknown site, 403 for a member above the caller, 409 for an <c>Owner</c> or the caller.
+    /// </summary>
+    [RequirePermission(PermissionKey.MembersManage)]
+    [HttpPut("{userId:guid}/sites")]
+    [ProducesResponseType<MemberResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<MemberResponse>> SetSites(
+        Guid userId, SetMemberSitesRequest request, [FromServices] SetMemberSitesHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(userId, request, ct));
+
     /// <summary>Removes a member's access to this tenant (their account and other tenants stay). The caller's own id leaves the company. 403 for removing an Owner as a non-Owner, 409 <c>last_owner</c> for the last Owner.</summary>
     [RequirePermission(PermissionKey.MembersManage)]
     [HttpDelete("{userId:guid}")]
@@ -84,6 +99,7 @@ public sealed class MembersController : AdminControllerBase
 
     /// <summary>The caller leaves the current tenant. Any member may; 409 <c>last_owner</c> for the last Owner.</summary>
     [AnyMember]
+    [OpenToSiteLimited]
     [HttpPost("leave")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]

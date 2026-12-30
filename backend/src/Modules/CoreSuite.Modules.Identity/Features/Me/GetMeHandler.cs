@@ -19,12 +19,13 @@ public sealed class GetMeHandler(IdentityDbContext db)
                 join tenant in db.Tenants on member.TenantId equals tenant.Id
                 join role in db.TenantRoles on new { member.TenantId, member.RoleId } equals new { role.TenantId, RoleId = role.Id }
                 orderby tenant.Name, tenant.Id
-                select new { tenant, role }).AsNoTracking().ToListAsync(cancellationToken);
+                select new { tenant, role, member.SiteLimited, member.SiteIds }).AsNoTracking().ToListAsync(cancellationToken);
             var now = DateTimeOffset.UtcNow;
             var deletions = await db.ScheduledDeletionsAsync([.. rows.Select(row => row.tenant.Id)], cancellationToken);
             tenants = [.. rows.Select(row =>
             {
                 var deletion = deletions.GetValueOrDefault(row.tenant.Id);
+                var permissions = SiteLimitRules.Effective(row.role.Permissions, row.SiteLimited);
                 return new MeTenant(
                     row.tenant.Id,
                     row.tenant.Name,
@@ -32,9 +33,12 @@ public sealed class GetMeHandler(IdentityDbContext db)
                     row.tenant.IsOpenOn(now),
                     row.role.Name,
                     row.role.SystemKey == SystemRole.Owner,
-                    [.. row.role.Permissions.Order()],
+                    [.. permissions.Order()],
                     deletion?.ShownDueAt,
-                    deletion?.HeldAt is not null);
+                    deletion?.HeldAt is not null,
+                    row.SiteLimited,
+                    row.SiteIds.Length,
+                    AccessVersion.Of(row.tenant.Id, permissions, row.SiteLimited, row.SiteIds));
             })];
             isPlatformAdmin = await db.PlatformAdmins.AnyAsync(admin => admin.UserId == user, cancellationToken);
         }

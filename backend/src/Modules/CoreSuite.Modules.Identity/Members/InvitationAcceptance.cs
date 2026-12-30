@@ -132,7 +132,15 @@ public sealed class InvitationAcceptance(IdentityDbContext db, UserManager<Ident
         var now = time.GetUtcNow();
         if (addMembership)
         {
-            db.TenantMembers.Add(new TenantMember { TenantId = invitation.TenantId, UserId = userId, RoleId = invitation.PendingRoleId, CreatedAt = now });
+            db.TenantMembers.Add(new TenantMember
+            {
+                TenantId = invitation.TenantId,
+                UserId = userId,
+                RoleId = invitation.PendingRoleId,
+                CreatedAt = now,
+                SiteLimited = invitation.SiteLimited,
+                SiteIds = invitation.SiteIds,
+            });
         }
 
         invitation.Accept();

@@ -9,6 +9,8 @@ public class MemberRulesTests
 
     private static TenantRole Role(SystemRole key) => Company.Roles.Single(role => role.SystemKey == key);
 
+    private static HeldRole Held(TenantRole role) => new(role, role.Permissions);
+
     [Theory]
     [Trait("AC", "AC-33.4")]
     [InlineData(SystemRole.Owner, SystemRole.Owner, true)]
@@ -20,7 +22,7 @@ public class MemberRulesTests
     [InlineData(SystemRole.Member, SystemRole.Member, true)]
     public void A_role_is_given_only_when_the_giver_holds_every_permission_of_it_and_only_an_owner_gives_owner(SystemRole caller, SystemRole given, bool allowed)
     {
-        Assert.Equal(allowed, MemberRules.CanGive(Role(caller), Role(given)));
+        Assert.Equal(allowed, MemberRules.CanGive(Held(Role(caller)), Role(given)));
     }
 
     [Theory]
@@ -31,6 +33,6 @@ public class MemberRulesTests
     [InlineData(SystemRole.Admin, SystemRole.Member, true)]
     public void Only_an_owner_changes_or_removes_an_owner(SystemRole caller, SystemRole target, bool allowed)
     {
-        Assert.Equal(allowed, MemberRules.CanTouch(Role(caller), Role(target)));
+        Assert.Equal(allowed, MemberRules.CanTouch(Held(Role(caller)), Role(target)));
     }
 }

@@ -12,7 +12,10 @@ namespace CoreSuite.Modules.Identity.Features.Members.InviteMember;
 /// <summary>Invite one person to the tenant.</summary>
 /// <param name="Email">The address the invitation link is sent to (at most 256 characters).</param>
 /// <param name="RoleId">The role the invitee gets on accepting; must be a role of this tenant that the caller may give.</param>
-public sealed record InviteMemberRequest(string Email, [property: JsonRequired] Guid RoleId);
+/// <param name="SiteLimited">True to limit the invitee to <c>siteIds</c>; they then see only the people at those sites.</param>
+/// <param name="SiteIds">The sites of the limit, at most 100; leave out without a limit. A limit without any site means they see nobody.</param>
+public sealed record InviteMemberRequest(
+    string Email, [property: JsonRequired] Guid RoleId, [property: JsonRequired] bool SiteLimited, IReadOnlyList<Guid>? SiteIds = null);
 
 public sealed class InviteMemberValidator : AbstractValidator<InviteMemberRequest>
 {
@@ -24,6 +27,8 @@ public sealed class InviteMemberValidator : AbstractValidator<InviteMemberReques
             .MaximumLength(TenantInvitation.EmailMaxLength).WithMessage($"Email must be at most {TenantInvitation.EmailMaxLength} characters.")
             .EmailAddress().WithMessage("Email must be a valid email address.");
         RuleFor(request => request.RoleId).NotEmpty().WithMessage("Role is required.");
+        RuleFor(request => request.SiteIds).Custom((ids, context) =>
+            SiteLimitChoice.Check(context, context.InstanceToValidate.SiteLimited, ids));
     }
 }
 
@@ -37,13 +42,17 @@ public sealed class InviteMemberHandler(
     CurrentMember current,
     ICurrentUser currentUser,
     InvitationMail mail,
-    TimeProvider time)
+    TimeProvider time,
+    ISiteDirectory directory)
 {
     public async Task<Result<InvitationResponse>> HandleAsync(InviteMemberRequest request, CancellationToken ct)
     {
         var tenantId = current.TenantId;
         var actor = Guid.Parse(currentUser.RequireUserId());
         var now = time.GetUtcNow();
+        // Read before the transaction, through the module that owns the sites.
+        var siteIds = request.SiteIds?.Distinct().ToArray() ?? [];
+        var siteNames = siteIds.Length == 0 ? [] : SiteLimitChoice.NamesOf(await directory.ListAsync(ct), siteIds);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
         // Read now, not from the request's start: a member demoted a moment ago no longer invites.
@@ -65,6 +74,16 @@ public sealed class InviteMemberHandler(
             return Result.Failure<InvitationResponse>(MembersErrors.RoleNotAllowed);
         }
 
+        if (request.SiteLimited && role.SystemKey == SystemRole.Owner)
+        {
+            return Result.Failure<InvitationResponse>(MembersErrors.OwnerInvitationLimited);
+        }
+
+        if (siteNames is null)
+        {
+            return Result.Failure<InvitationResponse>(MembersErrors.UnknownSite);
+        }
+
         var normalized = TenantInvitation.Normalize(request.Email);
         if (await db.IsMemberByEmailAsync(tenantId, normalized, ct))
         {
@@ -79,6 +98,11 @@ public sealed class InviteMemberHandler(
 
         var token = LinkToken.Generate();
         var invitation = TenantInvitation.Create(tenantId, request.Email, role.Id, LinkToken.Hash(token), actor, now);
+        if (request.SiteLimited)
+        {
+            invitation.LimitTo(siteIds);
+        }
+
         db.TenantInvitations.Add(invitation);
         try
         {
@@ -96,7 +120,7 @@ public sealed class InviteMemberHandler(
         }
 
         // The role's name, so the history can be read after the role is gone (AC-35.21).
-        db.Record(actor, tenantId, AuditAction.MemberInvited, invitation.Id, now, role.Name);
+        db.Record(actor, tenantId, AuditAction.MemberInvited, invitation.Id, now, request.SiteLimited ? SiteHistory.Invited(role.Name, siteNames) : role.Name);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(CancellationToken.None);
         return Result.Success(await db.ToResponseAsync(invitation, role, now, ct));

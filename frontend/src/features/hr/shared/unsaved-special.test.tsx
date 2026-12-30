@@ -118,7 +118,7 @@ describe('forms with files, quizzes and state of their own', () => {
   it('AC-48.16 never asks for one selection (change role)', async () => {
     const roles = [{ id: 'r1', name: 'Owner', isOwner: true }, { id: 'r2', name: 'Member', isOwner: false }]
     const member = { userId: 'u', email: 'a@b.nz', roleId: 'r1', role: 'Owner', isOwner: true, isYou: false, since: '2026-01-01T00:00:00Z' }
-    const first = await open((close) => <ChangeRoleDialog member={member as never} roles={roles as never} callerIsOwner onClose={close} onDone={none} />)
+    const first = await open((close) => <ChangeRoleDialog member={member as never} roles={roles as never} sites={[]} callerIsOwner onClose={close} onDone={none} />)
     fireEvent.change(first.dialog.getByRole('combobox'), { target: { value: 'r2' } })
     first.cancel()
 

@@ -18,7 +18,7 @@ describe('members page', () => {
 
     await screen.findByText(jo.email)
     const row = rowOf(sam.email)
-    expect(screen.getAllByRole('columnheader').slice(0, 4).map((cell) => cell.textContent)).toEqual(['Email', 'Role', 'Member since', 'Actions'])
+    expect(screen.getAllByRole('columnheader').slice(0, 5).map((cell) => cell.textContent)).toEqual(['Email', 'Role', 'Sees', 'Member since', 'Actions'])
     expect(row.getByText('Owner')).toBeTruthy()
     expect(row.getByText('3 Mar 2026')).toBeTruthy()
     expect(rowOf(priya.email).getByText('12 May 2026')).toBeTruthy()
@@ -66,9 +66,9 @@ describe('members page', () => {
     serveMembers({
       members: [{ ...me, roleId: 'r-admin', roleName: 'Admin', isOwner: false }, { ...sam, changeable: false }, priya, jo],
       roles: [
-        { id: 'r-owner', name: 'Owner', assignable: false },
-        { id: 'r-admin', name: 'Admin', assignable: true },
-        { id: 'r-member', name: 'Member', assignable: true },
+        { id: 'r-owner', name: 'Owner', assignable: false, limitable: false, siteLimitPermissions: [] },
+        { id: 'r-admin', name: 'Admin', assignable: true, limitable: true, siteLimitPermissions: [] },
+        { id: 'r-member', name: 'Member', assignable: true, limitable: true, siteLimitPermissions: [] },
       ],
     })
     renderApp('/app/members')

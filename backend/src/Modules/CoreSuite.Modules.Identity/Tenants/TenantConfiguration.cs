@@ -34,7 +34,10 @@ internal sealed class TenantMemberConfiguration : IEntityTypeConfiguration<Tenan
 {
     public void Configure(EntityTypeBuilder<TenantMember> builder)
     {
-        builder.ToTable("tenant_members");
+        builder.ToTable("tenant_members", table => table.HasCheckConstraint(
+            "ck_tenant_members_site_limit", "site_limited OR cardinality(site_ids) = 0"));
+        builder.Property(member => member.SiteLimited).HasColumnName("site_limited").HasDefaultValue(false);
+        builder.Property(member => member.SiteIds).HasColumnName("site_ids").HasDefaultValueSql("'{}'");
         builder.HasKey(member => new { member.TenantId, member.UserId });
         builder.Property(member => member.TenantId).HasColumnName("tenant_id").HasMaxLength(Tenant.IdMaxLength);
         builder.Property(member => member.UserId).HasColumnName("user_id");

@@ -9,8 +9,21 @@ namespace CoreSuite.Modules.Hr.Features.Employees;
 internal static class EmployeeListFilters
 {
     /// <summary>A task also needs its own permission (AC-47.10), checked before anything is read.</summary>
-    public static bool MayList(this ICurrentMember member, EmployeeTask? task) =>
-        task is not { } asked || RequiredFor(asked) is not { } permission || member.Has(permission);
+    public static bool MayList(this ICurrentMember member, EmployeeTask? task)
+    {
+        if (task is not { } asked)
+        {
+            return true;
+        }
+
+        // These two need only employees.read, but they are about records a limited member does not see (AC-55.17).
+        if (member.SiteLimited && asked is EmployeeTask.RightToWorkMissing or EmployeeTask.LastDayPassed)
+        {
+            return false;
+        }
+
+        return RequiredFor(asked) is not { } permission || member.Has(permission);
+    }
 
     /// <summary>The search and the filters that also narrow the counts of the tabs.</summary>
     public static async Task<IQueryable<Employee>> FilteredAsync(

@@ -9,11 +9,11 @@ const rowClass = 'grid grid-cols-[minmax(0,120px)_minmax(0,1fr)_28px] items-cent
 const shownUnassigned = 3
 
 /** People per active site (a bar scaled to the largest), then the active employees without a site, by name. */
-export function SiteAllocation({ sites, unassigned }: Readonly<Pick<DashboardOverview, 'sites' | 'unassigned'>>) {
+export function SiteAllocation({ title, sites, unassigned }: Readonly<Pick<DashboardOverview, 'sites' | 'unassigned'> & { title: string }>) {
   const largest = Math.max(1, ...sites.map((site) => Number(site.headcount)))
   return (
-    <Card aria-label="Site allocation">
-      <CardHeader title="Site allocation" actions={<Link to="/app/sites" className="text-sm font-medium text-accent hover:underline">Sites</Link>} />
+    <Card aria-label={title}>
+      <CardHeader title={title} actions={<Link to="/app/sites" className="text-sm font-medium text-accent hover:underline">Sites</Link>} />
       {sites.length === 0 && unassigned.length === 0 ? (
         <EmptyState icon={Building2} title="No active sites" description="Sites appear here once you add one." />
       ) : (

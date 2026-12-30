@@ -64,7 +64,7 @@ function GateForUser({ me, children, leavingPage }: GateProps & Readonly<{ me: M
   // Judged once per mount: another company than the cache holds is only ever opened by a page load.
   const [foreignCache] = useState(() => chosenId !== undefined && (heldCompany.get(queryClient) ?? chosenId) !== chosenId)
   const lost = useAccessLost(chosenId)
-  usePermissionRefresh() // AC-31.21
+  usePermissionRefresh(chosenId) // AC-31.21, AC-55.25
   useRememberTenant(chosenId)
 
   if (tenants.length === 0) {

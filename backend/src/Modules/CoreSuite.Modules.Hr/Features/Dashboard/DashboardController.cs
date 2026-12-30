@@ -14,6 +14,7 @@ public sealed class DashboardController : AdminControllerBase
 {
     /// <summary>The whole dashboard: workforce counts, onboarding and compliance tasks, site allocation and people without a site.</summary>
     [AnyMember]
+    [OpenToSiteLimited]
     [HttpGet("overview")]
     [ProducesResponseType<DashboardOverviewResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<DashboardOverviewResponse>> Overview([FromServices] DashboardOverviewHandler handler, CancellationToken ct) =>
@@ -28,6 +29,7 @@ public sealed class DashboardController : AdminControllerBase
 
     /// <summary>The counts behind the sidebar badges: candidates to review and failed emails.</summary>
     [AnyMember]
+    [OpenToSiteLimited]
     [HttpGet("attention-counts")]
     [ProducesResponseType<AttentionCountsResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<AttentionCountsResponse>> AttentionCounts([FromServices] AttentionCountsHandler handler, CancellationToken ct) =>

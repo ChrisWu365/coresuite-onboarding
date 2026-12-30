@@ -39,6 +39,8 @@ public class CustomRoleRulesTests
         Assert.Equal(included.Order(), PermissionRules.Includes(permission).Order());
     }
 
+    private static HeldRole Held(TenantRole role) => new(role, role.Permissions);
+
     [Fact]
     [Trait("AC", "AC-35.4")]
     public void The_permissions_that_reveal_details_are_never_included_by_another_one()
@@ -123,10 +125,10 @@ public class CustomRoleRulesTests
     {
         var hs = Custom(HsRead);
 
-        Assert.True(MemberRules.CanGive(System(SystemRole.Member), hs));
-        Assert.False(MemberRules.CanGive(Custom(MembersInvite), hs));
-        Assert.False(MemberRules.CanGive(System(SystemRole.Admin), Custom(RolesManage)));
-        Assert.True(MemberRules.CanGive(System(SystemRole.Owner), Custom(Enum.GetValues<PermissionKey>())));
+        Assert.True(MemberRules.CanGive(Held(System(SystemRole.Member)), hs));
+        Assert.False(MemberRules.CanGive(Held(Custom(MembersInvite)), hs));
+        Assert.False(MemberRules.CanGive(Held(System(SystemRole.Admin)), Custom(RolesManage)));
+        Assert.True(MemberRules.CanGive(Held(System(SystemRole.Owner)), Custom(Enum.GetValues<PermissionKey>())));
     }
 
     [Fact]
@@ -135,13 +137,13 @@ public class CustomRoleRulesTests
     {
         var manager = Custom(MembersManage);
 
-        Assert.False(MemberRules.CanTouch(manager, System(SystemRole.Admin)));
-        Assert.False(MemberRules.CanTouch(manager, Custom(PayRead)));
-        Assert.True(MemberRules.CanTouch(manager, Custom(MembersRead)));
-        Assert.False(MemberRules.CanTouch(System(SystemRole.Admin), Custom(RolesManage)));
-        Assert.True(MemberRules.CanTouch(System(SystemRole.Owner), Custom(Enum.GetValues<PermissionKey>())));
+        Assert.False(MemberRules.CanTouch(Held(manager), System(SystemRole.Admin)));
+        Assert.False(MemberRules.CanTouch(Held(manager), Custom(PayRead)));
+        Assert.True(MemberRules.CanTouch(Held(manager), Custom(MembersRead)));
+        Assert.False(MemberRules.CanTouch(Held(System(SystemRole.Admin)), Custom(RolesManage)));
+        Assert.True(MemberRules.CanTouch(Held(System(SystemRole.Owner)), Custom(Enum.GetValues<PermissionKey>())));
         // Holding everything is still not being an Owner.
-        Assert.False(MemberRules.CanTouch(Custom(Enum.GetValues<PermissionKey>()), System(SystemRole.Owner)));
+        Assert.False(MemberRules.CanTouch(Held(Custom(Enum.GetValues<PermissionKey>())), System(SystemRole.Owner)));
     }
 
     [Fact]

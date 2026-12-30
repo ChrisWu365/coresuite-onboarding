@@ -41,8 +41,22 @@ internal static class EmployeeShareLocks
         var rows = await db.Database.SqlQuery<LockedEmployeeRow>($"""
             SELECT id AS "Id", lifecycle_status AS "Status" FROM hr.employees WHERE tenant_id = {db.RequiredTenantId()} AND id = ANY({ids}) ORDER BY id FOR SHARE
             """).ToListAsync(ct);
-        return [.. rows.Select(row => new LockedEmployee(row.Id, Enum.Parse<LifecycleStatus>(row.Status)))];
+        var locked = rows.Select(row => new LockedEmployee(row.Id, Enum.Parse<LifecycleStatus>(row.Status))).ToList();
+        if (!db.IsSiteLimited())
+        {
+            return locked;
+        }
+
+        var assigned = await db.LockAssignmentsForUseAsync(ids, ct);
+        return [.. locked.Where(employee => assigned.Contains(employee.Id))];
     }
+
+    // Deactivating a site ends assignments without locking the employees, so a limited member also holds the assignments that
+    // make these people theirs, after the employees and in id order, and keeps only the people who still have one (AC-55.28).
+    private static async Task<HashSet<Guid>> LockAssignmentsForUseAsync(this HrDbContext db, Guid[] ids, CancellationToken ct) =>
+        [.. await db.Database.SqlQuery<Guid>($"""
+            SELECT employee_id AS "Value" FROM hr.employee_sites WHERE tenant_id = {db.RequiredTenantId()} AND employee_id = ANY({ids}) AND is_active ORDER BY id FOR SHARE
+            """).ToListAsync(ct)];
 
     private sealed record LockedEmployeeRow(Guid Id, string Status);
 }

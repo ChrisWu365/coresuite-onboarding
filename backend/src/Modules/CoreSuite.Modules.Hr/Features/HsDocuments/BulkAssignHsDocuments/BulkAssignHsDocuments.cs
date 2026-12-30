@@ -66,12 +66,9 @@ public sealed class BulkAssignHsDocumentsHandler(HrDbContext db, ICurrentUser cu
             return Result.Failure<BulkResult>(HsDocument.Inactive);
         }
 
-        if (!request.ValidateOnly)
-        {
-            await db.LockEmployeesForUseAsync(ids, ct);
-        }
-
-        var people = await db.ReadBulkPeopleAsync(ids, ct);
+        // Only the people who were locked: somebody who came to a limited member's site since is unknown to this request.
+        var usable = request.ValidateOnly ? ids : [.. (await db.LockEmployeesForUseAsync(ids, ct)).Select(employee => employee.Id)];
+        var people = await db.ReadBulkPeopleAsync(usable, ct);
         var holders = await HoldersAsync(documents, documentIds, ids, ct);
         var result = BulkPeople.Answer(
             ids, people, (person, id) => Decide(person, documents.Count(document => !holders.Contains((document.Id, id)))), 0);

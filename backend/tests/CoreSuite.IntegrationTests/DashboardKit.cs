@@ -57,7 +57,7 @@ internal static class DashboardKit
         await using var scope = factory.Services.CreateAsyncScope();
         var template = scope.ServiceProvider.GetRequiredService<DbContextOptions<HrDbContext>>();
         HrDbContext NewContext(string connectionString, bool spied = false) => new(
-            new StaticMultiTenantContextAccessor<TenantInfo>(new TenantInfo { Id = DefaultTenant.Id, Identifier = DefaultTenant.Id }),
+            new StaticMultiTenantContextAccessor<TenantInfo>(HrTenant.Of(DefaultTenant.Id, SiteScope.Everyone)),
             Spied(new DbContextOptionsBuilder<HrDbContext>(template), spied ? spy : null)
                 .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HrDbContext.Schema)).Options);
 

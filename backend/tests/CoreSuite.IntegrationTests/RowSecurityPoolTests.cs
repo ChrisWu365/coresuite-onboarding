@@ -110,7 +110,7 @@ public class RowSecurityPoolTests(ApiFactory factory)
 
     private static IMultiTenantContextAccessor Accessor(string? tenant) => tenant is null
         ? new AsyncLocalMultiTenantContextAccessor<TenantInfo>()
-        : new StaticMultiTenantContextAccessor<TenantInfo>(new TenantInfo { Id = tenant, Identifier = tenant });
+        : new StaticMultiTenantContextAccessor<TenantInfo>(HrTenant.Of(tenant, SiteScope.Everyone));
 
     // A context of the application with no tenant at all, as a portal link's lookup uses.
     private static HrDbContext NoTenantDb(AsyncServiceScope scope) => scope.ServiceProvider.GetRequiredService<HrDbContext>();

@@ -6894,6 +6894,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/members/{userId}/sites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Limits a member to some sites or removes the limit; it applies to their next request. 400 under `siteIds` for more than
+         *     100 sites, sites without a limit or an unknown site, 403 for a member above the caller, 409 for an `Owner` or the caller.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetMemberSitesRequest"];
+                    "text/json": components["schemas"]["SetMemberSitesRequest"];
+                    "application/*+json": components["schemas"]["SetMemberSitesRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MemberResponse"];
+                        "application/json": components["schemas"]["MemberResponse"];
+                        "text/json": components["schemas"]["MemberResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/roles": {
         parameters: {
             query?: never;
@@ -12063,7 +12167,9 @@ export interface components {
          *     `visaExpiresSoon` of `payroll`. Names, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown. `RehireOf` is the earlier, ended employment this one continues (`null` for a first
          *     employment); `RehiredAs` is the later employment that continues this ended one (`null` if the person
          *     was not rehired). `Version` changes with every write to the employee; `PUT api/admin/employees/{id}/right-to-work`
-         *     sends it back, so that a change made from a stale page is refused.
+         *     sends it back, so that a change made from a stale page is refused. For a member limited to sites `assignments` holds only
+         *     those at their sites, `withheld` says what is left out (`Records`, `Contact`), and `contactFrom` is the day
+         *     from which a withheld phone and emergency contact are shown; it is `null` unless `Contact` is listed.
          */
         EmployeeDetail: {
             /** Format: uuid */
@@ -12100,6 +12206,8 @@ export interface components {
             withheld: components["schemas"]["WithheldGroup"][];
             /** Format: uint32 */
             version: number | string;
+            /** Format: date */
+            contactFrom: null | string;
         };
         EmployeeHistoryEntry: {
             action: string;
@@ -12602,6 +12710,10 @@ export interface components {
             expiresAt: string;
             /** @description True when `expiresAt` has passed. An expired invitation can still be resent or revoked. */
             expired: boolean;
+            /** @description True when whoever accepts is limited to `siteIds`. */
+            siteLimited: boolean;
+            /** @description The sites of that limit; empty means they will see nobody. Empty without a limit. */
+            siteIds: string[];
         };
         /** @description Invite one person to the tenant. */
         InviteMemberRequest: {
@@ -12612,6 +12724,10 @@ export interface components {
              * @description The role the invitee gets on accepting; must be a role of this tenant that the caller may give.
              */
             roleId: string;
+            /** @description True to limit the invitee to `siteIds`; they then see only the people at those sites. */
+            siteLimited: boolean;
+            /** @description The sites of the limit, at most 100; leave out without a limit. A limit without any site means they see nobody. */
+            siteIds?: null | string[];
         };
         /** @description Invite the company's first Owner, or a replacement Owner while it still has Owners. */
         InviteOwnerRequest: {
@@ -12722,6 +12838,12 @@ export interface components {
              *     not depend on it.
              */
             changeable: boolean;
+            /** @description True when the member sees only the people at `siteIds`. */
+            siteLimited: boolean;
+            /** @description The sites of a limited member; empty means they see nobody. Empty without a limit. */
+            siteIds: string[];
+            /** @description False for an Owner, for the caller, and for a member whose role the caller may not touch; the endpoint still requires `members.manage`. */
+            limitable: boolean;
         };
         /** @description A role of the tenant. */
         MemberRoleResponse: {
@@ -12734,6 +12856,10 @@ export interface components {
             name: string;
             /** @description True when the caller may give this role (it holds no permission the caller lacks, and only an Owner may give Owner). */
             assignable: boolean;
+            /** @description False for `Owner`, whose members cannot be limited to sites. */
+            limitable: boolean;
+            /** @description The permissions of this role that a member keeps when limited to sites; every other one is lost. */
+            siteLimitPermissions: components["schemas"]["PermissionKey"][];
         };
         /** @description Everything the Members page shows. */
         MembersResponse: {
@@ -12743,6 +12869,8 @@ export interface components {
             invitations: components["schemas"]["InvitationResponse"][];
             /** @description Every role of the tenant, with whether the caller may give it. */
             roles: components["schemas"]["MemberRoleResponse"][];
+            /** @description The sites of the tenant for a caller who may invite or manage members; for others only the sites that a limit on this page names. */
+            sites: components["schemas"]["SiteChoice"][];
         };
         /** @description The signed-in user. */
         MeResponse: {
@@ -12769,7 +12897,7 @@ export interface components {
             role: string;
             /** @description True when the role is `Owner`. */
             isOwner: boolean;
-            /** @description Every permission the role holds, in this tenant only. */
+            /** @description Every permission that counts for the user in this tenant: the role's, fewer when the user is limited to sites. */
             permissions: components["schemas"]["PermissionKey"][];
             /**
              * Format: date-time
@@ -12778,6 +12906,15 @@ export interface components {
             deletionDueAt: null | string;
             /** @description True when the company is leaving and no day is set: its deletion is on hold. */
             deletionOnHold: boolean;
+            /** @description True when the user sees only the people at their sites in this tenant. */
+            siteLimited: boolean;
+            /**
+             * Format: int32
+             * @description How many sites a limited user has; 0 means they see nobody. 0 without a limit.
+             */
+            siteCount: number | string;
+            /** @description Changes when what the user may see or do in this tenant changes. Every answer to a request in the tenant carries the current value in the `X-Access-Version` header; on a difference, read `me` again. */
+            accessVersion: string;
         };
         /** @description Who HR can activate next, and how many are waiting. */
         NextToActivateResponse: {
@@ -13112,6 +13249,13 @@ export interface components {
             /** @description Required in the payload: a body without it must be rejected, not read as "deactivate". */
             isActive: boolean;
         };
+        /** @description Limit a member to some sites, or remove the limit. */
+        SetMemberSitesRequest: {
+            /** @description True to limit the member to `siteIds`; false to remove the limit. */
+            siteLimited: boolean;
+            /** @description The sites of the limit, at most 100; empty without a limit. A limit without any site means they see nobody. */
+            siteIds: string[];
+        };
         SetSiteActiveRequest: {
             /** @description Required in the payload: a body without it must be rejected, not read as "deactivate". */
             isActive: boolean;
@@ -13223,6 +13367,18 @@ export interface components {
             startDate: string;
             /** Format: date */
             endDate: null | string;
+            isActive: boolean;
+        };
+        /** @description A site a member can be limited to. */
+        SiteChoice: {
+            /**
+             * Format: uuid
+             * @description The site id, sent in `siteIds`.
+             */
+            id: string;
+            /** @description The site's name. */
+            name: string;
+            /** @description False for a deactivated site; a member limited to it sees nobody there. */
             isActive: boolean;
         };
         SiteResponse: {
@@ -13474,7 +13630,7 @@ export interface components {
          *     permission that guards it. Each value is the name the response lists in `withheld`.
          * @enum {unknown}
          */
-        WithheldGroup: "Personal" | "Health" | "Pay";
+        WithheldGroup: "Personal" | "Health" | "Pay" | "Records" | "Contact";
         /** @description The workforce counts. A count is `null` when the member may not read its area; the optional dates and name are `null` when there is nobody to describe or the area is not readable. */
         WorkforceSummary: {
             /**

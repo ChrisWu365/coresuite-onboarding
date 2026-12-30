@@ -63,6 +63,7 @@ public class DataExportTransferTests(ApiFactory factory)
     [Trait("AC", "AC-51.4")]
     [InlineData("UPDATE identity.tenants SET status = 'Suspended' WHERE id = '{0}'")]
     [InlineData("DELETE FROM identity.tenant_members WHERE tenant_id = '{0}'")]
+    [InlineData("UPDATE identity.tenant_members SET site_limited = true WHERE tenant_id = '{0}'")]
     [InlineData("UPDATE identity.\"AspNetUsers\" SET \"SecurityStamp\" = 'other' WHERE \"Id\" IN (SELECT user_id FROM identity.tenant_members WHERE tenant_id = '{0}')")]
     public async Task Access_that_ends_during_the_download_stops_it(string end)
     {

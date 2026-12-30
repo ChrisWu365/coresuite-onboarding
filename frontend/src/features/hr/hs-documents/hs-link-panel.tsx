@@ -1,7 +1,7 @@
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { useCan } from '@/components/layout/use-can'
+import { useCan, useSiteLimited } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { ActionDialog } from '@/components/ui/action-dialog'
 import { Input } from '@/components/ui/input'
@@ -21,6 +21,8 @@ export function HsLinkPanel({ employeeId }: Readonly<{ employeeId: string }>) {
   // Only the buttons follow the role: a message the panel is showing stays on screen when the role changes (AC-31.21).
   const canManage = useCan('hs.manage')
   const canOpenLog = useCan('emails.read')
+  // AC-55.11: a copied link outlives the limit, so a limited member only emails one.
+  const limited = useSiteLimited()
 
   const regenerate = async () => {
     setLink(await regenerateHsLink(employeeId))
@@ -53,9 +55,11 @@ export function HsLinkPanel({ employeeId }: Readonly<{ employeeId: string }>) {
     <div className="flex flex-col gap-3">
       {canManage && (
         <div className="flex gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={() => setConfirming('copy')}>
-            Copy new link
-          </Button>
+          {!limited && (
+            <Button type="button" variant="secondary" size="sm" onClick={() => setConfirming('copy')}>
+              Copy new link
+            </Button>
+          )}
           <Button type="button" variant="secondary" size="sm" onClick={() => setConfirming('email')}>
             Email link
           </Button>

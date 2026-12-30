@@ -10144,6 +10144,167 @@
         }
       }
     },
+    "/api/admin/members/{userId}/sites": {
+      "put": {
+        "tags": [
+          "Members"
+        ],
+        "summary": "Limits a member to some sites or removes the limit; it applies to their next request. 400 under `siteIds` for more than\n100 sites, sites without a limit or an unknown site, 403 for a member above the caller, 409 for an `Owner` or the caller.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMemberSitesRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMemberSitesRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMemberSitesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/roles": {
       "get": {
         "tags": [
@@ -19114,7 +19275,8 @@
           "rehireOf",
           "rehiredAs",
           "withheld",
-          "version"
+          "version",
+          "contactFrom"
         ],
         "type": "object",
         "properties": {
@@ -19273,9 +19435,16 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "contactFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         },
-        "description": "An employee detail. It holds no full value of the group `Personal` (slice 41): only partly hidden text\n(`dateOfBirthMasked`, `addressMasked` and the masked fields of `payroll`) and flags. The full values come from\n`POST api/admin/employees/{id}/personal-details`, which writes a log entry.\n`Withheld` lists every group of details the caller's role may not read (empty for full access);\nwhat belongs to those groups is `null`: `Personal` (no `sensitive_data.read`) the masked date of birth and\naddress and the IRD number, tax code, KiwiSaver, bank account, visa expiry, `visaExpired` and\n`visaExpiresSoon` of `payroll`. Names, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown. `RehireOf` is the earlier, ended employment this one continues (`null` for a first\nemployment); `RehiredAs` is the later employment that continues this ended one (`null` if the person\nwas not rehired). `Version` changes with every write to the employee; `PUT api/admin/employees/{id}/right-to-work`\nsends it back, so that a change made from a stale page is refused."
+        "description": "An employee detail. It holds no full value of the group `Personal` (slice 41): only partly hidden text\n(`dateOfBirthMasked`, `addressMasked` and the masked fields of `payroll`) and flags. The full values come from\n`POST api/admin/employees/{id}/personal-details`, which writes a log entry.\n`Withheld` lists every group of details the caller's role may not read (empty for full access);\nwhat belongs to those groups is `null`: `Personal` (no `sensitive_data.read`) the masked date of birth and\naddress and the IRD number, tax code, KiwiSaver, bank account, visa expiry, `visaExpired` and\n`visaExpiresSoon` of `payroll`. Names, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown. `RehireOf` is the earlier, ended employment this one continues (`null` for a first\nemployment); `RehiredAs` is the later employment that continues this ended one (`null` if the person\nwas not rehired). `Version` changes with every write to the employee; `PUT api/admin/employees/{id}/right-to-work`\nsends it back, so that a change made from a stale page is refused. For a member limited to sites `assignments` holds only\nthose at their sites, `withheld` says what is left out (`Records`, `Contact`), and `contactFrom` is the day\nfrom which a withheld phone and emergency contact are shown; it is `null` unless `Contact` is listed."
       },
       "EmployeeHistoryEntry": {
         "required": [
@@ -20625,7 +20794,9 @@
           "roleName",
           "invitedByEmail",
           "expiresAt",
-          "expired"
+          "expired",
+          "siteLimited",
+          "siteIds"
         ],
         "type": "object",
         "properties": {
@@ -20659,6 +20830,18 @@
           "expired": {
             "type": "boolean",
             "description": "True when `expiresAt` has passed. An expired invitation can still be resent or revoked."
+          },
+          "siteLimited": {
+            "type": "boolean",
+            "description": "True when whoever accepts is limited to `siteIds`."
+          },
+          "siteIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The sites of that limit; empty means they will see nobody. Empty without a limit."
           }
         },
         "description": "An invitation that has not been accepted or revoked. The link itself is never returned: it goes only to the invited address."
@@ -20666,7 +20849,8 @@
       "InviteMemberRequest": {
         "required": [
           "email",
-          "roleId"
+          "roleId",
+          "siteLimited"
         ],
         "type": "object",
         "properties": {
@@ -20678,6 +20862,21 @@
             "type": "string",
             "description": "The role the invitee gets on accepting; must be a role of this tenant that the caller may give.",
             "format": "uuid"
+          },
+          "siteLimited": {
+            "type": "boolean",
+            "description": "True to limit the invitee to `siteIds`; they then see only the people at those sites."
+          },
+          "siteIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The sites of the limit, at most 100; leave out without a limit. A limit without any site means they see nobody."
           }
         },
         "description": "Invite one person to the tenant."
@@ -20858,7 +21057,10 @@
           "isOwner",
           "since",
           "isYou",
-          "changeable"
+          "changeable",
+          "siteLimited",
+          "siteIds",
+          "limitable"
         ],
         "type": "object",
         "properties": {
@@ -20896,6 +21098,22 @@
           "changeable": {
             "type": "boolean",
             "description": "True when the caller may change this member's role or remove them, as far as the member's role goes: the caller holds every\npermission of that role, and only an Owner changes an Owner. The endpoints still require `members.manage`. Leaving does\nnot depend on it."
+          },
+          "siteLimited": {
+            "type": "boolean",
+            "description": "True when the member sees only the people at `siteIds`."
+          },
+          "siteIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The sites of a limited member; empty means they see nobody. Empty without a limit."
+          },
+          "limitable": {
+            "type": "boolean",
+            "description": "False for an Owner, for the caller, and for a member whose role the caller may not touch; the endpoint still requires `members.manage`."
           }
         },
         "description": "An active member of the tenant."
@@ -20904,7 +21122,9 @@
         "required": [
           "id",
           "name",
-          "assignable"
+          "assignable",
+          "limitable",
+          "siteLimitPermissions"
         ],
         "type": "object",
         "properties": {
@@ -20920,6 +21140,17 @@
           "assignable": {
             "type": "boolean",
             "description": "True when the caller may give this role (it holds no permission the caller lacks, and only an Owner may give Owner)."
+          },
+          "limitable": {
+            "type": "boolean",
+            "description": "False for `Owner`, whose members cannot be limited to sites."
+          },
+          "siteLimitPermissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionKey"
+            },
+            "description": "The permissions of this role that a member keeps when limited to sites; every other one is lost."
           }
         },
         "description": "A role of the tenant."
@@ -20928,7 +21159,8 @@
         "required": [
           "members",
           "invitations",
-          "roles"
+          "roles",
+          "sites"
         ],
         "type": "object",
         "properties": {
@@ -20952,6 +21184,13 @@
               "$ref": "#/components/schemas/MemberRoleResponse"
             },
             "description": "Every role of the tenant, with whether the caller may give it."
+          },
+          "sites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteChoice"
+            },
+            "description": "The sites of the tenant for a caller who may invite or manage members; for others only the sites that a limit on this page names."
           }
         },
         "description": "Everything the Members page shows."
@@ -20997,7 +21236,10 @@
           "isOwner",
           "permissions",
           "deletionDueAt",
-          "deletionOnHold"
+          "deletionOnHold",
+          "siteLimited",
+          "siteCount",
+          "accessVersion"
         ],
         "type": "object",
         "properties": {
@@ -21030,7 +21272,7 @@
             "items": {
               "$ref": "#/components/schemas/PermissionKey"
             },
-            "description": "Every permission the role holds, in this tenant only."
+            "description": "Every permission that counts for the user in this tenant: the role's, fewer when the user is limited to sites."
           },
           "deletionDueAt": {
             "type": [
@@ -21043,6 +21285,23 @@
           "deletionOnHold": {
             "type": "boolean",
             "description": "True when the company is leaving and no day is set: its deletion is on hold."
+          },
+          "siteLimited": {
+            "type": "boolean",
+            "description": "True when the user sees only the people at their sites in this tenant."
+          },
+          "siteCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many sites a limited user has; 0 means they see nobody. 0 without a limit.",
+            "format": "int32"
+          },
+          "accessVersion": {
+            "type": "string",
+            "description": "Changes when what the user may see or do in this tenant changes. Every answer to a request in the tenant carries the current value in the `X-Access-Version` header; on a difference, read `me` again."
           }
         },
         "description": "A tenant the user belongs to, with their role there."
@@ -22023,6 +22282,28 @@
           }
         }
       },
+      "SetMemberSitesRequest": {
+        "required": [
+          "siteLimited",
+          "siteIds"
+        ],
+        "type": "object",
+        "properties": {
+          "siteLimited": {
+            "type": "boolean",
+            "description": "True to limit the member to `siteIds`; false to remove the limit."
+          },
+          "siteIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The sites of the limit, at most 100; empty without a limit. A limit without any site means they see nobody."
+          }
+        },
+        "description": "Limit a member to some sites, or remove the limit."
+      },
       "SetSiteActiveRequest": {
         "required": [
           "isActive"
@@ -22321,6 +22602,30 @@
             "type": "boolean"
           }
         }
+      },
+      "SiteChoice": {
+        "required": [
+          "id",
+          "name",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The site id, sent in `siteIds`.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The site's name."
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "False for a deactivated site; a member limited to it sees nobody there."
+          }
+        },
+        "description": "A site a member can be limited to."
       },
       "SiteResponse": {
         "required": [
@@ -23004,7 +23309,9 @@
         "enum": [
           "Personal",
           "Health",
-          "Pay"
+          "Pay",
+          "Records",
+          "Contact"
         ],
         "description": "A group of sensitive details that an administrator's detail response leaves out because the caller's role lacks the\npermission that guards it. Each value is the name the response lists in `withheld`."
       },

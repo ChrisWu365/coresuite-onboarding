@@ -6,6 +6,7 @@ import { employeeChoicesKey, listEmployeeChoices, type LifecycleStatus } from '@
 import { hsDocumentDetailKey, hsDocumentsQueryKey } from '@/api/query-keys'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { useSiteLimited } from '@/components/layout/use-can'
 import { useUnsaved } from '@/components/unsaved/use-unsaved'
 import { MAX_PEOPLE } from '@/features/hr/shared/bulk-limits'
 import { AssignEmployeeChoices } from './assign-employee-choices'
@@ -24,6 +25,8 @@ type Props = Readonly<{ hsDocumentId: string; title: string; onClose: () => void
 /** Assigns the current version to chosen employees or to all eligible ones. Closing is blocked while saving. */
 export function AssignHsDocumentDialog({ hsDocumentId, title, onClose }: Props) {
   const queryClient = useQueryClient()
+  // AC-55.11: "all" means everyone the member sees.
+  const atSites = useSiteLimited() ? ' at your sites' : ''
   const [mode, setMode] = useState<'selected' | 'all'>('selected')
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [saving, setSaving] = useState(false)
@@ -93,7 +96,7 @@ export function AssignHsDocumentDialog({ hsDocumentId, title, onClose }: Props) 
               </label>
               <label className="flex items-center gap-2">
                 <input type="radio" name="hs-mode" className="size-4 accent-accent" checked={mode === 'all'} onChange={() => setMode('all')} />
-                All eligible employees
+                All eligible employees{atSites}
               </label>
             </fieldset>
             {mode === 'selected' && (

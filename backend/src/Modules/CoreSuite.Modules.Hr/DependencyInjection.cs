@@ -50,6 +50,7 @@ using CoreSuite.Modules.Hr.Features.Sites.SetSiteActive;
 using CoreSuite.Modules.Hr.Features.Sites.UpdateSite;
 using CoreSuite.Modules.Hr.HsDocuments;
 using CoreSuite.Modules.Hr.Outbox;
+using CoreSuite.Modules.Hr.Sites;
 using CoreSuite.Modules.Hr.Tenancy;
 using CoreSuite.SharedKernel;
 using CoreSuite.SharedKernel.Database;
@@ -87,6 +88,7 @@ public static partial class DependencyInjection
         // Site slices. Validators are found by ValidateRequestAttribute through IValidator<TRequest>.
         services.AddSingleton<IValidator<CreateSiteRequest>, CreateSiteValidator>();
         services.AddSingleton<IValidator<UpdateSiteRequest>, UpdateSiteValidator>();
+        services.AddScoped<ISiteDirectory, SiteDirectory>();
         services.AddScoped<ListSitesHandler>();
         services.AddScoped<GetSiteHandler>();
         services.AddScoped<ListSiteAssignmentsHandler>();

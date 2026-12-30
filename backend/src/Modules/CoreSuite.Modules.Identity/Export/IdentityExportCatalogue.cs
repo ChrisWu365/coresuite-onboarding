@@ -30,7 +30,7 @@ public static class IdentityExportCatalogue
         },
     };
 
-    public static readonly ExportTableSpec Members = new("members", "tenant_members", "Members of the company (user_id, role_id).", ["user_id", "role_id", "created_at"])
+    public static readonly ExportTableSpec Members = new("members", "tenant_members", "Members of the company (user_id, role_id).", ["user_id", "role_id", "created_at", "site_limited", "site_ids"])
     {
         Derived = ["email"],
     };
@@ -39,7 +39,8 @@ public static class IdentityExportCatalogue
 
     public static readonly ExportTableSpec Invitations = new(
         "invitations", "tenant_invitations", "Invitations of members (role_id).",
-        ["id", "email", "role_id", "status", "expires_at", "invited_by", "by_platform", "created_at", "created_by", "updated_at", "updated_by"])
+        ["id", "email", "role_id", "status", "expires_at", "invited_by", "by_platform", "created_at", "created_by", "updated_at", "updated_by",
+            "site_limited", "site_ids"])
     {
         LeftOut = new Dictionary<string, string>
         {
@@ -123,7 +124,7 @@ public static class IdentityExportCatalogue
         Put(HistoryTreatment.Exported,
             AuditAction.MemberInvited, AuditAction.InvitationResent, AuditAction.InvitationRevoked, AuditAction.InvitationAccepted,
             AuditAction.MemberRoleChanged, AuditAction.MemberRemoved, AuditAction.MemberLeft, AuditAction.RoleCreated,
-            AuditAction.RoleChanged, AuditAction.RoleDeleted);
+            AuditAction.RoleChanged, AuditAction.RoleDeleted, AuditAction.MemberSitesChanged);
         Put(HistoryTreatment.ExportedWithoutActor,
             AuditAction.TenantOwnerInvited, AuditAction.TenantOwnerReplacementInvited, AuditAction.TwoFactorReset);
         Put(HistoryTreatment.LeftOut, [.. LeftOutHistory.Keys]);

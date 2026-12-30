@@ -26,6 +26,9 @@ public enum AuditAction
     /// <summary>A member removed themselves.</summary>
     MemberLeft,
 
+    /// <summary>A member was limited to sites, the limit changed, or it was removed (slice 55).</summary>
+    MemberSitesChanged,
+
     /// <summary>The platform right was given to an account (first set-up, or the one-time grant when slice 34 arrived).</summary>
     PlatformAdminGranted,
     TenantCreated,

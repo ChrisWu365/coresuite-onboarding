@@ -60,6 +60,23 @@ export function onPermissionDenied(listener: () => void): () => void {
   return () => permissionListeners.delete(listener)
 }
 
+const accessVersionListeners = new Set<(version: string) => void>()
+
+/** AC-55.25: an answer in the open company names the access version the server has now. The shell compares it with `me`. */
+export function onAccessVersion(listener: (version: string) => void): () => void {
+  accessVersionListeners.add(listener)
+  return () => accessVersionListeners.delete(listener)
+}
+
+// Only answers to requests of the company that is open now count: one sent before a switch says nothing about it. No header
+// (a public request) is no signal, and `me` is what the value is compared with. File downloads pass through here too.
+function reportAccessVersion(request: Request, response: Response) {
+  const version = response.headers.get('X-Access-Version')
+  if (!version || !activeTenantId || request.headers.get('X-Tenant-Id') !== activeTenantId) return
+  if (new URL(request.url).pathname === '/api/admin/me') return
+  for (const listener of accessVersionListeners) listener(version)
+}
+
 // A 403 on an admin request (not /me itself, which would loop) says in `reason` why: the company lost access, or the role lacks
 // the permission. Reads a clone, so the caller still reads the body it expects.
 async function reportRefusal(request: Request, response: Response) {
@@ -89,6 +106,7 @@ api.use({
   },
   // Returns nothing: the response is passed through unchanged in every case.
   async onResponse({ request, response }) {
+    reportAccessVersion(request, response)
     await reportRefusal(request, response)
     if (response.status !== 401) {
       setRedirected(false)

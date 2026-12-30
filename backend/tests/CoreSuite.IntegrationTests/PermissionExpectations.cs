@@ -125,6 +125,7 @@ internal static class PermissionExpectations
         ["DELETE api/admin/roles/{id:guid}"] = ["roles.manage"],
         ["GET api/admin/members"] = ["members.read"],
         ["POST api/admin/members/invitations"] = ["members.invite"],
+        ["PUT api/admin/members/{userId:guid}/sites"] = ["members.manage"],
         ["POST api/admin/members/invitations/{id:guid}/resend"] = ["members.invite"],
         ["POST api/admin/members/invitations/{id:guid}/revoke"] = ["members.invite"],
         ["PUT api/admin/members/{userId:guid}/role"] = ["members.manage"],

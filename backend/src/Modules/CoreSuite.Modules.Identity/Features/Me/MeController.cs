@@ -20,12 +20,15 @@ public sealed record MeResponse(string UserId, string Email, IReadOnlyList<MeTen
 /// <param name="HasAccess">False when the tenant is suspended or its expiry has passed.</param>
 /// <param name="Role">The name of the user's role in this tenant.</param>
 /// <param name="IsOwner">True when the role is <c>Owner</c>.</param>
-/// <param name="Permissions">Every permission the role holds, in this tenant only.</param>
+/// <param name="Permissions">Every permission that counts for the user in this tenant: the role's, fewer when the user is limited to sites.</param>
 /// <param name="DeletionDueAt">When a leaving company is deleted; empty when it is not leaving or its deletion is on hold.</param>
 /// <param name="DeletionOnHold">True when the company is leaving and no day is set: its deletion is on hold.</param>
+/// <param name="SiteLimited">True when the user sees only the people at their sites in this tenant.</param>
+/// <param name="SiteCount">How many sites a limited user has; 0 means they see nobody. 0 without a limit.</param>
+/// <param name="AccessVersion">Changes when what the user may see or do in this tenant changes. Every answer to a request in the tenant carries the current value in the <c>X-Access-Version</c> header; on a difference, read <c>me</c> again.</param>
 public sealed record MeTenant(
     string Id, string Name, TenantStatus Status, bool HasAccess, string Role, bool IsOwner, IReadOnlyList<PermissionKey> Permissions,
-    DateTimeOffset? DeletionDueAt, bool DeletionOnHold);
+    DateTimeOffset? DeletionDueAt, bool DeletionOnHold, bool SiteLimited, int SiteCount, string AccessVersion);
 
 /// <summary>The one admin endpoint that works without a tenant: it is how the client finds out which tenants it may name and what the user may do in each.</summary>
 [TenantAccess(TenantAccessMode.None)]

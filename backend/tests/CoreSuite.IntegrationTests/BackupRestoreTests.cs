@@ -123,7 +123,7 @@ public class BackupRestoreTests(ApiFactory factory)
             await using var app = new NpgsqlConnection(appConnection);
             await app.OpenAsync();
             Assert.Equal(ApiFactory.AppRole, (await TenantMigrationKit.StringsAsync(app, "SELECT current_user")).Single());
-            await RowSecurityKit.ExecuteAsync(app, "SELECT set_config('app.tenant_id', @t, false)", ("t", tenant));
+            await RowSecurityKit.ExecuteAsync(app, "SELECT set_config('app.tenant_id', @t, false), set_config('app.site_access', 'all', false)", ("t", tenant));
             foreach (var table in tables)
             {
                 // The role sees this tenant's rows of the table, all of them and no other tenant's.

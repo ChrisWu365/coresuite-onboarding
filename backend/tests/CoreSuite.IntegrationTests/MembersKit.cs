@@ -41,7 +41,7 @@ internal static partial class MembersKit
         (await ListAsync(client)).Roles.Single(row => row.Name == role.ToString()).Id;
 
     public static Task<HttpResponseMessage> InviteAsync(HttpClient client, string email, Guid roleId) =>
-        client.PostAsJsonAsync($"{Url}/invitations", new { email, roleId });
+        client.PostAsJsonAsync($"{Url}/invitations", new { email, roleId, siteLimited = false });
 
     public static async Task<InvitationResponse> InviteOkAsync(HttpClient client, string email, Guid roleId)
     {
@@ -55,6 +55,9 @@ internal static partial class MembersKit
 
     public static Task<HttpResponseMessage> ChangeRoleAsync(HttpClient client, Guid userId, Guid roleId) =>
         client.PutAsJsonAsync($"{Url}/{userId}/role", new { roleId });
+
+    public static Task<HttpResponseMessage> SetSitesAsync(HttpClient client, Guid userId, bool siteLimited = false, params Guid[] siteIds) =>
+        client.PutAsJsonAsync($"{Url}/{userId}/sites", new { siteLimited, siteIds });
 
     /// <summary>The newest invitation email to the address, which is where the link goes.</summary>
     public static SentEmail MailTo(ApiFactory factory, string email) =>

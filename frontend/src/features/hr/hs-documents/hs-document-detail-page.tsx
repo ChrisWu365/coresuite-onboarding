@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { ApiFieldError } from '@/api/api-field-error'
 import { hsDocumentDetailKey, hsDocumentsQueryKey, setupStatusKey } from '@/api/query-keys'
 import { PageHeader } from '@/components/layout/page-header'
-import { useCan } from '@/components/layout/use-can'
+import { useCan, useSiteLimited } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { LoadError } from '@/components/ui/load-error'
@@ -29,7 +29,9 @@ export function HsDocumentDetailPage({ hsDocumentId }: Readonly<{ hsDocumentId: 
   const queryClient = useQueryClient()
   const [publishing, setPublishing] = useState(false)
   const [assigning, setAssigning] = useState(false)
-  const canManage = useCan('hs.manage')
+  // AC-55.11: publishing and (de)activating reach the whole company; assigning to own people does not.
+  const holdsManage = useCan('hs.manage')
+  const canManage = !useSiteLimited() && holdsManage
   // The assign dialog also lists the employees to choose from.
   const canAssign = useCan('hs.manage', 'employees.read')
   const detail = useQuery({ queryKey: hsDocumentDetailKey(hsDocumentId), queryFn: () => getHsDocument(hsDocumentId) })

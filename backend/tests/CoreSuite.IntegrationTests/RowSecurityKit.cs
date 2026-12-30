@@ -20,7 +20,7 @@ internal static class RowSecurityKit
         var connection = await OpenAsync(factory.AppConnectionString(database));
         if (tenantId is not null)
         {
-            await ExecuteAsync(connection, "SELECT set_config('app.tenant_id', @t, false)", ("t", tenantId));
+            await ExecuteAsync(connection, "SELECT set_config('app.tenant_id', @t, false), set_config('app.site_access', 'all', false)", ("t", tenantId));
         }
 
         return connection;
