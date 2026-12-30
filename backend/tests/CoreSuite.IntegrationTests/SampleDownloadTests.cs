@@ -139,6 +139,8 @@ public class SampleDownloadTests(ApiFactory factory)
         var seeded = await factory.InEmptyDatabaseAsync(async empty =>
         {
             var services = new ServiceCollection();
+            // The start-up logs what it does (slice 63); the real host always has logging.
+            services.AddLogging();
             services.AddSingleton(factory.Services.GetRequiredService<IFieldProtector>());
             services.AddMultiTenant<TenantInfo>();
             services.AddSingleton<ITenantDirectory>(new FixedTenantDirectory(DefaultTenant.Id));

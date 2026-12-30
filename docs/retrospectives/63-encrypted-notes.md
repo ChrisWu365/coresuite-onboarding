@@ -69,7 +69,7 @@ Session 3270e4a1-20d5-47dd-b71a-08291df46521  2026-12-29 23:56Z → 2026-12-30 0
 
 - **Rework share**: 30 % = 216,319 / 713,573 sub-agent tokens, without `gate-reviewer` (slice 60: 28 %). All of it is the resumed second audit, which counts its old context again; the Main Session made the fixes itself.
 - **Largest avoidable cost**: none large. The backend was one run of 292,368 tokens.
-- **Result of the last change** (a slice that adds a column runs every class that names `RowSecurity`, `Database` or `BackupRestore`; tried through the brief): keep if CI agrees. Those classes passed; `TenantDataMigrationTests` found the new columns locally.
+- **Result of the last change** (a slice that adds a column runs every class that names `RowSecurity`, `Database` or `BackupRestore`; tried through the brief): keep. Those classes passed in CI too; `TenantDataMigrationTests` found the new columns locally. The one CI failure was of another kind: `SampleDownloadTests` calls the start-up with its own services, which had no logging. A change of the start-up should run every test that calls `InitializeHrModuleAsync`.
 - **One change for the next slice**: proposed, not made: "a slice that changes stored data searches the git history for retired values and meanings of the column, not only today's code". File: `docs/rules/reference/tests-and-briefs.md`. It found the typed override reasons here. Judge it by audit findings about old rows.
 
 ## 5. Diff Footprint
