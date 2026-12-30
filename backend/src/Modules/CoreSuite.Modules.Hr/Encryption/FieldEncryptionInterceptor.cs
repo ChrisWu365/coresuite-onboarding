@@ -1,3 +1,4 @@
+using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.SharedKernel;
@@ -44,6 +45,10 @@ internal sealed class FieldEncryptionInterceptor(IFieldProtector protector) : Sa
         {
             Open(materializationData, employee, EmployeeConfiguration.Table, employee.Id, Employee.ProtectedFields);
         }
+        else if (instance is AuditLog log)
+        {
+            Open(materializationData, log, AuditLogConfiguration.Table, log.Id, AuditLog.ProtectedFields);
+        }
 
         return instance;
     }
@@ -63,6 +68,11 @@ internal sealed class FieldEncryptionInterceptor(IFieldProtector protector) : Sa
         foreach (var entry in context.ChangeTracker.Entries<Employee>())
         {
             Seal(entry, EmployeeConfiguration.Table, entry.Entity.Id, Employee.ProtectedFields);
+        }
+
+        foreach (var entry in context.ChangeTracker.Entries<AuditLog>())
+        {
+            Seal(entry, AuditLogConfiguration.Table, entry.Entity.Id, AuditLog.ProtectedFields);
         }
     }
 

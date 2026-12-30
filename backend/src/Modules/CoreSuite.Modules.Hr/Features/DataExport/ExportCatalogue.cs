@@ -9,6 +9,7 @@ namespace CoreSuite.Modules.Hr.Features.DataExport;
 /// </summary>
 public static partial class ExportCatalogue
 {
+    private const string EncryptedForm = "the stored, encrypted form of ";
     private const string LinkHash = "a hash of a private link";
     private const string Fingerprint = "a fingerprint of the email address, only used to find duplicates";
 

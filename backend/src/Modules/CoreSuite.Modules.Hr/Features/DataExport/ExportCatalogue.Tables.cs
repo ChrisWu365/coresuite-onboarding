@@ -12,7 +12,13 @@ public static partial class ExportCatalogue
             + "address bank_account date_of_birth email emergency_contact_name emergency_contact_phone emergency_contact_relationship health_declarations "
             + "ird_number kiwisaver_rate kiwisaver_status legal_first_name legal_last_name legal_middle_name phone tax_code unmet_condition "
             + "visa_expiry_date work_rights_status")
-            with { LeftOut = new Dictionary<string, string> { ["token_hash"] = LinkHash, ["email_fingerprint"] = Fingerprint } },
+            with
+            {
+                LeftOut = new Dictionary<string, string>
+                {
+                    ["token_hash"] = LinkHash, ["email_fingerprint"] = Fingerprint, ["review_note_encrypted"] = EncryptedForm + "review_note",
+                },
+            },
         Table("employees", "Employees, current and former (id is used as employee_id; candidate_id points to candidates).",
             "id candidate_id created_at created_by end_date full_name lifecycle_status offboarding_date position_title previous_employee_id start_date "
             + "status_before_offboarding updated_at updated_by address bank_account date_of_birth email emergency_contact_name emergency_contact_phone "
@@ -38,7 +44,8 @@ public static partial class ExportCatalogue
     private static ExportTableSpec[] Company() =>
     [
         Table("audit_logs", "History of changes to candidates, employees and agreements (entity_id).",
-            "id action actor entity_id entity_type from_status occurred_at reason to_status"),
+            "id action actor entity_id entity_type from_status occurred_at reason to_status")
+            with { LeftOut = new Dictionary<string, string> { ["reason_encrypted"] = EncryptedForm + "reason" } },
         Table("sites", "Work sites.", "id address created_at created_by is_active name updated_at updated_by"),
         Table("documents", "Every file, with its place in this ZIP file (path). candidate_id and employee_id name the person.",
             "id candidate_id content_type created_at created_by document_type_id employee_id original_file_name size_bytes updated_at updated_by")

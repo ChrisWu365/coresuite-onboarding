@@ -115,6 +115,12 @@ public class TenantSourceRulesTests
     [InlineData("""db.Users.FromSql($"SELECT * FROM identity.\"AspNetUsers\" WHERE tenant_id = {t}")""")]
     [InlineData("""db.Users.FromSql($"SELECT * FROM identity.audit_logs WHERE tenant_id = {t}")""")]
     [InlineData("""db.Tenants.FromSql($"SELECT * FROM \"identity\".tenants WHERE id = {t}")""")]
+    // Slice 63: only the two whole statements of the clean-up are let off; anything added to them, or another table, is not.
+    [InlineData("""db.Database.ExecuteSqlAsync($"VACUUM (FULL, ANALYZE) hr.employees")""")]
+    [InlineData("""db.Database.ExecuteSqlAsync($"VACUUM (FULL, ANALYZE) hr.candidates; DELETE FROM hr.candidates")""")]
+    [InlineData("""db.Database.ExecuteSqlAsync($"COMMENT ON TABLE hr.audit_logs IS 'x'; UPDATE hr.audit_logs SET reason = NULL")""")]
+    [InlineData("""db.Database.ExecuteSqlAsync($"COMMENT ON TABLE hr.audit_logs IS 'another text'")""")]
+    [InlineData("""db.Database.ExecuteSqlAsync($"UPDATE hr.audit_logs SET reason = NULL")""")]
     public void The_scan_fails_a_statement_that_misses_the_tenant(string source) =>
         Assert.NotEmpty(TenantSourceRules.Violations(source));
 
@@ -144,6 +150,11 @@ public class TenantSourceRulesTests
     [InlineData("""db.TenantRoles.FromSql($"SELECT * FROM identity.tenant_roles WHERE tenant_id = {t} AND system_key = {key}")""")]
     [InlineData("""db.Database.ExecuteSqlAsync($"INSERT INTO identity.tenant_invitations (id, tenant_id, email) VALUES ({id}, {t}, {email})")""")]
     [InlineData("""db.Tenants.FromSql($"SELECT t.* FROM identity.tenants t JOIN identity.tenant_members m ON m.tenant_id = t.id WHERE t.id = {t} AND m.tenant_id = {t}")""")]
+    // Slice 63: statements about a whole table, which no tenant condition can limit.
+    [InlineData("""db.Database.ExecuteSqlAsync($"VACUUM (FULL, ANALYZE) hr.candidates")""")]
+    [InlineData("""db.Database.ExecuteSqlAsync($"VACUUM (FULL, ANALYZE) hr.audit_logs")""")]
+    [InlineData("""db.Database.ExecuteSqlAsync($"COMMENT ON TABLE hr.audit_logs IS 'clean-up of plain notes pending'")""")]
+    [InlineData("""db.Database.ExecuteSqlAsync($"COMMENT ON TABLE hr.audit_logs IS NULL")""")]
     public void The_scan_accepts_a_statement_that_names_the_tenant(string source) =>
         Assert.Empty(TenantSourceRules.Violations(source));
 

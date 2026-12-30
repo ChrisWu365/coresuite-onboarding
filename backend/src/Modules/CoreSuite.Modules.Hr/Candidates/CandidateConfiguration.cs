@@ -62,6 +62,9 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         builder.Ignore(candidate => candidate.BankAccount);
         builder.Ignore(candidate => candidate.HealthDeclarations);
         builder.Ignore(candidate => candidate.UnmetCondition);
+        // Slice 63: the note is in review_note_encrypted. The column review_note of before stays in the database, unmapped and empty:
+        // older code that fills it again is emptied by the next start (NoteEncryption).
+        builder.Ignore(candidate => candidate.ReviewNote);
         foreach (var field in Candidate.ProtectedFields)
         {
             // Ciphertext is longer than the plain text and its length varies, so the column is unbounded text.
@@ -75,7 +78,6 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         // an address (a rejected one, then a new invitation). The employees index is unique (EmployeeConfiguration).
         builder.HasIndex(PersonEmails.IndexColumn).HasDatabaseName("ix_candidates_email_fingerprint");
 
-        builder.Property(candidate => candidate.ReviewNote).HasColumnName("review_note").HasMaxLength(Candidate.ReviewNoteMaxLength);
         // What happened when a signed candidate was closed: process facts. The unmet condition is personal and is one of the protected fields.
         builder.Property(candidate => candidate.ClosingOutcome).HasColumnName("closing_outcome").HasConversion<string>().HasMaxLength(20);
         builder.Property(candidate => candidate.WithdrewOn).HasColumnName("withdrew_on").HasColumnType("date");

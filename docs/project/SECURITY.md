@@ -30,8 +30,9 @@ To report a vulnerability, open a GitHub issue without exploit details and ask f
 - **Fields encrypted at rest** with AES-256-GCM (`SharedKernel/AesGcmFieldProtector.cs`, applied by an EF interceptor):
   - email, date of birth, phone, address, emergency contact;
   - legal names (candidate), IRD number, tax code, KiwiSaver, bank account;
-  - work rights and visa expiry, health declarations, offboarding notes.
-  - Not encrypted: display name, job title, pay rate, dates and statuses.
+  - work rights and visa expiry, health declarations, offboarding notes;
+  - what HR types when it asks a candidate for changes or closes one, and the personal texts of the history (`AuditReasons`), pay amounts included. Fixed history texts (ids, step and site names, dates) stay readable.
+  - Not encrypted: display name, job title, the pay rate itself, dates and statuses.
 - **Context binding:** each ciphertext is bound to its table, column and row id as associated data, so a value copied to another row or column fails to decrypt.
 - **Blind index:** duplicate email checks use an HMAC-SHA256 blind index with a derived key, not the plain address.
 - **Files:** uploaded files are encrypted with the same key and stored outside any web root. Storage keys are random (`yyyy/MM/{guid}`) and never contain the uploaded file name, and the resolved path is checked to stay inside the storage root.

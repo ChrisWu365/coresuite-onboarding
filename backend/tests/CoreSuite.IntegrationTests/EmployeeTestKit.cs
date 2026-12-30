@@ -65,7 +65,7 @@ internal static class EmployeeTestKit
     {
         var all = await factory.EmployeeAuditAllAsync(id);
         var cutoff = await factory.QueryAsync(db => db.AuditLogs.AsNoTracking()
-            .Where(log => log.EntityType == AuditLog.CandidateEntity && log.Action == CandidateAuditActions.Activated && log.Reason == id.ToString())
+            .Where(log => log.EntityType == AuditLog.CandidateEntity && log.Action == CandidateAuditActions.Activated && EF.Property<string?>(log, "FixedReason") == id.ToString())
             .Select(log => (DateTimeOffset?)log.OccurredAt).SingleOrDefaultAsync());
         return cutoff is { } at ? [.. all.Where(log => log.OccurredAt > at)] : all;
     }

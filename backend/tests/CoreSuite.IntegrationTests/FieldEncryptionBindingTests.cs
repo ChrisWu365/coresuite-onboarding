@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
+using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Employees;
 using Microsoft.EntityFrameworkCore;
@@ -75,6 +76,23 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
     }
 
     [Fact]
+    [Trait("AC", "AC-63.4")]
+    public async Task Every_history_column_is_either_on_the_plain_text_list_or_a_ciphertext_column()
+    {
+        var properties = await factory.QueryAsync(db => Task.FromResult(db.Model.FindEntityType(typeof(AuditLog))!.GetProperties()
+            .Select(property => (property.Name, Column: property.GetColumnName(), Shadow: property.IsShadowProperty()))
+            .ToList()));
+
+        // FixedReason is the column reason: only texts that hold no personal data (AuditReasons).
+        Assert.Equal(
+            ["Action", "Actor", "EntityId", "EntityType", "FixedReason", "FromStatus", "Id", "OccurredAt", "ToStatus"],
+            properties.Where(property => !property.Shadow).Select(property => property.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            ["reason_encrypted", "tenant_id"],
+            properties.Where(property => property.Shadow).Select(property => property.Column).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public async Task Saving_another_change_does_not_rewrite_an_unchanged_ciphertext()
     {
         using var admin = await AdminAsync();
@@ -122,12 +140,12 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
 
         // The complete list of candidate columns stored as plain text. A new personal field must not be added
         // here: list it in Candidate.ProtectedFields and ignore the property in CandidateConfiguration instead.
-        // ClosingOutcome, WithdrewOn and WithdrewBy (slice 49) are process facts like Status and ReviewNote and hold no personal detail.
-        // The unmet condition of a closing does, so it is encrypted below.
+        // ClosingOutcome, WithdrewOn and WithdrewBy (slice 49) are process facts like Status and hold no personal detail.
+        // The unmet condition of a closing and the note HR types (ReviewNote, slice 63) do, so they are encrypted below.
         Assert.Equal(
             [
                 "ClosingOutcome", "ContractTemplateVersionId", "ConvertedEmployeeId", "CreatedAt", "CreatedBy", "FullName", "Id", "PayRate",
-                "PositionTitle", "RequireReviewBeforeContract", "ReviewNote", "StartDate", "Status", "SubmittedAt", "TokenExpiresAt", "TokenHash",
+                "PositionTitle", "RequireReviewBeforeContract", "StartDate", "Status", "SubmittedAt", "TokenExpiresAt", "TokenHash",
                 "UpdatedAt", "UpdatedBy", "WithdrewBy", "WithdrewOn",
             ],
             properties.Where(property => !property.Shadow).Select(property => property.Name).Order(StringComparer.Ordinal));
@@ -138,7 +156,7 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
             [
                 "address", "bank_account", "date_of_birth", "email", "emergency_contact_name", "emergency_contact_phone",
                 "emergency_contact_relationship", "health_declarations", "ird_number", "kiwisaver_rate", "kiwisaver_status",
-                "legal_first_name", "legal_last_name", "legal_middle_name", "phone", "tax_code", "unmet_condition", "visa_expiry_date", "work_rights_status",
+                "legal_first_name", "legal_last_name", "legal_middle_name", "phone", "review_note_encrypted", "tax_code", "unmet_condition", "visa_expiry_date", "work_rights_status",
             ],
             encrypted.Select(property => property.Column).Order(StringComparer.Ordinal));
 
@@ -157,7 +175,7 @@ public class FieldEncryptionBindingTests(ApiFactory factory)
         // No public property of the entity is left out of both lists by accident: each one is a plain column,
         // an encrypted column, or one of the computed properties.
         var accountedFor = properties.Where(property => !property.Shadow).Select(property => property.Name)
-            .Concat(encrypted.Select(property => property.Column.Replace("_", string.Empty, StringComparison.Ordinal)))
+            .Concat(encrypted.Select(property => property.Column.Replace("_encrypted", string.Empty, StringComparison.Ordinal).Replace("_", string.Empty, StringComparison.Ordinal)))
             .Append(nameof(Candidate.IsEditableByCandidate).ToUpperInvariant())
             .Append(nameof(Candidate.NeedsReview).ToUpperInvariant())
             .Append(nameof(Candidate.LegalFullName).ToUpperInvariant())

@@ -112,8 +112,8 @@ internal static class TenantMigrationKit
         return result;
     }
 
-    // Columns of later migrations (slice 46, slice 49): they do not exist when the rows are first read, so both reads leave them out.
-    private const string LaterColumns = "- 'status_before_offboarding' - 'closing_outcome' - 'withdrew_on' - 'withdrew_by' - 'unmet_condition'";
+    // Columns of later migrations (slice 46, slice 49, slice 63): they do not exist when the rows are first read, so both reads leave them out.
+    private const string LaterColumns = "- 'status_before_offboarding' - 'closing_outcome' - 'withdrew_on' - 'withdrew_by' - 'unmet_condition' - 'review_note_encrypted' - 'reason_encrypted'";
 
     public static async Task<string[]> ReadRowsAsync(NpgsqlConnection connection, string table) =>
         (await StringsAsync(connection, $"SELECT (to_jsonb(t) - 'tenant_id' {LaterColumns})::text FROM hr.{table} t")).Order(StringComparer.Ordinal).ToArray();
