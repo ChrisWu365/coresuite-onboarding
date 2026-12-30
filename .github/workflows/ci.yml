@@ -4,7 +4,7 @@
 #
 # Job graph (all start at once except sonar and publish-images):
 #   backend ─────────────┐
-#   backend-tests ×5 ────┼─→ sonar (analysis + quality gate)
+#   backend-tests ×6 ────┼─→ sonar (analysis + quality gate)
 #   frontend-tests ──────┤
 #   scripts-tests ───────┘
 #   frontend
@@ -56,7 +56,7 @@ jobs:
           }
 
   # Every backend test runs once, with coverage, here; the sonar job only reads the reports. The integration tests are
-  # split by xUnit collection (ApiCollections.cs), one or two runners each, selected by the Collection trait. Each collection
+  # split by xUnit collection (ApiCollections.cs), one to three runners each, selected by the Collection trait. Each collection
   # has its own PostgreSQL container (Testcontainers; Docker is preinstalled on the runner).
   backend-tests:
     name: backend-tests (${{ matrix.shard }})
@@ -78,14 +78,17 @@ jobs:
           - shard: workforce
             project: backend/tests/CoreSuite.IntegrationTests
             filter: Collection=workforce
-          # The largest collection on two runners: the second one takes everything the first does not name, so no test can
-          # fall between them (scripts/workflows.test.mjs).
+          # The largest collection on three runners: the second leaves out what the first names, the third takes everything neither
+          # names, so no test runs twice or falls between them (scripts/workflows.test.mjs).
           - shard: compliance-people
             project: backend/tests/CoreSuite.IntegrationTests
             filter: Collection=compliance&(FullyQualifiedName~.Bulk|FullyQualifiedName~.Candidate|FullyQualifiedName~.Dashboard|FullyQualifiedName~.Email|FullyQualifiedName~.Employee|FullyQualifiedName~.Hs)
+          - shard: compliance-data
+            project: backend/tests/CoreSuite.IntegrationTests
+            filter: Collection=compliance&(FullyQualifiedName~.Backup|FullyQualifiedName~.Data|FullyQualifiedName~.List|FullyQualifiedName~.Note|FullyQualifiedName~.Search|FullyQualifiedName~.Tenant)&FullyQualifiedName!~.Bulk&FullyQualifiedName!~.Candidate&FullyQualifiedName!~.Dashboard&FullyQualifiedName!~.Email&FullyQualifiedName!~.Employee&FullyQualifiedName!~.Hs
           - shard: compliance-platform
             project: backend/tests/CoreSuite.IntegrationTests
-            filter: Collection=compliance&FullyQualifiedName!~.Bulk&FullyQualifiedName!~.Candidate&FullyQualifiedName!~.Dashboard&FullyQualifiedName!~.Email&FullyQualifiedName!~.Employee&FullyQualifiedName!~.Hs
+            filter: Collection=compliance&FullyQualifiedName!~.Bulk&FullyQualifiedName!~.Candidate&FullyQualifiedName!~.Dashboard&FullyQualifiedName!~.Email&FullyQualifiedName!~.Employee&FullyQualifiedName!~.Hs&FullyQualifiedName!~.Backup&FullyQualifiedName!~.Data&FullyQualifiedName!~.List&FullyQualifiedName!~.Note&FullyQualifiedName!~.Search&FullyQualifiedName!~.Tenant
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -3,7 +3,7 @@ namespace CoreSuite.IntegrationTests;
 // The suite runs as three xUnit collections. Collections run in parallel, each with its own ApiFactory and so its own PostgreSQL
 // container, database, storage folder and fakes. Tests inside one collection run serially and share that database, so a test may
 // rely on the single-writer assumptions it always had; it never sees another collection's data. Pick the collection by area.
-// CI splits the largest one over two runners (docs/rules/03-verification.md).
+// CI splits the largest one over three runners (docs/rules/03-verification.md).
 
 /// <summary>Candidate invitation, portal and onboarding, agreements and inductions, contracts and templates, document files, public rate limits.</summary>
 [CollectionDefinition(Name)]

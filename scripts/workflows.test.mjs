@@ -220,10 +220,17 @@ test('slice 53: every backend test runs in exactly one shard, and a hanging one 
   assert.equal(filters.onboarding, 'Collection=onboarding');
   assert.equal(filters.workforce, 'Collection=workforce');
   const [, people] = /^Collection=compliance&\((.+)\)$/.exec(filters['compliance-people']) ?? [];
-  assert.ok(people, 'the first half names its classes');
-  // "not (a or b)" is "not a and not b": the second half is the exact rest of the first.
-  const rest = people.split('|').map((term) => term.replace('~', '!~')).join('&');
-  assert.equal(filters['compliance-platform'], `Collection=compliance&${rest}`);
-  assert.equal(Object.keys(filters).length, 5);
+  assert.ok(people, 'the first part names its classes');
+  // "not (a or b)" is "not a and not b": the second part names its classes without those of the first, the third is the exact rest.
+  const not = (terms) => terms.split('|').map((term) => term.replace('~', '!~')).join('&');
+  const [, data, without] = /^Collection=compliance&\(([^)]+)\)&(.+)$/.exec(filters['compliance-data']) ?? [];
+  assert.ok(data, 'the second part names its classes');
+  // Only this form is negated by not(); another operator would pass through and break the partition.
+  for (const term of [...people.split('|'), ...data.split('|')]) {
+    assert.match(term, /^FullyQualifiedName~\.\w+$/);
+  }
+  assert.equal(without, not(people));
+  assert.equal(filters['compliance-platform'], `Collection=compliance&${not(people)}&${not(data)}`);
+  assert.equal(Object.keys(filters).length, 6);
   assert.match(job, /--blame-hang-timeout 5m/);
 });
