@@ -73,7 +73,7 @@ Slices 26-27 deliver PRD §12 (split at Gate 1b, human 2026-12-14): 26 rehire an
 - [x] 60 Deleting a company that has left — `DONE`, pull request #21, split from 51 ([doc](../docs/slices/60-customer-data-deletion.md), [retro](../docs/retrospectives/60-company-deletion.md), [state and design](slices/60.md))
 - [ ] 59 Global search — `TODO`, split from 52 ([doc](../docs/slices/59-global-search.md))
 - [ ] 62 Activating several candidates — `TODO`, split from 53 ([doc](../docs/slices/62-bulk-activation.md))
-- [ ] 63 Encrypted notes — `TODO`, split from 51 ([doc](../docs/slices/63-encrypted-notes.md))
+- [x] 63 Encrypted notes — `DONE`, pull request #23, split from 51 ([doc](../docs/slices/63-encrypted-notes.md), [retro](../docs/retrospectives/63-encrypted-notes.md), [state and design](slices/63.md))
 - [ ] 57 Sign-up and trial — `TODO`, after a few customers set up by hand ([doc](../docs/slices/57-sign-up-and-trial.md))
 - [ ] 58 Subscriptions and billing — `TODO`, after a few customers set up by hand ([doc](../docs/slices/58-subscriptions-and-billing.md))
 
@@ -124,6 +124,8 @@ Proposed, not made yet (slice 51 retrospective §4): `backend-dev` hands over a 
 
 Proposed, not made yet (slice 60 retrospective §4): a slice that takes a right from the application role, or adds a table, runs every test class that names `RowSecurity`, `Database` or `BackupRestore`. The slice 51 proposal (a lock test is handed over with the failure seen without its lock) was used in slice 60 through the brief: no lock test was found that passes without its lock.
 
+Proposed, not made yet (slice 63 retrospective §4): a slice that changes stored data searches the git history for retired values and meanings of the column, not only today's code. Its one CI failure adds: a change of the start-up runs every test that calls `InitializeHrModuleAsync`. The slice 60 proposal was used in slice 63 through the brief: those classes passed in CI too.
+
 ## Open items
 
 ### For the human to read first (2026-12-29, slice 48)
@@ -143,7 +145,7 @@ Still for the human:
 ### CI and human steps
 
 - Main after the slice 48 fixes (774ce67, 2026-12-29): run 52351026194 green. Two fixes came after the merge: port 443 in the CI `e2e` job (GitHub's proxy held 127.0.0.2:443; cause and fix in `docs/rules/reference/operations.md`, also closes the slice 46 item below) and wrong fake-server answers in the frontend tests.
-- Slices 49, 50, 52, 35, 61, 54, 56, 53, 51 and 60 are merged (2026-12-29 and 2026-12-30, pull requests #5 to #21, each merge approved by the human). Main after slice 61 (8eb5ed4): run 52416869682 green. Main after slice 54 (a36505c): run 52440787167 green. Main after slice 56 (6ae2c77): run 52467456383 green. Main after slice 53 (4de08fc): run 52513478548 green. Main after slice 51 (c4f4e5d): run 52601564129 green. Main after slice 60 (ab1620d): check run 52638601663. SonarCloud now also runs on pull requests, so it reports before the merge.
+- Slices 49, 50, 52, 35, 61, 54, 56, 53, 51, 60 and 63 are merged (2026-12-29 and 2026-12-30, pull requests #5 to #23, each merge approved by the human). Main after slice 61 (8eb5ed4): run 52416869682 green. Main after slice 54 (a36505c): run 52440787167 green. Main after slice 56 (6ae2c77): run 52467456383 green. Main after slice 53 (4de08fc): run 52513478548 green. Main after slice 51 (c4f4e5d): run 52601564129 green. Main after slice 60 (ab1620d): run 52638601663 green. Main after slice 63 (4f8d479): check run 52662922194. SonarCloud now also runs on pull requests, so it reports before the merge.
 - Postponed for slices 50, 52, 35, 61 and 54, not dropped: the comparison with other products; the board `Import` on the live design canvas (54).
 - Email log: Next loses the keyboard focus, because its table disappears while the next page loads. Fix: keep the previous rows, as the two paged lists do (found in slice 52, older).
 - Slice 51, at its **deploy**: migration `Slice51DataExports` (Hr; one new table, no existing data changed); backend and frontend go out together. Then cancel one export in the browser and try one in Firefox: neither was tested through Caddy.
@@ -162,7 +164,9 @@ Still for the human:
 - Slice 50, at its **deploy**: new container `node_exporter`; alert emails go to `ADMIN_EMAIL` once the Resend values are set. Send a test message from Grafana (`deploy/README.md`, "Alert emails").
 - Slice 49, at its **deploy**: migration `Slice49ClosingAfterSigning` (four nullable columns and a check constraint on `hr.candidates`); backend and frontend go out together (the close request and `closing`).
 - Work in a git worktree (background sessions): `scripts/e2e.mjs` finds the main checkout's `.env` and stack by itself. The harness may stop background commands when memory is low: run the gates one at a time in the foreground.
-- Notes (`review_note`, typed `audit_logs.reason`) are plain text until slice 63 encrypts them (decided in slice 51).
+- Slice 63, at its **deploy**: migration `Slice63EncryptedNotes`; the first start encrypts the old notes and empties their plain columns before it answers anyone (about 1.5 s for 2,000 people and 50,000 history rows on the developer machine, not measured on the small server). No new setting or secret. **No way back to an older version without restoring the backup from before.** Read "Encrypted notes" in `deploy/README.md` first and check that the right `DATA_ENCRYPTION_KEY` is at hand.
+- Still plain text (proposals in `.ai/slices/63.md`, no slice): `identity.audit_logs.note` (the platform administrator's notes), `candidates.pay_rate`, `documents.original_file_name`. The application role may still update `hr.audit_logs`, although nothing does.
+- Drop the empty column `candidates.review_note` when no backup from before slice 63 is left (about 6 months after its deploy), with a migration that refuses while a value is left.
 - Main after the slice 47 merge (2851a6f, 2026-12-28): run 52252599439 green on attempt 1, every job including `sonar`.
 - Main after the slice 46 merge (10b472b, 2026-12-28): run 52228462791 green on attempt 2. Attempt 1 failed in `e2e` before any test ran: host port 443 was already in use on the GitHub runner when `web` started; cause unknown, no CI or Compose file had changed. If it happens again, print `sudo ss -ltnp` in that step and fix the cause.
 - Slice 47, at its **deploy**: backend and frontend go out together (`candidatesToReview` became `candidatesNeedingYou`); no migration.
@@ -204,6 +208,7 @@ Still for the human:
 
 ### Facts the next slices depend on
 
+- Slice 63 facts (2026-12-30): a new history action is entered in one of the two lists of `AuditReasons` (fixed or personal), or a test fails; personal texts go encrypted into `audit_logs.reason_encrypted`. `AuditLogBulkInsert` refuses personal texts, so slice 62 must not write a typed reason through it. Neither reason column nor a note can be searched in SQL.
 - Slice 60 facts (2026-12-30): a new table, a column that names a stored file, or a new place that stores files goes into the functions `hr.delete_due_tenant` / `identity.delete_due_tenant` by a new migration, or a test fails (`docs/rules/reference/data-retention.md`). `Tenant.IsOpenOn` is false for the status `Leaving`; only the export endpoints let it through. The application role can no longer delete rows of `identity.tenants`, `identity."AspNetUsers"` and `hr.audit_logs`. The list of deleted companies in the volume `deletions` must survive a restore.
 - Slice 51 facts (2026-12-30): every new table, column, document type and audit action needs an entry in the export catalogue (`Features/DataExport/`), or a test fails. An export takes key-share locks on many people in one statement, ordered by id, candidates before employees: a path that locks several people `FOR UPDATE` (slice 62) must be checked against it. Retention periods: `docs/rules/reference/data-retention.md`.
 - Slice 53 facts (2026-12-30): the lock order for H&S links and their emails is document, employees, existing outbox rows, link queue lock, inserts; the email sender locks people before it claims their jobs, in two transactions (`docs/rules/01-backend-dotnet.md` §5). H&S link emails stop at 80 a day on a plan with a daily limit (`EmailQuota`, in memory). The selection, the check before an action and the result list can be shared with slice 62.
