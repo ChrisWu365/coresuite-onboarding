@@ -68,6 +68,7 @@ public static partial class DependencyInjection
         services.AddScoped<CloseCandidateHandler>();
         services.AddScoped<CorrectInvitationHandler>();
         services.AddScoped<AdminUploadDocumentHandler>();
+        services.AddScoped<CandidateActivation>();
         services.AddScoped<ActivateCandidateHandler>();
         services.AddScoped<NextToActivateHandler>();
 

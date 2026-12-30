@@ -49,4 +49,5 @@ public sealed record CandidatePage(IReadOnlyList<CandidateSummary> Items, int To
 /// <param name="NeedsYou">HR has something to do.</param>
 /// <param name="WaitingOnCandidate">The next step is the candidate's.</param>
 /// <param name="Finished"><c>Active</c> or <c>Closed</c>.</param>
-public sealed record CandidateCounts(int InProgress, int NeedsYou, int WaitingOnCandidate, int Finished);
+/// <param name="ReadyToActivate"><c>ReadyForActivation</c>: the people a bulk activation can take.</param>
+public sealed record CandidateCounts(int InProgress, int NeedsYou, int WaitingOnCandidate, int Finished, int ReadyToActivate);

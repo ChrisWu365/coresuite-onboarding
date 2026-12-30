@@ -18,15 +18,11 @@ public sealed class ListCandidatesHandler(HrDbContext db, IFieldProtector protec
         }
 
         var now = DateTimeOffset.UtcNow;
-        var found = db.Candidates.AsNoTracking().Matching(query.Search, protector);
-        if (query.LinkExpired)
-        {
-            found = found.Where(CandidateStages.LinkExpired(now));
-        }
+        var found = db.Candidates.AsNoTracking().Searched(query, protector, now);
 
         var counts = await CountAsync(found, now, ct);
 
-        var listed = query.Tab is { } tab ? found.Where(InTab(tab, now)) : found;
+        var listed = query.Tab is { } tab ? found.Where(CandidateListFilters.InTab(tab, now)) : found;
         int total;
         if (query.Status is { } status)
         {
@@ -46,7 +42,7 @@ public sealed class ListCandidatesHandler(HrDbContext db, IFieldProtector protec
             };
         }
 
-        var candidates = await Ordered(listed, query.Sort ?? CandidateSort.Newest)
+        var candidates = await listed.InOrder(query.Sort)
             .Skip(ListSearch.SkippedBy(query.Page)).Take(ListSearch.PageSize)
             .ToListAsync(ct);
 
@@ -65,31 +61,13 @@ public sealed class ListCandidatesHandler(HrDbContext db, IFieldProtector protec
                 NeedsYou = group.Sum(row => row.NeedsYou),
                 Waiting = group.Sum(row => row.WaitingOnCandidate),
                 Finished = group.Sum(row => row.Finished),
+                Ready = group.Sum(row => row.ReadyToActivate),
             })
             .SingleOrDefaultAsync(ct);
 
         // No matching candidate makes no group at all.
         return sums is null
-            ? new CandidateCounts(0, 0, 0, 0)
-            : new CandidateCounts(sums.NeedsYou + sums.Waiting, sums.NeedsYou, sums.Waiting, sums.Finished);
+            ? new CandidateCounts(0, 0, 0, 0, 0)
+            : new CandidateCounts(sums.NeedsYou + sums.Waiting, sums.NeedsYou, sums.Waiting, sums.Finished, sums.Ready);
     }
-
-    private static System.Linq.Expressions.Expression<Func<Candidate, bool>> InTab(CandidateTab tab, DateTimeOffset now) => tab switch
-    {
-        CandidateTab.InProgress => CandidateStages.IsInProgress(),
-        CandidateTab.NeedsYou => CandidateStages.NeedsYou(now),
-        CandidateTab.WaitingOnCandidate => CandidateStages.WaitingOnCandidate(now),
-        CandidateTab.Finished => CandidateStages.IsFinished(),
-        _ => throw new ArgumentOutOfRangeException(nameof(tab), tab, null),
-    };
-
-    // The id settles equal values, so a row is on exactly one page.
-    private static IOrderedQueryable<Candidate> Ordered(IQueryable<Candidate> candidates, CandidateSort sort) => sort switch
-    {
-        CandidateSort.Newest => candidates.OrderByDescending(candidate => candidate.CreatedAt).ThenByDescending(candidate => candidate.Id),
-        CandidateSort.Oldest => candidates.OrderBy(candidate => candidate.CreatedAt).ThenBy(candidate => candidate.Id),
-        CandidateSort.Name => candidates
-            .OrderBy(candidate => EF.Functions.Collate(candidate.FullName, ListSearch.NameCollation)).ThenBy(candidate => candidate.Id),
-        _ => throw new ArgumentOutOfRangeException(nameof(sort), sort, null),
-    };
 }

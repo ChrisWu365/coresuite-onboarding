@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { EmptyCell } from '@/features/hr/shared/empty-cell'
 import { formatDate } from '@/features/hr/shared/format-date-time'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
-import { SelectPageCell, SelectRowCell, type TableSelection } from './selection-cells'
+import { SelectPageCell, SelectRowCell, type TableSelection } from '@/features/hr/shared/selection-cells'
 
 const features = tableFeatures({})
 const helper = createColumnHelper<typeof features, Employee>()

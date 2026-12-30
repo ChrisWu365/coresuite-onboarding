@@ -14,16 +14,17 @@ export function addIds(selected: readonly string[], ids: readonly string[]): str
   return [...all]
 }
 
-// Not under `employeesQueryKey`: an invalidation of the employees must not touch what HR has ticked.
-const selectionKey = ['employee-selection'] as const
+// Each list has its own entry, not under the key of its data: an invalidation must not touch what HR has ticked.
+export const employeeSelectionKey = ['employee-selection'] as const
+export const candidateSelectionKey = ['candidate-selection'] as const
 const nobody: readonly string[] = []
 
 /** The ticked people and the access version they were ticked under. */
 type Stored = Readonly<{ version: string | undefined; ids: readonly string[] }>
 
 /** What is stored under this version; ids from another one are never used. */
-function storedIds(client: QueryClient, version: string | undefined) {
-  const stored = client.getQueryData<Stored>(selectionKey)
+function storedIds(client: QueryClient, key: readonly string[], version: string | undefined) {
+  const stored = client.getQueryData<Stored>(key)
   return stored?.version === version ? (stored?.ids ?? nobody) : nobody
 }
 
@@ -32,30 +33,30 @@ const versionNow = (client: QueryClient, tenantId: string | undefined) =>
   client.getQueryData(meQueryOptions.queryKey)?.tenants.find((t) => t.id === tenantId)?.accessVersion
 
 /**
- * The selected employees, kept in the query cache so that they survive opening an employee and coming back (AC-53.3). It ends
- * with a page load, which is also how the company changes. What is shown is React state: the cache tells its observers a moment
- * later, and a controlled checkbox would spring back in between.
+ * The selected people of a list, kept in the query cache so that they survive opening one of them and coming back (AC-53.3,
+ * AC-62.3). It ends with a page load, which is also how the company changes. What is shown is React state: the cache tells its
+ * observers a moment later, and a controlled checkbox would spring back in between.
  *
  * AC-55.25: it also ends when the member's access changes. The stored entry names the version it belongs to,
  * the mounted list follows the version, and ids added by a callback from before the change (a late "select all") are ignored.
  */
-export function useSelection() {
+export function useSelection(key: readonly string[] = employeeSelectionKey) {
   const client = useQueryClient()
   const company = useTenants()?.active
   const tenantId = company?.id
   const version = company?.accessVersion
-  const [shown, setShown] = useState<Stored>(() => ({ version, ids: storedIds(client, version) }))
+  const [shown, setShown] = useState<Stored>(() => ({ version, ids: storedIds(client, key, version) }))
   if (shown.version !== version) setShown({ version, ids: nobody })
   const change = useCallback(
     (next: (current: readonly string[]) => readonly string[]) => {
       if (versionNow(client, tenantId) !== version) return
       // Without an observer the cache would drop the entry after five minutes.
-      client.setQueryDefaults(selectionKey, { gcTime: Infinity, staleTime: Infinity })
-      const value: Stored = { version, ids: next(storedIds(client, version)) }
-      client.setQueryData(selectionKey, value)
+      client.setQueryDefaults(key, { gcTime: Infinity, staleTime: Infinity })
+      const value: Stored = { version, ids: next(storedIds(client, key, version)) }
+      client.setQueryData(key, value)
       setShown(value)
     },
-    [client, tenantId, version],
+    [client, key, tenantId, version],
   )
   const actions = useMemo(
     () => ({

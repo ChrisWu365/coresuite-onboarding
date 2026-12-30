@@ -30,6 +30,28 @@ public sealed partial class Candidate
     }
 
     /// <summary>
+    /// The entity's own rules of an activation in their order (converted already, status, visa): why this candidate cannot be
+    /// activated on <paramref name="today"/>, or null. The activation throws it and the bulk check names it.
+    /// </summary>
+    public Error? ActivationRefusal(DateOnly today)
+    {
+        // One employee per candidate: a second one would duplicate the person and split their documents. Checked
+        // first because an activated candidate is Active, which would otherwise be reported as the wrong status.
+        if (ConvertedEmployeeId is not null)
+        {
+            return AlreadyConverted;
+        }
+
+        if (!Machine.CanFire(CandidateTrigger.Activate))
+        {
+            return InvalidTransition(Status, CandidateTrigger.Activate).Error;
+        }
+
+        // Checked against the stored date, not the wizard's: a visa can lapse between the submission and the activation.
+        return WorkRights.VisaExpiredOn(VisaExpiryDate, today) ? RightToWorkExpired : null;
+    }
+
+    /// <summary>
     /// Creates the employee of this candidate already <see cref="LifecycleStatus.Active"/>, remembers it and makes the
     /// candidate <see cref="CandidateStatus.Active"/>: <see cref="CandidateStatus.ReadyForActivation"/> is the only way in.
     /// The employee gets its own copy of the six profile fields, the start date and the payroll and right-to-work details; the
@@ -38,19 +60,9 @@ public sealed partial class Candidate
     /// </summary>
     public Employee Activate(DateOnly today)
     {
-        // One employee per candidate: a second one would duplicate the person and split their documents. Checked
-        // first because an activated candidate is Active, which would otherwise be reported as the wrong status.
-        if (ConvertedEmployeeId is not null)
+        if (ActivationRefusal(today) is { } refusal)
         {
-            throw new DomainException(AlreadyConverted);
-        }
-
-        EnsureCanFire(CandidateTrigger.Activate);
-
-        // Checked against the stored date, not the wizard's: a visa can lapse between the submission and the activation.
-        if (WorkRights.VisaExpiredOn(VisaExpiryDate, today))
-        {
-            throw new DomainException(RightToWorkExpired);
+            throw new DomainException(refusal);
         }
 
         var profile = new EmployeeProfile(

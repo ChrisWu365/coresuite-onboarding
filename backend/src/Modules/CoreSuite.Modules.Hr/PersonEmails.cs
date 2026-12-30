@@ -69,7 +69,11 @@ internal static class PersonEmails
     /// <c>ux_employees_email_fingerprint</c> all mean this set.
     /// </summary>
     public static IQueryable<Employee> EmployedWithFingerprint(this HrDbContext db, string fingerprint) =>
-        db.Employees.Where(employee => EF.Property<string>(employee, IndexColumn) == fingerprint
+        db.EmployedWithFingerprints([fingerprint]);
+
+    /// <summary>The same set for many addresses at once.</summary>
+    public static IQueryable<Employee> EmployedWithFingerprints(this HrDbContext db, List<string> fingerprints) =>
+        db.Employees.Where(employee => fingerprints.Contains(EF.Property<string>(employee, IndexColumn))
             && employee.LifecycleStatus != LifecycleStatus.Inactive);
 
     /// <summary>

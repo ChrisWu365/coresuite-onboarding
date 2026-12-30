@@ -1,17 +1,20 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
-import type { EmployeeListQuery } from '@/api/employees-list-api'
-import { listEmployeeIds } from './bulk-actions-api'
 
 type Added = Readonly<{ list: string; ids: readonly string[] }>
 
 /** A list is what is searched and filtered, in its order; not the page of it. */
-const listOf = (query: EmployeeListQuery) => JSON.stringify({ ...query, page: undefined })
+const listOf = (query: object) => JSON.stringify({ ...query, page: undefined })
 
-/** "Select all N in this list" (AC-53.5): asks who matches the list shown and adds them. */
-export function useSelectAll(query: EmployeeListQuery, selected: ReadonlySet<string>, onAdd: (ids: readonly string[]) => void) {
+/** "Select all N in this list" (AC-53.5, AC-62.4): asks who matches the list shown and adds them. */
+export function useSelectAll<Query extends object>(
+  query: Query,
+  selected: ReadonlySet<string>,
+  onAdd: (ids: readonly string[]) => void,
+  listIds: (query: Query) => Promise<{ ids: string[] }>,
+) {
   const list = listOf(query)
-  const request = useMutation({ mutationFn: listEmployeeIds })
+  const request = useMutation({ mutationFn: listIds })
   // Who was added from which list; offered again once somebody of them is unticked.
   const [added, setAdded] = useState<Added>()
   return {
@@ -33,3 +36,5 @@ export function useSelectAll(query: EmployeeListQuery, selected: ReadonlySet<str
     },
   }
 }
+
+export type SelectAll = ReturnType<typeof useSelectAll>

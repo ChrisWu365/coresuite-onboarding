@@ -81,6 +81,8 @@ export function createUnsavedStore() {
     },
     /** Whether a navigation inside the app must ask first. */
     blocks: () => bypassing === 0 && changed(),
+    /** A run that ends with its page part: a move within the page (another tab) must ask too (AC-62.12). */
+    holdsPage: () => wording() === 'activating',
     /**
      * A navigation is being held. Noted here, as the router asks, and not in an effect: the save can end before React
      * has rendered the held navigation once.

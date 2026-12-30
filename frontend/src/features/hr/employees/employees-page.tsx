@@ -8,6 +8,8 @@ import { FocusBar } from '@/components/ui/focus-bar'
 import { StatusTabs, type StatusTab } from '@/components/ui/status-tabs'
 import { ListToolbar } from '@/features/hr/shared/list-toolbar'
 import { PagedList } from '@/features/hr/shared/paged-list'
+import { useBulkPermissions } from '@/features/hr/shared/use-bulk-permissions'
+import { useBulkSelection } from '@/features/hr/shared/use-bulk-selection'
 import { useSearchText } from '@/features/hr/shared/use-search-text'
 import { NoSitesCard, SiteLimitNotice } from '@/features/hr/shared/site-limit'
 import { EmployeeSiteFilter } from './employee-site-filter'
@@ -15,7 +17,6 @@ import { employeeTabs, tabCounts, tabLabels } from './employee-tabs'
 import { lifecycleStatuses } from './employees-api'
 import { EmployeesTable } from './employees-table'
 import { ImportLink, NoEmployees } from './no-employees'
-import { useBulkSelection } from './use-bulk-selection'
 import { useEmployeeList, type EmployeeListFilters } from './use-employee-list'
 
 const sortOptions = [
@@ -57,7 +58,8 @@ export function EmployeesPage({ onStatusChange, onSiteChange, onRemoveTask, onSo
   // AC-54.1: the import needs all four.
   const mayImport = useCan('employees.manage', 'sites.manage', 'sensitive_data.read', 'pay.read')
   const { data } = employees
-  const selection = useBulkSelection(bulkBar !== undefined)
+  const may = useBulkPermissions()
+  const selection = useBulkSelection(bulkBar !== undefined && (may.site || may.hs))
   const tabs: StatusTab[] = employeeTabs.map((key) => ({ key, label: tabLabels[key], count: data && Number(data.counts[tabCounts[key]]), stale }))
 
   if (limited && Number(company?.siteCount) === 0) {

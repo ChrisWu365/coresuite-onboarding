@@ -1,10 +1,11 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useReportUnsaved, useUnsavedForm } from '@/components/unsaved/use-unsaved'
+import { some } from './bulk-counts'
+import { BulkFrame } from './bulk-frame'
 import { BulkPeople } from './bulk-people'
-import { some, summary, type ActionTexts } from './bulk-texts'
+import { summary, type ActionTexts } from './bulk-texts'
 import type { BulkFlow } from './use-bulk-flow'
 
 /** What the bar gives each action's dialog. */
@@ -37,60 +38,43 @@ export function BulkDialog({ title, flow, texts, onReturnFocus, onClose, changed
   // While it saves, leaving is asked about too: with the dialog gone, nobody sees the result.
   useReportUnsaved(form, saving || (changed && step.name !== 'result'), saving ? 'saving' : 'discard')
   const close = () => form.requestClose(onClose)
-  const body = useRef<HTMLDivElement>(null)
-  const shown = useRef(step.name)
-  // The button that was pressed is gone: keep the focus inside and have the new content read.
-  useEffect(() => {
-    if (shown.current !== step.name) body.current?.focus()
-    shown.current = step.name
-  }, [step.name])
   const { headline, text } = summary(step, texts)
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !saving && close()}>
-      <DialogContent
-        className="max-h-[90dvh] max-w-lg overflow-y-auto"
-        aria-describedby={undefined}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault()
-          onReturnFocus()
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
-        <div ref={body} tabIndex={-1} className="flex flex-col gap-4 outline-none">
-          {step.name === 'form' && step.refusal && (
-            <Alert tone="danger" title={step.refusal}>
-              Nothing was changed.
-            </Alert>
-          )}
-          {/* Stays in the page when empty, so that what appears in it is announced. */}
-          <div role="status" className="flex flex-col gap-1.5 empty:-mt-4">
-            {headline && <strong className="text-foreground">{headline}</strong>}
-            {text && <p className="text-body">{text}</p>}
-          </div>
-          {step.name === 'form' && children}
-          {(step.name === 'review' || step.name === 'result') && (
-            <BulkPeople result={step.result} texts={texts} done={step.name === 'result'} />
-          )}
-          {step.name === 'lost' && (
-            <Alert tone="warning" title="We could not confirm the result">
-              The connection was lost or the server had a problem, so it may have been saved. Check again: people who are
-              already done are left out.
-            </Alert>
-          )}
-          {step.name === 'failed' && (
-            <Alert tone="danger" title="This did not work">
-              Nothing was changed. Try again.
-            </Alert>
-          )}
-        </div>
-        <DialogFooter className="flex-wrap">
-          <Footer flow={flow} texts={texts} onClose={close} onDone={onClose} onCheck={onCheck} />
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <BulkFrame
+      title={title}
+      step={step.name}
+      locked={saving}
+      onClose={close}
+      onReturnFocus={onReturnFocus}
+      footer={<Footer flow={flow} texts={texts} onClose={close} onDone={onClose} onCheck={onCheck} />}
+    >
+      {step.name === 'form' && step.refusal && (
+        <Alert tone="danger" title={step.refusal}>
+          Nothing was changed.
+        </Alert>
+      )}
+      {/* Stays in the page when empty, so that what appears in it is announced. */}
+      <div role="status" className="flex flex-col gap-1.5 empty:-mt-4">
+        {headline && <strong className="text-foreground">{headline}</strong>}
+        {text && <p className="text-body">{text}</p>}
+      </div>
+      {step.name === 'form' && children}
+      {(step.name === 'review' || step.name === 'result') && (
+        <BulkPeople result={step.result} texts={texts} done={step.name === 'result'} />
+      )}
+      {step.name === 'lost' && (
+        <Alert tone="warning" title="We could not confirm the result">
+          The connection was lost or the server had a problem, so it may have been saved. Check again: people who are
+          already done are left out.
+        </Alert>
+      )}
+      {step.name === 'failed' && (
+        <Alert tone="danger" title="This did not work">
+          Nothing was changed. Try again.
+        </Alert>
+      )}
+    </BulkFrame>
   )
 }
 

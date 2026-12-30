@@ -190,4 +190,6 @@ Change (agent, autonomous mode, 2026-12-30, slice 55): a member, whatever their 
 
 Change (agent, autonomous mode, 2026-12-30, slice 59): global search covers employees, candidates, sites and the titles of H&S documents and contract templates, each only with its own `read` permission. Files of a person are not searched, because a file name can hold health details.
 
+Change (agent, autonomous mode, 2026-12-30, slice 62): up to 500 candidates who are ready can be activated in one step, after a check that names everybody. The rules are those of the single activation, and each person is activated or refused on their own. The check does not look at the documents of a person; HR still does that on their page.
+
 Launch steps for the human that are not slices: terms, data processing agreement, data breach plan and the lawyer's review (§14), and a decision on a larger server, because the container limits already add up to 3.75 GB of 4 GB.

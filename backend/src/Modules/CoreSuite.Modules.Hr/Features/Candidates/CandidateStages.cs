@@ -36,6 +36,10 @@ internal static class CandidateStages
     /// <summary>Onboarding is over: <c>Active</c> or <c>Closed</c>.</summary>
     public static Expression<Func<Candidate, bool>> IsFinished() => candidate => Finished.Contains(candidate.Status);
 
+    /// <summary>Waiting for HR to activate.</summary>
+    public static Expression<Func<Candidate, bool>> IsReadyToActivate() =>
+        candidate => candidate.Status == CandidateStatus.ReadyForActivation;
+
     /// <summary>Still on the way in.</summary>
     public static Expression<Func<Candidate, bool>> IsInProgress()
     {
@@ -70,7 +74,8 @@ internal static class CandidateStages
                 Expression.New(typeof(StageFlags)),
                 Flag(nameof(StageFlags.NeedsYou), NeedsYou(now)),
                 Flag(nameof(StageFlags.WaitingOnCandidate), WaitingOnCandidate(now)),
-                Flag(nameof(StageFlags.Finished), IsFinished())),
+                Flag(nameof(StageFlags.Finished), IsFinished()),
+                Flag(nameof(StageFlags.ReadyToActivate), IsReadyToActivate())),
             candidate);
     }
 
@@ -101,4 +106,6 @@ internal sealed class StageFlags
     public int WaitingOnCandidate { get; set; }
 
     public int Finished { get; set; }
+
+    public int ReadyToActivate { get; set; }
 }

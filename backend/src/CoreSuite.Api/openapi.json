@@ -13,6 +13,18 @@
         "summary": "One page of candidates (50 per page), newest first by default, optionally narrowed by status, tab, expired link and search,\nwith the number each tab would list. `400` for a `page` outside 1 to 1,000,000, a `search` over 254\ncharacters or an unknown enum name.",
         "parameters": [
           {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
             "name": "status",
             "in": "query",
             "schema": {
@@ -45,18 +57,6 @@
             "in": "query",
             "schema": {
               "$ref": "#/components/schemas/CandidateSort"
-            }
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
-              "format": "int32"
             }
           }
         ],
@@ -272,6 +272,116 @@
         }
       }
     },
+    "/api/admin/candidates/bulk/activate": {
+      "post": {
+        "tags": [
+          "Candidates"
+        ],
+        "summary": "Activates the candidates one by one, each as `activate` does and in a transaction of its own; with\n`validateOnly` it only says what would happen. A refusal is the outcome of that person, never a `409`.\n`400` under `candidateIds` for none, more than 500 in a check or more than 25 in an activation.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkActivateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkActivateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkActivateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkActivationResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkActivationResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkActivationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/candidates/next-to-activate": {
       "get": {
         "tags": [
@@ -335,6 +445,133 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NextToActivateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/candidates/ready-ids": {
+      "get": {
+        "tags": [
+          "Candidates"
+        ],
+        "summary": "The ids of the `ReadyForActivation` candidates among those the list matches with the same filters, search and order:\nat most the first 500, with the number of all of them. `400` as the list. Needs the permissions of activating.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CandidateStatus"
+            }
+          },
+          {
+            "name": "tab",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CandidateTab"
+            }
+          },
+          {
+            "name": "linkExpired",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CandidateSort"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateSelection"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateSelection"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateSelection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
                 }
               }
             }
@@ -16342,6 +16579,23 @@
   },
   "components": {
     "schemas": {
+      "ActivationOutcome": {
+        "enum": [
+          "Done",
+          "AlreadyActivated",
+          "NotReady",
+          "VisaExpired",
+          "EmailTaken",
+          "SameEmail",
+          "AlreadyRehired",
+          "Busy",
+          "Failed",
+          "Unknown",
+          "NotTried",
+          "NotFound"
+        ],
+        "description": "What happens, or would happen, to one candidate of a bulk activation."
+      },
       "ActiveSiteResponse": {
         "required": [
           "siteId",
@@ -16582,6 +16836,94 @@
           }
         },
         "description": "The numbers behind the sidebar badges."
+      },
+      "BulkActivateRequest": {
+        "required": [
+          "candidateIds",
+          "validateOnly"
+        ],
+        "type": "object",
+        "properties": {
+          "candidateIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Distinct candidates, duplicates are ignored: 1 to 500 for a check, 1 to 25 for an activation."
+          },
+          "validateOnly": {
+            "type": "boolean",
+            "description": "When true, nothing is saved or queued and the answer says what would happen."
+          }
+        },
+        "description": "Activate several candidates, or check what would happen."
+      },
+      "BulkActivationPerson": {
+        "required": [
+          "candidateId",
+          "fullName",
+          "outcome"
+        ],
+        "type": "object",
+        "properties": {
+          "candidateId": {
+            "type": "string",
+            "description": "The id that was sent.",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null when Outcome is `NotFound`."
+          },
+          "outcome": {
+            "description": "What happens to this person.",
+            "$ref": "#/components/schemas/ActivationOutcome"
+          }
+        },
+        "description": "One person of a bulk activation."
+      },
+      "BulkActivationResult": {
+        "required": [
+          "doneCount",
+          "emailCount",
+          "people"
+        ],
+        "type": "object",
+        "properties": {
+          "doneCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "People with the outcome `Done`.",
+            "format": "int32"
+          },
+          "emailCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "H&amp;S link emails queued; in a check: that would be queued.",
+            "format": "int32"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BulkActivationPerson"
+            },
+            "description": "Everyone sent, once. A check answers by name, unknown ids last; an activation in the order the ids were sent."
+          }
+        },
+        "description": "The answer of a bulk activation."
       },
       "BulkAssignHsDocumentsRequest": {
         "required": [
@@ -16910,7 +17252,8 @@
           "inProgress",
           "needsYou",
           "waitingOnCandidate",
-          "finished"
+          "finished",
+          "readyToActivate"
         ],
         "type": "object",
         "properties": {
@@ -16948,6 +17291,15 @@
               "string"
             ],
             "description": "`Active` or `Closed`.",
+            "format": "int32"
+          },
+          "readyToActivate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "`ReadyForActivation`: the people a bulk activation can take.",
             "format": "int32"
           }
         },
@@ -17701,6 +18053,33 @@
           "HsInduction"
         ],
         "description": "Which card of a candidate's personal details to show."
+      },
+      "CandidateSelection": {
+        "required": [
+          "ids",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The first 500 of them, in the order of the list."
+          },
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Ready people that match, also beyond the first 500.",
+            "format": "int32"
+          }
+        },
+        "description": "The people ready to activate that a filter of the candidate list matches, as ids that the bulk activation can be given."
       },
       "CandidateSignatureResponse": {
         "required": [

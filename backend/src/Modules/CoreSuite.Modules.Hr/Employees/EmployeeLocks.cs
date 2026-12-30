@@ -51,6 +51,18 @@ internal static class EmployeeShareLocks
         return [.. locked.Where(employee => assigned.Contains(employee.Id))];
     }
 
+    /// <summary>
+    /// <c>FOR KEY SHARE</c> on the ended record an activation is about to continue: an edit or offboarding of it (<c>FOR UPDATE</c>)
+    /// waits, or is waited for. The conditions are repeated in the statement, so a record that changed meanwhile answers false.
+    /// </summary>
+    public static async Task<bool> LockFormerEmployeeForLinkAsync(
+        this HrDbContext db, Guid id, string emailFingerprint, CancellationToken ct) =>
+        (await db.Database.SqlQuery<Guid>($"""
+            SELECT id AS "Value" FROM hr.employees
+            WHERE tenant_id = {db.RequiredTenantId()} AND id = {id} AND email_fingerprint = {emailFingerprint} AND lifecycle_status = 'Inactive'
+            FOR KEY SHARE
+            """).ToListAsync(ct)).Count > 0;
+
     // Deactivating a site ends assignments without locking the employees, so a limited member also holds the assignments that
     // make these people theirs, after the employees and in id order, and keeps only the people who still have one (AC-55.28).
     private static async Task<HashSet<Guid>> LockAssignmentsForUseAsync(this HrDbContext db, Guid[] ids, CancellationToken ct) =>

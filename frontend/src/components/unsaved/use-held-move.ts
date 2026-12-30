@@ -42,11 +42,13 @@ export function useHeldMove(store: UnsavedStore) {
   const waiting = useRef<Held>(undefined)
   const undoing = useRef<Promise<unknown>>(undefined)
 
-  // Only a change of page is guarded: tabs, filters and search text stay on the same page.
+  // Only a change of page is guarded: tabs, filters and search text stay on the same page. Except while an activation runs,
+  // whose dialog closes with any change of the address.
   const shouldBlockFn = useCallback<ShouldBlockFn>(
     async ({ current, next, action }) => {
       // Read before any wait: a bypass is only sure to last for the tick of the app's `navigate`.
-      const blocks = current.pathname !== next.pathname && store.blocks()
+      const moves = current.pathname !== next.pathname || (store.holdsPage() && JSON.stringify(current.search) !== JSON.stringify(next.search))
+      const blocks = moves && store.blocks()
       if (blocks) store.hold()
       const held = waiting.current
       if (undoing.current && !inHistory(action)) await undoing.current

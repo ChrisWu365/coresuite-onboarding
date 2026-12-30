@@ -6,8 +6,9 @@ import { LoadError } from '@/components/ui/load-error'
 import { Loading } from '@/components/ui/loading'
 import { MAX_HS_DOCUMENTS } from '@/features/hr/shared/bulk-limits'
 import { bulkAssignDocuments } from './bulk-actions-api'
+import { some } from './bulk-counts'
 import { BulkDialog, type ActionProps } from './bulk-dialog'
-import { emailText, some, type ActionTexts } from './bulk-texts'
+import { emailText, type ActionTexts } from './bulk-texts'
 import { useBulkFlow } from './use-bulk-flow'
 
 /** What is wrong with the ticks, if anything. */

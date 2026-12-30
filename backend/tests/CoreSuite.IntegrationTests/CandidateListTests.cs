@@ -132,7 +132,7 @@ public class CandidateListTests(ApiFactory factory)
         });
 
         var all = await client.CandidatePageAsync();
-        Assert.Equal((new CandidateCounts(11, 6, 5, 2), 13), (all.Counts, all.TotalCount));
+        Assert.Equal((new CandidateCounts(11, 6, 5, 2, 2), 13), (all.Counts, all.TotalCount));
 
         foreach (var filter in new[] { "", "&search=kea", "&linkExpired=true", "&search=tui&linkExpired=true&sort=Name" })
         {
@@ -140,7 +140,8 @@ public class CandidateListTests(ApiFactory factory)
             var needs = rows.Count(row => row.Stage == CandidateStage.NeedsYou);
             var waiting = rows.Count(row => row.Stage == CandidateStage.WaitingOnCandidate);
             var finished = rows.Count(row => row.Stage == CandidateStage.Finished);
-            var expected = new CandidateCounts(needs + waiting, needs, waiting, finished);
+            var ready = rows.Count(row => row.Status == CandidateStatus.ReadyForActivation);
+            var expected = new CandidateCounts(needs + waiting, needs, waiting, finished, ready);
             Assert.Equal(expected, (await client.CandidatePageAsync($"?page=9{filter}")).Counts);
 
             foreach (var (tab, count) in new[]

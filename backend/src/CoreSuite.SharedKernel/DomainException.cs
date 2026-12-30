@@ -7,6 +7,9 @@ namespace CoreSuite.SharedKernel;
 /// </summary>
 public sealed class DomainException : Exception
 {
+    /// <summary>The code of a refusal that was given as a message only.</summary>
+    public const string RuleCode = "domain_rule";
+
     public DomainException(Error error)
         : base(Require(error).Message)
     {
@@ -14,7 +17,7 @@ public sealed class DomainException : Exception
     }
 
     public DomainException(string message)
-        : this(new Error(ErrorKind.Conflict, "domain_rule", message))
+        : this(new Error(ErrorKind.Conflict, RuleCode, message))
     {
     }
 

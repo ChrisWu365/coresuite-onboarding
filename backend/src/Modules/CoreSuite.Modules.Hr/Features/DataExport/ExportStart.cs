@@ -2,9 +2,9 @@ using CoreSuite.Modules.Hr.DataExports;
 using CoreSuite.Modules.Hr.SensitiveViews;
 using CoreSuite.Modules.Hr.Tenancy;
 using CoreSuite.SharedKernel;
+using CoreSuite.SharedKernel.Database;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 
 namespace CoreSuite.Modules.Hr.Features.DataExport;
 
@@ -28,7 +28,9 @@ internal sealed class ExportStart(IServiceScopeFactory scopes, ExportLimits limi
                     outcome = await OnceAsync(provider.GetRequiredService<HrDbContext>(), exportId, ct));
                 return outcome;
             }
-            catch (Exception exception) when (IsTimeout(exception))
+            // A deadlock can happen with the deletion of the company: this step holds the export row and waits for people, the
+            // deletion the other way round.
+            catch (Exception exception) when (exception.BusyCause() is not null)
             {
                 await Task.Delay(limits.LockRetryDelay, ct);
             }
@@ -84,23 +86,5 @@ internal sealed class ExportStart(IServiceScopeFactory scopes, ExportLimits limi
             FROM unnest({ids}, {ofCandidates}, {ofEmployees}) WITH ORDINALITY AS row(id, candidate_id, employee_id, n)
             ORDER BY row.n
             """, ct);
-    }
-
-    // A lock or statement timeout, or a deadlock, also when EF wraps it. A deadlock can happen with the deletion of the company:
-    // this step holds the export row and waits for people, the deletion the other way round.
-    private static bool IsTimeout(Exception? exception)
-    {
-        for (; exception is not null; exception = exception.InnerException)
-        {
-            if (exception is PostgresException
-                {
-                    SqlState: PostgresErrorCodes.LockNotAvailable or PostgresErrorCodes.QueryCanceled or PostgresErrorCodes.DeadlockDetected,
-                })
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

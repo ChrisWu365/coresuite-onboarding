@@ -10,8 +10,9 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { assignmentShape, LabelledField, RoleAndStartFields } from '@/features/hr/shared/assignment-fields'
 import { nzToday } from '@/features/hr/shared/nz-today'
 import { bulkAssignSite } from './bulk-actions-api'
+import { some } from './bulk-counts'
 import { BulkDialog, type ActionProps } from './bulk-dialog'
-import { some, type ActionTexts } from './bulk-texts'
+import type { ActionTexts } from './bulk-texts'
 import { useBulkFlow } from './use-bulk-flow'
 
 const schema = z.object({

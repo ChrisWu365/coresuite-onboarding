@@ -19,12 +19,12 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    page?: number | string;
                     status?: components["schemas"]["CandidateStatus"];
                     tab?: components["schemas"]["CandidateTab"];
                     linkExpired?: boolean;
                     search?: string;
                     sort?: components["schemas"]["CandidateSort"];
-                    page?: number | string;
                 };
                 header?: never;
                 path?: never;
@@ -163,6 +163,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/candidates/bulk/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activates the candidates one by one, each as `activate` does and in a transaction of its own; with
+         *     `validateOnly` it only says what would happen. A refusal is the outcome of that person, never a `409`.
+         *     `400` under `candidateIds` for none, more than 500 in a check or more than 25 in an activation.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BulkActivateRequest"];
+                    "text/json": components["schemas"]["BulkActivateRequest"];
+                    "application/*+json": components["schemas"]["BulkActivateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BulkActivationResult"];
+                        "application/json": components["schemas"]["BulkActivationResult"];
+                        "text/json": components["schemas"]["BulkActivationResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/candidates/next-to-activate": {
         parameters: {
             query?: never;
@@ -192,6 +273,86 @@ export interface paths {
                         "text/plain": components["schemas"]["NextToActivateResponse"];
                         "application/json": components["schemas"]["NextToActivateResponse"];
                         "text/json": components["schemas"]["NextToActivateResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/candidates/ready-ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The ids of the `ReadyForActivation` candidates among those the list matches with the same filters, search and order:
+         *     at most the first 500, with the number of all of them. `400` as the list. Needs the permissions of activating.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    status?: components["schemas"]["CandidateStatus"];
+                    tab?: components["schemas"]["CandidateTab"];
+                    linkExpired?: boolean;
+                    search?: string;
+                    sort?: components["schemas"]["CandidateSort"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CandidateSelection"];
+                        "application/json": components["schemas"]["CandidateSelection"];
+                        "text/json": components["schemas"]["CandidateSelection"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -11079,6 +11240,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description What happens, or would happen, to one candidate of a bulk activation.
+         * @enum {unknown}
+         */
+        ActivationOutcome: "Done" | "AlreadyActivated" | "NotReady" | "VisaExpired" | "EmailTaken" | "SameEmail" | "AlreadyRehired" | "Busy" | "Failed" | "Unknown" | "NotTried" | "NotFound";
         /** @description A site where the employee currently has an active assignment. */
         ActiveSiteResponse: {
             /** Format: uuid */
@@ -11179,6 +11345,40 @@ export interface components {
              * @description Emails that failed to send; `null` without `emails.read`.
              */
             failedEmails: null | number | string;
+        };
+        /** @description Activate several candidates, or check what would happen. */
+        BulkActivateRequest: {
+            /** @description Distinct candidates, duplicates are ignored: 1 to 500 for a check, 1 to 25 for an activation. */
+            candidateIds: null | string[];
+            /** @description When true, nothing is saved or queued and the answer says what would happen. */
+            validateOnly: boolean;
+        };
+        /** @description One person of a bulk activation. */
+        BulkActivationPerson: {
+            /**
+             * Format: uuid
+             * @description The id that was sent.
+             */
+            candidateId: string;
+            /** @description Null when Outcome is `NotFound`. */
+            fullName: null | string;
+            /** @description What happens to this person. */
+            outcome: components["schemas"]["ActivationOutcome"];
+        };
+        /** @description The answer of a bulk activation. */
+        BulkActivationResult: {
+            /**
+             * Format: int32
+             * @description People with the outcome `Done`.
+             */
+            doneCount: number | string;
+            /**
+             * Format: int32
+             * @description H&amp;S link emails queued; in a check: that would be queued.
+             */
+            emailCount: number | string;
+            /** @description Everyone sent, once. A check answers by name, unknown ids last; an activation in the order the ids were sent. */
+            people: components["schemas"]["BulkActivationPerson"][];
         };
         /** @description One or more H&amp;S documents for many employees. */
         BulkAssignHsDocumentsRequest: {
@@ -11333,6 +11533,11 @@ export interface components {
              * @description `Active` or `Closed`.
              */
             finished: number | string;
+            /**
+             * Format: int32
+             * @description `ReadyForActivation`: the people a bulk activation can take.
+             */
+            readyToActivate: number | string;
         };
         /**
          * @description A candidate detail. It holds no full value of the groups `Personal`, `Health` or `Pay` (slice 41): only
@@ -11544,6 +11749,16 @@ export interface components {
          * @enum {unknown}
          */
         CandidatePersonalPart: "Identity" | "RightToWork" | "TaxAndBank" | "Signature" | "HsInduction";
+        /** @description The people ready to activate that a filter of the candidate list matches, as ids that the bulk activation can be given. */
+        CandidateSelection: {
+            /** @description The first 500 of them, in the order of the list. */
+            ids: string[];
+            /**
+             * Format: int32
+             * @description Ready people that match, also beyond the first 500.
+             */
+            totalCount: number | string;
+        };
         /** @description The evidence of the candidate's electronic signature; download the sealed PDF through the document content endpoint. */
         CandidateSignatureResponse: {
             /**
