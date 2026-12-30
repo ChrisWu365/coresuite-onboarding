@@ -7,6 +7,17 @@ What the agents decided while you were away and you may want to know. Newest fir
 - **Legal**: a New Zealand employment lawyer checks every item marked *Legal* below.
 - End autonomous mode (`AGENTS.md` §4).
 
+## Slice 62: Activating several candidates (2026-12-31)
+
+- Merged with your approval (pull request #30), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/62-bulk-activation.md`. To undo: revert the merge; there is no database change.
+- **What HR can do now**: select up to 500 candidates who are ready, see by name who will be activated and who will not and why, activate them, and see by name what happened.
+- Each person is saved separately, so one failure does not undo or block the others. The page sends 25 at a time, shows progress and can be stopped. Repeating it is harmless: nobody becomes an employee twice.
+- *Legal*: **an activation cannot be undone**, as before, and the check does not look at missing documents or the start date. HR must still check each person's documents first. Whether HR should have to confirm more was not checked by a lawyer.
+- If two selected people have the same email address, the first by name is activated and the other is left out with the reason.
+- Emails: only people who still miss a mandatory H&S document get a link email. The limit of 80 a day stays, so in a large group some get it days later.
+- **Found and fixed, older than this slice**: two activations at the same moment could block each other, and one ended with an error page.
+- *Not tested*: nobody has tried it by hand, and the speed was measured on the developer PC only (500 people: about 20 seconds). A server may be slower.
+
 ## Slice 59: Global search (2026-12-30)
 
 - Merged with your approval (pull request #27), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/59-global-search.md`. To undo: revert the merge; there is no database change.
@@ -76,7 +87,7 @@ What the agents decided while you were away and you may want to know. Newest fir
 - If you ever move to a Resend plan without a daily limit, restart the api. It then learns the new plan from the first ordinary email.
 - The 80 are shared by all companies on the server. A company that sends to everyone early in the day can use them up; the others go on the next day.
 - *Not proven*: how Resend counts a batch of emails and whether its batch answers carry the daily number is not documented. The code assumes the careful case. No real email was sent.
-- **Activating several candidates at once** was split off as slice 62 (draft).
+- **Activating several candidates at once** became slice 62 (above).
 - Found, older than this slice and not fixed: with a real Resend key, an api started in Development mode (`dotnet run`, not the Docker stack) may stop with "Cannot resolve scoped service" when it sends its first email. It was seen in a test host only.
 - CI: the largest group of backend tests now runs in two halves, because a run hit its limit of 25 minutes. The likely cause was a slow GitHub machine; a hanging test could not be ruled out. CI now stops and names one.
 
