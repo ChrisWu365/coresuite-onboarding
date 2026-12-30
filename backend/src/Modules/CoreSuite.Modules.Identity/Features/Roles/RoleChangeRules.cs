@@ -5,7 +5,7 @@ using CoreSuite.SharedKernel;
 namespace CoreSuite.Modules.Identity.Features.Roles;
 
 /// <summary>A locked custom role and the caller's own role, both read after the lock.</summary>
-public sealed record LockedRole(TenantRole Role, TenantRole Caller);
+public sealed record LockedRole(TenantRole Role, HeldRole Caller);
 
 /// <summary>What creating, editing and deleting a role refuse, in the order they refuse it.</summary>
 public static class RoleChangeRules
@@ -39,7 +39,7 @@ public static class RoleChangeRules
     /// The permissions a request asks for, completed; 403 when the caller lacks one of them (AC-35.5), then 400 when a needed
     /// one is missing (AC-35.17). The validator has refused unknown names before.
     /// </summary>
-    public static Result<HashSet<PermissionKey>> Requested(TenantRole caller, IReadOnlyList<string> names)
+    public static Result<HashSet<PermissionKey>> Requested(HeldRole caller, IReadOnlyList<string> names)
     {
         var chosen = names.Select(name => PermissionNames.TryParse(name, out var permission)
             ? permission

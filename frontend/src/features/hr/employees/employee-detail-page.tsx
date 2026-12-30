@@ -6,6 +6,7 @@ import { employeeDetailKey } from '@/api/query-keys'
 import { DetailColumns } from '@/components/layout/detail-columns'
 import { PageHeader } from '@/components/layout/page-header'
 import { LoadError } from '@/components/ui/load-error'
+import { isWithheld } from '@/features/hr/shared/withheld'
 import { SensitiveViewsLog } from '@/features/hr/shared/sensitive-views-log'
 import { Loading } from '@/components/ui/loading'
 import { EmployeeEmergencyCard, EmployeeOffboardingCard, EmployeePersonalCard } from './employee-details-card'
@@ -43,8 +44,11 @@ export function EmployeeDetailPage({ employeeId, message, outstanding, assignmen
     queryKey: employeeDetailKey(employeeId),
     queryFn: () => getEmployee(employeeId),
   })
-  const data = employee.data
   const notFound = employee.error instanceof EmployeeApiError && employee.error.status === 404
+  // AC-55.18: a person who is not found any more (gone from the member's sites) does not stay on screen from the last read.
+  const data = notFound ? undefined : employee.data
+  // AC-55.16: documents, history, right to work, payroll and offboarding notes are not in the answer at all.
+  const hidden = isWithheld(data?.withheld, 'Records')
 
   return (
     <div className="flex flex-col gap-5">
@@ -60,7 +64,7 @@ export function EmployeeDetailPage({ employeeId, message, outstanding, assignmen
         <>
           <EmployeeHeader employee={data} breadcrumb={[listCrumb]} onEdit={() => setEditing(true)} />
           {message?.(data)}
-          <LastDayPassedAlert employee={data} />
+          {!hidden && <LastDayPassedAlert employee={data} />}
           {outstanding(data)}
           <DetailColumns
             main={
@@ -68,17 +72,29 @@ export function EmployeeDetailPage({ employeeId, message, outstanding, assignmen
                 {assignments(data)}
                 {contracts(data)}
                 {hsDocuments(data)}
-                <EmployeeDocuments employee={data} />
-                <SensitiveViewsLog subject="employees" id={data.id} />
+                {hidden ? (
+                  <p className="text-[13px] text-muted-foreground">
+                    Documents, history, right to work and payroll are hidden, because you see only the people at your sites.
+                  </p>
+                ) : (
+                  <>
+                    <EmployeeDocuments employee={data} />
+                    <SensitiveViewsLog subject="employees" id={data.id} />
+                  </>
+                )}
               </>
             }
             side={
               <>
                 <EmployeePersonalCard employee={data} />
                 <EmployeeEmergencyCard employee={data} />
-                <EmployeePayrollCard employee={data} />
-                <EmployeeOffboardingCard employee={data} />
-                <EmployeeHistory history={data.history} />
+                {!hidden && (
+                  <>
+                    <EmployeePayrollCard employee={data} />
+                    <EmployeeOffboardingCard employee={data} />
+                    <EmployeeHistory history={data.history} />
+                  </>
+                )}
               </>
             }
           />

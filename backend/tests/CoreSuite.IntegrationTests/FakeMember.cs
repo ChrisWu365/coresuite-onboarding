@@ -13,5 +13,7 @@ internal sealed class FakeMember(IEnumerable<PermissionKey> permissions) : ICurr
     /// <summary>Every permission except the given ones.</summary>
     public static FakeMember AllExcept(params PermissionKey[] missing) => new(Enum.GetValues<PermissionKey>().Except(missing));
 
+    public bool SiteLimited => false;
+
     public bool Has(PermissionKey permission) => Permissions.Contains(permission);
 }

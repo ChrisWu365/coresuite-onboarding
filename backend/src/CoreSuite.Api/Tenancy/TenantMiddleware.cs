@@ -14,13 +14,16 @@ namespace CoreSuite.Api.Tenancy;
 /// <see cref="TenantAccessGuard"/> (membership and role are read from the database on every request) and sets the tenant
 /// for the rest of the request. Then it checks the permissions the endpoint names (<see cref="RequirePermissionAttribute"/> or
 /// <see cref="AnyMemberAttribute"/>) against the member's role, or answers 403. Runs after authorization, so 401 comes first;
-/// the permission's 403 comes before model binding, validation and any lookup (AC-31.8).
+/// the permission's 403 comes before model binding, validation and any lookup (AC-31.8). Every member answer past the access
+/// check, a refusal included, carries <c>X-Access-Version</c> (slice 55).
 /// A <see cref="TenantAccessMode.PortalLink"/> endpoint gets the tenant of its link and ignores the header; when that tenant has
 /// no access (the guard decides) it answers 403 <c>unavailable</c>, and an unknown link goes on to its 404. Every other
 /// endpoint (<c>me</c>, health, sign-in) ignores the header and has no tenant.
 /// </summary>
 public sealed class TenantMiddleware(RequestDelegate next)
 {
+    private const string AccessVersionHeader = "X-Access-Version";
+
     public async Task InvokeAsync(HttpContext context, TenantAccessGuard guard, ICurrentUser currentUser, CurrentMember currentMember, PortalLinkTenants portalLinks)
     {
         var mode = context.GetEndpoint()?.Metadata.GetMetadata<TenantAccessAttribute>()?.Mode;
@@ -35,7 +38,8 @@ public sealed class TenantMiddleware(RequestDelegate next)
                 return;
             }
 
-            context.SetTenantInfo(new TenantInfo { Id = tenantId, Identifier = tenantId }, resetServiceProviderScope: false);
+            // No member is behind a link, so it is not limited to sites: the link itself names the one person.
+            context.SetTenantInfo<TenantInfo>(HrTenant.Of(tenantId, SiteScope.Everyone), resetServiceProviderScope: false);
             await next(context);
             return;
         }
@@ -67,15 +71,24 @@ public sealed class TenantMiddleware(RequestDelegate next)
         }
 
         var member = result.Value;
-        if (!Permitted(context.GetEndpoint(), member.Permissions))
+        // Set when the answer starts, so it survives an exception handler that clears the headers, and precedes a streamed body.
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers[AccessVersionHeader] = member.AccessVersion;
+            return Task.CompletedTask;
+        });
+        // A limited member reaches only what was opened to them (slice 55): closed by default, the same answer for every id.
+        var closedToLimited = member.SiteLimited && context.GetEndpoint()?.Metadata.GetMetadata<OpenToSiteLimitedAttribute>() is null;
+        if (closedToLimited || !Permitted(context.GetEndpoint(), member.Permissions))
         {
             await WriteForbiddenAsync(context, PermissionErrors.PermissionDenied);
             return;
         }
 
-        currentMember.Set(member.Permissions);
+        currentMember.Set(member.Permissions, member.SiteLimited);
         currentMember.SetTenant(member.Tenant.Id);
-        context.SetTenantInfo(new TenantInfo { Id = member.Tenant.Id, Identifier = member.Tenant.Id, Name = member.Tenant.Name }, resetServiceProviderScope: false);
+        var scope = member.SiteLimited ? SiteScope.Only(member.SiteIds) : SiteScope.Everyone;
+        context.SetTenantInfo<TenantInfo>(HrTenant.Of(member.Tenant.Id, scope, member.Tenant.Name), resetServiceProviderScope: false);
         await next(context);
     }
 

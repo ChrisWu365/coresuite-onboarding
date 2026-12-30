@@ -9,6 +9,9 @@ public interface ICurrentMember
     /// <summary>Every permission the member's role holds in this tenant.</summary>
     IReadOnlySet<PermissionKey> Permissions { get; }
 
+    /// <summary>True when the member is limited to some sites (slice 55).</summary>
+    bool SiteLimited { get; }
+
     /// <summary>True when the member holds the permission.</summary>
     bool Has(PermissionKey permission);
 }

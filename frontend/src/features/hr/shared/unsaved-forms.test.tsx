@@ -61,7 +61,7 @@ const forms: [name: string, render: (onClose: () => void) => ReactNode, field: s
   ['upload contract', (close) => <UploadContractDialog employeeId="e-1" onClose={close} />, 'Title', 'Agreement'],
   ['upload template', (close) => <UploadTemplateSheet onClose={close} />, 'Title', 'Agreement'],
   ['upload H&S document', (close) => <HsDocumentSheet mode="upload" onClose={close} />, 'Title', 'Manual handling'],
-  ['invite member', (close) => <InviteDialog roles={[]} callerIsOwner onClose={close} onDone={none} />, 'Email', 'sam@example.com'],
+  ['invite member', (close) => <InviteDialog roles={[]} sites={[]} callerIsOwner onClose={close} onDone={none} />, 'Email', 'sam@example.com'],
   ['new site', (close) => <SiteFormSheet open site={undefined} onClose={close} />, 'Name', 'Penrose'],
   ['new company', (close) => <NewCompanySheet onClose={close} />, 'Name', 'Totara'],
   ['rename company', (close) => <RenameDialog {...dialogProps(close)} />, 'Name', 'Harbour 2'],

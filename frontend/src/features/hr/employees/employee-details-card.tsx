@@ -43,6 +43,17 @@ export function EmployeePersonalCard({ employee: e }: Props) {
 }
 
 export function EmployeeEmergencyCard({ employee: e }: Props) {
+  if (isWithheld(e.withheld, 'Contact')) {
+    const from = e.contactFrom ? `, ${formatDate(e.contactFrom)}` : ''
+    return (
+      <Card aria-label="Emergency contact">
+        <CardHeader title="Emergency contact" />
+        <CardContent>
+          <p className="text-[13px] text-muted-foreground">{`Phone and emergency contact show from the first day at your site${from}.`}</p>
+        </CardContent>
+      </Card>
+    )
+  }
   return (
     <Card aria-label="Emergency contact">
       <CardHeader title="Emergency contact" />

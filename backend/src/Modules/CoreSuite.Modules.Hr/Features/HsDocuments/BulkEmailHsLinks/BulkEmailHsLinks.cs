@@ -37,13 +37,15 @@ public sealed class BulkEmailHsLinksHandler(HrDbContext db, ICurrentUser current
         var ids = request.EmployeeIds!.Distinct().ToArray();
         var now = DateTimeOffset.UtcNow;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // Only the people who were locked: somebody who came to a limited member's site since is unknown to this request.
+        var usable = ids;
         if (!request.ValidateOnly)
         {
-            await db.LockEmployeesForUseAsync(ids, ct);
+            usable = [.. (await db.LockEmployeesForUseAsync(ids, ct)).Select(employee => employee.Id)];
             await db.LockHsLinkQueueAsync(ct);
         }
 
-        var people = await db.ReadBulkPeopleAsync(ids, ct);
+        var people = await db.ReadBulkPeopleAsync(usable, ct);
         var facts = await ReadFactsAsync(ids, now - HsLinkEmails.QuietPeriod, ct);
         var result = BulkPeople.Answer(
             ids, people, (person, id) => Decide(person, facts.GetValueOrDefault(id)?.EmailWaiting == true, facts.GetValueOrDefault(id)?.LinkRecent == true), 0);

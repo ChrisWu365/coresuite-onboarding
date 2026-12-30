@@ -4,9 +4,15 @@ import type { Invitation, Member, MemberRole, MembersList } from '@/features/hr/
 import { adminUser, mockApi } from './render-app'
 
 export const roles: MemberRole[] = [
-  { id: 'r-owner', name: 'Owner', assignable: true },
-  { id: 'r-admin', name: 'Admin', assignable: true },
-  { id: 'r-member', name: 'Member', assignable: true },
+  { id: 'r-owner', name: 'Owner', assignable: true, limitable: false, siteLimitPermissions: [] },
+  { id: 'r-admin', name: 'Admin', assignable: true, limitable: true, siteLimitPermissions: ['employees.read', 'sites.read', 'hs.read', 'hs.manage'] },
+  { id: 'r-member', name: 'Member', assignable: true, limitable: true, siteLimitPermissions: ['employees.read', 'sites.read', 'hs.read'] },
+]
+
+export const sites = [
+  { id: 's-harbour', name: 'Harbour Yard', isActive: true },
+  { id: 's-north', name: 'North Depot', isActive: true },
+  { id: 's-mill', name: 'Old Mill', isActive: false },
 ]
 
 const member = (userId: string, email: string, role: string, over: Partial<Member> = {}): Member => ({
@@ -18,6 +24,9 @@ const member = (userId: string, email: string, role: string, over: Partial<Membe
   since: '2026-03-03T01:00:00Z',
   isYou: false,
   changeable: true,
+  siteLimited: false,
+  siteIds: [],
+  limitable: role !== 'Owner' && !over.isYou,
   ...over,
 })
 
@@ -34,6 +43,8 @@ const invitation = (id: string, email: string, role: string, over: Partial<Invit
   invitedByEmail: adminUser.email,
   expiresAt: '2026-12-23T01:00:00Z',
   expired: false,
+  siteLimited: false,
+  siteIds: [],
   ...over,
 })
 
@@ -50,7 +61,7 @@ export type MembersCall = { method: string; path: string; body: unknown }
  */
 export function serveMembers(list: Partial<MembersList> = {}, writes: Record<string, Reply> = {}) {
   const calls: MembersCall[] = []
-  const body: MembersList = { members: [me, sam, priya, jo], invitations: [mia, ravi, alex], roles, ...list }
+  const body: MembersList = { members: [me, sam, priya, jo], invitations: [mia, ravi, alex], roles, sites, ...list }
   mockApi((method, url, sent) => {
     if (!url.pathname.startsWith('/api/admin/members')) return { status: 200, body: [] }
     calls.push({ method, path: url.pathname, body: sent })

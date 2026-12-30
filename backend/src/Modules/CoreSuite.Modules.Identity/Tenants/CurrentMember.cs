@@ -16,7 +16,13 @@ public sealed class CurrentMember : ICurrentMember
 
     public bool Has(PermissionKey permission) => Permissions.Contains(permission);
 
-    public void Set(IReadOnlySet<PermissionKey> permissions) => Permissions = permissions;
+    public bool SiteLimited { get; private set; }
+
+    public void Set(IReadOnlySet<PermissionKey> permissions, bool siteLimited)
+    {
+        Permissions = permissions;
+        SiteLimited = siteLimited;
+    }
 
     public void SetTenant(string tenantId) => TenantId = tenantId;
 }

@@ -10,3 +10,11 @@ export function useCan(...needed: readonly PermissionKey[]): boolean {
   const held = useTenants()?.active.permissions
   return held !== undefined && needed.every((permission) => held.includes(permission))
 }
+
+/**
+ * AC-55.9: whether the member sees only the people at their sites in the open company. The reduced permissions already hide
+ * most of what that rules out; this is for what a permission they keep still covers for the whole company. Display only.
+ */
+export function useSiteLimited(): boolean {
+  return useTenants()?.active.siteLimited === true
+}

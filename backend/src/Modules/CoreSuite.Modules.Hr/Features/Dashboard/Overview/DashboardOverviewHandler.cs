@@ -18,8 +18,10 @@ public sealed class DashboardOverviewHandler(HrDbContext db, ICurrentMember memb
         var canCandidates = member.Has(PermissionKey.CandidatesRead);
         var canEmployees = member.Has(PermissionKey.EmployeesRead);
         var canSites = member.Has(PermissionKey.SitesRead);
+        // "Not assigned" is left out for a limited member, not shown as zero (AC-55.17).
+        var canUnassigned = canEmployees && !member.SiteLimited;
         IReadOnlyList<SiteAllocationItem> sites = canSites ? await SitesAsync(today, ct) : [];
-        IReadOnlyList<UnassignedPerson> unassigned = canEmployees ? await UnassignedAsync(today, ct) : [];
+        IReadOnlyList<UnassignedPerson> unassigned = canUnassigned ? await UnassignedAsync(today, ct) : [];
         var starts = canCandidates ? await OnboardingStartsAsync(ct) : null;
         var leaving = canEmployees ? await LeavingAsync(ct) : null;
         return new DashboardOverviewResponse(
@@ -32,7 +34,7 @@ public sealed class DashboardOverviewHandler(HrDbContext db, ICurrentMember memb
                 Offboarding: leaving?.Count,
                 NextOffboardingName: leaving?.FirstOrDefault()?.FullName,
                 NextOffboardingDate: leaving?.FirstOrDefault()?.OffboardingDate,
-                NotAssigned: canEmployees ? unassigned.Count : null),
+                NotAssigned: canUnassigned ? unassigned.Count : null),
             canCandidates ? await new OnboardingTasks(db).LoadAsync(now, ct) : [],
             await new ComplianceTasks(db, member).LoadAsync(today, ct),
             sites,

@@ -65,6 +65,7 @@ internal static class TenantRoutes
             ["POST api/admin/members/invitations/{id:guid}/resend"] = (c, t) => MembersKit.PostAsync(c, t.InvitationId, "resend"),
             ["POST api/admin/members/invitations/{id:guid}/revoke"] = (c, t) => MembersKit.PostAsync(c, t.InvitationId, "revoke"),
             ["PUT api/admin/members/{userId:guid}/role"] = (c, t) => MembersKit.ChangeRoleAsync(c, t.MemberUserId, Guid.NewGuid()),
+            ["PUT api/admin/members/{userId:guid}/sites"] = (c, t) => MembersKit.SetSitesAsync(c, t.MemberUserId),
             ["DELETE api/admin/members/{userId:guid}"] = (c, t) => c.DeleteAsync($"/api/admin/members/{t.MemberUserId}"),
             ["PUT api/admin/roles/{id:guid}"] = (c, t) => RolesKit.UpdateRoleAsync(c, t.RoleId, "Renamed by another tenant", 1, "sites.read"),
             ["DELETE api/admin/roles/{id:guid}"] = (c, t) => RolesKit.DeleteRoleAsync(c, t.RoleId),

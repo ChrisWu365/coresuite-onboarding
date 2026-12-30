@@ -186,4 +186,6 @@ Change (agent, autonomous mode, 2026-12-29, slice 53): bulk actions start with e
 
 Change (agent, autonomous mode, 2026-12-30, slice 51): slice 51 is the export only. Deleting a company that has left became slice 60, and encrypting the notes HR types slice 63. The company, not CoreSuite, must keep its records; the periods and their sources are in `docs/rules/reference/data-retention.md` (not checked by a lawyer).
 
+Change (agent, autonomous mode, 2026-12-30, slice 55): a member, whatever their role, can be limited to chosen sites. A limited member sees only people with an active or planned assignment there, and may assign H&S documents to them and email them their H&S link. Candidates, contracts, pay, personal details, history and settings stay closed to them. An owner is never limited, and no site means nobody (privacy points not checked by a lawyer).
+
 Launch steps for the human that are not slices: terms, data processing agreement, data breach plan and the lawyer's review (§14), and a decision on a larger server, because the container limits already add up to 3.75 GB of 4 GB.

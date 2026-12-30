@@ -69,6 +69,19 @@ namespace CoreSuite.Modules.Identity.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("role_id");
 
+                    b.PrimitiveCollection<Guid[]>("SiteIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("site_ids")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.Property<bool>("SiteLimited")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("site_limited");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -118,6 +131,8 @@ namespace CoreSuite.Modules.Identity.Migrations
                     b.ToTable("tenant_invitations", "identity", t =>
                         {
                             t.HasCheckConstraint("ck_tenant_invitations_pending_role", "status <> 'Pending' OR role_id IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_tenant_invitations_site_limit", "site_limited OR cardinality(site_ids) = 0");
                         });
                 });
 
@@ -368,6 +383,19 @@ namespace CoreSuite.Modules.Identity.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("role_id");
 
+                    b.PrimitiveCollection<Guid[]>("SiteIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("site_ids")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.Property<bool>("SiteLimited")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("site_limited");
+
                     b.HasKey("TenantId", "UserId");
 
                     b.HasIndex("UserId")
@@ -376,7 +404,10 @@ namespace CoreSuite.Modules.Identity.Migrations
                     b.HasIndex("TenantId", "RoleId")
                         .HasDatabaseName("ix_tenant_members_tenant_id_role_id");
 
-                    b.ToTable("tenant_members", "identity");
+                    b.ToTable("tenant_members", "identity", t =>
+                        {
+                            t.HasCheckConstraint("ck_tenant_members_site_limit", "site_limited OR cardinality(site_ids) = 0");
+                        });
                 });
 
             modelBuilder.Entity("CoreSuite.Modules.Identity.Tenants.TenantRole", b =>

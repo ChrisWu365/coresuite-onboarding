@@ -33,6 +33,7 @@ public sealed class EmployeesController : AdminControllerBase
     /// <c>search</c> over 254 characters or an unknown enum name.
     /// </summary>
     [RequirePermission(PermissionKey.EmployeesRead)]
+    [OpenToSiteLimited]
     [HttpGet]
     [ProducesResponseType<EmployeePage>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -46,6 +47,7 @@ public sealed class EmployeesController : AdminControllerBase
     /// (<c>403</c> <c>permission_denied</c>). <c>400</c> for a <c>search</c> over 254 characters or an unknown enum name.
     /// </summary>
     [RequirePermission(PermissionKey.EmployeesRead)]
+    [OpenToSiteLimited]
     [HttpGet("ids")]
     [ProducesResponseType<EmployeeSelection>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -77,6 +79,7 @@ public sealed class EmployeesController : AdminControllerBase
     /// personal detail.
     /// </summary>
     [RequirePermission(PermissionKey.EmployeesRead)]
+    [OpenToSiteLimited]
     [HttpGet("choices")]
     [ProducesResponseType<IReadOnlyList<EmployeeChoice>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<EmployeeChoice>>> ListChoices(
@@ -84,6 +87,7 @@ public sealed class EmployeesController : AdminControllerBase
         Ok(await handler.HandleAsync(ct));
 
     [RequirePermission(PermissionKey.EmployeesRead)]
+    [OpenToSiteLimited]
     [HttpGet("{id:guid}")]
     [ProducesResponseType<EmployeeDetail>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

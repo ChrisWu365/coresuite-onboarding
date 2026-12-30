@@ -67,6 +67,12 @@ public sealed class TenantInvitation : AuditableEntity
     /// </summary>
     public bool ByPlatform { get; private set; }
 
+    /// <summary>True when whoever accepts is limited to <see cref="SiteIds"/> (slice 55).</summary>
+    public bool SiteLimited { get; private set; }
+
+    /// <summary>The sites of that limit; always empty without one (check constraint).</summary>
+    public Guid[] SiteIds { get; private set; } = [];
+
     private StateMachine<InvitationStatus, InvitationTrigger> Machine => _machine ??= BuildMachine();
 
     /// <summary>The form Identity compares emails in (trimmed, upper-case), also used for the unique index.</summary>
@@ -88,6 +94,14 @@ public sealed class TenantInvitation : AuditableEntity
             InvitedBy = invitedBy,
             ByPlatform = byPlatform,
         };
+    }
+
+    /// <summary>Limits whoever accepts to these sites (slice 55); no site means nobody.</summary>
+    public TenantInvitation LimitTo(IEnumerable<Guid> siteIds)
+    {
+        SiteLimited = true;
+        SiteIds = [.. siteIds.Distinct()];
+        return this;
     }
 
     /// <summary>True when the invitation is open but its link no longer works. Derived, never stored.</summary>

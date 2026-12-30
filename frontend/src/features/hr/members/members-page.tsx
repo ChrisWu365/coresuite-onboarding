@@ -23,6 +23,7 @@ type Notice = { kind: 'done'; title: string; text: string } | { kind: 'changed' 
 const done: Record<OpenDialog['kind'], Omit<Extract<Notice, { kind: 'done' }>, 'kind'>> = {
   invite: { title: 'Invitation sent', text: 'The email with the link went to the new member. It works for 7 days.' },
   change: { title: 'Role changed', text: 'It applies to their next request.' },
+  limit: { title: 'Saved', text: 'It applies to their next request.' },
   remove: { title: 'Member removed', text: 'They can no longer open this company. Their account and other companies are unchanged.' },
   revoke: { title: 'Invitation revoked', text: 'The link in the email no longer works.' },
   resend: { title: 'Invitation resent', text: 'The earlier link stops working. The new one lasts 7 days.' },
@@ -85,6 +86,8 @@ export function MembersPage() {
             <CardHeader title="Members" actions={<span className="text-[13px] text-muted-foreground">{list.members.length} {list.members.length === 1 ? 'member' : 'members'}</span>} />
             <MembersTable
               members={list.members}
+              sites={list.sites}
+              onLimit={canManage ? (member) => setOpen({ kind: 'limit', member }) : undefined}
               onChangeRole={canManage ? (member) => setOpen({ kind: 'change', member }) : undefined}
               onRemove={canManage ? (member) => setOpen({ kind: 'remove', member }) : undefined}
             />
@@ -97,6 +100,7 @@ export function MembersPage() {
               <InvitationsTable
                 invitations={list.invitations}
                 roles={list.roles}
+                sites={list.sites}
                 ownerRoleId={list.members.find((member) => member.isOwner)?.roleId}
                 onResend={canInvite ? (invitation) => setOpen({ kind: 'resend', invitation }) : undefined}
                 onRevoke={canInvite ? (invitation) => setOpen({ kind: 'revoke', invitation }) : undefined}

@@ -5,11 +5,13 @@ import { EmptyCell } from '@/features/hr/shared/empty-cell'
 import { formatNzDate } from '@/features/hr/shared/format-date-time'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
 import { lockedReason } from './member-rules'
-import type { Invitation, MemberRole } from './members-api'
+import type { Invitation, MemberRole, SiteChoice } from './members-api'
+import { SeesCell } from './sees-cell'
 
 type Props = Readonly<{
   invitations: readonly Invitation[]
   roles: readonly MemberRole[]
+  sites: readonly SiteChoice[]
   /** The id of the Owner role, to word why a row is locked. */
   ownerRoleId: string | undefined
   /** Without `members.invite` there is no actions column (AC-31.15). */
@@ -18,7 +20,7 @@ type Props = Readonly<{
 }>
 
 /** AC-33.15: email, role, who invited, and the expiry or "Expired". An invitation for a role the caller may not give is locked to them. */
-export function InvitationsTable({ invitations, roles, ownerRoleId, onResend, onRevoke }: Props) {
+export function InvitationsTable({ invitations, roles, sites, ownerRoleId, onResend, onRevoke }: Props) {
   const actions = onResend && onRevoke
   return (
     <Table>
@@ -26,6 +28,7 @@ export function InvitationsTable({ invitations, roles, ownerRoleId, onResend, on
         <TableRow className="hover:bg-transparent">
           <TableHead>Email</TableHead>
           <TableHead>Role</TableHead>
+          <TableHead>Sees</TableHead>
           <TableHead>Invited by</TableHead>
           <TableHead>Expires</TableHead>
           {actions && (
@@ -43,6 +46,9 @@ export function InvitationsTable({ invitations, roles, ownerRoleId, onResend, on
               <TableCell className="font-medium whitespace-normal text-foreground [overflow-wrap:anywhere]">{invitation.email}</TableCell>
               <TableCell>
                 <Chip>{invitation.roleName}</Chip>
+              </TableCell>
+              <TableCell>
+                <SeesCell siteLimited={invitation.siteLimited} siteIds={invitation.siteIds} sites={sites} />
               </TableCell>
               <TableCell className="whitespace-normal [overflow-wrap:anywhere]">{invitation.invitedByEmail || <EmptyCell />}</TableCell>
               <TableCell>{invitation.expired ? <StatusBadge kind="invitation" status="Expired" /> : formatNzDate(invitation.expiresAt)}</TableCell>

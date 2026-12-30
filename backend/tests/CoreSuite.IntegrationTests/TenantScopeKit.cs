@@ -1,4 +1,5 @@
 using CoreSuite.Modules.Hr;
+using CoreSuite.Modules.Hr.Tenancy;
 using CoreSuite.SharedKernel;
 using Finbuckle.MultiTenant.Abstractions;
 using Microsoft.EntityFrameworkCore;
@@ -36,7 +37,7 @@ internal static class TenantScopeKit
     {
         var id = tenantId ?? Ambient.Value ?? DefaultTenant.Id;
         scope.ServiceProvider.GetRequiredService<IMultiTenantContextSetter>().MultiTenantContext =
-            new MultiTenantContext<TenantInfo>(new TenantInfo { Id = id, Identifier = id });
+            new MultiTenantContext<TenantInfo>(HrTenant.Of(id, SiteScope.Everyone));
         return scope.ServiceProvider.GetRequiredService<HrDbContext>();
     }
 

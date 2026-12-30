@@ -50,7 +50,8 @@ This folder holds the approved UI redesign (PRD §11). Implementation slices rea
 | `prototype/BulkActions.dc.html` | Select rows, a page or a whole list of employees, then assign a site, assign H&S documents or email H&S links: form, check, result and every failure (State tweak, click-through, prototype strip for access and the next request) | 53 |
 | `prototype/DataExport.dc.html` | Export data: what the file holds, the code dialog with every refusal, the running download and how it can end, the list of exports (State tweak, click-through, prototype strip for the next attempt) | 51 |
 | `prototype/CompanyDeletion.dc.html` | Deleting a company: the dialog with every refusal, the waiting period and its cancellation, the list of deleted companies, what owners and members of a leaving company see (State tweak, click-through, prototype strip for the next attempt) | 60 |
-| `prototype/canvas.json` | Board layout of the canvas, in eighteen pages (one per slice area) | n/a |
+| `prototype/SiteSupervisors.dc.html` | A member limited to sites: the Members page, the limit dialog and the invitation for an owner; dashboard, employee list, a person, no sites yet and a person of another site for the supervisor (State tweak, click-through) | 55 |
+| `prototype/canvas.json` | Board layout of the canvas, in nineteen pages (one per slice area) | n/a |
 | `generator/build.mjs` | Tokens and component helpers every prototype is built from | n/a |
 | `generator/pages.mjs` | Design system, employees and dashboard screens with their mock data | n/a |
 | `generator/screens-*.mjs` | The other screens, by slice | n/a |

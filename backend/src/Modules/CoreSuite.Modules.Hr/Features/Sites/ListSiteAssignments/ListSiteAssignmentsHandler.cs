@@ -1,4 +1,3 @@
-using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,27 +24,25 @@ public sealed class ListSiteAssignmentsHandler(HrDbContext db)
         }
 
         var today = WorkCalendar.Today(DateTimeOffset.UtcNow);
-        var rows = await db.EmployeeSites.AsNoTracking()
+        // Assignment and person in one query: somebody who leaves the member's view in between is simply not in it (AC-55.28).
+        // Name and position are encrypted columns, so the person is loaded as an entity and decrypted on read.
+        var found = await db.EmployeeSites.AsNoTracking()
             .Where(row => row.SiteId == siteId)
-            .OrderByDescending(EmployeeSite.ActiveOn(today))
-            .ThenByDescending(row => row.StartDate)
-            .ThenByDescending(row => row.Id)
+            .Join(db.Employees.AsNoTracking(), row => row.EmployeeId, employee => employee.Id, (row, employee) => new { row, employee })
             .ToListAsync(ct);
+        var rows = found
+            .OrderByDescending(pair => pair.row.IsActiveOn(today))
+            .ThenByDescending(pair => pair.row.StartDate)
+            .ThenByDescending(pair => pair.row.Id);
 
-        // Name and position are encrypted columns: load the employees as entities so they are decrypted on read.
-        var employeeIds = rows.Select(row => row.EmployeeId).Distinct().ToList();
-        var employees = await db.Employees.AsNoTracking()
-            .Where(employee => employeeIds.Contains(employee.Id))
-            .ToDictionaryAsync(employee => employee.Id, ct);
-
-        return Result.Success<IReadOnlyList<SiteAssignmentResponse>>([.. rows.Select(row => new SiteAssignmentResponse(
-            row.Id,
-            row.EmployeeId,
-            employees[row.EmployeeId].FullName,
-            employees[row.EmployeeId].PositionTitle,
-            row.RoleAtSite,
-            row.StartDate,
-            row.EndDate,
-            row.IsActiveOn(today)))]);
+        return Result.Success<IReadOnlyList<SiteAssignmentResponse>>([.. rows.Select(pair => new SiteAssignmentResponse(
+            pair.row.Id,
+            pair.row.EmployeeId,
+            pair.employee.FullName,
+            pair.employee.PositionTitle,
+            pair.row.RoleAtSite,
+            pair.row.StartDate,
+            pair.row.EndDate,
+            pair.row.IsActiveOn(today)))]);
     }
 }

@@ -11,7 +11,7 @@ beforeEach(() => {
   vi.mocked(getAccessToken).mockResolvedValue('token-123')
 })
 
-const payroll = { id: 'r-payroll', name: 'Payroll', assignable: true }
+const payroll = { id: 'r-payroll', name: 'Payroll', assignable: true, limitable: true, siteLimitPermissions: [] }
 
 describe('custom roles on the Members page', () => {
   it('AC-35.22 offers no action on a member the server calls not changeable, and says why', async () => {

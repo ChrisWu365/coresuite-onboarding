@@ -55,9 +55,9 @@ public sealed class ChangeMemberRoleHandler(IdentityDbContext db, CurrentMember 
             return Result.Failure<MemberResponse>(MembersErrors.RoleNotInTenant);
         }
 
-        if (!MemberRules.CanGive(caller, role) || !MemberRules.CanTouch(caller, held))
+        if (Refusal(caller, held, role, membership.SiteLimited) is { } refusal)
         {
-            return Result.Failure<MemberResponse>(MembersErrors.RoleNotAllowed);
+            return Result.Failure<MemberResponse>(refusal);
         }
 
         var email = await db.Users.AsNoTracking().Where(user => user.Id == userId).Select(user => user.Email).SingleAsync(ct) ?? string.Empty;
@@ -74,6 +74,17 @@ public sealed class ChangeMemberRoleHandler(IdentityDbContext db, CurrentMember 
         }
 
         await transaction.CommitAsync(CancellationToken.None);
-        return Result.Success(MembersData.ToResponse(userId, email, role, membership.CreatedAt, actor, userId == actor ? role : caller));
+        return Result.Success(MembersData.ToResponse(membership, email, role, actor, userId == actor ? new HeldRole(role, role.Permissions) : caller));
+    }
+
+    private static Error? Refusal(HeldRole caller, TenantRole held, TenantRole role, bool siteLimited)
+    {
+        if (!MemberRules.CanGive(caller, role) || !MemberRules.CanTouch(caller, held))
+        {
+            return MembersErrors.RoleNotAllowed;
+        }
+
+        // An Owner sees everyone, so the limit has to be removed first (AC-55.3).
+        return siteLimited && role.SystemKey == SystemRole.Owner ? MembersErrors.OwnerNotLimitable : null;
     }
 }

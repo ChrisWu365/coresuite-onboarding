@@ -50,6 +50,9 @@ const withheldValues: Record<WithheldGroup, Parameters<typeof detailOf>[0]> = {
   },
   Health: { onboarding: { ...completeAdminOnboarding, healthProvided: null, healthFollowUpCount: null } },
   Pay: { payRateSet: null },
+  // Only on the employee page, for a member limited to sites (slice 55).
+  Records: {},
+  Contact: {},
 }
 const candidateWith = (...groups: WithheldGroup[]) =>
   detailOf({ status: 'PendingReview', onboarding: completeAdminOnboarding, signature, ...groups.reduce((acc, group) => ({ ...acc, ...withheldValues[group] }), {}), withheld: groups })

@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { listHsDocuments } from '@/api/hs-documents-list-api'
 import { hsDocumentsQueryKey } from '@/api/query-keys'
 import { PageHeader } from '@/components/layout/page-header'
-import { useCan } from '@/components/layout/use-can'
+import { useCan, useSiteLimited } from '@/components/layout/use-can'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -21,7 +21,9 @@ import { Loading } from '@/components/ui/loading'
 
 export function HsDocumentsPage() {
   const [uploading, setUploading] = useState(false)
-  const canManage = useCan('hs.manage')
+  // AC-55.11: an H&S document reaches the whole company, so a limited member changes none.
+  const holdsManage = useCan('hs.manage')
+  const canManage = !useSiteLimited() && holdsManage
   const documents = useQuery({ queryKey: hsDocumentsQueryKey, queryFn: listHsDocuments })
 
   return (

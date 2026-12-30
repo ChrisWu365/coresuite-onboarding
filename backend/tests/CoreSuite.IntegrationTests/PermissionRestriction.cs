@@ -23,7 +23,7 @@ internal sealed class RestrictedMemberFilter(CurrentMember member) : IAsyncActio
         if (context.HttpContext.Request.Headers[Header].ToString() is { Length: > 0 } names)
         {
             var removed = names.Split(',').Select(name => Enum.Parse<PermissionKey>(name)).ToHashSet();
-            member.Set(member.Permissions.Where(permission => !removed.Contains(permission)).ToHashSet());
+            member.Set(member.Permissions.Where(permission => !removed.Contains(permission)).ToHashSet(), member.SiteLimited);
             if (context.ActionDescriptor.EndpointMetadata.OfType<RequirePermissionAttribute>().Any(attribute => removed.Contains(attribute.Permission)))
             {
                 context.Result = new StatusCodeResult(StatusCodes.Status403Forbidden);

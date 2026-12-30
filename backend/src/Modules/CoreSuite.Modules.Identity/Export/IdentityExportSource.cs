@@ -23,7 +23,7 @@ public sealed class IdentityExportSource(IdentityDbContext db) : ITenantExportSo
             where member.TenantId == tenantId
             join user in db.Users on member.UserId equals user.Id
             orderby member.UserId
-            select new { member.UserId, member.RoleId, member.CreatedAt, user.Email }).ToListAsync(ct);
+            select new { member.UserId, member.RoleId, member.CreatedAt, member.SiteLimited, member.SiteIds, user.Email }).ToListAsync(ct);
         var roles = await db.TenantRoles.AsNoTracking().Where(role => role.TenantId == tenantId).OrderBy(role => role.Id).ToListAsync(ct);
         var invitations = await db.TenantInvitations.AsNoTracking().Where(row => row.TenantId == tenantId).OrderBy(row => row.Id).ToListAsync(ct);
         var byPlatform = invitations.Where(row => row.ByPlatform).Select(row => row.Id).ToHashSet();
@@ -46,13 +46,14 @@ public sealed class IdentityExportSource(IdentityDbContext db) : ITenantExportSo
         [
             Table(IdentityExportCatalogue.Company,
                 [[tenant.Id, tenant.Name, tenant.Status, tenant.ReplyTo, tenant.ExpiresAt, tenant.CreatedAt, tenant.UpdatedAt]]),
-            Table(IdentityExportCatalogue.Members, members.Select(row => new object?[] { row.UserId, row.RoleId, row.CreatedAt, row.Email })),
+            Table(IdentityExportCatalogue.Members, members.Select(row => new object?[] { row.UserId, row.RoleId, row.CreatedAt, row.SiteLimited, row.SiteIds.ToList(), row.Email })),
             Table(IdentityExportCatalogue.Roles, roles.Select(RoleRow)),
             Table(IdentityExportCatalogue.Invitations, invitations.Select(row => new object?[]
             {
                 row.Id, row.Email, row.RoleId, row.Status, row.ExpiresAt, row.ByPlatform ? Operator : row.InvitedBy, row.ByPlatform, row.CreatedAt,
                 row.ByPlatform ? Operator : row.CreatedBy, row.UpdatedAt,
                 row.ByPlatform ? OnlyAMember(row.UpdatedBy, everMembers) : row.UpdatedBy,
+                row.SiteLimited, row.SiteIds.ToList(),
             })),
             Table(IdentityExportCatalogue.MemberHistory, history.Select(entry => new object?[]
             {
@@ -80,7 +81,7 @@ public sealed class IdentityExportSource(IdentityDbContext db) : ITenantExportSo
         Guid.TryParse(userId, out var id) && everMembers.Contains(id) ? userId : null;
 
     private static bool IsAboutAMember(AuditAction action) =>
-        action is AuditAction.MemberRemoved or AuditAction.MemberRoleChanged or AuditAction.TwoFactorReset;
+        action is AuditAction.MemberRemoved or AuditAction.MemberRoleChanged or AuditAction.TwoFactorReset or AuditAction.MemberSitesChanged;
 
     private static ExportTable Table(ExportTableSpec spec, IEnumerable<object?[]> rows)
     {

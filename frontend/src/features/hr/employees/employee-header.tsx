@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { formatDate } from '@/features/hr/shared/format-date-time'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
+import { isWithheld } from '@/features/hr/shared/withheld'
 import { OffboardingActions } from './offboarding-actions'
 import type { EmployeeDetail } from './employees-api'
 
@@ -22,6 +23,14 @@ function EmployeeRecordLink({ label, link }: Readonly<{ label: string; link: Non
       </Link>
     </>
   )
+}
+
+/** AC-55.27: a withheld phone says from when it shows; it is never "Not provided". */
+function PhoneFact({ employee: e }: Readonly<{ employee: EmployeeDetail }>) {
+  if (isWithheld(e.withheld, 'Contact')) {
+    return <span className="font-normal text-muted-foreground">{e.contactFrom ? `From ${formatDate(e.contactFrom)}` : 'Hidden'}</span>
+  }
+  return e.phone || <span className="font-normal text-muted-foreground">Not provided</span>
 }
 
 /** AC-22.5: identity, status, where they work and how to reach them, and the page's actions. */
@@ -43,7 +52,8 @@ export function EmployeeHeader({ employee: e, breadcrumb, onEdit }: Props) {
               <span>{formatDate(e.startDate)}</span>
             </>
           )}
-          {!e.candidateId && (
+          {/* With the records withheld a missing candidate link says nothing about where the person came from. */}
+          {!e.candidateId && !isWithheld(e.withheld, 'Records') && (
             <>
               {' · '}
               <span>Imported from a spreadsheet</span>
@@ -75,7 +85,7 @@ export function EmployeeHeader({ employee: e, breadcrumb, onEdit }: Props) {
       facts={
         <>
           <Fact icon={Phone} label="Phone">
-            {e.phone || <span className="font-normal text-muted-foreground">Not provided</span>}
+            <PhoneFact employee={e} />
           </Fact>
           <Fact icon={Mail} label="Email">
             {e.email}

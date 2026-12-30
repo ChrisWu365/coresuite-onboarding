@@ -39,25 +39,27 @@ export function SiteDetailPage({ siteId, peopleAssigned, assignments, currentAss
     queryKey: siteDetailKey(siteId),
     queryFn: () => getSite(siteId),
   })
-  const activation = useSiteDeactivation(site.data, currentAssignments)
   const notFound = site.error instanceof SiteDetailError && site.error.status === 404
+  // AC-55.18: a site that is not the member's any more does not stay on screen from the last read.
+  const data = notFound ? undefined : site.data
+  const activation = useSiteDeactivation(data, currentAssignments)
 
   return (
     <div className="flex flex-col gap-6">
-      {!site.data && <PageHeader title="Site" breadcrumb={[listCrumb]} />}
+      {!data && <PageHeader title="Site" breadcrumb={[listCrumb]} />}
       {site.isPending && <Loading />}
-      {site.isError && !site.data && (
+      {site.isError && !data && (
         <LoadError
           message={notFound ? 'Site not found' : 'Could not load the site. Reload the page to try again.'}
           onRetry={notFound ? undefined : () => void site.refetch()}
         />
       )}
-      {site.data && (
+      {data && (
         <>
           <PageHeader
-            title={site.data.name}
-            breadcrumb={[listCrumb, <span key="current">{site.data.name}</span>]}
-            meta={<StatusBadge kind="activation" status={site.data.isActive ? 'Active' : 'Inactive'} />}
+            title={data.name}
+            breadcrumb={[listCrumb, <span key="current">{data.name}</span>]}
+            meta={<StatusBadge kind="activation" status={data.isActive ? 'Active' : 'Inactive'} />}
             actions={
               canManage && (
                 <>
@@ -75,14 +77,14 @@ export function SiteDetailPage({ siteId, peopleAssigned, assignments, currentAss
             <CardHeader title="Details" />
             <CardContent>
               <dl className="grid gap-4 sm:grid-cols-3">
-                <Field label="Address">{site.data.address || undefined}</Field>
+                <Field label="Address">{data.address || undefined}</Field>
                 {peopleAssigned && <Field label="People assigned">{peopleAssigned}</Field>}
-                <Field label="Updated">{formatDateTime(site.data.updatedAt)}</Field>
+                <Field label="Updated">{formatDateTime(data.updatedAt)}</Field>
               </dl>
             </CardContent>
           </Card>
-          {assignments(site.data)}
-          <SiteFormSheet open={editing} site={site.data} onClose={() => setEditing(false)} />
+          {assignments(data)}
+          <SiteFormSheet open={editing} site={data} onClose={() => setEditing(false)} />
         </>
       )}
     </div>

@@ -8,8 +8,13 @@ internal sealed class TenantInvitationConfiguration : IEntityTypeConfiguration<T
 {
     public void Configure(EntityTypeBuilder<TenantInvitation> builder)
     {
-        builder.ToTable("tenant_invitations", table => table.HasCheckConstraint(
-            "ck_tenant_invitations_pending_role", "status <> 'Pending' OR role_id IS NOT NULL"));
+        builder.ToTable("tenant_invitations", table =>
+        {
+            table.HasCheckConstraint("ck_tenant_invitations_pending_role", "status <> 'Pending' OR role_id IS NOT NULL");
+            table.HasCheckConstraint("ck_tenant_invitations_site_limit", "site_limited OR cardinality(site_ids) = 0");
+        });
+        builder.Property(invitation => invitation.SiteLimited).HasColumnName("site_limited").HasDefaultValue(false);
+        builder.Property(invitation => invitation.SiteIds).HasColumnName("site_ids").HasDefaultValueSql("'{}'");
         builder.HasKey(invitation => invitation.Id);
         builder.Property(invitation => invitation.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(invitation => invitation.TenantId).HasColumnName("tenant_id").HasMaxLength(Tenant.IdMaxLength);

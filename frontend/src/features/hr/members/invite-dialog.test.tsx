@@ -26,7 +26,7 @@ describe('invite dialog', () => {
 
     await dialogClosed()
     expect(await screen.findByText('Invitation sent')).toBeTruthy()
-    expect(api.writes()).toEqual([{ method: 'POST', path: '/api/admin/members/invitations', body: { email: 'dana.lee@example.com', roleId: 'r-admin' } }])
+    expect(api.writes()).toEqual([{ method: 'POST', path: '/api/admin/members/invitations', body: { email: 'dana.lee@example.com', roleId: 'r-admin', siteLimited: false, siteIds: [] } }])
     expect(countOf(api.calls, 'GET', '/api/admin/members')).toBe(2)
     expect(screen.queryByText(/copy/i)).toBeNull()
     expect(screen.queryByText(/https?:\/\//)).toBeNull()

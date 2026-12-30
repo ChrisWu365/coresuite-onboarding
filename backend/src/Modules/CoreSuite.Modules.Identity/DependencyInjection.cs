@@ -8,6 +8,7 @@ using CoreSuite.Modules.Identity.Features.Members.ListMembers;
 using CoreSuite.Modules.Identity.Features.Members.RemoveMember;
 using CoreSuite.Modules.Identity.Features.Members.ResendInvitation;
 using CoreSuite.Modules.Identity.Features.Members.RevokeInvitation;
+using CoreSuite.Modules.Identity.Features.Members.SetMemberSites;
 using CoreSuite.Modules.Identity.Features.Roles.CreateRole;
 using CoreSuite.Modules.Identity.Features.Roles.DeleteRole;
 using CoreSuite.Modules.Identity.Features.Roles.ListRoles;
@@ -108,6 +109,7 @@ public static class DependencyInjection
         services.AddScoped<ChangeMemberRoleHandler>();
         services.AddScoped<RemoveMemberHandler>();
         services.AddScoped<LeaveTenantHandler>();
+        services.AddScoped<SetMemberSitesHandler>();
         // Roles slices (slice 35).
         services.AddScoped<ListRolesHandler>();
         services.AddScoped<CreateRoleHandler>();
@@ -144,6 +146,7 @@ public static class DependencyInjection
         // Validators are found by ValidateRequestAttribute through IValidator<TRequest>.
         services.AddSingleton<IValidator<InviteMemberRequest>, InviteMemberValidator>();
         services.AddSingleton<IValidator<ChangeMemberRoleRequest>, ChangeMemberRoleValidator>();
+        services.AddSingleton<IValidator<SetMemberSitesRequest>, SetMemberSitesValidator>();
         return services;
     }
 

@@ -41,7 +41,7 @@ public sealed class TenantAccessGuard(IdentityDbContext db)
             where member.UserId == user && member.TenantId == tenantId
             join tenant in db.Tenants on member.TenantId equals tenant.Id
             join role in db.TenantRoles on new { member.TenantId, member.RoleId } equals new { role.TenantId, RoleId = role.Id }
-            select new { tenant, role }).AsNoTracking().SingleOrDefaultAsync(cancellationToken);
+            select new { tenant, role, member.SiteLimited, member.SiteIds }).AsNoTracking().SingleOrDefaultAsync(cancellationToken);
 
         if (found is null)
         {
@@ -62,11 +62,16 @@ public sealed class TenantAccessGuard(IdentityDbContext db)
         }
 
         var summary = new TenantSummary(found.tenant.Id, found.tenant.Name, found.tenant.Status, HasAccess: true);
-        // While leaving, the one permission that still means something is the export (AC-60.6).
-        IReadOnlySet<PermissionKey> permissions = leaving
-            ? found.role.Permissions.Where(permission => permission == PermissionKey.CompanyDataExport).ToHashSet()
-            : found.role.Permissions.ToHashSet();
-        return Result.Success(new MemberAccess(summary, permissions));
+        var permissions = SiteLimitRules.Effective(found.role.Permissions, found.SiteLimited);
+        // Of what `me` lists, so also not cut down for a leaving company: the app compares the two.
+        var version = AccessVersion.Of(found.tenant.Id, permissions, found.SiteLimited, found.SiteIds);
+        if (leaving)
+        {
+            // The one permission that still means something is the export (AC-60.6).
+            permissions.IntersectWith([PermissionKey.CompanyDataExport]);
+        }
+
+        return Result.Success(new MemberAccess(summary, permissions, found.SiteLimited, found.SiteIds, version));
     }
 
     /// <summary>

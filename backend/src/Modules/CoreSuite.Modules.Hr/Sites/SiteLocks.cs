@@ -70,7 +70,7 @@ internal static class SiteLocks
     /// <summary>The site's active assignments, locked so a concurrent end of one of them is not overwritten.</summary>
     public static async Task<List<EmployeeSite>> LockActiveAssignmentsAsync(this HrDbContext db, Guid siteId, CancellationToken ct) =>
         // A row ended meanwhile no longer matches once the lock is granted, so it is skipped rather than ended twice.
-        await db.EmployeeSites.FromSql($"SELECT * FROM hr.employee_sites WHERE tenant_id = {db.RequiredTenantId()} AND site_id = {siteId} AND is_active FOR UPDATE").ToListAsync(ct);
+        await db.EmployeeSites.FromSql($"SELECT * FROM hr.employee_sites WHERE tenant_id = {db.RequiredTenantId()} AND site_id = {siteId} AND is_active ORDER BY id FOR UPDATE").ToListAsync(ct);
 
     /// <summary>
     /// The open rows (<c>is_active</c>) of one employee at one site, locked before the "already assigned" check: a scheduled end that

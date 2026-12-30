@@ -21,6 +21,7 @@ public sealed class DocumentsController : AdminControllerBase
     /// permissions, otherwise 403.
     /// </summary>
     [AnyMember]
+    [OpenToSiteLimited]
     [HttpGet("{id:guid}/content")]
     [ProducesResponseType<Stream>(StatusCodes.Status200OK, PdfUploadRules.ContentType, ProofUploadRules.JpegContentType, ProofUploadRules.PngContentType, DocxUploadRules.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

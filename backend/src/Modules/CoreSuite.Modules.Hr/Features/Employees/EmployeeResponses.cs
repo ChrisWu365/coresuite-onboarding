@@ -55,7 +55,9 @@ public sealed record EmployeeLink(Guid Id, string FullName, DateOnly? StartDate,
 /// <c>visaExpiresSoon</c> of <c>payroll</c>. Names, work rights status, phone, emergency contacts, file names and notes typed by HR are always shown. <c>RehireOf</c> is the earlier, ended employment this one continues (<c>null</c> for a first
 /// employment); <c>RehiredAs</c> is the later employment that continues this ended one (<c>null</c> if the person
 /// was not rehired). <c>Version</c> changes with every write to the employee; <c>PUT api/admin/employees/{id}/right-to-work</c>
-/// sends it back, so that a change made from a stale page is refused.
+/// sends it back, so that a change made from a stale page is refused. For a member limited to sites <c>assignments</c> holds only
+/// those at their sites, <c>withheld</c> says what is left out (<c>Records</c>, <c>Contact</c>), and <c>contactFrom</c> is the day
+/// from which a withheld phone and emergency contact are shown; it is <c>null</c> unless <c>Contact</c> is listed.
 /// </summary>
 public sealed record EmployeeDetail(
     Guid Id,
@@ -83,7 +85,8 @@ public sealed record EmployeeDetail(
     EmployeeLink? RehireOf,
     EmployeeLink? RehiredAs,
     IReadOnlyList<WithheldGroup> Withheld,
-    uint Version)
+    uint Version,
+    DateOnly? ContactFrom)
 {
     internal static EmployeeDetail From(
         Employee employee,
@@ -92,7 +95,13 @@ public sealed record EmployeeDetail(
         IReadOnlyList<EmployeeSiteResponse> assignments,
         EmployeeLink? rehireOf,
         EmployeeLink? rehiredAs,
-        DetailAccess access) => new(
+        DetailAccess access)
+    {
+        // Before the first day at one of the member's sites the phone and the emergency contact are not needed (AC-55.27).
+        var contactFrom = access.SiteLimited ? FirstDayAhead(assignments, WorkCalendar.Today(DateTimeOffset.UtcNow)) : null;
+        var contact = contactFrom is null;
+        var records = !access.SiteLimited;
+        return new(
         employee.Id,
         employee.FullName,
         employee.Email,
@@ -100,25 +109,34 @@ public sealed record EmployeeDetail(
         employee.LifecycleStatus,
         employee.StartDate,
         employee.CreatedAt,
-        employee.CandidateId,
+        records ? employee.CandidateId : null,
         access.Personal && employee.DateOfBirth is { } birth ? SensitiveMask.Date(birth) : null,
-        employee.Phone,
+        contact ? employee.Phone : null,
         access.Personal && employee.Address is { } address ? SensitiveMask.Address(address) : null,
-        employee.EmergencyContactName,
-        employee.EmergencyContactPhone,
-        employee.EmergencyContactRelationship,
+        contact ? employee.EmergencyContactName : null,
+        contact ? employee.EmergencyContactPhone : null,
+        contact ? employee.EmergencyContactRelationship : null,
         employee.UpdatedAt,
         employee.OffboardingDate,
         employee.EndDate,
-        employee.OffboardingNotes,
+        records ? employee.OffboardingNotes : null,
         documents,
         [.. history.Select(EmployeeHistoryEntry.From)],
         assignments,
-        EmployeePayrollResponse.From(employee, DateTimeOffset.UtcNow, access),
+        records ? EmployeePayrollResponse.From(employee, DateTimeOffset.UtcNow, access) : null,
         rehireOf,
         rehiredAs,
-        access.Withheld(),
-        employee.Version);
+        contact ? access.Withheld() : [.. access.Withheld(), WithheldGroup.Contact],
+        employee.Version,
+        contactFrom);
+    }
+
+    // The earliest start among the assignments the member sees, when none of them has started yet.
+    private static DateOnly? FirstDayAhead(IReadOnlyList<EmployeeSiteResponse> assignments, DateOnly today)
+    {
+        var first = assignments.Min(row => (DateOnly?)row.StartDate);
+        return first > today ? first : null;
+    }
 }
 
 /// <summary>
@@ -184,6 +202,12 @@ internal static class EmployeeQueries
     /// </summary>
     public static async Task<EmployeeDetail> BuildDetailAsync(this HrDbContext db, Employee employee, DetailAccess access, CancellationToken ct)
     {
+        if (access.SiteLimited)
+        {
+            // Documents, history and the links to other employments are left out for a limited member, and not even read.
+            return EmployeeDetail.From(employee, [], [], await db.ListAssignmentsOfAsync(employee.Id, ct), null, null, access);
+        }
+
         var history = await db.AuditLogs.AsNoTracking()
             .Where(log => log.EntityType == AuditLog.EmployeeEntity && log.EntityId == employee.Id)
             .OrderBy(log => log.OccurredAt)

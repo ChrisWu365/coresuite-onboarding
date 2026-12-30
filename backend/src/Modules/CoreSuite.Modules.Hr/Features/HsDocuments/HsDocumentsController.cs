@@ -25,6 +25,7 @@ namespace CoreSuite.Modules.Hr.Features.HsDocuments;
 public sealed class HsDocumentsController : AdminControllerBase
 {
     [RequirePermission(PermissionKey.HsRead)]
+    [OpenToSiteLimited]
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<HsDocumentResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<HsDocumentResponse>>> List(
@@ -33,12 +34,14 @@ public sealed class HsDocumentsController : AdminControllerBase
 
     /// <summary>A starter induction document (<c>.docx</c>); it carries a marker, so the upload is refused until the wording is replaced.</summary>
     [RequirePermission(PermissionKey.HsRead)]
+    [OpenToSiteLimited]
     [HttpGet("sample")]
     [ProducesResponseType<Stream>(StatusCodes.Status200OK, DocxUploadRules.ContentType)]
     public ActionResult Sample() =>
         File(GetHsDocumentSampleHandler.Handle(), DocxUploadRules.ContentType, GetHsDocumentSampleHandler.FileName);
 
     [RequirePermission(PermissionKey.HsRead)]
+    [OpenToSiteLimited]
     [HttpGet("{id:guid}")]
     [ProducesResponseType<HsDocumentDetailResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -85,6 +88,7 @@ public sealed class HsDocumentsController : AdminControllerBase
 
     /// <summary>Gives the current version to the chosen employees, or to every eligible employee; existing rows are skipped.</summary>
     [RequirePermission(PermissionKey.HsManage)]
+    [OpenToSiteLimited]
     [HttpPost("{id:guid}/assignments")]
     [ProducesResponseType<AssignHsDocumentResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -104,6 +108,7 @@ public sealed class HsDocumentsController : AdminControllerBase
     /// deactivated one, and then nobody is saved.
     /// </summary>
     [RequirePermission(PermissionKey.HsManage)]
+    [OpenToSiteLimited]
     [HttpPost("~/api/admin/employees/bulk/hs-documents")]
     [ProducesResponseType<BulkResult>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -122,6 +127,7 @@ public sealed class HsDocumentsController : AdminControllerBase
     /// <c>400</c> under <c>employeeIds</c> (1 to 500 distinct).
     /// </summary>
     [RequirePermission(PermissionKey.HsManage)]
+    [OpenToSiteLimited]
     [HttpPost("~/api/admin/employees/bulk/hs-links/email")]
     [ProducesResponseType<BulkResult>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -131,6 +137,7 @@ public sealed class HsDocumentsController : AdminControllerBase
 
     /// <summary>Every H&amp;S acknowledgement row of one employee, all versions, by title then newest version first.</summary>
     [RequirePermission(PermissionKey.HsRead)]
+    [OpenToSiteLimited]
     [HttpGet("~/api/admin/employees/{employeeId:guid}/hs-acknowledgements")]
     [ProducesResponseType<IReadOnlyList<EmployeeHsAcknowledgementResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -150,6 +157,7 @@ public sealed class HsDocumentsController : AdminControllerBase
 
     /// <summary>Queues an email with a fresh H&amp;S link for the background sender; one waiting email per employee.</summary>
     [RequirePermission(PermissionKey.HsManage)]
+    [OpenToSiteLimited]
     [HttpPost("~/api/admin/employees/{employeeId:guid}/hs-link/email")]
     [ProducesResponseType<HsLinkEmailQueuedResponse>(StatusCodes.Status202Accepted)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

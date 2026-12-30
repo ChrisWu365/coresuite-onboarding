@@ -167,7 +167,7 @@ describe('resend and revoke', () => {
     signInAs('Admin')
     serveMembers({
       members: [{ ...me, roleId: 'r-admin', roleName: 'Admin', isOwner: false }, sam, jo],
-      roles: [{ id: 'r-owner', name: 'Owner', assignable: false }, { id: 'r-admin', name: 'Admin', assignable: true }, { id: 'r-member', name: 'Member', assignable: true }],
+      roles: [{ id: 'r-owner', name: 'Owner', assignable: false, limitable: false, siteLimitPermissions: [] }, { id: 'r-admin', name: 'Admin', assignable: true, limitable: true, siteLimitPermissions: [] }, { id: 'r-member', name: 'Member', assignable: true, limitable: true, siteLimitPermissions: [] }],
     })
     renderApp('/app/members')
     await screen.findByText(jo.email)
