@@ -7,6 +7,16 @@ What the agents decided while you were away and you may want to know. Newest fir
 - **Legal**: a New Zealand employment lawyer checks every item marked *Legal* below.
 - End autonomous mode (`AGENTS.md` §4).
 
+## Slice 63: Encrypted notes (2026-12-30)
+
+- Merged with your approval (pull request #23), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/63-encrypted-notes.md`.
+- **What changed**: the reasons HR types when it asks a candidate for changes or closes one are encrypted in the database, and so are their copies in the history. Screens, emails and the export are the same, and the same people see the notes.
+- **Before the deploy** (*data loss risk*): the first start encrypts the old notes and removes their readable text. After that, the only way back to an older version is the backup from before, and everything entered since is lost. Read "Encrypted notes" in `deploy/README.md` and check that you hold the `DATA_ENCRYPTION_KEY`. To undo before the first deploy: revert the merge.
+- The site answers nobody during that change: about 1.5 seconds for 2,000 people on your PC, not measured on a small server.
+- *Privacy*: old backups keep the readable notes for up to about 6 months (the backups themselves are encrypted), and emails that were sent stay in the mailboxes.
+- *Privacy*: the key is on the same server. This protects a copied database, not a server that somebody took over.
+- *Privacy*: the old and new pay amounts in the history of an approval are encrypted too. Still readable in the database: a candidate's pay rate, the names of uploaded files, and the reasons you type as platform administrator. No slice covers these yet.
+
 ## Slice 60: Deleting a company that has left (2026-12-30)
 
 - Merged with your approval (pull request #21), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/60-customer-data-deletion.md`. To undo: revert the merge before the first company is being deleted. Later, the older code does not know the status of a leaving company, and going back in the database loses the proofs.
@@ -26,7 +36,7 @@ What the agents decided while you were away and you may want to know. Newest fir
 
 - Merged with your approval (pull request #19), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/51-customer-data-export-and-deletion.md`. To undo: revert the merge; going back in the database only loses the list of past exports.
 - **What an Owner can do now**: download everything the company has in CoreSuite as one ZIP file, with every table as JSON and CSV and all files. It is made during the download and never stored on the server. It needs a new authenticator code, every Owner gets an email, and the view log gets an entry for every person in it.
-- **Only the export was built.** Deleting a company that has left is slice 60 (above), encrypting the notes HR types is slice 63 (draft).
+- **Only the export was built.** Deleting a company that has left is slice 60 (above), encrypting the notes HR types is slice 63 (above).
 - *Permission*: Owners can export, Admins cannot. A custom role can get the right only together with all personal details and the view log.
 - *Legal*, not checked by a lawyer: the company must keep its own records (wages and time 6 years, tax 7 years), and CoreSuite keeps nothing after it leaves. The periods come from official pages, mostly from search excerpts: `docs/rules/reference/data-retention.md`.
 - *Legal*, not checked by a lawyer: your own notes about a company, such as the reason for a suspension, are not in its export. The README in the ZIP says so.
@@ -118,7 +128,7 @@ What the agents decided while you were away and you may want to know. Newest fir
 - HR can close a candidate who signed, with one of three outcomes. Merged with your approval (pull request #5), not deployed. To undo after the merge: revert the merge commit; undoing the migration deletes the recorded outcomes (*data loss*).
 - *Legal*, not checked by a lawyer: someone who accepted an offer already counts as an employee in New Zealand (Employment Relations Act 2000, sections 5 and 6). The app only records what happened and never says that the agreement ended. The law text was read in search results, not on the official page.
 - *Legal*: "a condition was not met" is only safe when the signed agreement states that condition. The sample agreement now has a heading for it; a company's own template must be checked.
-- *Privacy*: everyone who can open the candidate sees the outcome and the note, for example "right to work". The chosen condition is stored encrypted. Notes are not encrypted, like every note before this slice; for "another condition" the note names it.
+- *Privacy*: everyone who can open the candidate sees the outcome and the note, for example "right to work". The chosen condition is stored encrypted. Notes are encrypted since slice 63; for "another condition" the note names it.
 - Closing cancels an unsent "onboarding complete" email, and the candidate can no longer download the signed documents. HR sends copies when asked.
 - Fixed on the way: HR could overwrite the signed agreement PDF of a candidate with an upload (possible since slice 14).
 - `node scripts/e2e.mjs` now also works from a git worktree.
