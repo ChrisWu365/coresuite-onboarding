@@ -51,6 +51,7 @@ This folder holds the approved UI redesign (PRD §11). Implementation slices rea
 | `prototype/DataExport.dc.html` | Export data: what the file holds, the code dialog with every refusal, the running download and how it can end, the list of exports (State tweak, click-through, prototype strip for the next attempt) | 51 |
 | `prototype/CompanyDeletion.dc.html` | Deleting a company: the dialog with every refusal, the waiting period and its cancellation, the list of deleted companies, what owners and members of a leaving company see (State tweak, click-through, prototype strip for the next attempt) | 60 |
 | `prototype/SiteSupervisors.dc.html` | A member limited to sites: the Members page, the limit dialog and the invitation for an owner; dashboard, employee list, a person, no sites yet and a person of another site for the supervisor (State tweak, click-through) | 55 |
+| `prototype/GlobalSearch.dc.html` | The search box: button, empty, results, more than 5, email rule, loading, slow, failed, no match, limited member, role without an area, access changed, unsaved form, list that took over the text (State tweak, click-through, prototype strip for the member and the next search) | 59 |
 | `prototype/canvas.json` | Board layout of the canvas, in nineteen pages (one per slice area) | n/a |
 | `generator/build.mjs` | Tokens and component helpers every prototype is built from | n/a |
 | `generator/pages.mjs` | Design system, employees and dashboard screens with their mock data | n/a |

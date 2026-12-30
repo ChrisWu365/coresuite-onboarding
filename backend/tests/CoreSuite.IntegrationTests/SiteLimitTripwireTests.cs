@@ -19,7 +19,7 @@ public class SiteLimitTripwireTests(ApiFactory factory)
         "POST api/admin/employees/{employeeId:guid}/hs-link/email",
         "GET api/admin/dashboard/overview", "GET api/admin/dashboard/attention-counts",
         "GET api/admin/sites", "GET api/admin/sites/{id:guid}", "GET api/admin/sites/{id:guid}/assignments",
-        "POST api/admin/members/leave",
+        "GET api/admin/search", "POST api/admin/members/leave",
     ];
 
     // A limited connection writes these four tables only.

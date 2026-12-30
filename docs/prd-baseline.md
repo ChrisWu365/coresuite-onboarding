@@ -188,4 +188,6 @@ Change (agent, autonomous mode, 2026-12-30, slice 51): slice 51 is the export on
 
 Change (agent, autonomous mode, 2026-12-30, slice 55): a member, whatever their role, can be limited to chosen sites. A limited member sees only people with an active or planned assignment there, and may assign H&S documents to them and email them their H&S link. Candidates, contracts, pay, personal details, history and settings stay closed to them. An owner is never limited, and no site means nobody (privacy points not checked by a lawyer).
 
+Change (agent, autonomous mode, 2026-12-30, slice 59): global search covers employees, candidates, sites and the titles of H&S documents and contract templates, each only with its own `read` permission. Files of a person are not searched, because a file name can hold health details.
+
 Launch steps for the human that are not slices: terms, data processing agreement, data breach plan and the lawyer's review (§14), and a decision on a larger server, because the container limits already add up to 3.75 GB of 4 GB.

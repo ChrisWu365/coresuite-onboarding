@@ -10,7 +10,9 @@ internal static class ListSearch
 
     private const int MaxPage = 1_000_000;
     private const int MaxSearchLength = 254;
-    private const string Escape = "\\";
+
+    /// <summary>The escape character of the patterns made here.</summary>
+    public const string Escape = "\\";
 
     /// <summary>Why the query is refused; null when it is not.</summary>
     public static Error? Refusal(int page, string? search) =>
@@ -40,14 +42,30 @@ internal static class ListSearch
             return people;
         }
 
-        // The wildcard characters of LIKE are ordinary characters of a name.
-        var pattern = $"%{text.Replace(Escape, Escape + Escape).Replace("%", Escape + "%").Replace("_", Escape + "_")}%";
+        var pattern = PatternOf(text);
         var fingerprint = text.Contains('@') ? protector.FingerprintOf(text) : null;
         return people.Where(person =>
             EF.Functions.ILike(EF.Property<string>(person, "FullName"), pattern, Escape)
             || EF.Functions.ILike(EF.Property<string>(person, "PositionTitle"), pattern, Escape)
             || (fingerprint != null && EF.Property<string>(person, PersonEmails.IndexColumn) == fingerprint));
     }
+
+    /// <summary>The LIKE pattern of a part of a value, for <see cref="Escape"/>.</summary>
+    public static string PatternOf(string text) => $"%{Escaped(text)}%";
+
+    /// <summary>
+    /// The LIKE patterns of a word of a value starting with the text: at the beginning, or after a space, hyphen,
+    /// apostrophe or opening bracket (AC-59.7).
+    /// </summary>
+    public static (string First, string Space, string Hyphen, string Apostrophe, string Quote, string Bracket) WordStartsOf(string text)
+    {
+        var start = $"{Escaped(text)}%";
+        return (start, $"% {start}", $"%-{start}", $"%'{start}", $"%\u2019{start}", $"%({start}");
+    }
+
+    // The wildcard characters of LIKE are ordinary characters of a name.
+    private static string Escaped(string text) =>
+        text.Replace(Escape, Escape + Escape).Replace("%", Escape + "%").Replace("_", Escape + "_");
 
     /// <summary>
     /// The collation names are ordered by: alphabetical whatever the case, a macron letter beside its plain letter. The

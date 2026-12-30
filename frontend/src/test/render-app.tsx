@@ -8,14 +8,14 @@ import { emptyBody } from './paged'
 import { currentRole, inRole } from './roles'
 
 /** Renders the real route tree at `path`, the way main.tsx does, on an in-memory history. */
-export function renderApp(path: string) {
+export function renderApp(path: string, client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: [path] }),
     ...routerDefaults,
   })
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )

@@ -70,6 +70,8 @@ public class WithholdingSafetyTests(ApiFactory factory)
         ["api/admin/hs-documents/sample"] = ["/api/admin/hs-documents/sample"],
         ["api/admin/hs-documents/{id:guid}"] = [$"/api/admin/hs-documents/{hs}"],
         ["api/admin/employees/{employeeid:guid}/hs-acknowledgements"] = [$"/api/admin/employees/{worker.EmployeeId}/hs-acknowledgements"],
+        // The worker's name, so their row is in the answer (slice 59).
+        ["api/admin/search"] = [SearchKit.UrlFor("Jane")],
         ["api/admin/sites"] = ["/api/admin/sites"],
         ["api/admin/sites/{id:guid}"] = [$"/api/admin/sites/{site}"],
         ["api/admin/sites/{id:guid}/assignments"] = [$"/api/admin/sites/{site}/assignments"],

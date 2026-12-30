@@ -127,6 +127,43 @@ public class ObservabilityPrivacyTests(ApiFactory factory)
     }
 
     [Fact]
+    [Trait("AC", "AC-59.12")]
+    [Trait("AC", "AC-59.10")]
+    public async Task No_log_entry_of_the_global_search_holds_the_name_or_email_searched_for()
+    {
+        var name = $"Sought{Guid.NewGuid():N}";
+        var email = $"sought-{Guid.NewGuid():N}@example.com";
+        using var admin = await factory.CreateApiClientAsync(ApiFactory.AdminEmail, factory.AdminPassword);
+        using var capture = factory.Logs.Start();
+
+        foreach (var text in new[] { name, email })
+        {
+            using var found = await admin.GetAsync(SearchKit.UrlFor(text));
+            Assert.Equal(HttpStatusCode.OK, found.StatusCode);
+        }
+
+        using var refused = await admin.GetAsync(SearchKit.UrlFor($"{name}{new string('a', 255)}"));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        factory.Faults.Table = "employees";
+        try
+        {
+            using var failed = await admin.GetAsync(SearchKit.UrlFor(email));
+            Assert.False(failed.IsSuccessStatusCode, $"The failing table answered {(int)failed.StatusCode}.");
+        }
+        finally
+        {
+            factory.Faults.Table = null;
+        }
+
+        var entries = factory.Logs.Entries.ToList();
+        Assert.Contains(entries, entry => entry.Exception is not null);
+        foreach (var value in new[] { name, email, Uri.EscapeDataString(email) })
+        {
+            Assert.DoesNotContain(entries, entry => entry.AllText.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    [Fact]
     [Trait("AC", "AC-54.19")]
     public async Task No_log_entry_of_an_import_holds_a_value_heading_or_file_name()
     {

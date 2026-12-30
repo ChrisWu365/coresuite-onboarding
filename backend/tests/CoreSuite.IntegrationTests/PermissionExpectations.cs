@@ -66,6 +66,7 @@ internal static class PermissionExpectations
         ["POST api/admin/contracts/{id:guid}/send"] = ["contracts.manage"],
         ["POST api/admin/contracts/{id:guid}/signed"] = ["contracts.manage"],
         ["POST api/admin/contracts/{id:guid}/cancel"] = ["contracts.manage"],
+        ["GET api/admin/search"] = [], // any member: the handler answers only the areas held (slice 59)
         ["GET api/admin/dashboard/overview"] = [],
         ["GET api/admin/dashboard/attention-counts"] = [],
         ["GET api/admin/dashboard/activity"] = [],
