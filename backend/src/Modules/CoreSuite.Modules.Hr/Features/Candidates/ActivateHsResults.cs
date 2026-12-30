@@ -5,7 +5,7 @@ using CoreSuite.Modules.Hr.HsDocuments;
 using CoreSuite.Modules.Hr.Outbox;
 using Microsoft.EntityFrameworkCore;
 
-namespace CoreSuite.Modules.Hr.Features.Candidates.Activate;
+namespace CoreSuite.Modules.Hr.Features.Candidates;
 
 /// <summary>A locked H&amp;S version the candidate completed in the induction.</summary>
 internal sealed record CompletedHsVersion(Guid HsDocumentId, int Version, DateTimeOffset CompletedAt);
@@ -47,31 +47,38 @@ internal static class ActivateHsResults
     }
 
     /// <summary>
-    /// A document published after the invite, or a mandatory document created since, was never shown to the candidate: the new
-    /// employee gets a <c>Pending</c> row and one link email. The document rows are locked together (<c>FOR UPDATE</c>, in id order)
-    /// so a publish at the same moment either lands before this read or retargets this employee after. All rows are written before
-    /// the email is queued: queueing between two documents could deadlock with an assignment of the later one.
+    /// Locks (<c>FOR UPDATE</c>, in id order, in one statement) every H&amp;S document this activation writes a row for: the active
+    /// mandatory ones and the completed ones. Taken before the first acknowledgement is inserted, whose foreign key holds a key
+    /// share of its document: two activations that inserted first and locked afterwards would wait for each other forever, and
+    /// so would an assignment that holds a completed, no longer mandatory document and waits for a mandatory one.
     /// </summary>
-    public static async Task AssignNewerHsDocumentsAsync(
-        this HrDbContext db, Employee employee, HashSet<(Guid DocumentId, int Version)> acknowledged, string actor, AuditClock clock, CancellationToken ct)
+    public static async Task<List<HsDocument>> LockActivationDocumentsAsync(
+        this HrDbContext db, IEnumerable<CompletedHsVersion> completed, CancellationToken ct)
     {
         var mandatory = await db.HsDocuments.AsNoTracking()
             .Where(HsDocument.IsActiveMandatory)
             .Select(document => document.Id)
-            .ToArrayAsync(ct);
+            .ToListAsync(ct);
+        return await db.LockHsDocumentsByIdAsync([.. mandatory.Union(completed.Select(result => result.HsDocumentId))], ct);
+    }
+
+    /// <summary>
+    /// A document published after the invite, or a mandatory document created since, was never shown to the candidate: the new
+    /// employee gets a <c>Pending</c> row and one link email. The documents are the locked ones, so a publish either landed before
+    /// or retargets this employee after. All rows are written before the email is queued: queueing between two documents could
+    /// deadlock with an assignment of the later one. Returns whether an email was queued.
+    /// </summary>
+    public static async Task<bool> AssignNewerHsDocumentsAsync(
+        this HrDbContext db, Employee employee, IEnumerable<HsDocument> locked, HashSet<(Guid DocumentId, int Version)> acknowledged,
+        string actor, AuditClock clock, CancellationToken ct)
+    {
         var added = false;
-        foreach (var document in await db.LockHsDocumentsByIdAsync(mandatory, ct))
+        foreach (var document in MandatoryHs.Missing(locked, acknowledged))
         {
-            if (document.AppliesToNewWorkers && !acknowledged.Contains((document.Id, document.CurrentVersion)))
-            {
-                var written = await db.WriteCurrentVersionRowsAsync(document, [employee.Id], actor, clock.Next(), ct);
-                added |= written.Added.Count > 0;
-            }
+            var written = await db.WriteCurrentVersionRowsAsync(document, [employee.Id], actor, clock.Next(), ct);
+            added |= written.Added.Count > 0;
         }
 
-        if (added)
-        {
-            await db.QueueHsLinksAsync([employee.Id], clock.Next(), ct);
-        }
+        return added && (await db.QueueHsLinksAsync([employee.Id], clock.Next(), ct)).Count > 0;
     }
 }

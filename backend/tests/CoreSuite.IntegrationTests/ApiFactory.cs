@@ -96,6 +96,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Makes reads of one table fail like a lock timeout while a test has it set (see <see cref="FaultingReads"/>). Reset it when done.</summary>
     public FaultingReads Faults { get; } = new();
 
+    /// <summary>Hooks around the statements and commits of the HR context (slice 62). Reset them when done.</summary>
+    public ActivationFaults ActivationFaults { get; } = new();
+
     /// <summary>The commands the HR context has sent since the host started (slice 52, AC-52.14).</summary>
     public StatementCounter Statements { get; } = new();
 
@@ -155,7 +158,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             services.AddSingleton<IStartupFilter>(ClientAddress).AddRestrictedMemberFilter();
             services.AddSingleton<ILoggerProvider>(Logs);
-            services.ConfigureDbContext<HrDbContext>(options => options.AddInterceptors(Timeouts, Faults, Statements));
+            services.ConfigureDbContext<HrDbContext>(options => options.AddInterceptors(Timeouts, Faults, Statements, ActivationFaults));
             services.ConfigureDbContext<IdentityDbContext>(options => options.AddInterceptors(Timeouts, Faults, IdentityStatements));
             services.RemoveAll<FieldEncryptionInterceptor>();
             services.AddSingleton(_encryption ??= new(new AesGcmFieldProtector(Convert.FromBase64String(DataEncryptionKey))));

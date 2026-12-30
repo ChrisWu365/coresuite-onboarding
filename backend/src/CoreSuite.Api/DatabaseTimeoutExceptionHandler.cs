@@ -5,7 +5,7 @@ using Npgsql;
 namespace CoreSuite.Api;
 
 /// <summary>
-/// A lock wait that hit <c>lock_timeout</c> (55P03) or a query that hit <c>statement_timeout</c> (57014) means the database is busy, not
+/// A lock wait that hit <c>lock_timeout</c> (55P03), a query that hit <c>statement_timeout</c> (57014) or a deadlock PostgreSQL ended (40P01) means the database is busy, not
 /// that the request is wrong: it is answered 503 so the client can retry. A client that closed the request does not reach this: Npgsql
 /// turns that cancellation into an <see cref="OperationCanceledException"/>, so a <see cref="PostgresException"/> 57014 is always the
 /// server's own <c>statement_timeout</c>. The exception is searched through its inner exceptions because EF
@@ -56,11 +56,15 @@ public sealed partial class DatabaseTimeoutExceptionHandler(IProblemDetailsServi
         });
     }
 
+    private static readonly string[] BusyStates =
+        [PostgresErrorCodes.LockNotAvailable, PostgresErrorCodes.QueryCanceled, PostgresErrorCodes.DeadlockDetected];
+
     private static PostgresException? TimeoutIn(Exception? exception)
     {
         for (; exception is not null; exception = exception.InnerException)
         {
-            if (exception is PostgresException { SqlState: PostgresErrorCodes.LockNotAvailable or PostgresErrorCodes.QueryCanceled } timeout)
+            // 40P01: a deadlock that PostgreSQL ended; nothing was saved and trying again is right.
+            if (exception is PostgresException timeout && BusyStates.Contains(timeout.SqlState))
             {
                 return timeout;
             }

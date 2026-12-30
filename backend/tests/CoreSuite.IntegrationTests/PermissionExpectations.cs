@@ -41,6 +41,8 @@ internal static class PermissionExpectations
         ["GET api/admin/candidates"] = ["candidates.read"],
         ["GET api/admin/candidates/{id:guid}"] = ["candidates.read"],
         ["GET api/admin/candidates/next-to-activate"] = ["candidates.manage", "sensitive_data.read"],
+        ["GET api/admin/candidates/ready-ids"] = ["candidates.manage", "sensitive_data.read"],
+        ["POST api/admin/candidates/bulk/activate"] = ["candidates.manage", "sensitive_data.read"],
         ["POST api/admin/candidates"] = ["candidates.manage"],
         ["POST api/admin/candidates/{id:guid}/link"] = ["candidates.manage"],
         ["POST api/admin/candidates/{id:guid}/request-changes"] = ["candidates.manage"],

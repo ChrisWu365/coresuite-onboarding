@@ -52,7 +52,8 @@ This folder holds the approved UI redesign (PRD §11). Implementation slices rea
 | `prototype/CompanyDeletion.dc.html` | Deleting a company: the dialog with every refusal, the waiting period and its cancellation, the list of deleted companies, what owners and members of a leaving company see (State tweak, click-through, prototype strip for the next attempt) | 60 |
 | `prototype/SiteSupervisors.dc.html` | A member limited to sites: the Members page, the limit dialog and the invitation for an owner; dashboard, employee list, a person, no sites yet and a person of another site for the supervisor (State tweak, click-through) | 55 |
 | `prototype/GlobalSearch.dc.html` | The search box: button, empty, results, more than 5, email rule, loading, slow, failed, no match, limited member, role without an area, access changed, unsaved form, list that took over the text (State tweak, click-through, prototype strip for the member and the next search) | 59 |
-| `prototype/canvas.json` | Board layout of the canvas, in nineteen pages (one per slice area) | n/a |
+| `prototype/BulkActivation.dc.html` | Select candidates who are ready and activate them: selection on every tab, the check with reasons, progress, result, partly refused, stopped by hand, lost connection, permission taken away, nobody left (State tweak, click-through, prototype strip for the member and the next run) | 62 |
+| `prototype/canvas.json` | Board layout of the canvas, in twenty-one pages (one per slice area) | n/a |
 | `generator/build.mjs` | Tokens and component helpers every prototype is built from | n/a |
 | `generator/pages.mjs` | Design system, employees and dashboard screens with their mock data | n/a |
 | `generator/screens-*.mjs` | The other screens, by slice | n/a |

@@ -38,6 +38,7 @@ public class WithholdingSafetyTests(ApiFactory factory)
         ["api/admin/members"] = ["/api/admin/members"], // emails and role names only; no withheld value
         ["api/admin/candidates"] = ["/api/admin/candidates"],
         ["api/admin/candidates/next-to-activate"] = ["/api/admin/candidates/next-to-activate"],
+        ["api/admin/candidates/ready-ids"] = ["/api/admin/candidates/ready-ids"], // ids only; refused as activating is
         ["api/admin/candidates/{id:guid}"] = [$"/api/admin/candidates/{worker.CandidateId}"],
         ["api/admin/candidates/{id:guid}/hs-acknowledgement"] = [$"/api/admin/candidates/{worker.CandidateId}/hs-acknowledgement"],
         ["api/admin/candidates/{id:guid}/sensitive-views"] = [$"/api/admin/candidates/{worker.CandidateId}/sensitive-views"],
@@ -125,7 +126,8 @@ public class WithholdingSafetyTests(ApiFactory factory)
                 }
 
                 // Slice 48: the next candidate is refused as activating is, because it tells whose visa has expired.
-                if (url.EndsWith("/next-to-activate", StringComparison.Ordinal) && !access.Holds(WithheldGroup.Personal))
+                if ((url.EndsWith("/next-to-activate", StringComparison.Ordinal) || url.EndsWith("/ready-ids", StringComparison.Ordinal))
+                    && !access.Holds(WithheldGroup.Personal))
                 {
                     Assert.True(response.StatusCode == HttpStatusCode.Forbidden, $"{where} answered {(int)response.StatusCode}.");
                     continue;

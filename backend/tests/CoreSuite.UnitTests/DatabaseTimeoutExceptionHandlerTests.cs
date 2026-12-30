@@ -38,6 +38,7 @@ public class DatabaseTimeoutExceptionHandlerTests
     {
         Postgres(PostgresErrorCodes.LockNotAvailable),
         Postgres(PostgresErrorCodes.QueryCanceled),
+        Postgres(PostgresErrorCodes.DeadlockDetected),
         new DbUpdateException("save", Postgres(PostgresErrorCodes.LockNotAvailable)),
         new InvalidOperationException("outer", new InvalidOperationException("mid", Postgres(PostgresErrorCodes.QueryCanceled))),
         new InvalidOperationException("outer", new DbUpdateException("save", Postgres(PostgresErrorCodes.LockNotAvailable))),

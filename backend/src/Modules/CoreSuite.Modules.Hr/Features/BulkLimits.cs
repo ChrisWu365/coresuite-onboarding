@@ -9,17 +9,20 @@ public static class BulkLimits
 
     public const int MaxHsDocuments = 20;
 
-    /// <summary>The chosen people of a bulk action: 1 to <see cref="MaxPeople"/> distinct ids.</summary>
-    public static void BulkPeople<T>(this IRuleBuilder<T, Guid[]?> rule) =>
+    /// <summary>The most candidates one request activates; a check takes <see cref="MaxPeople"/>.</summary>
+    public const int MaxActivations = 25;
+
+    /// <summary>The chosen people of a bulk action: 1 to <paramref name="max"/> distinct ids.</summary>
+    public static void BulkPeople<T>(this IRuleBuilder<T, Guid[]?> rule, string noun = "employee", int max = MaxPeople) =>
         rule.Custom((ids, context) =>
         {
             if (ids is not { Length: > 0 })
             {
-                context.AddFailure("Select at least one employee.");
+                context.AddFailure($"Select at least one {noun}.");
             }
-            else if (ids.Distinct().Count() > MaxPeople)
+            else if (ids.Distinct().Count() > max)
             {
-                context.AddFailure($"Select at most {MaxPeople} employees at a time.");
+                context.AddFailure($"Select at most {max} {noun}s at a time.");
             }
         });
 }
