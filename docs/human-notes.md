@@ -7,6 +7,17 @@ What the agents decided while you were away and you may want to know. Newest fir
 - **Legal**: a New Zealand employment lawyer checks every item marked *Legal* below.
 - End autonomous mode (`AGENTS.md` §4).
 
+## Slice 55: Site supervisors (2026-12-30)
+
+- Merged with your approval (pull request #25), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/55-site-supervisors.md`.
+- **What you can do now**: limit a member to some sites, under Members ("Limit to sites") or in the invitation. They then see only the people at these sites: name, position, status, phone, email and emergency contact. They can assign H&S documents to them and email them their H&S links. Members you have now keep the access they have.
+- **What they never see**: candidates, contracts, pay, visa, bank and health details, personal files, history. They cannot move people between sites. This holds for every role except Owner, whatever else the role allows; the dialog says so. More can be opened later, one permission at a time.
+- *Privacy*, not checked by a lawyer: a person who starts later shows at once with name, position, email and date, but phone and emergency contact only from the first day. A person whose assignment ended, or who left, is not shown.
+- *Privacy*: a limited member can email an H&S link but not copy one, because a copied link works for 7 days without a sign-in.
+- A limit without any site means that the member sees nobody. An Owner can never be limited, and nobody can limit themselves.
+- **Going back after the deploy**: older code would show no people to anyone, not too many. Deploy the newer version again, or restore the backup from before. To undo before the first deploy: revert the merge.
+- *Not tested in a real browser*: what a limited member sees, because the browser test setup sends no email and so has no second account. Tests against the real API and database cover the limit.
+
 ## Slice 63: Encrypted notes (2026-12-30)
 
 - Merged with your approval (pull request #23), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/63-encrypted-notes.md`.
