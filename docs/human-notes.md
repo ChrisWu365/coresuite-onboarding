@@ -7,6 +7,17 @@ What the agents decided while you were away and you may want to know. Newest fir
 - **Legal**: a New Zealand employment lawyer checks every item marked *Legal* below.
 - End autonomous mode (`AGENTS.md` §4).
 
+## Slice 59: Global search (2026-12-30)
+
+- Merged with your approval (pull request #27), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/59-global-search.md`. To undo: revert the merge; there is no database change.
+- **What everyone can do now**: search from every page of the company workspace, with the button or Ctrl + /. It finds employees, candidates, sites, H&S documents and contract templates, each only for members who may already see them. Site supervisors find only their own people and sites.
+- *Privacy*: files of a person are not searched, because a file name can name an illness.
+- Former employees and closed candidates are found too, with their status. Among equally good matches, current people come first.
+- Only a whole email address finds a person, as in the lists, because addresses are encrypted.
+- **Macrons**: "Mahuta" does not find "Māhuta", in the search and in the lists. It can be changed for both; no slice covers it yet.
+- *Privacy*: the search text never goes into the address or a log. When someone opens the full list from a search, the browser tab remembers the text in its history entry, as the lists already do.
+- *Not tested in a real browser*: what a site supervisor sees in the search.
+
 ## Slice 55: Site supervisors (2026-12-30)
 
 - Merged with your approval (pull request #25), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/55-site-supervisors.md`.
@@ -121,7 +132,7 @@ What the agents decided while you were away and you may want to know. Newest fir
 - Searching by a part of an email address no longer works; a whole address does. Addresses are encrypted, and matching parts would need weaker protection or decrypting everyone on each search. Undo: not advised.
 - The web server wrote the full address of failed requests to its error log. With search on the server that could hold names, so everything after the "?" is now left out (privacy).
 - "Assign employee" on a site no longer offers people who have left; the server refused them before.
-- Global search is now slice 59 (draft).
+- Global search became slice 59 (above).
 
 ## Slice 50: Alerts and outside check (2026-12-29)
 
