@@ -7,13 +7,23 @@ What the agents decided while you were away and you may want to know. Newest fir
 - **Legal**: a New Zealand employment lawyer checks every item marked *Legal* below.
 - End autonomous mode (`AGENTS.md` §4).
 
+## Slice 64: A test mailbox for the browser tests (2027-01-01)
+
+- Merged with your approval (pull request #32), not deployed. No screen changed. The agent made the decisions: "Gate decisions" in `docs/slices/64-test-mailbox.md`. To undo: revert the merge; there is no database change.
+- The browser tests can now read the emails the app sends, inside the test setup only. They accept invitations and use the product as a second person: a new member, a site supervisor, a member with a custom role and the owner of a leaving company.
+- The test setup cannot send a real email or use your real email key. No cost, no outside service, no new package.
+- The product has one new rule: one fixed, public test key sends to the test mailbox. Never put `coresuite-e2e-mailbox` in the real `.env` as the email key: no email would arrive, and the start-up entry in the log would say "test mailbox".
+- You accepted two SonarCloud warnings that only concern the test setup.
+- **Still by hand**: accept one invitation with a real email address before the first customer. Only that proves real delivery.
+- *Open, older than this slice*: the backup script can be told to send its failure email, with the real key, to another address. Nothing uses that today; a small fix is proposed.
+
 ## Slice 62: Activating several candidates (2026-12-31)
 
 - Merged with your approval (pull request #30), not deployed. The agent made the decisions: "Gate decisions" in `docs/slices/62-bulk-activation.md`. To undo: revert the merge; there is no database change.
 - **What HR can do now**: select up to 500 candidates who are ready, see by name who will be activated and who will not and why, activate them, and see by name what happened.
 - Each person is saved separately, so one failure does not undo or block the others. The page sends 25 at a time, shows progress and can be stopped. Repeating it is harmless: nobody becomes an employee twice.
 - *Legal*: **an activation cannot be undone**, as before, and the check does not look at missing documents or the start date. HR must still check each person's documents first. Whether HR should have to confirm more was not checked by a lawyer.
-- If two selected people have the same email address, the first by name is activated and the other is left out with the reason.
+- If two selected people have the same email address, the first by name who can be activated is activated, and the other is left out with the reason.
 - Emails: only people who still miss a mandatory H&S document get a link email. The limit of 80 a day stays, so in a large group some get it days later.
 - **Found and fixed, older than this slice**: two activations at the same moment could block each other, and one ended with an error page.
 - *Not tested*: nobody has tried it by hand, and the speed was measured on the developer PC only (500 people: about 20 seconds). A server may be slower.
@@ -27,7 +37,7 @@ What the agents decided while you were away and you may want to know. Newest fir
 - Only a whole email address finds a person, as in the lists, because addresses are encrypted.
 - **Macrons**: "Mahuta" does not find "Māhuta", in the search and in the lists. It can be changed for both; no slice covers it yet.
 - *Privacy*: the search text never goes into the address or a log. When someone opens the full list from a search, the browser tab remembers the text in its history entry, as the lists already do.
-- *Not tested in a real browser*: what a site supervisor sees in the search.
+- What a site supervisor sees in the search is tested in a real browser since slice 64.
 
 ## Slice 55: Site supervisors (2026-12-30)
 
@@ -38,7 +48,7 @@ What the agents decided while you were away and you may want to know. Newest fir
 - *Privacy*: a limited member can email an H&S link but not copy one, because a copied link works for 7 days without a sign-in.
 - A limit without any site means that the member sees nobody. An Owner can never be limited, and nobody can limit themselves.
 - **Going back after the deploy**: older code would show no people to anyone, not too many. Deploy the newer version again, or restore the backup from before. To undo before the first deploy: revert the merge.
-- *Not tested in a real browser*: what a limited member sees, because the browser test setup sends no email and so has no second account. Tests against the real API and database cover the limit.
+- What a limited member sees is tested in a real browser since slice 64.
 
 ## Slice 63: Encrypted notes (2026-12-30)
 
@@ -63,7 +73,7 @@ What the agents decided while you were away and you may want to know. Newest fir
 - Without `RESEND_API_KEY` no email is sent: then nobody is told, and only the page says it.
 - *Legal*, not checked by a lawyer: are 90 days within the purpose; may the ids of the company and the administrator stay in the proof without an end; is "replaced on a schedule" enough for backups; must the contract with a customer name all this?
 - A very small gap: if a restore stops the application between the deletion of a company and the writing of its proof, that proof is lost and the company comes back. Nothing is deleted wrongly.
-- *Not tested*: the Owner's page of a leaving company in a real browser, the steps to get back a company deleted by mistake, and a company with hundreds of accounts and a very long history.
+- *Not tested*: the steps to get back a company deleted by mistake, and a company with hundreds of accounts and a very long history.
 
 ## Slice 51: Customer data export (2026-12-30)
 
