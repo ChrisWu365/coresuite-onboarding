@@ -15,7 +15,7 @@ What the agents decided while you were away and you may want to know. Newest fir
 - The product has one new rule: one fixed, public test key sends to the test mailbox. Never put `coresuite-e2e-mailbox` in the real `.env` as the email key: no email would arrive, and the start-up entry in the log would say "test mailbox".
 - You accepted two SonarCloud warnings that only concern the test setup.
 - **Still by hand**: accept one invitation with a real email address before the first customer. Only that proves real delivery.
-- *Open, older than this slice*: the backup script can be told to send its failure email, with the real key, to another address. Nothing uses that today; a small fix is proposed.
+- *Open, older than this slice*: the backup script takes the web address of the email service from a setting, so it could be made to hand the real email key to another server. Nothing uses that today; a small fix is proposed.
 
 ## Slice 62: Activating several candidates (2026-12-31)
 
