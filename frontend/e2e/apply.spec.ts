@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { approveAndGenerate, publishContractTemplate } from './support/candidate'
 import { showAllHistory } from './support/history'
+import { linkIn, waitForEmail } from './support/mailbox'
 import { signIn } from './support/sign-in'
 
 // The smallest bodies the server accepts: it only checks the file signature (PNG here, as a phone photo would be).
@@ -51,9 +52,11 @@ test('an unknown link shows that it is not valid, without any sign-in', async ({
   }
 })
 
-test('the candidate completes the wizard on a phone, the admin reviews and generates the agreement', async ({ page, browser, baseURL }) => {
+test('AC-64.11 the candidate completes the wizard on a phone, the admin reviews and generates the agreement', async ({ page, browser, baseURL }) => {
+  test.slow() // much happens before the wait for the email
   // The database is shared and never reset: every run needs its own candidate.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
+  const email = `e2e-portal-${suffix}@example.com`
   const name = `E2E Portal ${suffix}`
 
   // Admin: sign in and create the candidate with pay rate and mobile; the link is shown once.
@@ -64,7 +67,7 @@ test('the candidate completes the wizard on a phone, the admin reviews and gener
   await page.getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })
   await createSheet.getByLabel('Preferred name').fill(name)
-  await createSheet.getByLabel('Email', { exact: true }).fill(`e2e-portal-${suffix}@example.com`)
+  await createSheet.getByLabel('Email', { exact: true }).fill(email)
   await createSheet.getByLabel('Mobile phone (optional)').fill('021 555 0123')
   await createSheet.getByLabel('Job role').fill('Site Supervisor')
   await createSheet.getByLabel('Pay rate (NZD per hour)').fill('31.25')
@@ -178,15 +181,18 @@ test('the candidate completes the wizard on a phone, the admin reviews and gener
     const reasonDialog = page.getByRole('dialog', { name: 'Request changes' })
     await reasonDialog.getByLabel('Reason').fill('Please double-check the address')
     await reasonDialog.getByRole('button', { name: 'Request changes' }).click()
-    // AC-46.22 / AC-46.24: a new link is issued; the E2E stack sends no email, so the result says it failed and shows the link.
+    // AC-46.22 / AC-46.24 / AC-64.11: a new link is issued and emailed; the candidate opens the one from the email.
     const changes = page.getByRole('dialog', { name: 'Changes requested' })
-    await expect(changes.getByRole('alert')).toContainText('The email could not be sent')
-    const newLink = await changes.getByLabel('Submission link').inputValue()
+    await expect(changes.getByRole('status')).toContainText(`The link was sent to ${email}.`)
+    const mailed = await waitForEmail(email, 'Please update your details')
+    expect(mailed.text).toContain('Please double-check the address')
+    const newLink = linkIn(mailed)
+    expect(newLink).toBe(new URL(await changes.getByLabel('Submission link').inputValue()).pathname)
     await changes.getByRole('button', { name: 'Done' }).click()
     await expect(page.getByRole('status').filter({ hasText: 'Reason: Please double-check the address' })).toBeVisible()
 
     // Candidate: the new link opens on the review with the note, and the address can be changed.
-    await candidate.goto(new URL(newLink).pathname)
+    await candidate.goto(newLink)
     await expect(candidate.getByRole('note')).toContainText('Please double-check the address')
     await stepIs(candidate, 'Step 5 of 5: Review and submit')
     for (let back = 0; back < 4; back++) await candidate.getByRole('button', { name: 'Back' }).click()

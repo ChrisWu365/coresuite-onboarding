@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { fillQuiz } from './support/hs-quiz'
+import { linkIn, waitForEmail } from './support/mailbox'
 import { onboardWorker } from './support/onboard-worker'
 import { signIn } from './support/sign-in'
 
@@ -27,20 +28,21 @@ test('an unknown H&S link shows that it is not valid, without any sign-in', asyn
   }
 })
 
-// Relies on scripts/e2e.mjs starting the stack with RESEND_API_KEY empty: assigning queues a link email, and a real send
-// would issue a fresh link and invalidate the one copied below.
-test('the employee acknowledges an H&S document through the link and the admin sees it', async ({ page, browser, baseURL, request }) => {
+// Assigning queues an email with a link of its own. The link copied afterwards replaces it, so the email is awaited first.
+test('AC-64.11 the employee acknowledges an H&S document through the link and the admin sees it', async ({ page, browser, baseURL, request }) => {
+  test.slow() // a whole onboarding, then the outbox, which looks for work every 5 seconds
   // The database is shared and never reset: every run needs its own names.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const candidateName = `E2EHs Worker ${suffix}`
   const title = `E2E Fire safety ${suffix}`
+  const email = `e2e-hs-${suffix}@example.com`
 
   await signIn(page)
   await expect(page).toHaveURL(/\/app$/)
 
   // Admin: an eligible employee exists only through the activation. The worker is onboarded before the document exists, so the
   // document is not among the H&S results moved at activation (AC-17.4) and is still Pending for them.
-  await onboardWorker(page, request, { name: candidateName, email: `e2e-hs-${suffix}@example.com`, role: 'Site Supervisor' })
+  await onboardWorker(page, request, { name: candidateName, email, role: 'Site Supervisor' })
   const employeeUrl = page.url()
 
   // Admin: upload the H&S document (version 1).
@@ -62,6 +64,19 @@ test('the employee acknowledges an H&S document through the link and the admin s
   await assignDialog.getByRole('button', { name: 'Assign', exact: true }).click()
   await expect(assignDialog.getByRole('status')).toContainText('Assigned 1')
   await assignDialog.getByRole('button', { name: 'Close' }).click()
+
+  // AC-64.11: the emailed link opens the documents.
+  const mailedLink = linkIn(await waitForEmail(email, 'Your health and safety documents'))
+  const byEmail = await newEmployeePage(browser, baseURL)
+  try {
+    // The outbox stores the link only after the provider took the email, so for a moment the email is there and its link is not valid.
+    await expect(async () => {
+      await byEmail.goto(mailedLink)
+      await expect(byEmail.getByRole('listitem').filter({ hasText: title }).getByText('Pending', { exact: true })).toBeVisible({ timeout: 2_000 })
+    }).toPass({ timeout: 15_000 })
+  } finally {
+    await byEmail.context().close()
+  }
 
   // Admin: copy a new link (after the confirmation) from the employee page.
   await page.goto(employeeUrl)
@@ -109,8 +124,10 @@ test('the employee acknowledges an H&S document through the link and the admin s
   await expect(section.getByLabel('H&S link')).not.toHaveValue(link)
   const stale = await newEmployeePage(browser, baseURL)
   try {
-    await stale.goto(new URL(link).pathname)
-    await expect(stale.getByRole('heading', { name: 'This link is not valid' })).toBeVisible()
+    for (const replaced of [new URL(link).pathname, mailedLink]) {
+      await stale.goto(replaced)
+      await expect(stale.getByRole('heading', { name: 'This link is not valid' })).toBeVisible()
+    }
   } finally {
     await stale.context().close()
   }

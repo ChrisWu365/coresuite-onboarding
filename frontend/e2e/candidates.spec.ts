@@ -6,7 +6,7 @@ import { signIn } from './support/sign-in'
 // The smallest body the server accepts as a PDF: it only checks the "%PDF-" signature.
 const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n')
 
-test('the admin takes a candidate from the invite through review to a generated agreement', async ({ page, request }) => {
+test('AC-64.10 the admin takes a candidate from the invite through review to a generated agreement', async ({ page, request }) => {
   // The database is shared and never reset: every run needs its own candidate.
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const name = `E2E Candidate ${suffix}`
@@ -20,7 +20,7 @@ test('the admin takes a candidate from the invite through review to a generated 
   await expect(page.getByRole('heading', { name: 'Candidates' })).toBeVisible()
   await page.getByRole('button', { name: 'New candidate' }).click()
   const createSheet = page.getByRole('dialog', { name: 'New candidate' })
-  await fillNewCandidate(createSheet, { name, email: `e2e-${suffix}@example.com`, role: 'Site Supervisor', review: true })
+  await fillNewCandidate(createSheet, { name, email: `e2e-undeliverable-${suffix}@example.com`, role: 'Site Supervisor', review: true })
   await createSheet.getByRole('button', { name: 'Create candidate' }).click()
 
   // The sheet title changes on success, so the dialog's accessible name changes with it.
@@ -59,7 +59,7 @@ test('the admin takes a candidate from the invite through review to a generated 
   await expect(reasonDialog.getByText('Reason is required.')).toBeVisible()
   await reasonDialog.getByLabel('Reason').fill('Please double-check the address')
   await reasonDialog.getByRole('button', { name: 'Request changes' }).click()
-  // AC-46.22: a new link is issued; no email is sent on the E2E stack, so the link is shown to copy.
+  // AC-46.22: a new link is issued; the mailbox refuses the address (AC-64.2), so the email fails and the link is shown to copy.
   const changes = page.getByRole('dialog', { name: 'Changes requested' })
   await expect(changes.getByRole('alert')).toContainText('The email could not be sent')
   const newToken = new URL(await changes.getByLabel('Submission link').inputValue()).pathname.split('/').pop()!
@@ -76,9 +76,10 @@ test('the admin takes a candidate from the invite through review to a generated 
   const approveDialog = page.getByRole('dialog', { name: 'Approve & Generate Contract' })
   await expect(approveDialog.getByLabel('Pay rate (NZD per hour)')).toHaveValue('28.5')
   await approveDialog.getByRole('button', { name: 'Approve & Generate Contract' }).click()
-  // No email is sent on the E2E stack, so the new link is shown to copy.
+  // This email fails too: the new link is shown to copy.
   const generated = page.getByRole('dialog', { name: 'Agreement generated' })
   await expect(generated.getByLabel('Submission link')).toBeVisible({ timeout: 60_000 })
+  await expect(generated.getByRole('alert')).toContainText('The email could not be sent')
   await generated.getByRole('button', { name: 'Done' }).click()
   await expect(page.locator('h1 + span')).toHaveText('Contract ready')
   await expect(page.getByRole('region', { name: 'Agreement' }).getByRole('button', { name: 'Download agreement PDF' })).toBeVisible()

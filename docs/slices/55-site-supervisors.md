@@ -58,7 +58,7 @@ Status: **CONFIRMED (gate policy, 2026-12-30)**: decided by the agent in autonom
 ### Screens
 - **AC-55.24** A limited member reads "You see the people at your sites" on the dashboard and the employee list. Without any site, or with nobody at them, an empty state says who can change that.
 - **AC-55.25** No menu item, button or filter is shown that the server refuses. When a member's access changes while the app is open (limit set, removed, or one site swapped for another), the first answer after the change tells the app, which drops its stored answers and shows the new menu.
-- **AC-55.26** Browser: the owner limits an invitation to a site, and a guessed address shows "not found". Changed while building (agent, 2026-12-30): it first asked for the limited member's own view in the browser too. The browser test stack sends no email, so no second account can exist there; that view is proven by integration tests against the real API and database and by component tests, not in a browser.
+- **AC-55.26** Browser: the owner limits an invitation to a site, and a guessed address shows "not found". Changed while building (agent, 2026-12-30): it first asked for the limited member's own view in the browser too. The browser test stack sends no email, so no second account can exist there; that view is proven by integration tests against the real API and database and by component tests, not in a browser. Since slice 64 a browser test covers it too (AC-64.13).
 
 ## Comparison with other products
 Looked up on 2026-12-30 (search excerpts only, the pages were not opened):

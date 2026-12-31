@@ -80,7 +80,7 @@ export async function completeAndSubmit(request: APIRequestContext, token: strin
 export async function approveAndGenerate(page: Page) {
   await page.getByRole('button', { name: 'Approve & Generate Contract' }).click()
   await page.getByRole('dialog', { name: 'Approve & Generate Contract' }).getByRole('button', { name: 'Approve & Generate Contract' }).click()
-  // No email goes out on the E2E stack, so the new link is shown to copy; the converter can take a few seconds.
+  // The new link is emailed and also shown to copy; the converter can take a few seconds.
   const generated = page.getByRole('dialog', { name: 'Agreement generated' })
   await expect(generated.getByLabel('Submission link')).toBeVisible({ timeout: 60_000 })
   await generated.getByRole('button', { name: 'Done' }).click()

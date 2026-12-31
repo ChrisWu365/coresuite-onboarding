@@ -1,9 +1,7 @@
-import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
+import { importPeople } from './support/import-people'
 import { signIn } from './support/sign-in'
-import { fillTemplate } from './support/spreadsheet'
 
-const xlsx = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n')
 
 test('AC-53.2 AC-53.7 AC-53.8 AC-53.14 AC-53.16 AC-53.22 the admin selects imported people and assigns a site and an H&S document', async ({ page }) => {
@@ -12,8 +10,6 @@ test('AC-53.2 AC-53.7 AC-53.8 AC-53.14 AC-53.16 AC-53.22 the admin selects impor
   const names = [`E2E Bulk One ${suffix}`, `E2E Bulk Two ${suffix}`]
   const site = `E2E Bulk Site ${suffix}`
   const title = `E2E Bulk Document ${suffix}`
-  // In the template's column order; no site, so the bulk action is what gives them one.
-  const person = (name: string, n: number) => [name, `e2e-bulk-${n}-${suffix}@example.com`, 'Packer', '2026-03-09', '021 555 0100', '', '', '', '', '', '']
 
   await signIn(page)
   const nav = page.getByRole('navigation', { name: 'Main' })
@@ -35,14 +31,8 @@ test('AC-53.2 AC-53.7 AC-53.8 AC-53.14 AC-53.16 AC-53.22 the admin selects impor
   await upload.getByRole('button', { name: 'Upload', exact: true }).click()
   await expect(upload).toBeHidden()
 
-  await nav.getByRole('link', { name: 'Employees' }).click()
-  await page.getByRole('link', { name: 'Import employees' }).first().click()
-  const downloading = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Download template' }).click()
-  const template = await readFile(await (await downloading).path())
-  await page.getByLabel('Spreadsheet').setInputFiles({ name: 'bulk-people.xlsx', mimeType: xlsx, buffer: fillTemplate(template, names.map(person)) })
-  await page.getByRole('button', { name: 'Import 2 people', exact: true }).click()
-  await expect(page.getByText('2 people imported', { exact: true })).toBeVisible()
+  // No site, so the bulk action is what gives them one.
+  await importPeople(page, names.map((name, n) => ({ name, email: `e2e-bulk-${n}-${suffix}@example.com` })))
   await page.getByRole('link', { name: 'Select people in the employee list' }).click()
 
   await page.getByRole('searchbox', { name: 'Search employees' }).fill(suffix)

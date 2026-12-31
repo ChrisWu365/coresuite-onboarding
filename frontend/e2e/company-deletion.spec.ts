@@ -3,8 +3,7 @@ import { createCompany, openCompanies, openDeleteDialog } from './support/compan
 import { openPlatformAdmin } from './support/menus'
 import { nextCode, signIn } from './support/sign-in'
 
-// AC-60.1, AC-60.2, AC-60.4, AC-60.7, AC-60.8. The stack sends no email, so a new company cannot get a member here (the owner
-// invitation is refused with 502): what its members see (AC-60.5, AC-60.6) is covered by component and integration tests.
+// AC-60.1, AC-60.2, AC-60.4, AC-60.7, AC-60.8. What the members of the company see is in leaving-company.spec.ts.
 test('AC-60.1 AC-60.7 the administrator closes a company for deletion, cancels it, and the first company keeps working', async ({ page }) => {
   // A code counts once, so the test may wait for the next 30-second steps.
   test.slow()

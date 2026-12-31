@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { signIn } from './support/sign-in'
+import { emailsTo, waitForEmail } from './support/mailbox'
+import { adminCredentials, signIn } from './support/sign-in'
 
 test('the admin edits, previews, saves and resets an email template', async ({ page }) => {
   await signIn(page)
@@ -35,11 +36,15 @@ test('the admin edits, previews, saves and resets an email template', async ({ p
   await expect(page.getByText('Template saved.')).toBeVisible()
   await expect(page.getByText(/^Edited .* by /)).toBeVisible()
 
-  // Email is off on the E2E stack, so the test email can only fail with the server's message.
+  // The draft on the screen goes to the admin's own address. A failed test email is covered by integration and component tests.
+  const { email } = adminCredentials()
+  const before = (await emailsTo(email)).length
   await page.getByRole('button', { name: 'Send me a test email' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Send test email' }).click()
-  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText('The test email could not be sent.')
-  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByText(`Test email sent to ${email}.`)).toBeVisible()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  const sent = await waitForEmail(email, /E2E subject for /, { after: before })
+  expect(sent.text).toContain('E2E marker')
 
   await reset()
   await expect(body).toHaveValue(predefinedBody)

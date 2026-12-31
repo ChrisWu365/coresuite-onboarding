@@ -10,11 +10,10 @@ public static partial class StartupSummary
     {
         ArgumentNullException.ThrowIfNull(app);
         var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(StartupSummary).FullName!);
-        var emailOn = app.Services.GetRequiredService<ResendSettings>().ApiKey.Length > 0;
+        var emailState = app.Services.GetRequiredService<ResendSettings>().State;
         // Only scheme, host, port and path of the converter are written, never user info.
         var converter = app.Configuration["Gotenberg:Url"]?.Trim();
         var version = ObservabilitySetup.Version(app.Configuration);
-        var emailState = emailOn ? "on" : "off";
         var converterUrl = ConverterAddress(converter);
         LogStarted(logger, version, app.Environment.EnvironmentName, emailState, converterUrl);
     }

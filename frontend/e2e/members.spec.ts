@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test'
+import { signOut } from './support/menus'
+import { inviteMember, joinByInvitation } from './support/second-person'
 import { adminCredentials, signIn } from './support/sign-in'
 
-// AC-33.22. The E2E stack sends no email, so accepting an invitation is covered by integration and component tests.
-test('the owner sees themselves as the last owner and gets a clear message when email is switched off', async ({ page }) => {
+test('AC-33.22 AC-64.10 the owner sees themselves as the last owner and gets a clear message when the email cannot be sent', async ({ page }) => {
   const { email } = adminCredentials()
-  const invitee = `e2e-invitee-${Date.now()}-${Math.floor(Math.random() * 10_000)}@example.com`
+  const invitee = `e2e-undeliverable-${Date.now()}-${Math.floor(Math.random() * 10_000)}@example.com`
 
   await signIn(page)
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Members' }).click()
@@ -16,7 +17,7 @@ test('the owner sees themselves as the last owner and gets a clear message when 
   await expect(own.getByText('Last owner', { exact: true })).toBeVisible()
   await expect(own.getByRole('button')).toHaveCount(0)
 
-  // AC-33.2: with email off the server answers 502, the dialog says so, and no invitation appears.
+  // AC-33.2: the mailbox refuses the address (AC-64.2), so the server answers 502, the dialog says so, and no invitation appears.
   await page.getByRole('button', { name: 'Invite member' }).click()
   const dialog = page.getByRole('dialog', { name: 'Invite member' })
   await dialog.getByLabel('Email').fill(invitee)
@@ -30,4 +31,31 @@ test('the owner sees themselves as the last owner and gets a clear message when 
   await page.getByRole('alertdialog', { name: 'Discard changes?' }).getByRole('button', { name: 'Discard changes' }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByText(invitee)).toHaveCount(0)
+})
+
+test('AC-64.12 AC-33.8 an invited person joins through the email, signs out and in again, and the owner sees them', async ({ page, browser, baseURL }) => {
+  test.slow() // the second sign-in may wait for the next 30-second code
+  const email = `e2e-member-${Date.now()}-${Math.floor(Math.random() * 10_000)}@example.com`
+  await signIn(page)
+  await inviteMember(page, { email, role: 'Member' })
+  await expect(page.getByRole('button', { name: `Revoke invitation for ${email}` })).toBeVisible()
+
+  const member = await joinByInvitation(browser, baseURL, email)
+  try {
+    await signOut(member.page)
+    await expect(member.page).toHaveURL(/\/account\/login/)
+    await member.signIn()
+    await expect(member.page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+    await expect(member.page.getByRole('button', { name: /^Account/ })).toContainText(email)
+
+    await member.page.goto(member.link)
+    await expect(member.page.getByRole('heading', { name: 'This invitation has already been used' })).toBeVisible()
+  } finally {
+    await member.close()
+  }
+
+  // The same row holds the actions of a member now, not those of an invitation.
+  await page.reload()
+  await expect(page.getByRole('button', { name: `Change role of ${email}` })).toBeVisible()
+  await expect(page.getByRole('button', { name: `Revoke invitation for ${email}` })).toHaveCount(0)
 })

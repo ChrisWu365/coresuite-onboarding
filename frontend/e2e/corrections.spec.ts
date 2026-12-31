@@ -1,10 +1,11 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { fillNewCandidate, publishContractTemplate } from './support/candidate'
 import { showAllHistory } from './support/history'
+import { emailsTo, linkIn, waitForEmail } from './support/mailbox'
 import { onboardWorker } from './support/onboard-worker'
 import { signIn } from './support/sign-in'
 
-// AC-46.33. The E2E stack sends no email, so every result says it failed and the link is read from the page.
+// AC-46.33
 
 /** The candidate is a different person with no session: always a brand-new browser context. */
 async function openLink(browser: Browser, baseURL: string | undefined, path: string): Promise<Page> {
@@ -68,23 +69,29 @@ test('HR closes an invited candidate and invites the same email again', async ({
   expect(second).not.toBe(link)
 })
 
-test('HR corrects a mistyped email: the old link stops working and the new one opens', async ({ page, browser, baseURL }) => {
+test('AC-64.11 HR corrects a mistyped email: the old link stops working and the new one opens', async ({ page, browser, baseURL }) => {
+  test.slow() // much happens before the wait for the email
   const id = suffix()
   const name = `E2E Corrected ${id}`
   await signIn(page)
   await publishContractTemplate(page)
-  const oldLink = await invite(page, name, `e2e-typo-${id}@example.com`)
+  const typo = `e2e-typo-${id}@example.com`
+  const fixed = `e2e-fixed-${id}@example.com`
+  const oldLink = await invite(page, name, typo)
 
   await openCandidate(page, name)
   await page.getByRole('button', { name: 'Correct details' }).click()
   const sheet = page.getByRole('dialog', { name: 'Correct details' })
-  await sheet.getByLabel('Email', { exact: true }).fill(`e2e-fixed-${id}@example.com`)
+  await sheet.getByLabel('Email', { exact: true }).fill(fixed)
   await expect(sheet.getByText('The old link stops working')).toBeVisible()
   await sheet.getByRole('button', { name: 'Save changes' }).click()
 
   const result = page.getByRole('dialog', { name: 'Details corrected' })
-  await expect(result.getByRole('alert')).toContainText('The email could not be sent')
-  const newLink = new URL(await result.getByLabel('Submission link').inputValue()).pathname
+  await expect(result.getByRole('status')).toContainText(`The link was sent to ${fixed}.`)
+  // AC-64.11: the corrected address gets the new link, the mistyped one only ever had the first.
+  const newLink = linkIn(await waitForEmail(fixed, 'Please complete your candidate details'))
+  expect(newLink).toBe(new URL(await result.getByLabel('Submission link').inputValue()).pathname)
+  expect((await emailsTo(typo)).map((email) => linkIn(email))).toEqual([oldLink])
   expect(newLink).not.toBe(oldLink)
   await result.getByRole('button', { name: 'Done' }).click()
   await showAllHistory(page)

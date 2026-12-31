@@ -220,7 +220,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      # Every docker compose command of this job layers the E2E override (higher public rate limits, see the file).
+      # The docker compose commands of this job layer the E2E override (higher public rate limits and the test mailbox, see the
+      # file), up to the step that switches to the production file for the backup and the restore.
       COMPOSE_FILE: docker-compose.yml:docker-compose.e2e.yml
       # The name the stack has on the server (its folder is ~/coresuite): backup.sh finds the stack by it.
       COMPOSE_PROJECT_NAME: coresuite
@@ -298,6 +299,14 @@ jobs:
             echo "DATA_ENCRYPTION_KEY=$(openssl rand -base64 32)"
             echo "GRAFANA_ADMIN_PASSWORD=$(openssl rand -hex 16)"
           } > .env
+          # No email setting of a machine may reach this stack (AC-64.5). The production file alone must show the marker, or the
+          # check would prove nothing.
+          production=$(RESEND_API_KEY=ci-email-marker EMAIL_FROM=ci-email-marker@example.com docker compose -f docker-compose.yml config)
+          resolved=$(RESEND_API_KEY=ci-email-marker EMAIL_FROM=ci-email-marker@example.com docker compose config)
+          if ! grep -q ci-email-marker <<< "$production" || grep -q ci-email-marker <<< "$resolved"; then
+            echo "::error::The browser test stack takes the email key or sender of the machine."
+            exit 1
+          fi
           docker compose up -d --no-build
           for i in $(seq 1 60); do
             if curl -ksf https://localhost/.well-known/openid-configuration > /dev/null; then exit 0; fi
@@ -311,6 +320,9 @@ jobs:
         working-directory: frontend
         run: |
           set -a; . ../.env; set +a
+          # From the repository root: COMPOSE_FILE holds relative paths.
+          E2E_MAILBOX_URL="http://$(cd .. && docker compose port mailbox 8025)"
+          export E2E_MAILBOX_URL
           E2E_FRESH_STACK=1 npm run e2e
       # A failed request must reach the web server's error log without the text searched for (AC-52.11) and without a link token,
       # in the address or in the page it came from (AC-61.1). The entries themselves must be there: a log without them would
@@ -379,12 +391,29 @@ jobs:
           node scripts/check-observability.mjs
       # The whole way there and back (AC-36.16): set the runner up like the server, back up with the installed systemd
       # service, fetch over the restricted SSH key, delete the stack with its data, restore, and look at the result.
+      # On the production file alone, without the test mailbox: backup.sh sends its failure report to Resend itself, and
+      # restore.sh refuses a stack whose email is on.
+      - name: Switch to the production stack
+        env:
+          COMPOSE_FILE: docker-compose.yml
+        run: |
+          docker compose up -d --no-build --remove-orphans
+          for i in $(seq 1 60); do
+            if curl -ksf https://localhost/api/health > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo "::error::The production stack did not become ready in time."
+          exit 1
       - name: Create data to restore
         working-directory: frontend
+        env:
+          COMPOSE_FILE: docker-compose.yml
         run: |
           set -a; . ../.env; set +a
           RESTORE_STATE="$RUNNER_TEMP/restore-state.json" npm run e2e -- restore.spec.ts --grep 'before the backup'
       - name: Back up and fetch
+        env:
+          COMPOSE_FILE: docker-compose.yml
         run: |
           sudo apt-get update
           sudo apt-get install -y age openssh-server
@@ -416,6 +445,8 @@ jobs:
       # The outside check (AC-50.12) as outside-check.yml runs it, against this stack: Caddy's own CA stands in for the public
       # ones, and the key can only list (AC-50.10).
       - name: Run the outside check
+        env:
+          COMPOSE_FILE: docker-compose.yml
         run: |
           keys="$RUNNER_TEMP/backup-keys"
           as_list_key() { ssh -i "$keys/list" -o IdentitiesOnly=yes -o BatchMode=yes "$USER@localhost" "$@"; }
@@ -437,6 +468,8 @@ jobs:
           DOMAIN=localhost VPS_HOST=localhost VPS_USER="$USER" BACKUP_LIST_SSH_KEY=set VPS_KNOWN_HOSTS=set \
             NODE_EXTRA_CA_CERTS="$RUNNER_TEMP/caddy-root.crt" node scripts/outside-check.mjs
       - name: Delete everything and restore
+        env:
+          COMPOSE_FILE: docker-compose.yml
         run: |
           docker compose down -v
           backup=$(ls "$RUNNER_TEMP"/fetched/*.tar.age)
@@ -457,6 +490,8 @@ jobs:
           exit 1
       - name: Check the restored data
         working-directory: frontend
+        env:
+          COMPOSE_FILE: docker-compose.yml
         run: |
           set -a; . ../.env; set +a
           RESTORE_STATE="$RUNNER_TEMP/restore-state.json" npm run e2e -- restore.spec.ts --grep 'after the restore'

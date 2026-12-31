@@ -1,20 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { block } from './compose-text.mjs';
 
 const compose = readFileSync(new URL('../docker-compose.yml', import.meta.url), 'utf8');
-
-/** The text of one top-level block (services entry or `networks:`), up to the next sibling. */
-function block(text, indent, name) {
-  const lines = text.split(/\r?\n/);
-  const pad = ' '.repeat(indent);
-  const start = lines.findIndex((line) => line === `${pad}${name}:`);
-  assert.notEqual(start, -1, `${name} not found`);
-  const end = lines.findIndex(
-    (line, i) => i > start && line.trim() !== '' && !line.trim().startsWith('#') && line.search(/\S/) <= indent,
-  );
-  return lines.slice(start, end === -1 ? undefined : end).join('\n');
-}
 
 test('AC-12.17 the converter is a pinned sidecar on an internal network, reachable only by the api', () => {
   const gotenberg = block(block(compose, 0, 'services'), 2, 'gotenberg');
@@ -150,33 +139,6 @@ test('AC-18.3 Prometheus keeps 15 days and Loki 7 days', () => {
   const loki = readFileSync(new URL('../observability/loki.yml', import.meta.url), 'utf8');
   assert.match(loki, /retention_period:\s*168h/);
   assert.match(loki, /retention_enabled:\s*true/);
-});
-
-test('AC-19.10 AC-32.10 the E2E override only raises the per-IP caps of the public and sign-in rate limits, and the production file sets none', () => {
-  const override = readFileSync(new URL('../docker-compose.e2e.yml', import.meta.url), 'utf8');
-  const settings = override
-    .split(/\r?\n/)
-    .filter((line) => line.trim() !== '' && !line.trim().startsWith('#'))
-    .map((line) => line.trim());
-  assert.deepEqual(settings, [
-    'services:',
-    'api:',
-    'environment:',
-    'RateLimiting__IpLookupsPerMinute: "1000"',
-    'RateLimiting__IpUploadsPerMinute: "1000"',
-    'RateLimiting__IpWritesPerMinute: "1000"',
-    'RateLimiting__SignInsPerMinute: "1000"',
-  ]);
-  assert.doesNotMatch(compose, /RateLimiting__/);
-});
-
-test('the E2E override is used by CI and scripts/e2e.mjs, and the deploy never copies it to the VPS', () => {
-  const workflow = (name) => readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8');
-  assert.match(block(block(workflow('ci.yml'), 0, 'jobs'), 2, 'e2e'), /COMPOSE_FILE:\s*docker-compose\.yml:docker-compose\.e2e\.yml/);
-  assert.doesNotMatch(workflow('deploy.yml'), /docker-compose\.e2e\.yml/);
-  assert.doesNotMatch(workflow('deploy-app.yml'), /docker-compose\.e2e\.yml/);
-  const runner = readFileSync(new URL('./e2e.mjs', import.meta.url), 'utf8');
-  assert.match(runner, /'-f', 'docker-compose\.yml', '-f', 'docker-compose\.e2e\.yml'/);
 });
 
 test('AC-60.20 the list of deleted companies has a volume of its own, which the api user may write and a restore never empties', () => {

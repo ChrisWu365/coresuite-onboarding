@@ -10,6 +10,31 @@ namespace CoreSuite.SharedKernel;
 /// <summary>Resend account used for outgoing mail. An empty <see cref="ApiKey"/> means email is switched off.</summary>
 public sealed record ResendSettings(string ApiKey, string From)
 {
+    /// <summary>
+    /// The key of the browser test stack (docker-compose.e2e.yml). It alone sends to <see cref="TestMailboxUrl"/>; every other key goes to
+    /// Resend. There is no setting for the address on purpose: a wrong one on a server could hand sign-in links to someone else (AC-64.6).
+    /// </summary>
+    public const string TestMailboxKey = "coresuite-e2e-mailbox";
+
+    /// <summary>The service `mailbox` of the browser test stack. The name exists only inside that stack's own Compose network.</summary>
+    public const string TestMailboxUrl = "http://mailbox:8025/";
+
+    public bool UsesTestMailbox => ApiKey == TestMailboxKey;
+
+    /// <summary>For the start-up entry: whether email goes out, never the key.</summary>
+    public string State
+    {
+        get
+        {
+            if (UsesTestMailbox)
+            {
+                return "test mailbox";
+            }
+
+            return ApiKey.Length > 0 ? "on" : "off";
+        }
+    }
+
     // The generated record ToString would print the API key if the settings were ever logged.
     public override string ToString() => $"ResendSettings {{ From = {From}, ApiKeySet = {ApiKey.Length > 0} }}";
 
@@ -49,6 +74,11 @@ public static class ResendEmailRegistration
         var builder = services.AddResend(options =>
         {
             options.ApiToken = settings.ApiKey;
+            if (settings.UsesTestMailbox)
+            {
+                options.ApiUrl = ResendSettings.TestMailboxUrl;
+            }
+
             // Without this the SDK returns a failed response object instead of throwing, and a failed send would pass as sent.
             options.ThrowExceptions = true;
         });

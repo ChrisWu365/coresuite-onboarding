@@ -1,26 +1,10 @@
-import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
+import { importPeople } from './support/import-people'
 import { signIn } from './support/sign-in'
-import { fillTemplate } from './support/spreadsheet'
-
-const xlsx = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 /** The calendar day in New Zealand `days` from now, as a date field takes it. */
 const nzDay = (days: number) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland' }).format(new Date(Date.now() + days * 86_400_000))
-
-async function importPerson(page: Page, name: string, email: string) {
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Employees' }).click()
-  await page.getByRole('link', { name: 'Import employees' }).first().click()
-  const downloading = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Download template' }).click()
-  const template = await readFile(await (await downloading).path())
-  // Name, email, position, start date, six personal details left empty but phone, no site.
-  const person = [name, email, 'Packer', '2026-03-09', '021 555 0100', '', '', '', '', '', '']
-  await page.getByLabel('Spreadsheet').setInputFiles({ name: 'our-people.xlsx', mimeType: xlsx, buffer: fillTemplate(template, [person]) })
-  await page.getByRole('button', { name: 'Import 1 person', exact: true }).click()
-  await expect(page.getByText('1 person imported', { exact: true })).toBeVisible()
-}
 
 /** Opens a list filtered by a dashboard task, the way its task links to it. */
 async function openList(page: Page, task: string, name: string) {
@@ -44,7 +28,7 @@ test('AC-56.20 HR records the right to work of an imported employee, is warned a
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`
   const name = `E2E Visa ${suffix}`
   await signIn(page)
-  await importPerson(page, name, `e2e-visa-${suffix}@example.com`)
+  await importPeople(page, [{ name, email: `e2e-visa-${suffix}@example.com` }])
 
   await page.getByRole('link', { name: 'See who is missing' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Right to work not recorded' })).toBeVisible()
