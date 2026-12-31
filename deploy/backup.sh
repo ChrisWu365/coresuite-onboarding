@@ -17,7 +17,8 @@ docker() { MSYS_NO_PATHCONV=1 command docker "$@"; }
 
 APP_DIR="${COMPOSE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 BACKUP_DIR="${BACKUP_DIR:-$HOME/coresuite-backup}"
-RESEND_URL="${RESEND_URL:-https://api.resend.com/emails}"
+# Fixed, never taken from the environment: the real Resend key is sent to this address.
+RESEND_URL="https://api.resend.com/emails"
 # Compose names the project after the folder (docker-compose.yml sets no 'name:'), as in apply-env.sh.
 project="${COMPOSE_PROJECT_NAME:-$(basename "$APP_DIR" | tr '[:upper:]' '[:lower:]')}"
 KEEP=7
