@@ -181,6 +181,15 @@ describe('backup.sh', () => {
     assert.ok(!visible.includes('passport.pdf'));
   });
 
+  it('the key only ever goes to Resend, whatever the environment says', () => {
+    box.write('bin/fail.txt', 'pg_dump\n');
+    assert.equal(backup([], { RESEND_URL: 'https://elsewhere.example/emails' }).code, 1);
+    const sent = box.read('bin/calls.log').split('\n').filter((line) => line.startsWith('curl '));
+    assert.equal(sent.length, 1);
+    assert.match(sent[0], / https:\/\/api\.resend\.com\/emails$/);
+    assert.doesNotMatch(sent[0], /elsewhere/);
+  });
+
   it('AC-36.5 keeps the newest 7 and removes nothing else', () => {
     for (let day = 1; day <= 9; day++) {
       box.write(`coresuite-backup/coresuite-2020010${day}T000000Z.tar.age`, 'older');
