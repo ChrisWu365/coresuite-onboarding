@@ -71,7 +71,7 @@ public sealed class RecordingEmailSender : IEmailSender
         {
             if (message.To.Contains(FailingRecipientMarker, StringComparison.Ordinal))
             {
-                results.Add(new BatchEmailResult(nameof(InvalidOperationException)));
+                results.Add(new BatchEmailResult(EmailFailureReason.InvalidRecipient));
                 continue;
             }
 

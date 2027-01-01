@@ -94,7 +94,7 @@ public class ResendEmailSenderTests
         var handler = new FakeHandler();
         using var provider = Build(new ResendSettings(string.Empty, string.Empty), handler);
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var exception = await Assert.ThrowsAsync<EmailNotConfiguredException>(() =>
             provider.GetRequiredService<IEmailSender>().SendAsync("Test", "jo@example.com", "s", "b", CancellationToken.None));
 
         Assert.Contains("not configured", exception.Message, StringComparison.OrdinalIgnoreCase);

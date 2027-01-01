@@ -74,11 +74,7 @@ public class ResendEmailBatchTests
         var results = await provider.GetRequiredService<IEmailSender>().SendBatchAsync(Emails(4), CancellationToken.None);
 
         Assert.Equal([true, false, true, false], results.Select(result => result.Accepted));
-        Assert.All(results.Where(result => !result.Accepted), result =>
-        {
-            Assert.False(string.IsNullOrEmpty(result.Failure));
-            Assert.DoesNotContain("example.com", result.Failure, StringComparison.Ordinal);
-        });
+        Assert.Equal([null, EmailFailureReason.InvalidRecipient, null, EmailFailureReason.Unknown], results.Select(result => result.Failure));
         var (request, _) = Assert.Single(handler.Calls);
         Assert.Equal("permissive", Assert.Single(request.Headers.GetValues("x-batch-validation")));
     }
@@ -107,7 +103,7 @@ public class ResendEmailBatchTests
         var handler = new FakeHandler(HttpStatusCode.OK, "{}");
         using var provider = Build(new ResendSettings(string.Empty, string.Empty), handler);
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var exception = await Assert.ThrowsAsync<EmailNotConfiguredException>(() =>
             provider.GetRequiredService<IEmailSender>().SendBatchAsync(Emails(1), CancellationToken.None));
 
         Assert.Contains("not configured", exception.Message, StringComparison.OrdinalIgnoreCase);

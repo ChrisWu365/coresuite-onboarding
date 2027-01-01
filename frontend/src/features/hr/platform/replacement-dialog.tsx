@@ -21,7 +21,7 @@ type Props = Readonly<{
   onClose: () => void
   onDone: (company: TenantDetail) => void
   /** The email could not be sent and nothing was saved: the card says so. */
-  onMailFailed: () => void
+  onMailFailed: (error: PlatformApiError) => void
   /** A 409 `tenant_stale`: the page offers Reload. */
   onStale: () => void
 }>
@@ -36,7 +36,7 @@ export function ReplacementDialog({ company, onClose, onDone, onMailFailed, onSt
       onDone(await inviteOwner(company.id, values.email, values.reason))
     } catch (error) {
       if (error instanceof PlatformApiError && error.stale) onStale()
-      else if (error instanceof PlatformApiError && error.status === 502) onMailFailed()
+      else if (error instanceof PlatformApiError && error.status === 502) onMailFailed(error)
       // Already a member, or an owner invitation already open: both are about the address.
       else if (error instanceof PlatformApiError && error.status === 409) form.setError('email', { message: errorMessage(error) })
       else showServerErrors(form, error, ['email', 'reason'])

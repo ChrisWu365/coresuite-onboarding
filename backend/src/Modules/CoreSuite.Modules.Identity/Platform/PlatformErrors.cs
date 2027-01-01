@@ -71,6 +71,7 @@ public static class PlatformErrors
     public static readonly Error NoOwnerInvitation = new(
         ErrorKind.NotFound, "owner_invitation_not_found", "This company has no open Owner invitation.");
 
-    public static readonly Error EmailFailed = new(
-        ErrorKind.BadGateway, "invitation_email_failed", "The invitation email could not be sent. Try again later.");
+    /// <summary>The console shows this under its own title "The invitation email could not be sent", so it holds the reason only.</summary>
+    public static Error EmailFailed(EmailFailureReason reason) =>
+        new(ErrorKind.BadGateway, EmailFailures.CodeOf(reason), EmailFailures.DescribeForOperator(reason));
 }

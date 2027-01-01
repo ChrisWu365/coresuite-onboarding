@@ -46,7 +46,7 @@ public class EmailOutboxRetryTests(ApiFactory factory)
 
         using var response = await admin.PostAsync(RetryUrl(id), null);
 
-        await AssertConflictAsync(response, "not allowed");
+        await AssertConflictAsync(response, "This is not possible while the status of the email is");
         Assert.Equal(status, (await factory.JobAsync(id)).Status);
         Assert.Empty(await factory.RetryAuditAsync(employee.Id));
     }

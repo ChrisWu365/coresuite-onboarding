@@ -68,6 +68,6 @@ public sealed partial class Candidate
             (CandidateStatus.Active, CandidateTrigger.Close or CandidateTrigger.CloseSigned) =>
                 "This candidate was already activated and can no longer be closed.",
             (CandidateStatus.Closed, CandidateTrigger.Close or CandidateTrigger.CloseSigned) => "This candidate is already closed.",
-            _ => $"'{trigger}' is not allowed while the candidate is {status}.",
+            _ => TransitionRefusal.Message("candidate", status),
         });
 }

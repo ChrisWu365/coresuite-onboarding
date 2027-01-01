@@ -92,7 +92,7 @@ public class EmailOutboxBatchTests(ApiFactory factory)
         Assert.Equal((EmailOutboxStatus.Sent, 0), (sent.Status, sent.Attempts));
         Assert.NotEqual(accepted.OldHash, await HashOfAsync(accepted.Employee.Id));
         var failed = await factory.JobAsync(rejected.JobId);
-        Assert.Equal((EmailOutboxStatus.Pending, 1, "InvalidOperationException"), (failed.Status, failed.Attempts, failed.LastError));
+        Assert.Equal((EmailOutboxStatus.Pending, 1, nameof(EmailFailureReason.InvalidRecipient)), (failed.Status, failed.Attempts, failed.LastError));
         Assert.InRange(failed.NextAttemptAt, before.AddSeconds(55), DateTimeOffset.UtcNow.AddSeconds(65));
         Assert.Equal(rejected.OldHash, await HashOfAsync(rejected.Employee.Id));
         Assert.Empty(factory.SentTo(rejected.Employee.Email));
@@ -124,7 +124,7 @@ public class EmailOutboxBatchTests(ApiFactory factory)
         foreach (var person in new[] { first, second })
         {
             var job = await factory.JobAsync(person.JobId);
-            Assert.Equal((EmailOutboxStatus.Pending, 1, "HttpRequestException"), (job.Status, job.Attempts, job.LastError));
+            Assert.Equal((EmailOutboxStatus.Pending, 1, nameof(EmailFailureReason.Unavailable)), (job.Status, job.Attempts, job.LastError));
             Assert.Equal(person.OldHash, await HashOfAsync(person.Employee.Id));
             Assert.Empty(factory.SentTo(person.Employee.Email));
         }
@@ -157,7 +157,7 @@ public class EmailOutboxBatchTests(ApiFactory factory)
         foreach (var person in new[] { first, second })
         {
             var job = await factory.JobAsync(person.JobId);
-            Assert.Equal((EmailOutboxStatus.Pending, 1, "InvalidOperationException"), (job.Status, job.Attempts, job.LastError));
+            Assert.Equal((EmailOutboxStatus.Pending, 1, nameof(EmailFailureReason.Unknown)), (job.Status, job.Attempts, job.LastError));
             Assert.Equal(person.OldHash, await HashOfAsync(person.Employee.Id));
         }
     }

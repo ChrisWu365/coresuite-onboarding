@@ -45,15 +45,23 @@ describe('the expired link state', () => {
     expect(screen.queryByRole('button', { name: 'Send me a new link' })).toBeNull()
   })
 
-  it('AC-11.7 shows the try-again-later message on 503 and keeps the button usable', async () => {
-    const calls = await open(() => ({ status: 503, body: { title: 'x', detail: 'We could not send a new link. Please try again later.' } }))
+  it('AC-11.7 shows the try-again message on 503 and keeps the button usable', async () => {
+    const calls = await open(() => ({ status: 503, body: { title: 'x', detail: 'We could not send a new link. Please try again in a few minutes.' } }))
 
     fireEvent.click(sendButton())
 
-    expect((await screen.findByRole('alert')).textContent).toBe('We could not send a new link. Please try again later.')
+    expect((await screen.findByRole('alert')).textContent).toBe('We could not send a new link. Please try again in a few minutes.')
     expect(sendButton().hasAttribute('disabled')).toBe(false)
     fireEvent.click(sendButton())
     await waitFor(() => expect(calls.filter((call) => call.path.endsWith('/resend-link'))).toHaveLength(2))
+  })
+
+  it('AC-11.7 does not say to try again when the mail service refuses', async () => {
+    await open(() => ({ status: 503, body: { title: 'x', reason: 'email_failed', detail: 'x' } }))
+
+    fireEvent.click(sendButton())
+
+    expect((await screen.findByRole('alert')).textContent).toBe('We could not send a new link. Please contact the person who invited you.')
   })
 
   it('shows the fixed too-many-attempts message on 429', async () => {

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SubmissionLinkPanel } from './submission-link-panel'
 
-const link = { submissionUrl: 'https://example.test/onboard/abc123', expiresAt: '2026-12-10T00:00:00Z', email: 'Sent' as const }
+const link = { submissionUrl: 'https://example.test/onboard/abc123', expiresAt: '2026-12-10T00:00:00Z', email: 'Sent' as const, emailProblem: null }
 
 function stubClipboard(writeText: () => Promise<void>) {
   const spy = vi.fn(writeText)
@@ -39,9 +39,10 @@ describe('SubmissionLinkPanel', () => {
   })
 
   it('AC-46.24 a failed email is an error that says to copy the link', () => {
-    render(<SubmissionLinkPanel link={{ ...link, email: 'Failed' }} to="ada@example.com" />)
+    render(<SubmissionLinkPanel link={{ ...link, email: 'Failed', emailProblem: 'Email is not set up on this server.' }} to="ada@example.com" />)
 
     expect(screen.getByRole('alert').textContent).toContain('The email could not be sent')
+    expect(screen.getByRole('alert').textContent).toContain('Email is not set up on this server.')
     expect(screen.getByRole('alert').textContent).toContain('Copy the link')
     expect(screen.getByLabelText('Submission link')).toBeTruthy()
   })

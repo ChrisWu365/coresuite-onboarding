@@ -50,13 +50,13 @@ export function OwnerCard({ company, onDone, onConflict, onStale }: Props) {
     }
   }
 
-  const mailFailed = failure instanceof PlatformApiError && failure.status === 502
+  const mailFailure = failure instanceof PlatformApiError && failure.status === 502 ? failure : undefined
   return (
     <Card>
       <CardHeader title="Owner" />
       <CardContent className="flex flex-col items-start gap-3">
-        {mailFailed && <MailFailedAlert />}
-        {failure !== undefined && !mailFailed && <Alert tone="danger" title={errorMessage(failure)} className="w-full" />}
+        {mailFailure && <MailFailedAlert error={mailFailure} />}
+        {failure !== undefined && !mailFailure && <Alert tone="danger" title={errorMessage(failure)} className="w-full" />}
         {owner.email && (
           <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-control border border-border px-3 py-2.5">
             <div className="min-w-55 flex-1">
@@ -103,9 +103,9 @@ export function OwnerCard({ company, onDone, onConflict, onStale }: Props) {
             setFailure(undefined)
             onDone(next, replaced.title, replaced.text)
           }}
-          onMailFailed={() => {
+          onMailFailed={(error) => {
             setReplacing(false)
-            setFailure(new PlatformApiError(undefined, 502))
+            setFailure(error)
           }}
           onStale={() => {
             setReplacing(false)

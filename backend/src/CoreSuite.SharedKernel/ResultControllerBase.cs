@@ -9,7 +9,7 @@ namespace CoreSuite.SharedKernel;
 /// </summary>
 public abstract class ResultControllerBase : ControllerBase
 {
-    /// <summary>Name of the <c>ProblemDetails</c> extension that carries <see cref="Error.Code"/> of a 403 or a 404.</summary>
+    /// <summary>Name of the <c>ProblemDetails</c> extension that carries <see cref="Error.Code"/> of a 403, 404, 502 or 503.</summary>
     public const string ReasonExtension = "reason";
 
     /// <summary>The key a 409 is reported under when the error names no field.</summary>
@@ -33,16 +33,10 @@ public abstract class ResultControllerBase : ControllerBase
         {
             case ErrorKind.NotFound:
                 // The code lets a filter (the portal rejection log) recognise the failure without comparing message text.
-                return Problem(
-                    detail: error.Message,
-                    statusCode: StatusCodes.Status404NotFound,
-                    extensions: new Dictionary<string, object?> { [ReasonExtension] = error.Code });
+                return WithReason(error, StatusCodes.Status404NotFound);
             case ErrorKind.Forbidden:
                 // Machine-readable, so a client can show the right message without parsing the text.
-                return Problem(
-                    detail: error.Message,
-                    statusCode: StatusCodes.Status403Forbidden,
-                    extensions: new Dictionary<string, object?> { [ReasonExtension] = error.Code });
+                return WithReason(error, StatusCodes.Status403Forbidden);
             case ErrorKind.Validation:
                 ModelState.AddModelError(
                     error.Field ?? throw new InvalidOperationException("A validation error must name its field."), error.Message);
@@ -52,13 +46,16 @@ public abstract class ResultControllerBase : ControllerBase
                 ModelState.AddModelError(error.Field ?? DefaultConflictField, error.Message);
                 return WithExtensions(ValidationProblem(statusCode: StatusCodes.Status409Conflict), error);
             case ErrorKind.BadGateway:
-                return Problem(detail: error.Message, statusCode: StatusCodes.Status502BadGateway);
+                return WithReason(error, StatusCodes.Status502BadGateway);
             case ErrorKind.ServiceUnavailable:
-                return Problem(detail: error.Message, statusCode: StatusCodes.Status503ServiceUnavailable);
+                return WithReason(error, StatusCodes.Status503ServiceUnavailable);
             default:
                 throw new ArgumentOutOfRangeException(nameof(error), error.Kind, "Unmapped error kind.");
         }
     }
+
+    private ObjectResult WithReason(Error error, int statusCode) => Problem(
+        detail: error.Message, statusCode: statusCode, extensions: new Dictionary<string, object?> { [ReasonExtension] = error.Code });
 
     private static ActionResult WithExtensions(ActionResult problem, Error error)
     {

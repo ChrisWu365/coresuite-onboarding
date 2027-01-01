@@ -20,7 +20,7 @@ const failed = outboxItemOf({
   recipientName: 'Ben Hall',
   status: 'Failed',
   attempts: 5,
-  lastError: 'ResendException',
+  lastError: 'The email service did not answer.',
   sentAt: null,
 })
 const pending = outboxItemOf({
@@ -53,8 +53,8 @@ describe('AC-05.21 email outbox list', () => {
     const fail = within(screen.getByRole('row', { name: /Ben Hall/ }))
     expect(fail.getByText('Failed').className).toContain('bg-danger-soft')
     // The last error sits under the badge in the danger colour; there is no separate column.
-    expect(fail.getByText('ResendException').className).toContain('text-danger')
-    expect(fail.getByText('ResendException').previousElementSibling?.textContent).toBe('Failed')
+    expect(fail.getByText('The email service did not answer.').className).toContain('text-danger')
+    expect(fail.getByText('The email service did not answer.').previousElementSibling?.textContent).toBe('Failed')
     expect(screen.queryByRole('columnheader', { name: 'Last error' })).toBeNull()
     expect(fail.getByText('5')).toBeTruthy()
     expect(fail.getByRole('button', { name: 'Retry email for Ben Hall' })).toBeTruthy()

@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Resend;
 
 namespace CoreSuite.SharedKernel;
@@ -92,7 +93,8 @@ public static class ResendEmailRegistration
 }
 
 /// <summary>Sends plain-text mail through the Resend HTTPS API. No retries here: the outbox retries with back-off.</summary>
-public sealed class ResendEmailSender(IResend resend, ResendSettings settings, EmailQuota quota, TimeProvider clock) : IEmailSender
+public sealed partial class ResendEmailSender(
+    IResend resend, ResendSettings settings, EmailQuota quota, TimeProvider clock, ILogger<ResendEmailSender> logger) : IEmailSender
 {
     public async Task SendAsync(string kind, string to, string subject, string body, CancellationToken ct, IReadOnlyList<EmailAttachment>? attachments = null, EmailSenderIdentity? identity = null)
     {
@@ -129,10 +131,16 @@ public sealed class ResendEmailSender(IResend resend, ResendSettings settings, E
         var (requestedAt, reports, numbered) = BeforeRequest();
         var response = await WithinQuotaAsync(() => resend.EmailBatchAsync(emails, EmailBatchValidationMode.Permissive, ct), requestedAt);
 
-        // Only a fixed code is kept: the provider's message can echo the recipient address.
-        var rejected = (response.Content.Errors ?? []).Select(error => error.Index).ToHashSet();
+        // Only the reason is handed on: the provider's message can echo the recipient address.
+        var rejected = new Dictionary<int, EmailFailureReason>();
+        foreach (var error in response.Content.Errors ?? [])
+        {
+            rejected[error.Index] = ResendFailures.ReasonOfRejection(error.Message);
+            LogRejected(messages[0].Kind, rejected[error.Index], ResendFailures.WithoutAddresses(error.Message ?? string.Empty));
+        }
+
         quota.Sent(emails.Count - rejected.Count, requestedAt, numbered.Value ? reports : null);
-        return emails.Select((_, index) => rejected.Contains(index) ? new BatchEmailResult("EmailRejected") : BatchEmailResult.Ok).ToList();
+        return emails.Select((_, index) => rejected.TryGetValue(index, out var reason) ? new BatchEmailResult(reason) : BatchEmailResult.Ok).ToList();
     }
 
     // What the quota needs to know from before a request: when it was made, the reports so far, and a mark for its own answer.
@@ -153,7 +161,10 @@ public sealed class ResendEmailSender(IResend resend, ResendSettings settings, E
         catch (ResendException exception) when (exception.ErrorType is ErrorType.DailyQuotaExceeded or ErrorType.MonthlyQuotaExceeded)
         {
             quota.Refused(exception.ErrorType == ErrorType.DailyQuotaExceeded, requestedAt);
-            throw new EmailQuotaExceededException("The email provider's sending limit is used up.", exception);
+            throw new EmailQuotaExceededException("The email provider's sending limit is used up.", exception)
+            {
+                Daily = exception.ErrorType == ErrorType.DailyQuotaExceeded,
+            };
         }
     }
 
@@ -183,7 +194,10 @@ public sealed class ResendEmailSender(IResend resend, ResendSettings settings, E
         if (settings.ApiKey.Length == 0)
         {
             // Thrown before any HTTP call; callers report the message as not sent.
-            throw new InvalidOperationException("Email is not configured: Resend:ApiKey is empty.");
+            throw new EmailNotConfiguredException();
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The email service rejected one email of a batch of kind {Kind} ({Reason}): {Details}")]
+    private partial void LogRejected(string kind, EmailFailureReason reason, string details);
 }

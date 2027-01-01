@@ -60,9 +60,9 @@ public sealed partial class SendContractHandler(
         catch (Exception exception) when (!ct.IsCancellationRequested)
         {
             // Leaving without a commit rolls back: the contract stays ReadyToSend and can be sent again.
-            // Only the exception type is logged: Resend error responses can echo the recipient address.
-            LogNotSent(contract.Id, exception.GetType().Name);
-            return Result.Failure<ContractResponse>(ContractErrors.EmailFailed);
+            // The address is not in the entry: a provider's error can repeat it, and it is encrypted at rest.
+            LogNotSent(contract.Id, EmailFailures.LogDetails(exception));
+            return Result.Failure<ContractResponse>(ContractErrors.EmailFailed(EmailFailures.ReasonOf(exception)));
         }
 
         var from = contract.Status;

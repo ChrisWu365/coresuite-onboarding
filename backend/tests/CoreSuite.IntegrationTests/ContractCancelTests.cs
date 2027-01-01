@@ -73,7 +73,7 @@ public class ContractCancelTests(ApiFactory factory)
         using var response = await CancelAsync(admin, contract.Id);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Contains("is not allowed", await EmployeeSiteKit.ErrorAsync(response, "status"));
+        Assert.Contains("This is not possible while the status of the contract is", await EmployeeSiteKit.ErrorAsync(response, "status"));
         Assert.Equal(status, Assert.Single(await factory.ContractsOfAsync(employee.Id)).Status);
         Assert.Equal([ContractAuditActions.Created], (await factory.ContractAuditAsync(contract.Id)).Select(log => log.Action));
     }

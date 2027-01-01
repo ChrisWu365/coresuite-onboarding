@@ -29,7 +29,7 @@ public sealed partial class SendTestEmailHandler(
 
         if (currentUser.Email is not { Length: > 0 } recipient)
         {
-            return Result.Failure<TestEmailResponse>(EmailTemplateErrors.TestEmailFailed);
+            return Result.Failure<TestEmailResponse>(EmailTemplateErrors.NoTestRecipient);
         }
 
         var templates = await tenantMail.LoadTemplatesAsync(ct);
@@ -42,9 +42,9 @@ public sealed partial class SendTestEmailHandler(
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)
         {
-            // Only the exception type is logged: Resend error responses can echo the recipient address.
-            LogNotSent(exception.GetType().Name);
-            return Result.Failure<TestEmailResponse>(EmailTemplateErrors.TestEmailFailed);
+            // The address is not in the entry: a provider's error can repeat it, and it is encrypted at rest.
+            LogNotSent(EmailFailures.LogDetails(exception));
+            return Result.Failure<TestEmailResponse>(EmailTemplateErrors.TestEmailFailed(EmailFailures.ReasonOf(exception)));
         }
 
         return Result.Success(new TestEmailResponse(recipient));

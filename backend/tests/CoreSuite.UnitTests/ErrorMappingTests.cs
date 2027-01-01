@@ -77,7 +77,9 @@ public class ErrorMappingTests
         var result = Failed(new Error(ErrorKind.BadGateway, "mail_down", "The email could not be sent."));
 
         Assert.Equal(StatusCodes.Status502BadGateway, result.StatusCode);
-        Assert.Equal("The email could not be sent.", Assert.IsType<ProblemDetails>(result.Value).Detail);
+        var problem = Assert.IsType<ProblemDetails>(result.Value);
+        Assert.Equal("The email could not be sent.", problem.Detail);
+        Assert.Equal("mail_down", problem.Extensions["reason"]);
     }
 
     [Fact]
@@ -86,7 +88,9 @@ public class ErrorMappingTests
         var result = Failed(new Error(ErrorKind.ServiceUnavailable, "email_unavailable", "Try again later."));
 
         Assert.Equal(StatusCodes.Status503ServiceUnavailable, result.StatusCode);
-        Assert.Equal("Try again later.", Assert.IsType<ProblemDetails>(result.Value).Detail);
+        var problem = Assert.IsType<ProblemDetails>(result.Value);
+        Assert.Equal("Try again later.", problem.Detail);
+        Assert.Equal("email_unavailable", problem.Extensions["reason"]);
     }
 
     [Fact]

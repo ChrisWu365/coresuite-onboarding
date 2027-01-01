@@ -167,11 +167,14 @@ public sealed record PreviousEmploymentInfo(Guid Id, string FullName, DateOnly? 
 /// The only response that carries the submission link. The token in <c>SubmissionUrl</c> is not stored,
 /// so it cannot be shown again; a lost link is replaced by regenerating it. <c>SubmissionUrl</c> is <c>null</c> unless the
 /// caller holds <c>sensitive_data.read</c>, <c>health.read</c> and <c>pay.read</c> (the link opens all three kinds of detail);
-/// the link is then emailed to the candidate even when <c>sendEmail</c> was false. <c>Email</c> says what happened to that email. <c>ContractTemplate</c> is the template version
+/// the link is then emailed to the candidate even when <c>sendEmail</c> was false. <c>Email</c> says what happened to that email and <c>EmailProblem</c> why it failed. <c>ContractTemplate</c> is the template version
 /// the candidate is locked to (empty for candidates from before versions were locked).
 /// </summary>
 public sealed record CandidateLinkResponse(
-    CandidateSummary Candidate, string? SubmissionUrl, DateTimeOffset ExpiresAt, LinkEmailResult Email, LockedTemplate? ContractTemplate);
+    CandidateSummary Candidate, string? SubmissionUrl, DateTimeOffset ExpiresAt, LinkEmailResult Email, LockedTemplate? ContractTemplate, string? EmailProblem);
+
+/// <summary>The outcome of one link email, with the sentence to show when it failed.</summary>
+public sealed record LinkEmail(LinkEmailResult Result, string? Problem);
 
 /// <summary>What happened to the email that carries a candidate's link. A failed email never undoes the saved change.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<LinkEmailResult>))]
@@ -191,7 +194,8 @@ public enum LinkEmailResult
 /// <param name="SubmissionUrl">The link; <c>null</c> unless the caller holds <c>sensitive_data.read</c>, <c>health.read</c> and <c>pay.read</c>.</param>
 /// <param name="ExpiresAt">When the link expires (UTC).</param>
 /// <param name="Email">What happened to the email with the link.</param>
-public sealed record IssuedCandidateLink(string? SubmissionUrl, DateTimeOffset ExpiresAt, LinkEmailResult Email);
+/// <param name="EmailProblem">Why the email was not sent and what to do about it; <c>null</c> unless <c>Email</c> is <c>Failed</c>.</param>
+public sealed record IssuedCandidateLink(string? SubmissionUrl, DateTimeOffset ExpiresAt, LinkEmailResult Email, string? EmailProblem);
 
 /// <summary>The answer to a correction of the invitation.</summary>
 /// <param name="Candidate">The candidate after the correction.</param>

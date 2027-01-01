@@ -95,7 +95,8 @@ public sealed partial class EmailOutboxProcessor
         catch (Exception exception) when (exception is not EmailQuotaExceededException && !ct.IsCancellationRequested)
         {
             // The whole request failed: every job counts one failed attempt and no link is stored.
-            var failure = exception.GetType().Name;
+            LogFailure(EmailFailures.LogDetails(exception));
+            var failure = EmailFailures.ReasonOf(exception).ToString();
             foreach (var job in jobs)
             {
                 FailAttempt(job, failure, now);
@@ -113,7 +114,7 @@ public sealed partial class EmailOutboxProcessor
             }
             else
             {
-                FailAttempt(jobs[index], results[index].Failure!, now);
+                FailAttempt(jobs[index], results[index].Failure!.Value.ToString(), now);
             }
         }
     }

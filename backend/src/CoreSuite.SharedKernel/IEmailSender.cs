@@ -17,19 +17,19 @@ public sealed record EmailSenderIdentity(string DisplayName, string? ReplyTo);
 /// <summary>One plain-text email of a batch. There is no attachment member: batches never carry attachments. <paramref name="Kind"/> labels the delivery counter; <paramref name="Identity"/> is the company the email speaks for, none for the platform itself.</summary>
 public sealed record BatchEmail(string Kind, string To, string Subject, string Body, EmailSenderIdentity? Identity = null);
 
-/// <summary>The outcome of one email of a batch; <see cref="Failure"/> is an exception-type-like name, never an address or a key.</summary>
-public sealed record BatchEmailResult(string? Failure)
+/// <summary>The outcome of one email of a batch; <see cref="Failure"/> is the reason, null when it was accepted.</summary>
+public sealed record BatchEmailResult(EmailFailureReason? Failure)
 {
     public bool Accepted => Failure is null;
 
-    public static BatchEmailResult Ok { get; } = new((string?)null);
+    public static BatchEmailResult Ok { get; } = new((EmailFailureReason?)null);
 }
 
 /// <summary>The only way the application sends email. Sending is synchronous; the body is plain text.</summary>
 public interface IEmailSender
 {
     /// <summary>
-    /// Throws when email is not configured or the message could not be handed to the mail server.
+    /// Throws when email is not configured or the message could not be handed to the mail server; <see cref="EmailFailures.ReasonOf"/> names the reason.
     /// <paramref name="kind"/> names the sort of email (an email template key); it labels the delivery counter and is never an address or an id.
     /// <paramref name="attachments"/> is optional; without it the message is plain text only.
     /// <paramref name="identity"/> is optional; without it the email comes from the platform's own sender with no reply-to.

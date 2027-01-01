@@ -114,9 +114,9 @@ public sealed class InviteMemberHandler(
             return Result.Failure<InvitationResponse>(MembersErrors.AlreadyInvited);
         }
 
-        if (!await mail.SendAsync(invitation, role.Name, token, ct))
+        if (await mail.SendAsync(invitation, role.Name, token, ct) is { } reason)
         {
-            return Result.Failure<InvitationResponse>(MembersErrors.EmailFailed);
+            return Result.Failure<InvitationResponse>(MembersErrors.EmailFailed(reason));
         }
 
         // The role's name, so the history can be read after the role is gone (AC-35.21).

@@ -1,6 +1,7 @@
 using System.Net;
 using CoreSuite.Modules.Hr.Auditing;
 using CoreSuite.Modules.Hr.Candidates;
+using CoreSuite.SharedKernel;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.PortalTestKit;
 using static CoreSuite.IntegrationTests.ReviewTestKit;
@@ -105,7 +106,7 @@ public class CandidateReviewTransitionTests(ApiFactory factory)
         {
             (Close, CandidateStatus.Active) => "This candidate was already activated and can no longer be closed.",
             (Close, CandidateStatus.Closed) => "This candidate is already closed.",
-            _ => $"'{Rules[transition].Trigger}' is not allowed while the candidate is {from}.",
+            _ => TransitionRefusal.Message("candidate", from),
         };
         await AssertFieldErrorAsync(response, HttpStatusCode.Conflict, "status", message);
         var row = await factory.CandidateAsync(id);

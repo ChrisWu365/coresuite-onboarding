@@ -214,7 +214,7 @@ public class CandidateLinkResendTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType!.MediaType);
         using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("We could not send a new link. Please try again later.", problem.RootElement.GetProperty("detail").GetString());
+        Assert.Equal("We could not send a new link. Please contact the person who invited you.", problem.RootElement.GetProperty("detail").GetString());
         Assert.Equal(attempts + 1, factory.EmailSender.Attempts);
         var after = await factory.CandidateAsync(id);
         Assert.Equal(before.TokenHash, after.TokenHash);
@@ -231,13 +231,18 @@ public class CandidateLinkResendTests(ApiFactory factory)
     {
         var (id, token, _) = await ExpiredCandidateAsync();
         var before = await factory.CandidateAsync(id);
-        factory.EmailSender.BeforeSend = () => throw new InvalidOperationException("Email is not configured.");
+        factory.EmailSender.BeforeSend = () => throw new EmailNotConfiguredException();
         try
         {
             using var client = factory.CreateClient();
             using var response = await ResendAsync(client, token);
 
             Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            // The candidate cannot repair the server: not "try again", and nothing about its set-up.
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.Contains("email_failed", body, StringComparison.Ordinal);
+            Assert.Contains("Please contact the person who invited you.", body, StringComparison.Ordinal);
+            Assert.DoesNotContain("set up", body, StringComparison.Ordinal);
         }
         finally
         {

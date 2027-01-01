@@ -98,11 +98,12 @@ public sealed partial class EmailOutboxProcessor(
         }
         catch (Exception exception) when (exception is not EmailQuotaExceededException && !ct.IsCancellationRequested)
         {
-            FailAttempt(job, exception.GetType().Name, now);
+            LogFailure(EmailFailures.LogDetails(exception));
+            FailAttempt(job, EmailFailures.ReasonOf(exception).ToString(), now);
         }
     }
 
-    // Only the exception type is kept and logged: Resend error responses can echo the recipient address.
+    // Only the name of the reason is kept with the job; the details are in the log.
     private void FailAttempt(EmailOutboxItem job, string failure, DateTimeOffset now)
     {
         job.AttemptFailed(failure, now);
@@ -111,6 +112,10 @@ public sealed partial class EmailOutboxProcessor(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Email job {JobId} failed on attempt {Attempts} ({Failure}).")]
     private partial void LogNotSent(Guid jobId, int attempts, string failure);
+
+    // Once per request to the email service, which can hold 100 jobs.
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Queued emails could not be sent: {Details}")]
+    private partial void LogFailure(string details);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The email sending limit is used up; queued emails wait.")]
     private partial void LogQuotaUsedUp();

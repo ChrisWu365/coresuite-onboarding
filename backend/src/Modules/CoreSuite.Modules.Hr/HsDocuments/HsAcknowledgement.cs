@@ -78,8 +78,8 @@ public sealed class HsAcknowledgement
     private StateMachine<HsAcknowledgementStatus, HsAcknowledgementTrigger> BuildMachine()
     {
         var machine = new StateMachine<HsAcknowledgementStatus, HsAcknowledgementTrigger>(() => Status, status => Status = status);
-        machine.OnUnhandledTrigger((status, trigger) => throw new DomainException(new Error(
-            ErrorKind.Conflict, "hs_acknowledgement_transition_refused", $"'{trigger}' is not allowed while the acknowledgement is {status}.")));
+        machine.OnUnhandledTrigger((status, _) => throw new DomainException(new Error(
+            ErrorKind.Conflict, "hs_acknowledgement_transition_refused", TransitionRefusal.Message("acknowledgement", status))));
         _acknowledgeTrigger = machine.SetTriggerParameters<DateTimeOffset, Guid?>(HsAcknowledgementTrigger.Acknowledge);
 
         machine.Configure(HsAcknowledgementStatus.Pending)

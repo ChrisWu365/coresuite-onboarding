@@ -5,6 +5,7 @@ using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Employees;
 using CoreSuite.Modules.Hr.Features.Employees;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static CoreSuite.IntegrationTests.ActivationKit;
@@ -156,7 +157,7 @@ public class CandidateActivationTests(ApiFactory factory)
 
         using var response = await PostActivateAsync(admin, id);
 
-        await AssertFieldErrorAsync(response, HttpStatusCode.Conflict, "status", $"'Activate' is not allowed while the candidate is {status}.");
+        await AssertFieldErrorAsync(response, HttpStatusCode.Conflict, "status", TransitionRefusal.Message("candidate", status));
         Assert.Empty(await factory.EmployeesOfAsync(id));
         Assert.Equal(status, (await factory.CandidateAsync(id)).Status);
         Assert.Equal([CandidateAuditActions.Created], await factory.AuditActionsAsync(id));

@@ -5,7 +5,9 @@ import { tooManyAttemptsMessage } from '@/features/hr/shared/too-many-attempts'
 import { PortalApiError, resendPortalLink, type PortalBlock } from './portal-api'
 
 const sentMessage = 'A new link has been sent to the email address we have on file.'
-const unavailableMessage = 'We could not send a new link. Please try again later.'
+const unavailableMessage = 'We could not send a new link. Please try again in a few minutes.'
+/** The mail service refuses, so waiting does not help and only the company can solve it. */
+const refusedMessage = 'We could not send a new link. Please contact the person who invited you.'
 
 /**
  * AC-11.1 / AC-11.2: an expired link offers a new one by email. The page shows nothing about the candidate, and the
@@ -27,7 +29,7 @@ export function PortalExpired({ token, onBlock }: Readonly<{ token: string; onBl
       if (error instanceof PortalApiError && error.block && error.block !== 'expired') onBlock(error.block)
       else if (error instanceof PortalApiError && error.status === 429) setProblem(tooManyAttemptsMessage)
       else if (error instanceof PortalApiError && error.status === 409) setProblem('The current link is still valid. Please use the link we sent you.')
-      else setProblem(unavailableMessage)
+      else setProblem(error instanceof PortalApiError && error.reason === 'email_failed' ? refusedMessage : unavailableMessage)
     } finally {
       setPending(false)
     }

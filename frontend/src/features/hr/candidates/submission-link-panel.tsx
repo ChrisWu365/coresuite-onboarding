@@ -16,7 +16,7 @@ type Props = Readonly<{
 }>
 
 /** AC-46.24: the one of three results of the email. A failed one never undid the saved change. */
-function EmailResult({ email, to, hasLink, created }: Readonly<{ email: IssuedLink['email']; to: string; hasLink: boolean; created: boolean }>) {
+function EmailResult({ email, problem, to, hasLink, created }: Readonly<{ email: IssuedLink['email']; problem: string | null; to: string; hasLink: boolean; created: boolean }>) {
   if (email === 'Sent') return <Alert tone="success" title="Email sent">{`The link was sent to ${to}.`}</Alert>
   if (email === 'NotRequested') {
     return (
@@ -28,9 +28,12 @@ function EmailResult({ email, to, hasLink, created }: Readonly<{ email: IssuedLi
   const stopped = created ? '' : ', and the old link no longer works'
   return (
     <Alert tone="danger" title="The email could not be sent">
-      {hasLink
-        ? 'The change is saved. Copy the link and give it to the candidate yourself.'
-        : `The change is saved${stopped}. Ask a colleague with full access to make a new link.`}
+      {problem && <p>{problem}</p>}
+      <p>
+        {hasLink
+          ? 'The change is saved. Copy the link and give it to the candidate yourself.'
+          : `The change is saved${stopped}. Ask a colleague with full access to make a new link.`}
+      </p>
     </Alert>
   )
 }
@@ -43,7 +46,7 @@ export function SubmissionLinkPanel({ link, to, created = false }: Props) {
   const url = link.submissionUrl
   return (
     <div className="flex flex-col gap-4">
-      <EmailResult email={link.email} to={to} hasLink={url !== null} created={created} />
+      <EmailResult email={link.email} problem={link.emailProblem} to={to} hasLink={url !== null} created={created} />
       {url === null ? (
         <p className="text-sm text-muted-foreground">The link is not shown here because it opens details you do not have access to.</p>
       ) : (

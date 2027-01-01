@@ -19,7 +19,7 @@ describe('AC-16.12 candidate emails in the outbox', () => {
     recipientName: 'Ada Lovelace',
     status: 'Failed',
     attempts: 5,
-    lastError: 'ResendException',
+    lastError: 'The email service did not answer.',
     sentAt: null,
   })
 

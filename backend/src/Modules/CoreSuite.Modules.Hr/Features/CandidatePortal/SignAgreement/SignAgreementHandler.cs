@@ -136,8 +136,8 @@ public sealed partial class SignAgreementHandler(
         }
         catch (Exception exception)
         {
-            // Only the exception type: provider errors can echo the address.
-            LogCopyNotSent(candidate.Id, exception.GetType().Name);
+            // The entry never holds the address, which a provider's error can repeat.
+            LogCopyNotSent(candidate.Id, EmailFailures.LogDetails(exception));
             return false;
         }
     }

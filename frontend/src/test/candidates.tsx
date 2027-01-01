@@ -36,6 +36,7 @@ export const issuedLink: CandidateLink = {
   submissionUrl: 'https://example.test/onboard/abc123',
   expiresAt: '2026-12-10T00:00:00Z',
   email: 'Sent',
+  emailProblem: null,
   contractTemplate: { contractTemplateId: '55555555-5555-4555-8555-555555555555', title: 'Standard agreement', version: 2 },
 }
 

@@ -169,13 +169,13 @@ public sealed class Tenant : AuditableEntity
     };
 
     private static Error Refused(TenantStatus status, TenantStatus target) =>
-        new(ErrorKind.Conflict, "tenant_transition_refused", $"The company cannot move from {status} to {target}.");
+        new(ErrorKind.Conflict, "tenant_transition_refused", $"A company that is {TransitionRefusal.InWords(status)} cannot become {TransitionRefusal.InWords(target)}. Reload the page to see what has changed.");
 
     private StateMachine<TenantStatus, TenantTrigger> BuildMachine()
     {
         var machine = new StateMachine<TenantStatus, TenantTrigger>(() => Status, status => Status = status);
-        machine.OnUnhandledTrigger((status, trigger) => throw new DomainException(new Error(
-            ErrorKind.Conflict, "tenant_transition_refused", $"'{trigger}' is not allowed while the tenant is {status}.")));
+        machine.OnUnhandledTrigger((status, _) => throw new DomainException(new Error(
+            ErrorKind.Conflict, "tenant_transition_refused", TransitionRefusal.Message("company", status))));
 
         machine.Configure(TenantStatus.Trial)
             .Permit(TenantTrigger.ScheduleDeletion, TenantStatus.Leaving)

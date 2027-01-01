@@ -138,7 +138,7 @@ public class ContractSendTests(ApiFactory factory)
         using var response = await SendAsync(admin, contract.Id, NzToday.AddDays(7));
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Contains("is not allowed", await EmployeeSiteKit.ErrorAsync(response, "status"));
+        Assert.Contains("This is not possible while the status of the contract is", await EmployeeSiteKit.ErrorAsync(response, "status"));
         Assert.Equal(before, factory.EmailSender.Attempts);
         Assert.Equal(status, Assert.Single(await factory.ContractsOfAsync(employee.Id)).Status);
         Assert.DoesNotContain(await factory.ContractAuditAsync(contract.Id), log => log.Action == ContractAuditActions.Sent);

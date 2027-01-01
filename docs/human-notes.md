@@ -7,6 +7,14 @@ What the agents decided while you were away and you may want to know. Newest fir
 - **Legal**: a New Zealand employment lawyer checks every item marked *Legal* below.
 - End autonomous mode (`AGENTS.md` §4).
 
+## Bug list 1: email errors (2027-01-01)
+
+- A failed email now says why: email not set up, wrong address, sender domain not verified, key refused, daily or monthly limit, no answer. "Try again" appears only when it can help.
+- Your example said "SMTP settings". CoreSuite sends through Resend, so the platform console names `RESEND_API_KEY` and `EMAIL_FROM`, and company members are told to ask their system administrator.
+- A candidate who asks for a new link is only told to wait or to contact the person who invited them: that page is public.
+- *Privacy*: the log now holds the email provider's full error message, because you asked for full details. Every email address is taken out first. Other errors (database, files) are logged by type and stack only, because their text can quote personal values. Undo: `EmailFailures.LogDetails`.
+- There is no "missing template" error, because every email has a built-in wording.
+
 ## New focus (2027-01-01)
 
 - You put new features on hold: first bugs, then a system test, UX, and the AI working process. Slices 57 (sign-up) and 58 (billing) wait until you say so. The macron search is not needed for now.
