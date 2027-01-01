@@ -61,7 +61,7 @@ Verification: ACs 44.9, 44.11, 44.12 (resource settings) and 44.14-44.16 (logic)
 
 ## Gate 1a answers (human, 2026-12-23: defaults)
 1. The CI identity (user-assigned managed identity, federated credential for this repository's `test` environment only, Contributor on `coresuite-test`) and the state storage are made by `base`, applied once more by the human. At Gate 1b both moved into one resource group `coresuite-ci` (not `coresuite-test`, so CI cannot change its own trust), and the role became a custom one (Contributor without deleting the group, budgets or role assignments).
-2. The `test` environment has no Resend key: a test server sends no email; emails stay unsent in the outbox.
+2. The `test` environment has no Resend key: a test server sends no email; emails stay unsent in the outbox. Change (human, 2027-01-01): email can be switched on with two secrets, to test the email features (`deploy/README.md`, "Email on a test server").
 3. Public values (public keys, `admin_username`, subscription / tenant / client ids) are `test` environment variables; private ones (`VPS_SSH_KEY`, database and admin passwords, `DATA_ENCRYPTION_KEY`, Grafana password, `INFRACOST_API_KEY`) are `test` environment secrets, separate from production's.
 4. Nightly destroy at 23:00 New Zealand daylight time as a fixed UTC cron (22:00 during NZ standard time).
 5. `up` takes one input, `spot` (default true), and deploys the newest commit with a successful CI run on `main`.
