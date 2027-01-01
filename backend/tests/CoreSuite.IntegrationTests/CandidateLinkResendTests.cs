@@ -227,14 +227,39 @@ public class CandidateLinkResendTests(ApiFactory factory)
 
     [Fact]
     [Trait("AC", "AC-11.7")]
+    public async Task When_the_email_limit_of_the_day_is_used_up_the_candidate_is_told_to_try_again_tomorrow()
+    {
+        var (id, token, _) = await ExpiredCandidateAsync();
+        var before = await factory.CandidateAsync(id);
+        factory.EmailSender.BeforeSend = () => throw new EmailQuotaExceededException("limit") { Daily = true };
+        try
+        {
+            using var client = factory.CreateClient();
+            using var response = await ResendAsync(client, token);
+
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.Contains("email_daily_limit", body, StringComparison.Ordinal);
+            Assert.Contains("Please try again tomorrow.", body, StringComparison.Ordinal);
+        }
+        finally
+        {
+            factory.EmailSender.BeforeSend = null;
+        }
+
+        Assert.Equal(before.TokenHash, (await factory.CandidateAsync(id)).TokenHash);
+    }
+
+    [Fact]
+    [Trait("AC", "AC-11.7")]
     public async Task When_the_mail_service_is_not_configured_the_answer_is_503_and_nothing_rotates()
     {
         var (id, token, _) = await ExpiredCandidateAsync();
         var before = await factory.CandidateAsync(id);
-        factory.EmailSender.BeforeSend = () => throw new EmailNotConfiguredException();
         try
         {
             using var client = factory.CreateClient();
+            factory.EmailSender.BeforeSend = () => throw new EmailNotConfiguredException();
             using var response = await ResendAsync(client, token);
 
             Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);

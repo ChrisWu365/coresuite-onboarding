@@ -6,7 +6,7 @@ Delivery unit: one complete vertical slice per review cycle (AGENTS.md §4). Dur
 
 No new features for now. The work is, in the order the coordinator proposed:
 
-1. **Bugs** the human found on the test server. The human gives the list to the session; serious ones first. Each fix goes on its own branch (`fix/<keyword>`) with a test that fails before it, an audit and a pull request.
+1. **Bugs** the human found on the test server. Bug list 1 (email errors, pull request #36) and bug list 2 (explanatory copy, branch `fix/less-copy`) are done; the human has not tried them on the test server yet. The human gives the list to the session; serious ones first. Each fix goes on its own branch (`fix/<keyword>`) with a test that fails before it, an audit and a pull request.
 2. **System test**: go through each main task from start to end as each kind of user on the test server, and add what is found to the bug list. Start with "To try on the test server" under Open items.
 3. **UX**: improve the screens that caused trouble in 1 and 2.
 4. **AI working process**: judge the proposals under "Improvement on trial" by the bugs really found; keep the few that would have prevented one, drop the rest.
@@ -194,7 +194,9 @@ There is none (the VM was deleted on 2026-12-23) and making one costs money, so 
 - Slice 60, not tested: the runbook part "get back a company that was deleted by mistake"; a company with hundreds of accounts and a very long history (`subject_id` has no index; look again when a deletion takes more than a minute).
 - Slice 60, rest risk, not accepted by the human: `restore.sh --replace-existing` can lose one proof when it stops the application between the deletion and the writing of its line. The company then comes back on hold or open; nothing is deleted wrongly.
 - A company cannot delete a single applicant it did not employ (found in slice 51). No slice covers it.
-- Older than slice 53, not fixed: with a real Resend key, an api started in Development mode (`dotnet run`, not the Docker stack) may stop with "Cannot resolve scoped service" at its first email, because the Resend client needs a scope and the sender is a singleton. Seen in a test host only. Trigger: the next slice that touches email.
+- Older than slice 53, not fixed: with a real Resend key, an api started in Development mode (`dotnet run`, not the Docker stack) may stop with "Cannot resolve scoped service" at its first email, because the Resend client needs a scope and the sender is a singleton. Seen in a test host only. Not fixed with bug list 1, which changed error texts only. Trigger: the next slice that touches email.
+- Bug list 1 (2027-01-01): a company's data export (slice 51) still holds the stored reason of a failed email as its code name, not as a sentence. Judged no defect, because the export is raw data.
+- CI skipped every `.md` change, so pull request #35 broke a test on `main` unseen: `scripts/workflows.test.mjs` reads `deploy/README.md`. CI now also runs for that file (pull request #36).
 - CI run 52502138993 (slice 53) was cancelled at the 25-minute limit of the compliance tests. Likely a slow runner on a full shard; a hang could not be ruled out. The shard is now split and the hang guard names a waiting test: if it fires, fix that test.
 - Not keyed by their id, as the employee page was not before slice 56: the pages of a site, H&S document, contract template, email template and company. No failure is known; nobody looked for one. Trigger: a direct link between two of the same kind.
 - Dialogs opened by state do not return the focus on closing (older, found in slice 56). Trigger: the next accessibility work.

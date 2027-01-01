@@ -13,11 +13,19 @@ public static class ResendLinkErrors
     private static readonly Error Unavailable = new(
         ErrorKind.ServiceUnavailable, "email_unavailable", "We could not send a new link. Please try again in a few minutes.");
 
+    private static readonly Error DailyLimit = new(
+        ErrorKind.ServiceUnavailable, "email_daily_limit", "We could not send a new link today. Please try again tomorrow.");
+
     private static readonly Error Failed = new(
         ErrorKind.ServiceUnavailable, "email_failed", "We could not send a new link. Please contact the person who invited you.");
 
     /// <summary>The candidate cannot repair the server and the page is public, so it says only whether waiting helps.</summary>
-    internal static Error Of(EmailFailureReason reason) => reason == EmailFailureReason.Unavailable ? Unavailable : Failed;
+    internal static Error Of(EmailFailureReason reason) => reason switch
+    {
+        EmailFailureReason.Unavailable => Unavailable,
+        EmailFailureReason.DailyLimitReached => DailyLimit,
+        _ => Failed,
+    };
 }
 
 /// <summary>

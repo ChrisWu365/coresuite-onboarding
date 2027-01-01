@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using CoreSuite.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
@@ -54,6 +55,7 @@ public class EmailFailureTests
     {
         Assert.Equal(EmailFailureReason.Unavailable, EmailFailures.ReasonOf(new TaskCanceledException()));
         Assert.Equal(EmailFailureReason.Unavailable, EmailFailures.ReasonOf(new HttpRequestException()));
+        Assert.Equal(EmailFailureReason.Unavailable, EmailFailures.ReasonOf(new SocketException()));
         Assert.Equal(EmailFailureReason.Unknown, EmailFailures.ReasonOf(new InvalidOperationException()));
     }
 
@@ -87,6 +89,19 @@ public class EmailFailureTests
         Assert.Contains("caused by ResendException [ValidationError, HTTP 422]: Invalid `to` field: <[address]>, [address]", details, StringComparison.Ordinal);
         Assert.DoesNotContain("smith", details, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(nameof(ResendEmailSender), details, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("o'connor@example.com is not valid")]
+    [InlineData("'o'connor@example.com' is not valid")]
+    [InlineData("`o'connor@example.com` is not valid")]
+    public void The_log_holds_no_part_of_an_address_with_an_apostrophe(string message)
+    {
+        var details = EmailFailures.LogDetails(new HttpRequestException(message));
+
+        Assert.Contains("[address]", details, StringComparison.Ordinal);
+        Assert.DoesNotContain("o'", details, StringComparison.Ordinal);
+        Assert.DoesNotContain("connor", details, StringComparison.Ordinal);
     }
 
     [Fact]

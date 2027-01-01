@@ -1,3 +1,5 @@
+using System.Net.Sockets;
+
 namespace CoreSuite.SharedKernel;
 
 /// <summary>Why an email was not sent. Names are stored with the email jobs, so a name is never changed or reused.</summary>
@@ -58,7 +60,7 @@ public static class EmailFailures
         EmailQuotaExceededException { Daily: true } => EmailFailureReason.DailyLimitReached,
         EmailQuotaExceededException => EmailFailureReason.MonthlyLimitReached,
         // HttpClient reports its own timeout as a cancelled task.
-        HttpRequestException or TimeoutException or OperationCanceledException => EmailFailureReason.Unavailable,
+        HttpRequestException or SocketException or TimeoutException or OperationCanceledException => EmailFailureReason.Unavailable,
         _ => ResendFailures.ReasonOf(exception),
     };
 

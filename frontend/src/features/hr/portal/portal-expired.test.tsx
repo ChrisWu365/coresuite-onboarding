@@ -64,6 +64,14 @@ describe('the expired link state', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('We could not send a new link. Please contact the person who invited you.')
   })
 
+  it('AC-11.7 says to try again tomorrow when the email limit of the day is used up', async () => {
+    await open(() => ({ status: 503, body: { title: 'x', reason: 'email_daily_limit', detail: 'x' } }))
+
+    fireEvent.click(sendButton())
+
+    expect((await screen.findByRole('alert')).textContent).toBe('We could not send a new link today. Please try again tomorrow.')
+  })
+
   it('shows the fixed too-many-attempts message on 429', async () => {
     await open(() => ({ status: 429 }))
 
