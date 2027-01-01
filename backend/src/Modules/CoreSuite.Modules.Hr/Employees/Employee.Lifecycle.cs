@@ -106,8 +106,8 @@ public sealed partial class Employee
     private StateMachine<LifecycleStatus, EmployeeTrigger> BuildMachine()
     {
         var machine = new StateMachine<LifecycleStatus, EmployeeTrigger>(() => LifecycleStatus, status => LifecycleStatus = status);
-        machine.OnUnhandledTrigger((status, trigger) => throw new DomainException(new Error(
-            ErrorKind.Conflict, "employee_transition_refused", $"'{trigger}' is not allowed while the employee is {status}.")));
+        machine.OnUnhandledTrigger((status, _) => throw new DomainException(new Error(
+            ErrorKind.Conflict, "employee_transition_refused", TransitionRefusal.Message("employee", status))));
 
         _startOffboardingTrigger = machine.SetTriggerParameters<DateOnly, string?>(EmployeeTrigger.StartOffboarding);
 

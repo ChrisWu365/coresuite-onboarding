@@ -15,7 +15,7 @@ public class CandidateDocumentGuardTests
 
         var exception = Assert.Throws<DomainException>(candidate.EnsureAcceptsAdminDocuments);
 
-        Assert.Equal($"Documents can be added only after the candidate has submitted; the candidate is {status}.", exception.Message);
+        Assert.Equal($"Documents can be added only after the candidate has submitted; the status is \"{TransitionRefusal.InWords(status)}\".", exception.Message);
         Assert.Equal(status, candidate.Status);
     }
 

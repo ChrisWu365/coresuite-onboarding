@@ -48,8 +48,8 @@ internal static class ContractErrors
     public static readonly Error Expired = new(
         ErrorKind.Conflict, "contract_expired", "The sign-by date has passed; the contract is now Expired.");
 
-    public static readonly Error EmailFailed = new(
-        ErrorKind.BadGateway, "contract_email_failed", "The email could not be sent, so the contract was not changed. Try again later.");
+    public static Error EmailFailed(EmailFailureReason reason) =>
+        EmailFailures.ToError(reason, "The email could not be sent, so the contract was not changed.");
 }
 
 internal static class ContractQueries

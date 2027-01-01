@@ -3,6 +3,9 @@ namespace CoreSuite.SharedKernel;
 /// <summary>The provider refused an email because the daily or monthly limit is used up; nothing of the request was sent.</summary>
 public sealed class EmailQuotaExceededException : Exception
 {
+    /// <summary>The limit of the day, which is free again after midnight UTC; otherwise the limit of the month.</summary>
+    public bool Daily { get; init; } = true;
+
     public EmailQuotaExceededException()
     {
     }

@@ -1,4 +1,4 @@
-import { fireEvent } from '@testing-library/react'
+import { fireEvent, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { employeeDetailOf } from '@/test/employees'
@@ -12,6 +12,10 @@ vi.mock('@/auth/userManager')
 beforeEach(() => {
   vi.mocked(getAccessToken).mockResolvedValue('token-123')
 })
+
+// The form library fills in the loaded date in an effect, just after the field is there, so the value is waited for.
+const showsDate = (dialog: Awaited<ReturnType<typeof editRightToWork>>, value: string) =>
+  waitFor(() => expect(dialog.getByLabelText<HTMLInputElement>('Visa expiry date').value).toBe(value))
 
 describe('edit right to work', () => {
   it('AC-56.1 AC-56.5 offers it when nothing is recorded, asks for a date only for visas and loads nothing', async () => {
@@ -118,7 +122,7 @@ describe('edit right to work', () => {
     const { card } = await openRightToWork({ payroll: payroll() })
     const dialog = await editRightToWork(card)
 
-    expect((await dialog.findByLabelText<HTMLInputElement>('Visa expiry date')).value).toBe('2027-06-30')
+    await showsDate(dialog, '2027-06-30')
     expect(shows.calls).toEqual(['RightToWork EditRightToWork'])
     expect(dialog.getByRole('button', { name: 'Save' })).toBeTruthy()
   })
@@ -133,6 +137,6 @@ describe('edit right to work', () => {
     expect(dialog.queryByLabelText('Right to work status')).toBeNull()
     shows.fail = false
     fireEvent.click(dialog.getByRole('button', { name: 'Retry' }))
-    expect((await dialog.findByLabelText<HTMLInputElement>('Visa expiry date')).value).toBe('2027-06-30')
+    await showsDate(dialog, '2027-06-30')
   })
 })

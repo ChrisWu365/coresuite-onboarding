@@ -108,14 +108,14 @@ describe('AC-31.17 read-only Member view: H&S documents', () => {
 })
 
 describe('AC-31.17 read-only Member view: email outbox and templates', () => {
-  const failedItem = outboxItemOf({ id: 'o-2', recipientName: 'Ben Hall', status: 'Failed', attempts: 5, lastError: 'ResendException', sentAt: null })
+  const failedItem = outboxItemOf({ id: 'o-2', recipientName: 'Ben Hall', status: 'Failed', attempts: 5, lastError: 'The email service did not answer.', sentAt: null })
 
   it('AC-31.15 the outbox has no Retry all failed and no row Retry, and the alert does not tell to retry', async () => {
     signInAs('Member')
     mockApi((_method, url) => (url.pathname.includes('attention-counts') ? { status: 200, body: { candidatesNeedingYou: 0, failedEmails: 1 } } : { status: 200, body: outboxPageOf([failedItem]) }))
     renderApp('/app/email-outbox')
 
-    expect(await screen.findByText('ResendException')).toBeTruthy()
+    expect(await screen.findByText('The email service did not answer.')).toBeTruthy()
     none(['Retry all failed', /^Retry email for/])
     expect(screen.queryByRole('columnheader', { name: 'Actions' })).toBeNull()
     expect(await screen.findByText('Ask a colleague who can manage emails to retry them.')).toBeTruthy()

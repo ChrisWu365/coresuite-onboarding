@@ -31,7 +31,7 @@ public sealed class ListEmailOutboxHandler(HrDbContext db)
             orderby job.CreatedAt descending, job.Id descending
             select new EmailOutboxItemResponse(
                 job.Id, job.Kind, job.EmployeeId, job.CandidateId, employee != null ? employee.FullName : candidate!.FullName,
-                job.Status, job.Attempts, job.LastError, job.CreatedAt, job.NextAttemptAt, job.SentAt))
+                job.Status, job.Attempts, EmailOutboxItemResponse.FailureText(job.LastError), job.CreatedAt, job.NextAttemptAt, job.SentAt))
             .Skip((page - 1) * PageSize).Take(PageSize)
             .ToListAsync(ct);
         return Result.Success(new EmailOutboxPageResponse(items, total, page, PageSize));

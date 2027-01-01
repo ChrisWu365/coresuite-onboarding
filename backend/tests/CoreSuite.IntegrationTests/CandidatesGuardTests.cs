@@ -119,7 +119,7 @@ public class CandidatesGuardTests(ApiFactory factory)
         using var response = await client.PostAsJsonAsync($"{CandidatesUrl}/{created.Candidate.Id}/link", new { sendEmail = true });
 
         await AssertFieldErrorAsync(
-            response, HttpStatusCode.Conflict, "status", $"'RegenerateLink' is not allowed while the candidate is {status}.");
+            response, HttpStatusCode.Conflict, "status", TransitionRefusal.Message("candidate", status));
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.TenantDb();
         var row = await db.Candidates.AsNoTracking().SingleAsync(candidate => candidate.Id == created.Candidate.Id);

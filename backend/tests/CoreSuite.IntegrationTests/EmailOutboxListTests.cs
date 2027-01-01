@@ -28,7 +28,7 @@ public class EmailOutboxListTests(ApiFactory factory)
         Assert.Equal((3, 1, 50), (page.TotalCount, page.Page, page.PageSize));
         var failed = page.Items[1];
         Assert.Equal((EmailOutboxKind.HsLink, employee.Id, employee.FullName), (failed.Kind, failed.EmployeeId, failed.RecipientName));
-        Assert.Equal((EmailOutboxStatus.Failed, 5, "ResendException"), (failed.Status, failed.Attempts, failed.LastError));
+        Assert.Equal((EmailOutboxStatus.Failed, 5, "The email could not be sent. Something unexpected went wrong. Ask your system administrator to check the server log."), (failed.Status, failed.Attempts, failed.LastError));
         Assert.NotNull(page.Items[2].SentAt);
         using var raw = await admin.GetAsync(Url);
         var body = await raw.Content.ReadAsStringAsync();

@@ -10,8 +10,22 @@ namespace CoreSuite.Modules.Hr.Features.CandidatePortal.ResendLink;
 
 public static class ResendLinkErrors
 {
-    internal static readonly Error EmailUnavailable = new(
-        ErrorKind.ServiceUnavailable, "email_unavailable", "We could not send a new link. Please try again later.");
+    private static readonly Error Unavailable = new(
+        ErrorKind.ServiceUnavailable, "email_unavailable", "We could not send a new link. Please try again in a few minutes.");
+
+    private static readonly Error DailyLimit = new(
+        ErrorKind.ServiceUnavailable, "email_daily_limit", "We could not send a new link today. Please try again tomorrow.");
+
+    private static readonly Error Failed = new(
+        ErrorKind.ServiceUnavailable, "email_failed", "We could not send a new link. Please contact the person who invited you.");
+
+    /// <summary>The candidate cannot repair the server and the page is public, so it says only whether waiting helps.</summary>
+    internal static Error Of(EmailFailureReason reason) => reason switch
+    {
+        EmailFailureReason.Unavailable => Unavailable,
+        EmailFailureReason.DailyLimitReached => DailyLimit,
+        _ => Failed,
+    };
 }
 
 /// <summary>
@@ -61,9 +75,9 @@ public sealed partial class ResendLinkHandler(
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)
         {
-            // Leaving without a commit rolls back the new token. Only the exception type is logged: provider errors can echo the address.
-            LogNotSent(candidate.Id, exception.GetType().Name);
-            return Result.Failure(ResendLinkErrors.EmailUnavailable);
+            // Leaving without a commit rolls back the new token. The entry never holds the address.
+            LogNotSent(candidate.Id, EmailFailures.LogDetails(exception));
+            return Result.Failure(ResendLinkErrors.Of(EmailFailures.ReasonOf(exception)));
         }
 
         db.AddCandidateAction(candidate, CandidateAuditActions.LinkResent, AuditLog.CandidateActor, now);

@@ -146,7 +146,7 @@ public sealed class Contract : AuditableEntity
     {
         if (!Machine.CanFire(_sendTrigger!, now, expiresOn))
         {
-            throw InvalidTransition(Status, ContractTrigger.Send);
+            throw InvalidTransition(Status);
         }
 
         EnsureExpiryAfterToday(now, expiresOn);
@@ -163,7 +163,7 @@ public sealed class Contract : AuditableEntity
     {
         if (Status != ContractStatus.Sent)
         {
-            throw InvalidTransition(Status, ContractTrigger.Sign);
+            throw InvalidTransition(Status);
         }
     }
 
@@ -187,7 +187,7 @@ public sealed class Contract : AuditableEntity
     private StateMachine<ContractStatus, ContractTrigger> BuildMachine()
     {
         var machine = new StateMachine<ContractStatus, ContractTrigger>(() => Status, status => Status = status);
-        machine.OnUnhandledTrigger((status, trigger) => throw InvalidTransition(status, trigger));
+        machine.OnUnhandledTrigger((status, _) => throw InvalidTransition(status));
         _sendTrigger = machine.SetTriggerParameters<DateTimeOffset, DateOnly?>(ContractTrigger.Send);
         _signTrigger = machine.SetTriggerParameters<Guid, DateTimeOffset>(ContractTrigger.Sign);
         _expireTrigger = machine.SetTriggerParameters<DateOnly>(ContractTrigger.Expire);
@@ -221,8 +221,8 @@ public sealed class Contract : AuditableEntity
         return machine;
     }
 
-    private static DomainException InvalidTransition(ContractStatus status, ContractTrigger trigger) =>
-        new(new Error(ErrorKind.Conflict, "contract_transition_refused", $"'{trigger}' is not allowed while the contract is {status}."));
+    private static DomainException InvalidTransition(ContractStatus status) =>
+        new(new Error(ErrorKind.Conflict, "contract_transition_refused", TransitionRefusal.Message("contract", status)));
 
     private static string NormalizeTitle(string? title)
     {

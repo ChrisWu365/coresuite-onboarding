@@ -19,7 +19,7 @@ public sealed partial class Candidate
         // While the candidate can still edit, the documents are theirs to upload and replace through the link.
         if (IsEditableByCandidate)
         {
-            throw new DomainException($"Documents can be added only after the candidate has submitted; the candidate is {Status}.");
+            throw new DomainException($"Documents can be added only after the candidate has submitted; the status is \"{TransitionRefusal.InWords(Status)}\".");
         }
 
         // Once activated, the documents belong to the employee and the candidate record is closed.

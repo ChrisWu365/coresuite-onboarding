@@ -6,6 +6,7 @@ using CoreSuite.Modules.Hr.Candidates;
 using CoreSuite.Modules.Hr.Documents;
 using CoreSuite.Modules.Hr.Features.Candidates;
 using CoreSuite.Modules.Hr.Features.Documents;
+using CoreSuite.SharedKernel;
 using static CoreSuite.IntegrationTests.ActivationKit;
 using static CoreSuite.IntegrationTests.CandidatesApiTests;
 using static CoreSuite.IntegrationTests.PortalTestKit;
@@ -100,7 +101,7 @@ public class CandidateAdminUploadTests(ApiFactory factory)
         using var response = await PostAdminUploadAsync(admin, id, Pdf(), DocumentTypeIds.EmploymentContracts);
 
         await AssertFieldErrorAsync(
-            response, HttpStatusCode.Conflict, "status", $"Documents can be added only after the candidate has submitted; the candidate is {status}.");
+            response, HttpStatusCode.Conflict, "status", $"Documents can be added only after the candidate has submitted; the status is \"{TransitionRefusal.InWords(status)}\".");
         await AssertNothingStoredAsync(id, filesBefore);
     }
 

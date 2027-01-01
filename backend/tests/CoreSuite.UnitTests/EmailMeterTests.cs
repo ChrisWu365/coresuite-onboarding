@@ -19,7 +19,7 @@ public class EmailMeterTests
             }
 
             return Task.FromResult<IReadOnlyList<BatchEmailResult>>(
-                [.. messages.Select(message => fails(message.To) ? new BatchEmailResult("EmailRejected") : BatchEmailResult.Ok)]);
+                [.. messages.Select(message => fails(message.To) ? new BatchEmailResult(EmailFailureReason.InvalidRecipient) : BatchEmailResult.Ok)]);
         }
     }
 

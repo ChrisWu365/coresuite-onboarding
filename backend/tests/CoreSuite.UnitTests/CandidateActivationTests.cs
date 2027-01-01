@@ -81,7 +81,7 @@ public class CandidateActivationTests
 
         var exception = Assert.Throws<DomainException>(() => candidate.Activate(Today));
 
-        Assert.Equal($"'Activate' is not allowed while the candidate is {status}.", exception.Message);
+        Assert.Equal(TransitionRefusal.Message("candidate", status), exception.Message);
         Assert.Null(candidate.ConvertedEmployeeId);
         Assert.Equal(status, candidate.Status);
     }

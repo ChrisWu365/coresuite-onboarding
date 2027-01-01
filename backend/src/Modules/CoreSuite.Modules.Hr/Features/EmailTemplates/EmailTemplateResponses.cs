@@ -52,8 +52,10 @@ internal static class EmailTemplateErrors
     public static readonly Error StaleVersion = new(
         ErrorKind.Conflict, "email_template_stale", "The template was changed by someone else. Reload it and apply your edit again.", "version");
 
-    public static readonly Error TestEmailFailed = new(
-        ErrorKind.BadGateway, "email_template_test_email_failed", "The test email could not be sent.");
+    public static readonly Error NoTestRecipient = new(
+        ErrorKind.BadGateway, "email_template_no_test_recipient", "Your account has no email address to send the test email to.");
+
+    public static Error TestEmailFailed(EmailFailureReason reason) => EmailFailures.ToError(reason, "The test email could not be sent.");
 
     public static Error SubjectRequired(EmailTemplateKey key) => key == EmailTemplateKey.Default
         ? new Error(ErrorKind.Validation, "email_template_no_subject", "The default template has no subject.", "subject")

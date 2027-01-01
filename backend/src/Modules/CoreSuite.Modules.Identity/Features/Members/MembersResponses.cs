@@ -97,6 +97,5 @@ public static class MembersErrors
     public static readonly Error UnknownSite = new(
         ErrorKind.Validation, "site_not_found", "Choose sites of this company.", "siteIds");
 
-    public static readonly Error EmailFailed = new(
-        ErrorKind.BadGateway, "invitation_email_failed", "The invitation email could not be sent. Try again later.");
+    public static Error EmailFailed(EmailFailureReason reason) => EmailFailures.ToError(reason, "The invitation email could not be sent.");
 }

@@ -79,6 +79,8 @@ public class CandidateApproveTests(ApiFactory factory)
         }
 
         Assert.Equal(LinkEmailResult.Failed, approval.Email);
+        Assert.NotNull(approval.EmailProblem);
+        Assert.DoesNotContain("Exception", approval.EmailProblem, StringComparison.Ordinal);
         Assert.StartsWith(ApiFactory.SpaOrigin + "/onboard/", approval.SubmissionUrl);
         Assert.True(approval.Candidate.PayRateSet);
         Assert.Equal(CandidateStatus.ContractReady, (await factory.CandidateAsync(id)).Status);

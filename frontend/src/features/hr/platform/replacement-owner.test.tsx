@@ -64,7 +64,7 @@ describe('replacement owner', () => {
   })
 
   it('AC-34.17 says the email could not be sent and that nothing was saved', async () => {
-    servePlatform({ writes: { [`POST ${invitePath}`]: { status: 502, body: { title: 'Bad Gateway', status: 502, detail: 'The invitation email could not be sent.' } } } })
+    servePlatform({ writes: { [`POST ${invitePath}`]: { status: 502, body: { title: 'Bad Gateway', status: 502, detail: 'Resend refused the access key. Check RESEND_API_KEY on the server.' } } } })
     renderApp('/platform/t-harbour')
     const dialog = await replacementDialog()
 
@@ -72,7 +72,7 @@ describe('replacement owner', () => {
 
     await dialogClosed()
     expect(await ownerCard().findByText('The invitation email could not be sent')).toBeTruthy()
-    expect(ownerCard().getByText('Nothing was saved; try again.')).toBeTruthy()
+    expect(ownerCard().getByText('Resend refused the access key. Check RESEND_API_KEY on the server. Nothing was saved.')).toBeTruthy()
     expect(screen.queryByText('Replacement invitation sent')).toBeNull()
   })
 

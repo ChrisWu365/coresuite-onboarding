@@ -76,11 +76,9 @@ public sealed class ApproveHandler(
 
         // After the commit and outside the lock: a mail failure must not undo the approval, the admin copies the link.
         var url = links.SubmissionUrl(generated.NewToken!);
-        var email = await links.TrySendAsync(candidate, url, EmailTemplateKey.AgreementReady, ct)
-            ? LinkEmailResult.Sent
-            : LinkEmailResult.Failed;
+        var email = await links.TrySendAsync(candidate, url, EmailTemplateKey.AgreementReady, ct);
         var detail = await db.LoadCandidateDetailAsync(id, DetailAccess.Of(member), ct);
-        return Result.Success(new ApproveResponse(detail.Value, url, candidate.TokenExpiresAt, email));
+        return Result.Success(new ApproveResponse(detail.Value, url, candidate.TokenExpiresAt, email.Result, email.Problem));
     }
 
     /// <summary>Applies the reviewer's changes and completes what an older candidate lacks; the audit text of a pay rate change, or null.</summary>

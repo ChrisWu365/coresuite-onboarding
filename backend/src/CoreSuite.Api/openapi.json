@@ -16683,7 +16683,8 @@
           "candidate",
           "submissionUrl",
           "expiresAt",
-          "email"
+          "email",
+          "emailProblem"
         ],
         "type": "object",
         "properties": {
@@ -16703,6 +16704,13 @@
           "email": {
             "description": "`Sent` or `Failed`; after a failure the admin copies the link instead.",
             "$ref": "#/components/schemas/LinkEmailResult"
+          },
+          "emailProblem": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why the email was not sent and what to do about it; `null` unless `Email` is `Failed`."
           }
         },
         "description": "The approval's answer: the candidate, and the new link the candidate continues with (shown once, like at the invite)."
@@ -17780,7 +17788,8 @@
           "submissionUrl",
           "expiresAt",
           "email",
-          "contractTemplate"
+          "contractTemplate",
+          "emailProblem"
         ],
         "type": "object",
         "properties": {
@@ -17809,9 +17818,15 @@
                 "$ref": "#/components/schemas/LockedTemplate"
               }
             ]
+          },
+          "emailProblem": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
-        "description": "The only response that carries the submission link. The token in `SubmissionUrl` is not stored,\nso it cannot be shown again; a lost link is replaced by regenerating it. `SubmissionUrl` is `null` unless the\ncaller holds `sensitive_data.read`, `health.read` and `pay.read` (the link opens all three kinds of detail);\nthe link is then emailed to the candidate even when `sendEmail` was false. `Email` says what happened to that email. `ContractTemplate` is the template version\nthe candidate is locked to (empty for candidates from before versions were locked)."
+        "description": "The only response that carries the submission link. The token in `SubmissionUrl` is not stored,\nso it cannot be shown again; a lost link is replaced by regenerating it. `SubmissionUrl` is `null` unless the\ncaller holds `sensitive_data.read`, `health.read` and `pay.read` (the link opens all three kinds of detail);\nthe link is then emailed to the candidate even when `sendEmail` was false. `Email` says what happened to that email and `EmailProblem` why it failed. `ContractTemplate` is the template version\nthe candidate is locked to (empty for candidates from before versions were locked)."
       },
       "CandidateOnboardingDetail": {
         "required": [
@@ -19467,7 +19482,7 @@
               "null",
               "string"
             ],
-            "description": "The exception type name or code of the last failed attempt; empty when none."
+            "description": "Why the last attempt failed and what to do about it, as a sentence to show; empty when none."
           },
           "createdAt": {
             "type": "string",
@@ -21450,7 +21465,8 @@
         "required": [
           "submissionUrl",
           "expiresAt",
-          "email"
+          "email",
+          "emailProblem"
         ],
         "type": "object",
         "properties": {
@@ -21469,6 +21485,13 @@
           "email": {
             "description": "What happened to the email with the link.",
             "$ref": "#/components/schemas/LinkEmailResult"
+          },
+          "emailProblem": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why the email was not sent and what to do about it; `null` unless `Email` is `Failed`."
           }
         },
         "description": "A newly issued candidate link, shown once. The previous link no longer works."

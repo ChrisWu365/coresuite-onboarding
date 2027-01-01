@@ -68,7 +68,7 @@ test('AC-64.10 the administrator invites a replacement owner with a reason, and 
 
   await expect(dialog).toBeHidden()
   await expect(page.getByText('The invitation email could not be sent')).toBeVisible()
-  await expect(page.getByText('Nothing was saved; try again.')).toBeVisible()
+  await expect(page.getByText("The recipient's email address is not valid. Check it for typing mistakes. Nothing was saved.")).toBeVisible()
   await expect(page.getByRole('button', { name: 'Resend' })).toHaveCount(0)
 })
 

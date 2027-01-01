@@ -99,9 +99,9 @@ public sealed class InviteOwnerHandler(
             return Result.Failure<TenantDetail>(PlatformErrors.OwnerInvitationPending);
         }
 
-        if (!await mail.SendAsync(invitation, role.Name, token, ct))
+        if (await mail.SendAsync(invitation, role.Name, token, ct) is { } failure)
         {
-            return Result.Failure<TenantDetail>(PlatformErrors.EmailFailed);
+            return Result.Failure<TenantDetail>(PlatformErrors.EmailFailed(failure));
         }
 
         var owners = replacement ? await db.OwnerEmailsAsync(id, ct) : [];

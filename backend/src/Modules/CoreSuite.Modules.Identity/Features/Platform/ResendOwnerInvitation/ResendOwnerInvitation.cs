@@ -38,9 +38,9 @@ public sealed class ResendOwnerInvitationHandler(IdentityDbContext db, ICurrentU
             return Result.Failure<TenantDetail>(exception.Error);
         }
 
-        if (!await mail.SendAsync(invitation, role.Name, token, ct))
+        if (await mail.SendAsync(invitation, role.Name, token, ct) is { } reason)
         {
-            return Result.Failure<TenantDetail>(PlatformErrors.EmailFailed);
+            return Result.Failure<TenantDetail>(PlatformErrors.EmailFailed(reason));
         }
 
         db.Record(actor, id, AuditAction.InvitationResent, invitation.Id, now);

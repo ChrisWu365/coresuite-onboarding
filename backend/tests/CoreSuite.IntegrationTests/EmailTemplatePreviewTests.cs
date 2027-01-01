@@ -101,13 +101,13 @@ public class EmailTemplatePreviewTests(ApiFactory factory)
     {
         using var admin = await AdminAsync();
         var before = await GetOkAsync(admin, EmailTemplateKey.Invitation);
-        factory.EmailSender.BeforeSend = () => throw new InvalidOperationException("Email is not configured.");
+        factory.EmailSender.BeforeSend = () => throw new EmailNotConfiguredException();
         try
         {
             using var response = await TestEmailAsync(admin, EmailTemplateKey.Invitation, "S", "{{Link}}");
 
             Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
-            Assert.Contains("The test email could not be sent.", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+            Assert.Contains("The test email could not be sent. Email is not set up on this server. Ask your system administrator to set it up.", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
             Assert.Equal(Snapshot(before), Snapshot(await GetOkAsync(admin, EmailTemplateKey.Invitation)));
         }
         finally
@@ -128,7 +128,7 @@ public class EmailTemplatePreviewTests(ApiFactory factory)
             nameof(EmailTemplateKey.Invitation), new EmailTemplateDraftRequest("S", "{{Link}}"), CancellationToken.None);
 
         Assert.True(result.IsFailure);
-        Assert.Equal("email_template_test_email_failed", result.Error.Code);
+        Assert.Equal((ErrorKind.BadGateway, "email_template_no_test_recipient"), (result.Error.Kind, result.Error.Code));
         Assert.Equal(attemptsBefore, factory.EmailSender.Attempts);
     }
 

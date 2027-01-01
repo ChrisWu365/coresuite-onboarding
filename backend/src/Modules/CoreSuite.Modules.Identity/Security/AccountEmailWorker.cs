@@ -34,7 +34,7 @@ public sealed partial class AccountEmailWorker(AccountEmailChannel queue, IEmail
         // A timeout of the mail server is a TaskCanceledException too, so only a stop requested by the host is let through.
         catch (Exception exception) when (!ct.IsCancellationRequested)
         {
-            LogNotSent(email.Kind, exception.GetType().Name);
+            LogNotSent(email.Kind, EmailFailures.LogDetails(exception));
         }
     }
 

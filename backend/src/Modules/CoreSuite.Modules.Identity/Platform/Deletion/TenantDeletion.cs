@@ -120,8 +120,8 @@ public sealed class TenantDeletion
     private StateMachine<TenantDeletionStatus, TenantDeletionTrigger> BuildMachine()
     {
         var machine = new StateMachine<TenantDeletionStatus, TenantDeletionTrigger>(() => Status, status => Status = status);
-        machine.OnUnhandledTrigger((status, trigger) => throw new DomainException(new Error(
-            ErrorKind.Conflict, "deletion_transition_refused", $"'{trigger}' is not allowed while the deletion is {status}.")));
+        machine.OnUnhandledTrigger((status, _) => throw new DomainException(new Error(
+            ErrorKind.Conflict, "deletion_transition_refused", TransitionRefusal.Message("deletion", status))));
 
         machine.Configure(TenantDeletionStatus.Scheduled)
             .Permit(TenantDeletionTrigger.Cancel, TenantDeletionStatus.Cancelled)

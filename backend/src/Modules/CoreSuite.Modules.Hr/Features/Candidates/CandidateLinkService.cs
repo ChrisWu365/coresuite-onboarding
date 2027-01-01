@@ -24,12 +24,12 @@ public sealed partial class CandidateLinkService(
         var submissionUrl = SubmissionUrl(token);
         var mayHoldLink = DetailAccess.Of(member).Full;
         var email = !sendEmail && mayHoldLink
-            ? LinkEmailResult.NotRequested
-            : await TrySendAsync(candidate, submissionUrl, EmailTemplateKey.Invitation, ct) ? LinkEmailResult.Sent : LinkEmailResult.Failed;
+            ? new LinkEmail(LinkEmailResult.NotRequested, null)
+            : await TrySendAsync(candidate, submissionUrl, EmailTemplateKey.Invitation, ct);
 
         return new CandidateLinkResponse(
-            CandidateStages.Summarise([candidate], DateTimeOffset.UtcNow)[0], mayHoldLink ? submissionUrl : null, candidate.TokenExpiresAt, email,
-            await db.LoadLockedTemplateAsync(candidate.ContractTemplateVersionId, ct));
+            CandidateStages.Summarise([candidate], DateTimeOffset.UtcNow)[0], mayHoldLink ? submissionUrl : null, candidate.TokenExpiresAt, email.Result,
+            await db.LoadLockedTemplateAsync(candidate.ContractTemplateVersionId, ct), email.Problem);
     }
 
     /// <summary>
@@ -40,8 +40,8 @@ public sealed partial class CandidateLinkService(
         Candidate candidate, string token, EmailTemplateKey key, CancellationToken ct, string? reason = null)
     {
         var submissionUrl = SubmissionUrl(token);
-        var email = await TrySendAsync(candidate, submissionUrl, key, ct, reason) ? LinkEmailResult.Sent : LinkEmailResult.Failed;
-        return new IssuedCandidateLink(DetailAccess.Of(member).Full ? submissionUrl : null, candidate.TokenExpiresAt, email);
+        var email = await TrySendAsync(candidate, submissionUrl, key, ct, reason);
+        return new IssuedCandidateLink(DetailAccess.Of(member).Full ? submissionUrl : null, candidate.TokenExpiresAt, email.Result, email.Problem);
     }
 
     /// <summary>The link the candidate opens for <paramref name="token"/>; the one place it is built.</summary>
@@ -51,10 +51,10 @@ public sealed partial class CandidateLinkService(
     }
 
     /// <summary>
-    /// Emails the link in the wording of <paramref name="key"/>. False when it did not go out: email is a convenience, the
+    /// Emails the link in the wording of <paramref name="key"/>. A failed one does not throw: email is a convenience, the
     /// candidate is already saved, and a caller with full access can copy the link from the response (any other caller gets none).
     /// </summary>
-    public async Task<bool> TrySendAsync(
+    public async Task<LinkEmail> TrySendAsync(
         Candidate candidate, string submissionUrl, EmailTemplateKey key, CancellationToken ct, string? reason = null)
     {
         var expires = candidate.TokenExpiresAt.ToString(EmailTemplateCatalog.ExpiresAtFormat, CultureInfo.InvariantCulture);
@@ -74,15 +74,14 @@ public sealed partial class CandidateLinkService(
                 },
                 ct);
             await emailSender.SendAsync(key.ToString(), candidate.Email, email.Subject!, email.Body, ct, identity: await tenantMail.IdentityAsync(ct));
-            return true;
+            return new LinkEmail(LinkEmailResult.Sent, null);
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)
         {
-            // A mail failure (or email not being configured) must not fail the request. Only the exception type is
-            // logged: Resend error responses can echo the recipient address, which would put an email that is
-            // encrypted at rest into the log in plain text.
-            LogNotEmailed(candidate.Id, exception.GetType().Name);
-            return false;
+            // A mail failure (or email not being configured) must not fail the request. The entry never
+            // holds the address: an email that is encrypted at rest must not be in a log.
+            LogNotEmailed(candidate.Id, EmailFailures.LogDetails(exception));
+            return new LinkEmail(LinkEmailResult.Failed, EmailFailures.Describe(EmailFailures.ReasonOf(exception)));
         }
     }
 

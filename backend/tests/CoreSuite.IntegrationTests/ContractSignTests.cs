@@ -92,7 +92,7 @@ public class ContractSignTests(ApiFactory factory)
         using var response = await SignAsync(admin, contract.Id, Pdf());
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Contains("is not allowed", await EmployeeSiteKit.ErrorAsync(response, "status"));
+        Assert.Contains("This is not possible while the status of the contract is", await EmployeeSiteKit.ErrorAsync(response, "status"));
         Assert.Equal(documentsBefore, (await factory.EmployeeDocumentsAsync(employee.Id)).Count);
         Assert.Equal(filesBefore, factory.StoredFiles());
         Assert.Equal(auditBefore, (await factory.ContractAuditAsync(contract.Id)).Count);

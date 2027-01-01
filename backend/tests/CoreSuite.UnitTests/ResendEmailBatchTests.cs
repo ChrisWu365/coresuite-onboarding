@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using CoreSuite.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace CoreSuite.UnitTests;
 
@@ -18,6 +19,19 @@ public class ResendEmailBatchTests
             Calls.Add((request, request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken)));
             return new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
         }
+    }
+
+    private sealed class Entries : ILogger<ResendEmailSender>
+    {
+        public List<string> Messages { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Messages.Add(formatter(state, exception));
     }
 
     private static ServiceProvider Build(ResendSettings settings, FakeHandler handler)
@@ -74,13 +88,30 @@ public class ResendEmailBatchTests
         var results = await provider.GetRequiredService<IEmailSender>().SendBatchAsync(Emails(4), CancellationToken.None);
 
         Assert.Equal([true, false, true, false], results.Select(result => result.Accepted));
-        Assert.All(results.Where(result => !result.Accepted), result =>
-        {
-            Assert.False(string.IsNullOrEmpty(result.Failure));
-            Assert.DoesNotContain("example.com", result.Failure, StringComparison.Ordinal);
-        });
+        Assert.Equal([null, EmailFailureReason.InvalidRecipient, null, EmailFailureReason.Unknown], results.Select(result => result.Failure));
         var (request, _) = Assert.Single(handler.Calls);
         Assert.Equal("permissive", Assert.Single(request.Headers.GetValues("x-batch-validation")));
+    }
+
+    [Fact]
+    [Trait("AC", "AC-07.8")]
+    public async Task AC_07_8_A_rejection_is_logged_with_the_kind_of_its_own_email_and_a_refused_sender_has_its_reason()
+    {
+        var handler = new FakeHandler(HttpStatusCode.OK, $$"""
+            {"data":[{{Ids(1)}}],"errors":[{"index":1,"message":"Invalid `from` field."},{"index":9,"message":"x"}]}
+            """);
+        var entries = new Entries();
+        var services = new ServiceCollection();
+        services.AddResendEmail(Configured).ConfigurePrimaryHttpMessageHandler(() => handler);
+        services.AddSingleton<ILogger<ResendEmailSender>>(entries);
+        await using var provider = services.BuildServiceProvider();
+
+        // An index outside the batch is no reason to fail a batch that is already sent.
+        var results = await provider.GetRequiredService<IEmailSender>().SendBatchAsync(
+            [new BatchEmail("First", "a@example.com", "s", "b"), new BatchEmail("Second", "b@example.com", "s", "b")], CancellationToken.None);
+
+        Assert.Equal([null, EmailFailureReason.SenderNotVerified], results.Select(result => result.Failure));
+        Assert.Contains("of kind Second (SenderNotVerified)", entries.Messages[0], StringComparison.Ordinal);
     }
 
     [Theory]
@@ -107,7 +138,7 @@ public class ResendEmailBatchTests
         var handler = new FakeHandler(HttpStatusCode.OK, "{}");
         using var provider = Build(new ResendSettings(string.Empty, string.Empty), handler);
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var exception = await Assert.ThrowsAsync<EmailNotConfiguredException>(() =>
             provider.GetRequiredService<IEmailSender>().SendBatchAsync(Emails(1), CancellationToken.None));
 
         Assert.Contains("not configured", exception.Message, StringComparison.OrdinalIgnoreCase);

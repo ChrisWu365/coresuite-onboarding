@@ -42,7 +42,7 @@ describe('owner card', () => {
     const path = 'POST /api/platform/tenants/t-new/owner-invitation'
     servePlatform({
       companies: [company('t-new', 'Totara Staffing', { status: 'Trial', owner: owners.none })],
-      writes: { [path]: { status: 502, body: { title: 'Bad Gateway', status: 502, detail: 'The invitation email could not be sent.' } } },
+      writes: { [path]: { status: 502, body: { title: 'Bad Gateway', status: 502, detail: 'Resend refused the access key. Check RESEND_API_KEY on the server.' } } },
     })
     renderApp('/platform/t-new')
     const card = await screen.findByRole('heading', { name: 'Owner' }).then(ownerCard)
@@ -51,7 +51,7 @@ describe('owner card', () => {
     fireEvent.click(card.getByRole('button', { name: 'Send invitation' }))
 
     expect(await card.findByText('The invitation email could not be sent')).toBeTruthy()
-    expect(card.getByText('Nothing was saved; try again.')).toBeTruthy()
+    expect(card.getByText('Resend refused the access key. Check RESEND_API_KEY on the server. Nothing was saved.')).toBeTruthy()
     expect(card.getByLabelText<HTMLInputElement>('Owner email').value).toBe('mere.tipene@example.com')
     expect(card.queryByText('Invitation expires 26 Dec 2026')).toBeNull()
     expect(screen.queryByText('Invitation sent')).toBeNull()
@@ -115,7 +115,7 @@ describe('owner card', () => {
   })
 
   it('AC-34.26 says so when a resend fails to send the email', async () => {
-    servePlatform({ writes: { 'POST /api/platform/tenants/t-kauri/owner-invitation/resend': { status: 502, body: { title: 'Bad Gateway', status: 502, detail: 'The invitation email could not be sent.' } } } })
+    servePlatform({ writes: { 'POST /api/platform/tenants/t-kauri/owner-invitation/resend': { status: 502, body: { title: 'Bad Gateway', status: 502, detail: 'Resend refused the access key. Check RESEND_API_KEY on the server.' } } } })
     renderApp('/platform/t-kauri')
     const card = await screen.findByRole('heading', { name: 'Owner' }).then(ownerCard)
 

@@ -62,7 +62,8 @@ internal sealed record CandidateAgreementInfo(
 /// <param name="SubmissionUrl">The new link; the old one no longer works.</param>
 /// <param name="ExpiresAt">When the new link expires (UTC).</param>
 /// <param name="Email"><c>Sent</c> or <c>Failed</c>; after a failure the admin copies the link instead.</param>
-public sealed record ApproveResponse(CandidateDetail Candidate, string SubmissionUrl, DateTimeOffset ExpiresAt, LinkEmailResult Email);
+/// <param name="EmailProblem">Why the email was not sent and what to do about it; <c>null</c> unless <c>Email</c> is <c>Failed</c>.</param>
+public sealed record ApproveResponse(CandidateDetail Candidate, string SubmissionUrl, DateTimeOffset ExpiresAt, LinkEmailResult Email, string? EmailProblem);
 
 internal static class AgreementErrors
 {

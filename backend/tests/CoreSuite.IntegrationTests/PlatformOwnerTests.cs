@@ -169,6 +169,7 @@ public class PlatformOwnerTests(ApiFactory factory)
         {
             using var failed = await InviteOwnerAsync(admin, tenant.Id, email);
             Assert.Equal(HttpStatusCode.BadGateway, failed.StatusCode);
+            Assert.Contains("Something unexpected went wrong. Check the server log.", await failed.Content.ReadAsStringAsync(), StringComparison.Ordinal);
         }
         finally
         {

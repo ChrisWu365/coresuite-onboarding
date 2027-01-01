@@ -132,8 +132,8 @@ public sealed class EmailOutboxItem
     private StateMachine<EmailOutboxStatus, EmailOutboxTrigger> BuildMachine()
     {
         var machine = new StateMachine<EmailOutboxStatus, EmailOutboxTrigger>(() => Status, status => Status = status);
-        machine.OnUnhandledTrigger((status, trigger) => throw new DomainException(new Error(
-            ErrorKind.Conflict, "email_outbox_transition_refused", $"'{trigger}' is not allowed while the email job is {status}.")));
+        machine.OnUnhandledTrigger((status, _) => throw new DomainException(new Error(
+            ErrorKind.Conflict, "email_outbox_transition_refused", TransitionRefusal.Message("email", status))));
         _sentTrigger = machine.SetTriggerParameters<DateTimeOffset>(EmailOutboxTrigger.Sent);
         _failedTrigger = machine.SetTriggerParameters<string, DateTimeOffset>(EmailOutboxTrigger.AttemptFailed);
         _retryTrigger = machine.SetTriggerParameters<DateTimeOffset>(EmailOutboxTrigger.Retry);

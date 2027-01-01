@@ -181,7 +181,7 @@ public class CandidateTransitionTests
 
         var exception = Assert.Throws<DomainException>(() => Fire(candidate, trigger));
 
-        // Closing an activated or closed candidate is told to HR in a sentence; every other refusal names the trigger and status.
+        // Closing an activated or closed candidate is told to HR in a sentence; every other refusal names the status in words.
         if (trigger is CandidateTrigger.Close or CandidateTrigger.CloseSigned && from is CandidateStatus.Active or CandidateStatus.Closed)
         {
             Assert.Equal(
@@ -192,8 +192,7 @@ public class CandidateTransitionTests
         }
         else
         {
-            Assert.Contains(trigger.ToString(), exception.Message);
-            Assert.Contains(from.ToString(), exception.Message);
+            Assert.Equal(TransitionRefusal.Message("candidate", from), exception.Message);
         }
 
         Assert.Equal(from, candidate.Status);

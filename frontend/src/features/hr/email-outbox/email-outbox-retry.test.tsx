@@ -15,7 +15,7 @@ const failed = outboxItemOf({
   recipientName: 'Ben Hall',
   status: 'Failed',
   attempts: 5,
-  lastError: 'ResendException',
+  lastError: 'The email service did not answer.',
   sentAt: null,
 })
 

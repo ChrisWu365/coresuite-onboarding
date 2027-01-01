@@ -11295,6 +11295,8 @@ export interface components {
             expiresAt: string;
             /** @description `Sent` or `Failed`; after a failure the admin copies the link instead. */
             email: components["schemas"]["LinkEmailResult"];
+            /** @description Why the email was not sent and what to do about it; `null` unless `Email` is `Failed`. */
+            emailProblem: null | string;
         };
         /** @description Who gets the current version: exactly one of `employeeIds` (1 to 500) or `all: true`. */
         AssignHsDocumentRequest: {
@@ -11672,7 +11674,7 @@ export interface components {
          * @description The only response that carries the submission link. The token in `SubmissionUrl` is not stored,
          *     so it cannot be shown again; a lost link is replaced by regenerating it. `SubmissionUrl` is `null` unless the
          *     caller holds `sensitive_data.read`, `health.read` and `pay.read` (the link opens all three kinds of detail);
-         *     the link is then emailed to the candidate even when `sendEmail` was false. `Email` says what happened to that email. `ContractTemplate` is the template version
+         *     the link is then emailed to the candidate even when `sendEmail` was false. `Email` says what happened to that email and `EmailProblem` why it failed. `ContractTemplate` is the template version
          *     the candidate is locked to (empty for candidates from before versions were locked).
          */
         CandidateLinkResponse: {
@@ -11682,6 +11684,7 @@ export interface components {
             expiresAt: string;
             email: components["schemas"]["LinkEmailResult"];
             contractTemplate: null | components["schemas"]["LockedTemplate"];
+            emailProblem: null | string;
         };
         /**
          * @description What the wizard collected, as the administrator's candidate detail shows it before "Show" (slice 41): no full value of the
@@ -12317,7 +12320,7 @@ export interface components {
              * @description Failed attempts so far.
              */
             attempts: number | string;
-            /** @description The exception type name or code of the last failed attempt; empty when none. */
+            /** @description Why the last attempt failed and what to do about it, as a sentence to show; empty when none. */
             lastError: null | string;
             /**
              * Format: date-time
@@ -13054,6 +13057,8 @@ export interface components {
             expiresAt: string;
             /** @description What happened to the email with the link. */
             email: components["schemas"]["LinkEmailResult"];
+            /** @description Why the email was not sent and what to do about it; `null` unless `Email` is `Failed`. */
+            emailProblem: null | string;
         };
         /** @enum {unknown} */
         KiwiSaverStatus: "Enrolled" | "OptOut" | "SavingsSuspension" | "NotEligible";

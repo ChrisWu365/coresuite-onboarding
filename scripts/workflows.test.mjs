@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { OPTIONAL } from './render-env.mjs';
 
 const dir = new URL('../.github/workflows/', import.meta.url);
 const read = (name) => readFileSync(new URL(name, dir), 'utf8');
@@ -139,7 +140,9 @@ test('AC-44.9 the names check-env asks for are the names the README tells the hu
   const checked = [...text.matchAll(/node scripts\/check-env\.mjs (.+)$/gm)].flatMap((m) => m[1].trim().split(/\s+/)).sort();
   const readme = readFileSync(new URL('../deploy/README.md', import.meta.url), 'utf8');
   const created = [...readme.matchAll(/gh (?:variable|secret) set (\w+) --env test/g)].map((m) => m[1]).sort();
-  assert.deepEqual(checked, created);
+  // Email is optional on a test server: the README explains its secrets, and a run without them must not stop.
+  assert.deepEqual(created.filter((name) => OPTIONAL.includes(name)), [...OPTIONAL].sort());
+  assert.deepEqual(checked, created.filter((name) => !OPTIONAL.includes(name)));
   // Each checked name is mapped from the environment's own variable or secret of the same name.
   for (const name of checked) assert.match(text, new RegExp(`${name}: \\$\\{\\{ (vars|secrets)\\.${name} \\}\\}`), name);
 });
@@ -207,6 +210,15 @@ test('AC-50.13 the README names every secret of the check, the switch, the test 
 test('AC-50.10 the list key is limited in its own line on the server, whatever version of backup-serve.sh is there', () => {
   const script = readFileSync(new URL('../deploy/bootstrap-vps.sh', import.meta.url), 'utf8');
   assert.match(script, /restrict,command=\\"SSH_ORIGINAL_COMMAND=list bash \$1\/coresuite\/backup-serve\.sh\\" \$2 coresuite-backup-list/);
+});
+
+test('CI runs for a change of the deploy README, which the tests of this file read', () => {
+  const on = block(read('ci.yml'), 0, 'on');
+  for (const event of ['push', 'pull_request']) {
+    const paths = /paths:\s*\[(.*)\]/.exec(block(on, 2, event))?.[1].split(',').map((p) => p.trim().replaceAll("'", ''));
+    // The last matching pattern decides, so the README has to come after the exclusion of every Markdown file.
+    assert.deepEqual(paths, ['**', '!docs/**', '!**/*.md', 'deploy/README.md'], event);
+  }
 });
 
 test('slice 53: every backend test runs in exactly one shard, and a hanging one is named', () => {

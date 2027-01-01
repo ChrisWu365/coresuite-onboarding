@@ -13,7 +13,7 @@ namespace CoreSuite.Modules.Hr.Features.EmailOutbox;
 /// <param name="RecipientName">The recipient's full name (the employee's or the candidate's).</param>
 /// <param name="Status"><c>Pending</c> (waiting or retrying), <c>Sent</c>, <c>Failed</c> (gave up after 5 attempts) or <c>Cancelled</c> (a copied link made the email unnecessary).</param>
 /// <param name="Attempts">Failed attempts so far.</param>
-/// <param name="LastError">The exception type name or code of the last failed attempt; empty when none.</param>
+/// <param name="LastError">Why the last attempt failed and what to do about it, as a sentence to show; empty when none.</param>
 /// <param name="CreatedAt">When the job was queued (UTC).</param>
 /// <param name="NextAttemptAt">When the sender tries next (UTC).</param>
 /// <param name="SentAt">When the email was sent (UTC); empty until then.</param>
@@ -31,7 +31,19 @@ public sealed record EmailOutboxItemResponse(
     DateTimeOffset? SentAt)
 {
     internal static EmailOutboxItemResponse From(EmailOutboxItem job, string recipientName) => new(
-        job.Id, job.Kind, job.EmployeeId, job.CandidateId, recipientName, job.Status, job.Attempts, job.LastError, job.CreatedAt, job.NextAttemptAt, job.SentAt);
+        job.Id, job.Kind, job.EmployeeId, job.CandidateId, recipientName, job.Status, job.Attempts, FailureText(job.LastError), job.CreatedAt, job.NextAttemptAt, job.SentAt);
+
+    /// <summary>The stored code as a sentence. Rows from before the reasons were stored hold other codes; they are never shown as they are.</summary>
+    internal static string? FailureText(string? code) => code switch
+    {
+        null => null,
+        EmailOutboxProcessor.NotEligibleCode => "This employee can no longer receive H&S links because of their status.",
+        OnboardingCompleteSender.NotEligibleCode => "The candidate has not finished the onboarding, so there is nothing to send.",
+        // The log retries by itself, so it does not tell the reader to.
+        nameof(EmailFailureReason.Unavailable) => "The email service did not answer.",
+        _ when Enum.TryParse<EmailFailureReason>(code, out var reason) && Enum.IsDefined(reason) => EmailFailures.Describe(reason),
+        _ => $"The email could not be sent. {EmailFailures.Describe(EmailFailureReason.Unknown)}",
+    };
 }
 
 /// <summary>One page of email jobs, newest first.</summary>

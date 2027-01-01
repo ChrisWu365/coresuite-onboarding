@@ -40,9 +40,9 @@ public sealed class ResendInvitationHandler(
             return Result.Failure<InvitationResponse>(exception.Error);
         }
 
-        if (!await mail.SendAsync(invitation, role.Name, token, ct))
+        if (await mail.SendAsync(invitation, role.Name, token, ct) is { } reason)
         {
-            return Result.Failure<InvitationResponse>(MembersErrors.EmailFailed);
+            return Result.Failure<InvitationResponse>(MembersErrors.EmailFailed(reason));
         }
 
         db.Record(actor, tenantId, AuditAction.InvitationResent, invitation.Id, now);

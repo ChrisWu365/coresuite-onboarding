@@ -86,7 +86,7 @@ public class EmailOutboxProcessorTests(ApiFactory factory)
         await factory.DrainOutboxAsync();
 
         var job = await factory.JobAsync(jobId);
-        Assert.Equal((EmailOutboxStatus.Pending, 1, "InvalidOperationException"), (job.Status, job.Attempts, job.LastError));
+        Assert.Equal((EmailOutboxStatus.Pending, 1, nameof(EmailFailureReason.InvalidRecipient)), (job.Status, job.Attempts, job.LastError));
         Assert.InRange(job.NextAttemptAt, before.AddSeconds(55), DateTimeOffset.UtcNow.AddSeconds(65));
         // The failed send rolled back its new link: the copied link the admin holds still works.
         Assert.Equal(HashOfUrl(oldUrl), (await factory.HsLinkOfAsync(employee.Id))!.TokenHash);
@@ -123,7 +123,7 @@ public class EmailOutboxProcessorTests(ApiFactory factory)
         }
 
         var failed = await factory.JobAsync(job.Id);
-        Assert.Equal((EmailOutboxStatus.Failed, 5, "InvalidOperationException"), (failed.Status, failed.Attempts, failed.LastError));
+        Assert.Equal((EmailOutboxStatus.Failed, 5, nameof(EmailFailureReason.InvalidRecipient)), (failed.Status, failed.Attempts, failed.LastError));
         var attempts = factory.EmailSender.Attempts;
         await factory.DrainOutboxAsync(DateTimeOffset.UtcNow.AddDays(1));
         Assert.Equal(attempts, factory.EmailSender.Attempts);

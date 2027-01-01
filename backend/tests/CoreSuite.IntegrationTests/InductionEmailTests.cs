@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using CoreSuite.Modules.Hr.EmailTemplates;
 using CoreSuite.Modules.Hr.Features.EmailOutbox;
 using CoreSuite.Modules.Hr.Outbox;
+using CoreSuite.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using static CoreSuite.IntegrationTests.EmailOutboxAdminKit;
 using static CoreSuite.IntegrationTests.InductionKit;
@@ -163,7 +164,7 @@ public class InductionEmailTests(ApiFactory factory) : IAsyncLifetime
         }
 
         var failed = await JobOfAsync(id);
-        Assert.Equal((EmailOutboxStatus.Failed, EmailOutboxItem.MaxAttempts, "InvalidOperationException"), (failed.Status, failed.Attempts, failed.LastError));
+        Assert.Equal((EmailOutboxStatus.Failed, EmailOutboxItem.MaxAttempts, nameof(EmailFailureReason.Unknown)), (failed.Status, failed.Attempts, failed.LastError));
         var listed = (await admin.GetFromJsonAsync<EmailOutboxPageResponse>($"{EmailOutboxAdminKit.Url}?status=Failed"))!.Items.Single(item => item.Id == queued.Id);
         Assert.Equal((null, id, (await factory.CandidateAsync(id)).FullName), (listed.EmployeeId, listed.CandidateId, listed.RecipientName));
 
