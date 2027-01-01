@@ -48,10 +48,10 @@ const radio = (label, on) => `<label style="display: flex; align-items: center; 
 const list = `<div style="display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; align-items: center; justify-content: space-between">${check('<span style="font-weight: 500">Select all listed</span>')}<span style="font-size: 12px; color: ${T.muted}">3 of 8 selected</span></div>
 <ul aria-label="Eligible employees" style="margin: 0; padding: 4px; list-style: none; max-height: 256px; overflow: auto; border: 1px solid ${T.border}; border-radius: 8px">${staff.map(([n, p, on]) => `<li style="padding: 6px 8px; border-radius: 6px${on ? `; background: ${T.accentSoft}` : ''}">${check(`<span style="flex: 1">${n}</span><span style="font-size: 13px; color: ${T.muted}">${p}</span>`, on)}</li>`).join('')}</ul></div>`
-const assignAsk = dlg('as1', 'Assign H&amp;S document', 'Chiller safety',
+const assignAsk = dlg('as1', 'Assign H&amp;S document', 'Chiller safety. Employees who already have it are skipped.',
   `<fieldset style="margin: 0; padding: 0; border: none; display: flex; gap: 20px"><legend style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Who to assign</legend>${radio('Selected employees', true)}${radio('All eligible employees', false)}</fieldset>${list}`,
   btn('secondary', 'Cancel') + btn('primary', 'Assign'))
-const assignDone = dlg('as2', 'Assign H&amp;S document', 'Chiller safety',
+const assignDone = dlg('as2', 'Assign H&amp;S document', 'Chiller safety. Employees who already have it are skipped.',
   `<div role="status" style="display: flex; gap: 10px; padding: 12px; border: 1px solid ${T.ok[2]}; border-radius: 8px; background: ${T.ok[1]}"><span style="color: ${T.ok[0]}; display: flex">${icon('<path d="M20 6 9 17l-5-5"></path>', 18, 'currentColor', 2.5)}</span><div><div style="font-weight: 600">Assigned 2</div><div style="font-size: 13px; color: ${T.text2}">1 already assigned</div></div></div>`,
   btn('primary', 'Close'))
 const assignMain = `<h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600">Assign H&amp;S document</h1>

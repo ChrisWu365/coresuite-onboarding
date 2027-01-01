@@ -92,10 +92,11 @@ public class EmailFailureTests
     }
 
     [Theory]
+    [InlineData("\"o' connor\"@example.com is not valid")]
     [InlineData("o'connor@example.com is not valid")]
     [InlineData("'o'connor@example.com' is not valid")]
     [InlineData("`o'connor@example.com` is not valid")]
-    public void The_log_holds_no_part_of_an_address_with_an_apostrophe(string message)
+    public void The_log_holds_no_part_of_an_address_with_an_apostrophe_or_a_quoted_space(string message)
     {
         var details = EmailFailures.LogDetails(new HttpRequestException(message));
 
