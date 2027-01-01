@@ -1,4 +1,4 @@
-import { fireEvent, waitFor, type within } from '@testing-library/react'
+import { fireEvent, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken } from '@/auth/userManager'
 import { employeeDetailOf } from '@/test/employees'
@@ -14,7 +14,7 @@ beforeEach(() => {
 })
 
 // The form library fills in the loaded date in an effect, just after the field is there, so the value is waited for.
-const showsDate = (dialog: ReturnType<typeof within>, value: string) =>
+const showsDate = (dialog: Awaited<ReturnType<typeof editRightToWork>>, value: string) =>
   waitFor(() => expect(dialog.getByLabelText<HTMLInputElement>('Visa expiry date').value).toBe(value))
 
 describe('edit right to work', () => {
