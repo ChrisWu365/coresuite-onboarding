@@ -30,7 +30,7 @@ ${section('Emergency contact', `${input('Name (optional)', 'Mere Ngata')}${two(i
 <p style="margin: 0; font-size: 12px; color: ${T.muted}">Clear an optional field to remove its value.</p>
 ${when('saving', status('Saving the profile…'))}`
 const editFoot = `${when('idle', btn('secondary', 'Cancel') + btn('primary', 'Save changes'), true)}${when('saving', busy('secondary', 'Cancel') + busy('primary', 'Saving…'))}`
-const editSheet = sheet('edit-title', 560, sheetHead('edit-title', 'Edit profile', 'Aroha Ngata · Saving replaces the profile.'), editBody, editFoot)
+const editSheet = sheet('edit-title', 560, sheetHead('edit-title', 'Edit profile', 'Aroha Ngata'), editBody, editFoot)
 const editMain = `<h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600">Edit profile</h1>
 <p style="margin: 0; color: ${T.text2}">Opened from “Edit profile” on the employee page. Ten fields are grouped as the detail page groups them; required fields carry no marker, optional ones say so in the label.</p>
 ${frame(editSheet, 1080)}`
@@ -49,7 +49,7 @@ ${section('Offer', `${input('Job role', 'Warehouse assistant')}${two(input('Pay 
 ${select('Contract template', ['Standard casual agreement (version 3)', 'Fixed-term agreement (version 1)'])}`)}
 <div style="display: flex; flex-direction: column; gap: 10px">${check('Review the details before the agreement is generated', true)}${check('Send the link by email', true)}</div>
 ${when('creating', status('Creating the candidate… sending the email can take a few seconds.'))}`
-const candHead = `${when('form', sheetHead('cand-title', 'New candidate', 'Add a candidate and issue the link they use to submit their details.'), true)}${when('done', sheetHead('cand-title', `<span style="display: flex; align-items: center; gap: 8px"><span style="color: ${T.ok[0]}; display: flex">${icon('<path d="M20 6 9 17l-5-5"></path>', 18, 'currentColor', 2.5)}</span>Candidate created</span>`, 'Give Ella this link so they can fill in their details and upload documents.'))}`
+const candHead = `${when('form', sheetHead('cand-title', 'New candidate', ''), true)}${when('done', sheetHead('cand-title', `<span style="display: flex; align-items: center; gap: 8px"><span style="color: ${T.ok[0]}; display: flex">${icon('<path d="M20 6 9 17l-5-5"></path>', 18, 'currentColor', 2.5)}</span>Candidate created</span>`, 'Give Ella this link so they can fill in their details and upload documents.'))}`
 const candBody = `${when('form', candidateFields, true)}${when('sent', linkPanel(true))}${when('unsent', linkPanel(false))}`
 const candFoot = `${when('idle', btn('secondary', 'Cancel') + btn('primary', 'Create candidate'), true)}${when('creating', busy('secondary', 'Cancel') + busy('primary', 'Creating…'))}${when('done', btn('primary', 'Done'))}`
 const candMain = `<h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600">New candidate</h1>
@@ -69,7 +69,7 @@ const center = 'align-items: center; justify-content: center'
 const caption = (t) => `<div style="font-size: 13px; font-weight: 600; color: ${T.text2}">${t}</div>`
 const regenAsk = dlg('rg1', 'Regenerate link', 'Issues a new link and invalidates the current one.', check('Send the link by email', true), btn('secondary', 'Cancel') + btn('primary', 'Regenerate link'))
 const regenDone = dlg('rg2', 'New submission link', 'Give the candidate this link. The previous link no longer works.', linkPanel(true), btn('primary', 'Done'))
-const approveAsk = dlg('ap1', 'Approve &amp; Generate Contract', 'Generates the agreement from the locked template and asks the candidate to continue.',
+const approveAsk = dlg('ap1', 'Approve &amp; Generate Contract', 'The candidate gets an email to read and sign the agreement.',
   input('Pay rate (NZD per hour)', '26.50', { hint: 'Starts at the rate on the candidate record. A start date is asked here only when the record has none.' }), btn('secondary', 'Cancel') + btn('primary', 'Approve &amp; Generate Contract'))
 const approveDone = dlg('ap2', 'Agreement generated', 'The candidate continues at step 2 with this new link. The previous link no longer works.', linkPanel(true), btn('primary', 'Done'))
 const resultMain = `<h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600">Result after action</h1>

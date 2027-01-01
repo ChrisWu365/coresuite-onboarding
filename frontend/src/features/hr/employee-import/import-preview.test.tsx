@@ -37,7 +37,7 @@ describe('import: choosing and checking the file', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Import employees' })).toBeTruthy()
     expect(screen.getByText('already work')).toBeTruthy()
     expect(screen.getByText(/Invite new hires as candidates/)).toBeTruthy()
-    expect(screen.getByText(/the file itself is not kept/)).toBeTruthy()
+    expect(screen.getByText('The file itself is not kept.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Download template' })).toBeTruthy()
     expect(within(screen.getByRole('list', { name: 'Steps' })).getByText('Choose a file').closest('li')!.getAttribute('aria-current')).toBe('step')
   })
@@ -135,7 +135,7 @@ describe('import: choosing and checking the file', () => {
 
     await chooseSpreadsheet()
     await vi.waitFor(() => expect(calls).toBe(1))
-    expect(screen.getByRole('status').textContent).toBe('Checking the file… Nothing is saved.')
+    expect(screen.getByRole('status').textContent).toBe('Checking the file…')
     await chooseSpreadsheet(spreadsheet('PK-second', 'second.xlsx'))
     await screen.findByRole('button', { name: 'Import 2 people' })
     // The page waits for this call since before the test does, so it has had its turn when this one gets the answer.

@@ -78,9 +78,7 @@ export function HsDocumentSheet(props: Props) {
         <SheetHeader>
           <SheetTitle>{publishing ? 'Publish new version' : 'Upload H&S document'}</SheetTitle>
           <SheetDescription>
-            {publishing
-              ? `PDF or Word (.docx), up to 10 MB. This becomes version ${props.nextVersion}; earlier versions stay downloadable.`
-              : 'PDF or Word (.docx), up to 10 MB. This becomes version 1; a Word file is stored as a PDF.'}
+            {`Version ${publishing ? props.nextVersion : 1}`}
           </SheetDescription>
         </SheetHeader>
         <form noValidate className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => void onSubmit(event)}>

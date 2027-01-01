@@ -1,7 +1,7 @@
 // Slice 60: deleting a company that has left: the card and the dialog on the company page, the waiting period, the list of
 // deleted companies, and what the members of a leaving company see. One interactive board: the State tweak starts from a
 // situation, the strip decides how the next attempt ends.
-import { T, btn, badge, card, alert, empty, fieldGrid, input, select, pageHead, page } from './build.mjs'
+import { T, btn, badge, chip, card, alert, empty, fieldGrid, input, select, pageHead, page } from './build.mjs'
 import { when, click } from './members-parts.mjs'
 import { shell, off } from './platform-parts.mjs'
 
@@ -29,7 +29,7 @@ const td = (inner) => `<td style="padding: 10px 12px; color: ${T.text2}; border-
 const what = `<details><summary style="cursor: pointer">{{r.rows}} rows, {{r.files}} files</summary><div style="padding-top: 6px">${small('Employees 214, candidates 260, agreements 231, history 9,120, … Deleted by account 0197aa10-…-41c2.')}</div></details>`
 const table = `<div style="overflow-x: auto"><table class="t" style="width: 100%; min-width: 760px; font-size: 14px"><thead><tr>${th('Company id', 28)}${th('Reason', 20)}${th('Asked for', 13)}${th('Deleted', 13)}${th('What', 26)}</tr></thead><tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="2"><tr>${td('{{r.id}}')}${td('{{r.reason}}')}${td('{{r.asked}}')}${td('{{r.deleted}}')}${td(`${what}${when('r.left', stack(4, `${badge('warn', '3 files left')}${small('They are tried again every few minutes.')}`))}`)}</tr></sc-for></tbody></table></div>`
 const reach = `<div style="padding: 16px 20px; border-top: 1px solid ${T.border}"><div style="font-weight: 600; margin-bottom: 6px">What a deletion does not reach</div>${list(['Backups made before it. They are encrypted and are removed after about 6 months. A company from a restored backup is deleted again.', 'Emails that were already sent, some with signed agreements.', 'Technical logs with ids: 7 days, or until they are full.', 'Parts of uploads that broke off. No record says whose they are.'])}</div>`
-const deleted = card({ title: 'Deleted companies', aside: small('Nobody can change or delete this list.'), pad: false,
+const deleted = card({ title: 'Deleted companies', aside: chip('Read-only'), pad: false,
   body: `${when('loading', `<p role="status" style="margin: 0; padding: 24px 20px; color: ${T.muted}">Loading deleted companies…</p>`)}${when('loadFailed', `<div style="padding: 16px 20px">${alert('bad', 'The deleted companies could not be loaded', 'Check your connection and try again.', click('secondary', 'Try again', 'retry', { size: 'sm' }))}</div>`)}${when('hasRows', table + reach, true)}${when('noRows', empty('No deleted companies', 'A company appears here once its data was deleted.'))}` })
 const co = (name, state, day) => `<tr>${td(`<span style="font-weight: 500; color: ${T.text}">${name}</span>`)}${td(state)}${td(day)}</tr>`
 const living = card({ title: 'Companies', pad: false, body: `<div style="overflow-x: auto"><table class="t" style="width: 100%; min-width: 620px; font-size: 14px"><thead><tr>${th('Name', 40)}${th('Status', 30)}${th('Last day', 30)}</tr></thead><tbody>${co('Harbour Crew', badge('ok', 'Active'), 'No end date')}${co('Summit Staffing', badge('warn', 'Leaving'), 'Deleted on 30 Mar 2027')}${co('Coastal Hire', badge('warn', 'Leaving'), 'Deletion on hold')}</tbody></table></div>` })

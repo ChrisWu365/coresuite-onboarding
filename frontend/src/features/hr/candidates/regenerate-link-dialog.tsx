@@ -14,12 +14,6 @@ type Props = Readonly<{
   onClose: () => void
 }>
 
-function description(link: CandidateLink | undefined, seesLink: boolean) {
-  if (link) return 'The previous link no longer works.'
-  if (seesLink) return 'Makes a new link. The current link stops working.'
-  return 'Makes a new link. The current link stops working. The link is sent to the candidate by email.'
-}
-
 /** Regenerates the submission link. The new link is shown once, inside this dialog; closing ends it. */
 export function RegenerateLinkDialog({ link, pending, error, onConfirm, onClose }: Props) {
   const [sendEmail, setSendEmail] = useState(true) // AC-46.25
@@ -28,12 +22,14 @@ export function RegenerateLinkDialog({ link, pending, error, onConfirm, onClose 
 
   return (
     <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent {...(link ? { 'aria-describedby': undefined } : {})} className="max-w-lg">
         <DialogHeader>
           <DialogTitle>{link ? 'New submission link' : 'Regenerate link'}</DialogTitle>
-          <DialogDescription>
-            {description(link, seesLink)}
-          </DialogDescription>
+          {!link && (
+            <DialogDescription>
+              The current link stops working.{!seesLink && ' The new one is sent to the candidate by email.'}
+            </DialogDescription>
+          )}
         </DialogHeader>
         {link ? (
           <>

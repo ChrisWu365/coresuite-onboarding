@@ -46,7 +46,6 @@ describe('AC-31.17 read-only Member view: contract templates', () => {
     expect(screen.getByText('agreement-v2.docx')).toBeTruthy()
     none(['Deactivate', 'Upload new version'])
     expect(screen.getByRole('button', { name: 'Download version 2' })).toBeTruthy()
-    expect(screen.queryByText('Uploading a new version')).toBeNull()
   })
 
   it('AC-31.15 an Admin sees all of them', async () => {

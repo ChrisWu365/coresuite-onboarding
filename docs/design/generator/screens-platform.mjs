@@ -18,9 +18,9 @@ const list = card({ pad: false, body: `<div style="overflow-x: auto"><table clas
 const owner = card({ title: 'Owner', body: `<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px">
 ${when('mailErr', `<div style="width: 100%">${alert('bad', 'The invitation email could not be sent', 'Nothing was saved; try again.')}</div>`)}
 ${when('ownPending', `<div style="width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid ${T.border}; border-radius: ${T.r.control}"><div style="flex: 1 1 220px; min-width: 0"><div style="font-weight: 500; color: ${T.text}; overflow-wrap: anywhere">{{invEmail}}</div><div style="font-size: 13px; color: ${T.muted}">${when('invOpen', 'Invitation expires {{invExpires}}', true)}${when('invExpired', badge('bad', 'Expired'))}</div></div>${when('invActs', `${click('ghost', 'Resend', 'resend', { size: 'sm' })}${click('ghost', 'Revoke', 'openRevoke', { size: 'sm' })}`, true)}</div>`)}
-${when('ownNone', `<p style="margin: 0; color: ${T.text2}">The owner sets up the company's members. You can invite only the first owner; after that, its owners invite people.</p><div style="width: 100%; max-width: 420px">${input('Owner email', 'mere.tipene@example.com', { type: 'email', hint: 'They get an email with a link that works for 7 days.' })}</div>${click('primary', 'Send invitation', 'sendInvite')}`, true)}
+${when('ownNone', `<div style="width: 100%; max-width: 420px">${input('Owner email', 'mere.tipene@example.com', { type: 'email' })}</div>${click('primary', 'Send invitation', 'sendInvite')}`, true)}
 ${when('ownBlocked', `<p style="margin: 0; color: ${T.text2}">{{blockedText}}</p>`)}
-${when('ownHas', `<p style="margin: 0; color: ${T.text2}">This company has an owner. Its owners invite and manage members.</p>`)}</div>` })
+${when('ownHas', badge('ok', 'Has an owner'))}</div>` })
 const summary = card({ title: 'Summary', body: fieldGrid([['Status', badges('c')], ['Last day', '{{cLast}}'], ['Created', '{{cCreated}}'], ['Members', '{{cMembers}}']], 2) })
 
 const crumbs = pageHead({ crumbs: [['Companies', '#'], ['{{cName}}']], title: '{{cName}}', meta: badges('c'),

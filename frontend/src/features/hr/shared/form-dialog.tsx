@@ -6,7 +6,8 @@ import { useUnsaved } from '@/components/unsaved/use-unsaved'
 
 type Props = Readonly<{
   title: string
-  description: string
+  /** Whom or what it is about, or a consequence; never what the title and the fields already say. */
+  description?: string
   confirmLabel: string
   busyLabel: string
   cancelLabel?: string
@@ -31,11 +32,11 @@ export function FormDialog({ title, description, confirmLabel, busyLabel, cancel
   const requestClose = useUnsaved(changed)
   return (
     <Dialog open onOpenChange={(open) => !open && !submitting && requestClose(onClose)}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto" {...(description ? {} : { 'aria-describedby': undefined })}>
         <form noValidate className="flex flex-col gap-4" onSubmit={onSubmit}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{description}</DialogDescription>
+            {description && <DialogDescription>{description}</DialogDescription>}
           </DialogHeader>
           {rootError && <Alert tone="danger" title={rootError} />}
           {children}

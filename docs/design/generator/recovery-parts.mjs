@@ -15,7 +15,7 @@ const reasonField = (hint) => either('eReason', input('Reason', '', { textarea: 
 const emailField = `${when('eEmail', input('Email', 'dana.lee@example.com', { type: 'email', error: '{{emailErr}}' }))}${when('eEmailNo', input('Email', 'dana.lee@example.com', { type: 'email' }), true)}`
 
 export const dialogs = [
-  dialog('dRepl', 'dlg-repl', 'Invite a replacement owner', `${text('Use this when the owners can no longer act, for example the only owner has left and their mailbox is closed. The invitation works for 7 days.')}
+  dialog('dRepl', 'dlg-repl', 'Invite a replacement owner', `${text('The current owners keep their rights.')}
 ${note('The current owners keep their rights. They can revoke this invitation on their Members page.')}${emailField}${reasonField('Kept in the company history. The current owners are told by email.')}`, foot('primary', 'Send invitation', 'sendRepl', 'Sending…')),
   dialog('dRevoke', 'dlg-revoke', 'Revoke invitation', text('Revoke the invitation for {{invEmail}}? The link in their email stops working.'), foot('danger', 'Revoke invitation', 'revoke', 'Revoking…')),
   dialog('dReset', 'dlg-reset', 'Reset two-factor sign-in', `${text('Reset two-factor sign-in for {{rEmail}}? Their sessions end everywhere, in every company they belong to. They are told by email and set up a new authenticator at their next sign-in with their password.')}${reasonField('Kept in the company history.')}`, foot('danger', 'Reset two-factor', 'doReset', 'Resetting…')),
@@ -35,7 +35,7 @@ ${when('noRows', `<p style="margin: 0; padding: 24px 20px; text-align: center; c
 export const owner = card({ title: 'Owner', body: `<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px">
 ${when('mailErr', `<div style="width: 100%">${alert('bad', 'The invitation email could not be sent', 'Nothing was saved; try again.')}</div>`)}
 ${when('pend', `<div style="width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid ${T.border}; border-radius: ${T.r.control}"><div style="flex: 1 1 220px; min-width: 0"><div style="font-weight: 500; color: ${T.text}; overflow-wrap: anywhere">{{invEmail}}</div><div style="font-size: 13px; color: ${T.muted}">Replacement owner · ${when('invOpen', 'expires 29 Dec 2026', true)}${when('invExpired', badge('bad', 'Expired'))}</div></div>${click('ghost', 'Resend', 'resend', { size: 'sm' })}${click('ghost', 'Revoke', 'openRevoke', { size: 'sm' })}</div>`)}
-${when('ownHas', `${text('This company has an owner. Its owners invite and manage members.')}${click('secondary', 'Invite a replacement owner', 'openRepl')}`)}
+${when('ownHas', `${badge('ok', 'Has an owner')}${click('secondary', 'Invite a replacement owner', 'openRepl')}`)}
 ${when('ownNone', text('This company has no owner yet. Invite its first owner here, as for a new company.'), true)}</div>` })
 
 export const email = card({ title: 'Email settings', body: `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px"><div style="flex: 1 1 280px; min-width: 0"><div style="font-size: 12px; line-height: 16px; color: ${T.muted}">Reply-to address</div>

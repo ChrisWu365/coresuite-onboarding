@@ -15,6 +15,13 @@ What the agents decided while you were away and you may want to know. Newest fir
 - *Privacy*: the log now holds the email provider's full error message, because you asked for full details. Every email address is taken out first. Other errors (database, files) are logged by type and stack only, because their text can quote personal values. Undo: `EmailFailures.LogDetails`.
 - There is no "missing template" error, because every email has a built-in wording.
 
+## Bug list 2: less explanatory text (2027-01-01)
+
+- About 40 subtitles and hints are gone. Previews have a "Sample data" badge and a dashed frame; lists nobody can change have a "Read-only" badge.
+- Kept on purpose: what cannot be undone, who gets an email, privacy and legal warnings, file limits, and why an action is refused.
+- The pages for candidates and for H&S readers are unchanged: they see them once, often on a phone, and need the guidance.
+- The rule for new screens is "Copy" in `docs/rules/02-frontend-react.md`.
+
 ## New focus (2027-01-01)
 
 - You put new features on hold: first bugs, then a system test, UX, and the AI working process. Slices 57 (sign-up) and 58 (billing) wait until you say so. The macron search is not needed for now.

@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label'
 import { useCan } from '@/components/layout/use-can'
 import { useShown } from '@/features/hr/shared/use-shown'
 import { isWithheld, NoAccess } from '@/features/hr/shared/withheld'
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useReportUnsaved, useUnsavedForm } from '@/components/unsaved/use-unsaved'
 import { employeeFields, employeeSchema, lockedEmailSchema, toDefaults, toRequest, type EmployeeValues } from './employee-schema'
 import { showEmployeePersonal } from './employee-show-api'
@@ -59,10 +59,9 @@ export function EmployeeFormSheet({ employee, open, onClose }: Props) {
   const close = () => form.requestClose(onClose)
   return (
     <Sheet open={open} onOpenChange={(next) => !next && !pending && close()}>
-      <SheetContent className="overflow-y-auto data-[side=right]:sm:max-w-[560px]">
+      <SheetContent aria-describedby={undefined} className="overflow-y-auto data-[side=right]:sm:max-w-[560px]">
         <SheetHeader>
           <SheetTitle>Edit profile</SheetTitle>
-          <SheetDescription>Saving replaces the profile. Clear an optional field to remove its value.</SheetDescription>
         </SheetHeader>
         <EmployeeForm guard={form} employee={employee} onDone={onClose} onCancel={close} onPending={setPending} />
       </SheetContent>

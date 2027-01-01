@@ -82,7 +82,7 @@ export function AssignHsDocumentDialog({ hsDocumentId, title, onClose }: Props) 
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Assign H&amp;S document</DialogTitle>
-          <DialogDescription>Assigns the current version of {title}. Employees who already have it are skipped.</DialogDescription>
+          <DialogDescription>{title}</DialogDescription>
         </DialogHeader>
         {result ? (
           <AssignedResult result={result} />

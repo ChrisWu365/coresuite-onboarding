@@ -36,7 +36,7 @@ export function ChangeRoleDialog({ member, roles, sites, callerIsOwner, onClose,
   return (
     <FormDialog
       title="Change role"
-      description={`${member.email} gets the new role from their next request.`}
+      description={member.email}
       confirmLabel="Save"
       busyLabel="Saving…"
       rootError={errors.root?.message}

@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { assignmentShape, RoleAndStartFields } from '@/features/hr/shared/assignment-fields'
 import { useUnsaved } from '@/components/unsaved/use-unsaved'
 import { assignSite } from './assignments-api'
@@ -57,10 +57,9 @@ export function AssignSiteDialog({ employeeId, siteId, choices, onClose }: Props
 
   return (
     <Dialog open onOpenChange={(open) => !open && !isSubmitting && requestClose(onClose)}>
-      <DialogContent>
+      <DialogContent aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Assign to a site</DialogTitle>
-          <DialogDescription>An employee can have one active assignment per site.</DialogDescription>
         </DialogHeader>
         <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)}>
           {!employeeId && (

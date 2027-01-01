@@ -49,7 +49,7 @@ describe('AC-24.6 upload sheet', () => {
     setup()
     expect(dialog().getByRole('group', { name: 'Document' })).toBeTruthy()
     expect(dialog().getByRole('button', { name: 'Download sample document' })).toBeTruthy()
-    expect(dialog().getByText('Required')).toBeTruthy()
+    expect(dialog().getByText('Required, 3 to 5 questions')).toBeTruthy()
     expect(dialog().queryByRole('switch', { name: 'Add quiz' })).toBeNull()
   })
 

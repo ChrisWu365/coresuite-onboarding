@@ -1,6 +1,6 @@
 // Slice 51: the Export data page: what the file holds, the confirmation with an authenticator code, the running download and
 // the list of exports. One interactive board: the State tweak starts from a situation, the strip decides how the next attempt ends.
-import { T, I, btn, badge, input, card, alert, empty, pageHead, page } from './build.mjs'
+import { T, I, btn, badge, chip, input, card, alert, empty, pageHead, page } from './build.mjs'
 import { when, click } from './members-parts.mjs'
 
 I.export = '<path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M4 19h16"></path>'
@@ -11,7 +11,7 @@ const list = (items) => `<ul style="margin: 0; padding-left: 18px; color: ${T.te
 
 const what = card({
   title: 'All data and files of your company',
-  body: `<div style="display: flex; flex-direction: column; gap: 16px"><p style="margin: 0; color: ${T.text2}">One ZIP file: employees, candidates, agreements, H&amp;S records, sites, templates, emails, members and the history, as CSV for spreadsheets and as JSON for other systems, and every uploaded or signed file. A README explains it.</p>
+  body: `<div style="display: flex; flex-direction: column; gap: 16px"><p style="margin: 0; color: ${T.text2}">One ZIP file with every record as CSV and JSON, and every uploaded or signed file.</p>
 ${alert('warn', 'The file can be read by anyone who has it', 'It holds bank accounts, IRD numbers, health answers, pay rates and personal documents. Save it only where it is protected, and delete copies you no longer need.')}
 <div><div style="font-weight: 600; margin-bottom: 6px">Good to know</div>${list(['Your company must keep its employment records itself. Some must be kept for 6 or 7 years; the README lists what we found. It is not legal advice.', 'CoreSuite keeps no copy of the file. If the download breaks off, start a new one.', 'We email every owner when an export starts.'])}</div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">${when('idle', click('primary', 'Export data', 'open', { ico: 'export' }), true)}${when('running', off(btn('primary', 'Export data', { ico: 'export' })) + small('An export is running.'))}</div></div>`,
@@ -23,7 +23,7 @@ const kinds = [['done', 'ok', 'Completed'], ['gaps', 'warn', 'Files missing'], [
 const status = kinds.map(([k, tone, label]) => when(`x.${k}`, badge(tone, label), k === 'done')).join('')
 const table = `<div style="overflow-x: auto"><table class="t" style="width: 100%; min-width: 720px; font-size: 14px"><thead><tr>${th('Asked for', 20)}${th('By', 26)}${th('Result', 38)}${th('Files', 8)}${th('Size', 8)}</tr></thead><tbody><sc-for list="{{rows}}" as="x" hint-placeholder-count="3"><tr>${td('{{x.at}}')}${td('{{x.by}}')}${td(`<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px">${status}${small('{{x.note}}')}</div>`)}${td('{{x.files}}')}${td('{{x.size}}')}</tr></sc-for></tbody></table></div>`
 const history = card({
-  title: 'Exports', aside: small('Nobody can change or delete this list.'), pad: false,
+  title: 'Exports', aside: chip('Read-only'), pad: false,
   body: `${when('loading', `<p role="status" style="margin: 0; padding: 24px 20px; color: ${T.muted}">Loading exports…</p>`)}${when('loadFailed', `<div style="padding: 16px 20px">${alert('bad', 'The exports could not be loaded', 'Check your connection and try again.', click('secondary', 'Try again', 'retry', { size: 'sm' }))}</div>`)}${when('hasRows', table, true)}${when('noRows', empty('No exports yet', 'Exports of your company appear here, with who asked for them.'))}`,
 })
 

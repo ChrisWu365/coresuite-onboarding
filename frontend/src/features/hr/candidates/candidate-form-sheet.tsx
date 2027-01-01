@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { FormSection } from '@/components/ui/form-section'
 import { Label } from '@/components/ui/label'
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { failureMessage } from '@/api/api-field-error'
 import { CandidateApiError } from '@/api/candidate-api-error'
 import { candidatesQueryKey, setupStatusKey } from '@/api/query-keys'
@@ -19,12 +19,6 @@ import { HsWarning } from './hs-warning'
 import { SubmissionLinkPanel } from './submission-link-panel'
 
 type Props = Readonly<{ open: boolean; onClose: () => void }>
-
-function description(created: CandidateLink | undefined) {
-  if (!created) return 'Add a candidate and issue the link they use to submit their details.'
-  if (created.submissionUrl === null) return 'The candidate was added.'
-  return 'Give the candidate this link so they can fill in their details and upload documents.'
-}
 
 export function CandidateFormSheet({ open, onClose }: Props) {
   // The link is shown inside the sheet that created it, so it never leaves this component.
@@ -43,12 +37,9 @@ export function CandidateFormSheet({ open, onClose }: Props) {
 
   return (
     <Sheet open={open} onOpenChange={(next) => !next && close()}>
-      <SheetContent className="overflow-y-auto data-[side=right]:sm:max-w-[480px]">
+      <SheetContent aria-describedby={undefined} className="overflow-y-auto data-[side=right]:sm:max-w-[480px]">
         <SheetHeader>
           <SheetTitle>{created ? 'Candidate created' : 'New candidate'}</SheetTitle>
-          <SheetDescription>
-            {description(created)}
-          </SheetDescription>
         </SheetHeader>
         {created ? (
           <>

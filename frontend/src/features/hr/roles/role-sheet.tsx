@@ -24,9 +24,9 @@ type Props = Readonly<{
 function describe(open: OpenSheet) {
   switch (open.kind) {
     case 'create':
-      return { title: 'New role', text: 'Choose what members with this role may do.' }
+      return { title: 'New role' }
     case 'edit':
-      return { title: 'Edit role', text: 'Members with this role get the change with their next request.' }
+      return { title: 'Edit role' }
     case 'view':
       return {
         title: open.role.name,
@@ -46,10 +46,10 @@ export function RoleSheet({ open, infos, onClose, onSaved, onGone, onReload }: P
 
   return (
     <Sheet open onOpenChange={(next) => !next && close()}>
-      <SheetContent className="data-[side=right]:sm:max-w-[560px]">
+      <SheetContent className="data-[side=right]:sm:max-w-[560px]" {...(text ? {} : { 'aria-describedby': undefined })}>
         <SheetHeader>
           <SheetTitle className="[overflow-wrap:anywhere]">{title}</SheetTitle>
-          <SheetDescription>{text}</SheetDescription>
+          {text && <SheetDescription>{text}</SheetDescription>}
         </SheetHeader>
         {open.kind === 'view' ? (
           <>

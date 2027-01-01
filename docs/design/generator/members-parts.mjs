@@ -19,8 +19,8 @@ ${when('busy', `<p role="status" style="margin: 0; font-size: 13px; color: ${T.m
 <div style="display: flex; justify-content: flex-end; gap: 8px">${when('idle', `${click('secondary', 'Cancel', 'close')}${click(kind, action, go)}`, true)}${when('busy', `${off(btn('secondary', 'Cancel'))}${off(btn(kind, action))}`)}</div></div></div>`)
 
 export const dialogs = [
-  dialog('dInvite', 'dlg-invite', 'Invite member', `${text('They get an email with a link that works for 7 days. The link is never shown here.')}${dangerBox('eTop')}${emailField('dana.lee@example.com')}${roles('Role', undefined, ['Choose a role'])}`, 'primary', 'Send invitation', 'send', 'Sending the invitation...'),
-  dialog('dChange', 'dlg-change', 'Change role', `${text('{{target}} gets the new role from their next request.')}${dangerBox('eTop')}${roles('Role')}`, 'primary', 'Save', 'act', 'Saving...'),
+  dialog('dInvite', 'dlg-invite', 'Invite member', `${dangerBox('eTop')}${emailField('dana.lee@example.com')}${roles('Role', undefined, ['Choose a role'])}`, 'primary', 'Send invitation', 'send', 'Sending the invitation...'),
+  dialog('dChange', 'dlg-change', 'Change role', `${text('{{target}}')}${dangerBox('eTop')}${roles('Role')}`, 'primary', 'Save', 'act', 'Saving...'),
   dialog('dRemove', 'dlg-remove', 'Remove member', `${text('Remove {{target}} from {{co}}? They can no longer open this company. Their account and other companies are unchanged.')}${dangerBox('eTop')}`, 'danger', 'Remove member', 'act', 'Removing...'),
   dialog('dRevoke', 'dlg-revoke', 'Revoke invitation', `${text('Revoke the invitation for {{target}}? The link in their email stops working.')}`, 'danger', 'Revoke invitation', 'act', 'Revoking...'),
   dialog('dResend', 'dlg-resend', 'Resend invitation', `${text('Send {{target}} a new email with a new link, valid for 7 days. The earlier link stops working.')}${dangerBox('eTop')}`, 'primary', 'Resend invitation', 'act', 'Sending the invitation...'),

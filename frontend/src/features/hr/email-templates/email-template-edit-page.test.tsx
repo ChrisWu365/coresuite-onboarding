@@ -15,15 +15,15 @@ const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: 
 const bodyBox = () => screen.getByLabelText<HTMLTextAreaElement>('Body')
 
 describe('AC-24.12 edit page layout', () => {
-  it('AC-24.12 shows the Content card beside a Preview card that first asks for a click, with Reset as a ghost button', async () => {
+  it('AC-24.12 shows the Content card beside a Preview card that is empty at first, with Reset as a ghost button', async () => {
     setup(() => ({ status: 500 }))
     renderApp('/app/email-templates/Invitation')
 
     await screen.findByLabelText('Subject')
     expect(screen.getByRole('heading', { name: 'Content' })).toBeTruthy()
     const preview = screen.getByRole('region', { name: 'Preview' })
-    expect(preview.textContent).toContain('Sample data · nothing is sent')
-    expect(preview.textContent).toContain('Click Preview to see how this email reads with sample data.')
+    expect(preview.textContent).toContain('Sample data')
+    expect(preview.textContent).toContain('No preview yet')
     expect(screen.getByRole('button', { name: 'Reset to predefined' }).getAttribute('data-variant')).toBe('ghost')
     expect(screen.getByText('{{Link}}').textContent).toContain('required')
   })

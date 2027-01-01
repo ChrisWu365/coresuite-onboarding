@@ -31,7 +31,7 @@ test('AC-64.15 the first owner joins by email, sees the company leave and come b
 
     // The company has an owner now, so the administrator's page is read again before the deletion is asked for.
     await page.reload()
-    await expect(page.getByText('This company has an owner.', { exact: false })).toBeVisible()
+    await expect(page.getByText('Has an owner', { exact: true })).toBeVisible()
     await askForDeletion(page, first)
     const told = await waitForEmail(email, `${first} and its data will be deleted`)
     expect(told.text).not.toMatch(/https?:/)

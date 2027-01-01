@@ -7,7 +7,7 @@ import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { isIsoDate } from '@/features/hr/shared/iso-date'
 import { showServerErrors } from '@/features/hr/shared/show-server-errors'
 import { Field } from '@/features/hr/shared/text-field'
@@ -44,10 +44,9 @@ export function NewCompanySheet({ onClose }: Readonly<{ onClose: () => void }>) 
 
   return (
     <Sheet open onOpenChange={(open) => !open && !isSubmitting && requestClose(onClose)}>
-      <SheetContent showCloseButton={!isSubmitting}>
+      <SheetContent aria-describedby={undefined} showCloseButton={!isSubmitting}>
         <SheetHeader>
           <SheetTitle>New company</SheetTitle>
-          <SheetDescription>It starts with the standard roles and email templates and no members. Invite its owner next.</SheetDescription>
         </SheetHeader>
         <form noValidate className="flex flex-1 flex-col" onSubmit={(event) => void onSubmit(event)}>
           <div className="flex flex-col gap-4 px-4">

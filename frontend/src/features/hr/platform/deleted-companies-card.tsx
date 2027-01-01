@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { LoadError } from '@/components/ui/load-error'
 import { Loading } from '@/components/ui/loading'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { ReadOnlyChip } from '@/features/hr/shared/context-chips'
 import { formatNzDate } from '@/features/hr/shared/format-date-time'
 import { deletionReasons } from './deletion-text'
 import { deletedCompaniesKey, listDeletedCompanies, type DeletedTenant } from './platform-api'
@@ -92,7 +93,7 @@ export function DeletedCompaniesCard() {
   const entries = deleted.data
   return (
     <Card>
-      <CardHeader title="Deleted companies" actions={<span className="text-[13px] text-muted-foreground">Nobody can change or delete this list.</span>} />
+      <CardHeader title="Deleted companies" actions={<ReadOnlyChip />} />
       {deleted.isPending && <Loading>Loading deleted companies…</Loading>}
       {deleted.isError && <LoadError message="The deleted companies could not be loaded." onRetry={() => void deleted.refetch()} />}
       {entries?.length === 0 && <EmptyState icon={Trash2} title="No deleted companies" description="A company appears here once its data was deleted." />}

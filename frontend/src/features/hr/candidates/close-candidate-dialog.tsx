@@ -29,7 +29,6 @@ export function CloseCandidateDialog({ candidate: c, onConflict, onSigned, onClo
       onClose={onClose}
     >
       {c.status === 'ContractReady' && <p className="text-sm text-body">The agreement that was made but not signed is cancelled. The file is kept.</p>}
-      <p className="text-[13px] text-muted-foreground">To start again with the same person, invite them as a new candidate.</p>
     </ReasonDialog>
   )
 }

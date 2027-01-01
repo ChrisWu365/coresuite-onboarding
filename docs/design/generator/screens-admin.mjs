@@ -14,7 +14,7 @@ ${plain(table([['Title', 44], ['Latest version', 16], ['Published', 22], ['Statu
   [`<a class="name" href="ContractTemplateDetail.dc.html">Fixed-term agreement</a>`, 'v1', '18 Nov 2026, 15:40', badge('ok', 'Active')],
   [`<a class="name" href="ContractTemplateDetail.dc.html">Casual agreement (2025)</a>`, 'v2', '3 Mar 2025, 09:02', badge('neutral', 'Inactive')],
 ], 640))}
-<p style="margin: 0; font-size: 13px; color: ${T.muted}">New candidates get the template chosen when they are invited. ${link('Download sample template')}</p>` })
+<p style="margin: 0; font-size: 13px; color: ${T.muted}">${link('Download sample template')}</p>` })
 
 page({ file: 'ContractTemplateDetail.dc.html', title: 'Contract template', active: 'contracts', h: 560, main: `${crumbs([['Contract templates', 'ContractTemplates.dc.html'], ['Standard casual agreement']])}
 ${head('Standard casual agreement', badge('ok', 'Active'), btn('secondary', 'Deactivate') + btn('primary', 'Upload new version', { ico: 'plus' }))}
@@ -23,7 +23,7 @@ ${card({ title: 'Version history', aside: `<span style="font-size: 13px; color: 
   ['v2', 'standard-casual-agreement-v2.docx', '14 Aug 2026, 16:30', 'hr.admin', link('Download')],
   ['v1', 'standard-casual-agreement.docx', '3 Mar 2025, 09:02', 'hr.admin', link('Download')],
 ], 640) })}
-${alert('info', 'Uploading a new version', lit('A .docx of up to 10 MB with merge tags such as {{legal_full_name}}. Preview it with sample data before you publish.'))}` })
+` })
 
 // ---------- H&S documents ----------
 page({ file: 'HsDocuments.dc.html', title: 'H&S documents', active: 'hs', h: 520, main: `${pageHead({ title: 'H&amp;S documents', actions: btn('primary', 'Upload H&S document', { ico: 'plus', href: 'HsUpload.dc.html' }) })}
@@ -105,7 +105,7 @@ ${input('Body', lit(body), { textarea: true, rows: 9 })}
 <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; font-weight: 500">Placeholders</span><div style="display: flex; flex-wrap: wrap; gap: 6px">${chips}</div></div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid #F1F0EC">${btn('primary', 'Save')}${btn('secondary', 'Preview')}${btn('secondary', 'Send me a test email')}<span style="margin-left: auto">${btn('ghost', 'Reset to predefined')}</span></div>
 </div>` })}</div>
-<div style="flex: 1 1 360px; min-width: 0">${card({ title: 'Preview', aside: `<span style="font-size: 13px; color: ${T.muted}">Sample data · nothing is sent</span>`, body: `<div style="display: flex; flex-direction: column; gap: 12px"><div><div style="font-size: 12px; color: ${T.muted}">Subject</div><div style="font-weight: 600">Please complete your candidate details</div></div>
+<div style="flex: 1 1 360px; min-width: 0">${card({ title: 'Preview', aside: chip('Sample data'), body: `<div style="display: flex; flex-direction: column; gap: 12px"><div><div style="font-size: 12px; color: ${T.muted}">Subject</div><div style="font-weight: 600">Please complete your candidate details</div></div>
 <div style="padding: 16px; border: 1px solid #F1F0EC; border-radius: 8px; background: ${T.subtle}; white-space: pre-wrap; color: ${T.text}">Hello Alex Taylor,
 
 Please complete your details for the Warehouse Operator role using your personal link:

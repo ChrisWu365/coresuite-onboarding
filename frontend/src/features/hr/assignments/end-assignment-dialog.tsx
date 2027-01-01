@@ -58,7 +58,7 @@ export function EndAssignmentDialog({ assignment, siteId, onClose }: Props) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>End assignment</DialogTitle>
-          <DialogDescription>The end date is the last day of the assignment. A future date keeps it active until then.</DialogDescription>
+          <DialogDescription>The end date is the last day of the assignment.</DialogDescription>
         </DialogHeader>
         <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)}>
           <div className="flex flex-col gap-1.5">

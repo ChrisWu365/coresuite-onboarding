@@ -55,7 +55,7 @@ export function SignContractDialog({ contract, onClose }: Props) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Upload signed contract</DialogTitle>
-          <DialogDescription>Upload the signed PDF of “{contract.title}”, up to 10 MB. The contract becomes Signed.</DialogDescription>
+          <DialogDescription>{contract.title}</DialogDescription>
         </DialogHeader>
         <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)}>
           <FileInput

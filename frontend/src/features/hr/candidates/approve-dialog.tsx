@@ -50,14 +50,10 @@ export function ApproveDialog({ candidate, result, pending, error, onConfirm, on
 
   return (
     <Dialog open onOpenChange={(open) => !open && !pending && requestClose(onClose)}>
-      <DialogContent className="max-w-lg">
+      <DialogContent {...(result ? { 'aria-describedby': undefined } : {})} className="max-w-lg">
         <DialogHeader>
           <DialogTitle>{result ? 'Agreement generated' : 'Approve & Generate Contract'}</DialogTitle>
-          <DialogDescription>
-            {result
-              ? 'The candidate continues at step 2 with this new link. The previous link no longer works.'
-              : 'Generates the agreement from the locked template and asks the candidate to continue.'}
-          </DialogDescription>
+          {!result && <DialogDescription>The candidate gets an email to read and sign the agreement.</DialogDescription>}
         </DialogHeader>
         {result ? (
           <>

@@ -111,7 +111,7 @@ describe('AC-12.2 publish a new version', () => {
     const append = vi.spyOn(FormData.prototype, 'append')
     const { calls, invalidate, onClose } = setup({ status: 200, body: templateOf() }, 'ct-1')
     expect(sheet().queryByLabelText('Title')).toBeNull()
-    expect(sheet().getByText(/This becomes version 3/)).toBeTruthy()
+    expect(sheet().getByText('Version 3')).toBeTruthy()
     const file = docx('v3.docx')
     choose(file)
     publish()

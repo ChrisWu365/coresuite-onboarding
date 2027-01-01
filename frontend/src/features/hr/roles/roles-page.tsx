@@ -9,6 +9,7 @@ import { Card, CardHeader } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadError } from '@/components/ui/load-error'
 import { Loading } from '@/components/ui/loading'
+import { ReadOnlyChip } from '@/features/hr/shared/context-chips'
 import { DeleteRoleDialog } from './delete-role-dialog'
 import { RoleSheet, type OpenSheet } from './role-sheet'
 import { listRoles, rolesQueryKey, type Role } from './roles-api'
@@ -105,7 +106,7 @@ export function RolesPage() {
             )}
           </Card>
           <Card>
-            <CardHeader title="System roles" actions={<span className="text-[13px] text-muted-foreground">Every company has these. They cannot be changed.</span>} />
+            <CardHeader title="System roles" actions={<ReadOnlyChip />} />
             <RolesTable {...actions(list.roles.filter((role) => role.isSystem))} />
           </Card>
           {sheet && (

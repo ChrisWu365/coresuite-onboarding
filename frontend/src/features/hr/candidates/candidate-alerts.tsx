@@ -63,9 +63,7 @@ export function CandidateAlerts({ candidate: c, health }: Readonly<{ candidate: 
         </Alert>
       )}
       {c.status === 'ReadyForActivation' && (
-        <Alert tone="info" title="Ready to activate">
-          The agreement and H&amp;S induction are signed. Activating creates the employee record and moves the documents across.
-        </Alert>
+        <Alert tone="info" title="Ready to activate" />
       )}
     </>
   )

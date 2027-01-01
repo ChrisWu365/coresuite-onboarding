@@ -82,12 +82,11 @@ describe('AC-20.5 sample template', () => {
     expect(await screen.findByRole('button', { name: 'Download sample template' })).toBeTruthy()
   })
 
-  it('AC-24.1 offers the sample download below the table once templates exist, with the invite line', async () => {
+  it('AC-24.1 offers the sample download below the table once templates exist', async () => {
     mockApi(() => ({ status: 200, body: [templateOf()] }))
     renderApp('/app/contracts')
 
     await screen.findByRole('row', { name: /Casual employment agreement/ })
-    expect(screen.getByText('New candidates get the template chosen when they are invited.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Download sample template' })).toBeTruthy()
   })
 })

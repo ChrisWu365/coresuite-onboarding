@@ -164,11 +164,11 @@ describe('candidate alerts', () => {
     expect(screen.queryByText(/need follow-up|needs follow-up/)).toBeNull()
   })
 
-  it('AC-22.18 a Ready for activation candidate gets an info alert about the employee record', async () => {
+  it('AC-22.18 a Ready for activation candidate gets an info alert', async () => {
     await open({ status: 'ReadyForActivation' })
 
     const alert = screen.getByText('Ready to activate').closest('[data-slot="alert"]') as HTMLElement
-    expect(alert.textContent).toContain('Activating creates the employee record and moves the documents across.')
+    expect(alert.textContent).toBe('Ready to activate')
     expect(screen.queryByText(/need follow-up/)).toBeNull()
   })
 

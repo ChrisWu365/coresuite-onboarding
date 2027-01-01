@@ -18,8 +18,6 @@ describe('owner card', () => {
     renderApp('/platform/t-new')
     const card = await screen.findByRole('heading', { name: 'Owner' }).then(ownerCard)
 
-    expect(card.getByText(/You can invite only the first owner/)).toBeTruthy()
-    expect(card.getByText('They get an email with a link that works for 7 days.')).toBeTruthy()
     fireEvent.click(card.getByRole('button', { name: 'Send invitation' }))
     expect(await card.findByText('Enter an email address.')).toBeTruthy()
     fireEvent.change(card.getByLabelText('Owner email'), { target: { value: 'not-an-email' } })
@@ -83,7 +81,7 @@ describe('owner card', () => {
     fireEvent.change(card.getByLabelText('Owner email'), { target: { value: 'mere.tipene@example.com' } })
     fireEvent.click(card.getByRole('button', { name: 'Send invitation' }))
 
-    expect(await screen.findByText('This company has an owner. Its owners invite and manage members.')).toBeTruthy()
+    expect(await screen.findByText('Has an owner')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Send invitation' })).toBeNull()
   })
 
@@ -163,7 +161,7 @@ describe('owner card', () => {
     renderApp('/platform/t-harbour')
     const card = await screen.findByRole('heading', { name: 'Owner' }).then(ownerCard)
 
-    expect(card.getByText('This company has an owner. Its owners invite and manage members.')).toBeTruthy()
+    expect(card.getByText('Has an owner')).toBeTruthy()
     expect(card.getAllByRole('button').map((button) => button.textContent)).toEqual(['Invite a replacement owner'])
     expect(card.queryByLabelText('Owner email')).toBeNull()
   })

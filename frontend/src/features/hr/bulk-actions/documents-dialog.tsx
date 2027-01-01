@@ -55,7 +55,7 @@ export function DocumentsDialog({ ids, onReturnFocus, onClose }: ActionProps) {
       changed={ticked.size > 0}
       onCheck={offered ? submit : undefined}
     >
-      <p className="text-body">For {some(ids.length)}. Nothing is saved before you have seen the check.</p>
+      <p className="text-body">For {some(ids.length)}.</p>
       {documents.isPending && <Loading compact>Loading H&S documents…</Loading>}
       {documents.isError && (
         <LoadError variant="inline" message="Could not load the H&S documents." onRetry={() => void documents.refetch()} />

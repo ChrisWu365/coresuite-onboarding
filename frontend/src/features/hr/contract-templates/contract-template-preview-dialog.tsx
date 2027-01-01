@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { SampleDataChip } from '@/features/hr/shared/context-chips'
 
 type Props = Readonly<{ url: string; onClose: () => void }>
 
@@ -7,12 +8,14 @@ type Props = Readonly<{ url: string; onClose: () => void }>
 export function ContractTemplatePreviewDialog({ url, onClose }: Props) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-4xl">
+      <DialogContent aria-describedby={undefined} className="max-w-4xl">
         <DialogHeader>
-          <DialogTitle>Preview</DialogTitle>
-          <DialogDescription>The template merged with sample data. Nothing has been saved.</DialogDescription>
+          <div className="flex items-center gap-2">
+            <DialogTitle>Preview</DialogTitle>
+            <SampleDataChip />
+          </div>
         </DialogHeader>
-        <iframe title="Contract preview" src={url} className="h-[70vh] w-full rounded-control border border-border" />
+        <iframe title="Contract preview" src={url} className="h-[70vh] w-full rounded-control border border-dashed border-border" />
         <DialogFooter>
           <Button variant="secondary" onClick={onClose}>
             Close

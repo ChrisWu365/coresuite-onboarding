@@ -31,7 +31,7 @@ describe('assigning many people to a site', () => {
 
     await waitFor(async () => expect((await siteSelect()).options).toHaveLength(2))
     expect(dialog().getByLabelText<HTMLInputElement>('Start date').value).toBe(nzToday())
-    expect(dialog().getByText('For 3 people. Nothing is saved before you have seen the check.')).toBeTruthy()
+    expect(dialog().getByText('For 3 people.')).toBeTruthy()
   })
 
   it('AC-53.14 asks for a site', async () => {

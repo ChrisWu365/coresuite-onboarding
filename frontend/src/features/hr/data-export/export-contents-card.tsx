@@ -12,8 +12,7 @@ export function ExportContentsCard({ running, onExport }: Props) {
       <CardHeader title="All data and files of your company" />
       <CardContent className="flex flex-col gap-4 text-sm text-body">
         <p>
-          One ZIP file: employees, candidates, agreements, H&amp;S records, sites, templates, emails, members and the history, as CSV
-          for spreadsheets and as JSON for other systems, and every uploaded or signed file. A README explains it.
+          One ZIP file with every record as CSV and JSON, and every uploaded or signed file.
         </p>
         <Alert tone="warning" title="The file can be read by anyone who has it">
           It holds bank accounts, IRD numbers, health answers, pay rates and personal documents. Save it only where it is protected,
