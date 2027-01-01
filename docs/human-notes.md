@@ -7,6 +7,12 @@ What the agents decided while you were away and you may want to know. Newest fir
 - **Legal**: a New Zealand employment lawyer checks every item marked *Legal* below.
 - End autonomous mode (`AGENTS.md` §4).
 
+## New focus (2027-01-01)
+
+- You put new features on hold: first bugs, then a system test, UX, and the AI working process. Slices 57 (sign-up) and 58 (billing) wait until you say so. The macron search is not needed for now.
+- The test server can send real emails once you set two secrets (`deploy/README.md`, "Email on a test server"). Use only your own addresses there.
+- The old deploy notes were for a server that no longer exists. The plan now has one short list for the test server and one for a future production server.
+
 ## Slice 64: A test mailbox for the browser tests (2027-01-01)
 
 - Merged with your approval (pull request #32), not deployed. No screen changed. The agent made the decisions: "Gate decisions" in `docs/slices/64-test-mailbox.md`. To undo: revert the merge; there is no database change.
@@ -15,7 +21,7 @@ What the agents decided while you were away and you may want to know. Newest fir
 - The product has one new rule: one fixed, public test key sends to the test mailbox. Never put `coresuite-e2e-mailbox` in the real `.env` as the email key: no email would arrive, and the start-up entry in the log would say "test mailbox".
 - You accepted two SonarCloud warnings that only concern the test setup.
 - **Still by hand**: accept one invitation with a real email address before the first customer. Only that proves real delivery.
-- *Fixed, older than this slice*: the backup script took the web address of the email service from a setting, so it could have been made to hand the real email key to another server. Nothing used that. The address is now fixed; the server gets the new script with the next deploy.
+- *Fixed, older than this slice*: the backup script took the web address of the email service from a setting, so it could have been made to hand the real email key to another server. Nothing used that. The address is now fixed (pull request #34).
 
 ## Slice 62: Activating several candidates (2026-12-31)
 

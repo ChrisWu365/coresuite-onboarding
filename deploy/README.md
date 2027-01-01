@@ -86,7 +86,7 @@ It lists regions from cheapest to most expensive with the Spot and regular price
    gh secret set GRAFANA_ADMIN_PASSWORD --env test --body (openssl rand -base64 24)
    ```
 
-   (`gh secret set` without `--body` asks for the value; with `--body (openssl rand ...)` it takes the generated value without showing it. `openssl` comes with Git for Windows but is not on PowerShell's PATH by default: if `openssl version` fails, add `C:\Program Files\Git\usr\bin` to PATH for the session. `up` checks these formats before Azure is touched.) There is no `RESEND_API_KEY` here: a test server sends no email. Keep it that way at repository level too (see the Secrets section): the deploy job also sees repository secrets.
+   (`gh secret set` without `--body` asks for the value; with `--body (openssl rand ...)` it takes the generated value without showing it. `openssl` comes with Git for Windows but is not on PowerShell's PATH by default: if `openssl version` fails, add `C:\Program Files\Git\usr\bin` to PATH for the session. `up` checks these formats before Azure is touched.) Without `RESEND_API_KEY` a test server sends no email; to switch it on, see "Email on a test server" below. Never set that key at repository level (see the Secrets section): the deploy job also sees repository secrets.
 6. The Infracost key: get a free one with `infracost auth login` (or from the Infracost dashboard), then `gh secret set INFRACOST_API_KEY` (a **repository** secret, not a `test` one: a pull request cannot reach `test`).
 7. Move the state of `test-server` from your computer to the storage account. In `deploy/terraform/test-server`, copy `terraform.tfvars.example` to `terraform.tfvars` (if you have none), fill in the subscription, `admin_username` (the `VPS_USER` variable) and the three public key files (the keys from step 5; outside the repository, written with forward slashes), then:
 
@@ -108,6 +108,22 @@ gh workflow run test-server.yml -f action=up -f spot=false   # a regular VM, whe
 `up` takes a few minutes (Terraform, then the deploy). Run `up` again on a running server to deploy again: Terraform changes nothing. Test at `https://<fqdn>`. Every night at 23:00 New Zealand time the workflow deletes the server if there is one. Only one run goes at a time; a second waits. GitHub keeps one waiting run only, so a run in progress plus a manual start can replace the waiting nightly delete: after a late test, run `down` by hand. Check afterwards that nothing is left: `az resource list -g coresuite-test -o table` shows nothing (the budget is not a resource and stays).
 
 You can still run `terraform apply` or `terraform destroy` in `deploy/terraform/test-server` from your computer: it uses the same state, and the lock stops it when a workflow run is changing it.
+
+### Email on a test server
+
+Off unless you set two secrets in the `test` environment. Once they are set, **the test server sends real emails to real addresses**, so give test people only addresses that are yours. Many providers deliver `you+anna@example.com` and `you+ben@example.com` to the inbox of `you@example.com`.
+
+1. In Resend, make a separate API key with *Sending access* only. Do not use the production key: this one can then be deleted at any time.
+2. Set both secrets; each command asks for the value:
+
+   ```powershell
+   gh secret set RESEND_API_KEY --env test
+   gh secret set EMAIL_FROM --env test     # a plain address on a domain verified in Resend, without a name: the api does not start with "Name <address>"
+   ```
+
+3. Run `up`, also when the server is already running. An email that failed shortly before may be tried again and now really go out: if you used addresses that are not yours, run `down` first and start empty.
+
+The free plan's 100 emails a day count for the whole Resend account, so test emails and production emails share them. Grafana's alerts are emailed to `ADMIN_EMAIL` too. To switch email off again: `gh secret delete RESEND_API_KEY --env test`, then `up`.
 
 ### Cost of a change
 
@@ -273,7 +289,7 @@ Logs never contain tokens, names, email addresses, IRD or bank numbers or health
 
 ### Alert emails
 
-With `RESEND_API_KEY` and `EMAIL_FROM` set, Grafana emails its alerts to `ADMIN_EMAIL` through the same Resend account; there is nothing else to set up. Without them (a test server) alerts are shown in Grafana only. The sender's name says which server it is (`CoreSuite <DOMAIN>`), and the links in the email work only while the SSH tunnel is open.
+With `RESEND_API_KEY` and `EMAIL_FROM` set, Grafana emails its alerts to `ADMIN_EMAIL` through the same Resend account; there is nothing else to set up. Without them (a test server, unless you switched its email on) alerts are shown in Grafana only. The sender's name says which server it is (`CoreSuite <DOMAIN>`), and the links in the email work only while the SSH tunnel is open.
 
 An alert is emailed when it has lasted 2 minutes, again every 12 hours while it lasts, and once when it ends. The rules: the api sent no metrics for 5 minutes, more than 5% server errors, a failed email, slow responses, and a disk more than 80% full. `DatasourceError` means that Prometheus does not answer, so nothing is being watched.
 
@@ -322,7 +338,7 @@ Good to know:
 
 All production settings are secrets of the GitHub environment **`production`** (Settings → Environments). Its deployment branches are limited to `main`, so only the `deploy` job of a manual run on `main` can read them. On every deploy, `scripts/render-env.mjs` validates them on the runner, before any image is built, and `deploy/apply-env.sh` writes them to `~/coresuite/.env` (mode `600`, replaced in one step, values sent over SSH stdin). **Never edit `~/coresuite/.env` by hand**: the next deploy overwrites it. To change a value, change the secret and re-run the deploy.
 
-The deploy job lives in the reusable workflow `deploy-app.yml`, and every caller of it passes `secrets: inherit`: without that the called job sees no secrets at all, not even those of its own environment. Inherit also hands it the **repository** secrets, which fill any name the environment leaves empty. So **no deploy secret may ever be a repository secret**: a repository `RESEND_API_KEY` would let test servers send real email, a repository `VPS_USER` would override the `test` variable. The only repository secrets are `SONAR_TOKEN` and `INFRACOST_API_KEY`, which the deploy never reads.
+The deploy job lives in the reusable workflow `deploy-app.yml`, and every caller of it passes `secrets: inherit`: without that the called job sees no secrets at all, not even those of its own environment. Inherit also hands it the **repository** secrets, which fill any name the environment leaves empty. So **no deploy secret may ever be a repository secret**: a repository `RESEND_API_KEY` would let test servers send real email without anyone having chosen it, a repository `VPS_USER` would override the `test` variable. The only repository secrets are `SONAR_TOKEN` and `INFRACOST_API_KEY`, which the deploy never reads.
 
 | Secret | Required | Notes |
 |---|---|---|
@@ -333,7 +349,7 @@ The deploy job lives in the reusable workflow `deploy-app.yml`, and every caller
 | `DATA_ENCRYPTION_KEY` | yes | `openssl rand -base64 32`, exactly as printed (no surrounding spaces; the deploy refuses any other form). **Never change it once data exists**: the deploy stops if it differs from the running api's key. Keep an offline backup: GitHub secrets cannot be read back. |
 | `GRAFANA_ADMIN_PASSWORD` | yes | Password of Grafana's `admin` user (`openssl rand -base64 24`). Grafana applies it only when its data volume is first created; after that, change it in Grafana itself. |
 | `RESEND_API_KEY` | no | Sending-only key; without it email is off, Grafana's alert emails included. The free plan (100 emails a day) is enough: H&S link emails then stop at 80 a day and go on the next day. After moving to a plan without a daily limit, restart the api. |
-| `EMAIL_FROM` | with `RESEND_API_KEY` | An address on a domain verified in Resend. |
+| `EMAIL_FROM` | with `RESEND_API_KEY` | A plain address on a domain verified in Resend, without a name in front: the api does not start with `Name <address>`. |
 | `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` | yes | SSH access of the deploy job. |
 
 No value may contain a line break. A missing or invalid secret fails the deploy before the VPS is touched; the messages name the secret, never its value.
