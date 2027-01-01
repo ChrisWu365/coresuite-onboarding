@@ -36,7 +36,7 @@ export function RetryAllFailedDialog({ onClose }: Readonly<{ onClose: () => void
         <DialogHeader>
           <DialogTitle>Retry all failed emails</DialogTitle>
           <DialogDescription>
-            Puts every failed email back in the queue. If an employee has several failed emails, only the newest is retried.
+            If an employee has several failed emails, only the newest is retried.
           </DialogDescription>
         </DialogHeader>
         {result && (

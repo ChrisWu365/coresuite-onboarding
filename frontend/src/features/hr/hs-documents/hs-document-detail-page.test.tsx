@@ -194,7 +194,7 @@ describe('AC-05.2 publish from the detail page', () => {
     renderApp('/app/hs-documents/h-1')
     fireEvent.click(await screen.findByRole('button', { name: 'Publish new version' }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Publish new version' }))
-    expect(dialog.getByText(/This becomes version 3/)).toBeTruthy()
+    expect(dialog.getByText('Version 3')).toBeTruthy()
     const file = new File(['%PDF-1.4'], 'fire-v3.pdf', { type: 'application/pdf' })
     fireEvent.change(dialog.getByLabelText('File (PDF or Word)'), { target: { files: [file] } })
     fillQuiz(dialog)

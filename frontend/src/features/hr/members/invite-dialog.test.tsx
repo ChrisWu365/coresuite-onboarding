@@ -19,7 +19,6 @@ describe('invite dialog', () => {
     renderApp('/app/members')
     const dialog = await openDialog('Invite member', 'Invite member')
 
-    expect(dialog.getByText('They get an email with a link that works for 7 days. The link is never shown here.')).toBeTruthy()
     fireEvent.change(email(), { target: { value: ' dana.lee@example.com ' } })
     fireEvent.change(dialog.getByLabelText('Role'), { target: { value: 'r-admin' } })
     fireEvent.click(dialog.getByRole('button', { name: 'Send invitation' }))

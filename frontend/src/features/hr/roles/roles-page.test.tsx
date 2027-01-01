@@ -25,7 +25,7 @@ describe('roles page', () => {
     expect(row('Auditor').getByText('Not in use')).toBeTruthy()
     expect(row('Owner').getByText('Everything')).toBeTruthy()
     expect(row('Owner').getAllByRole('button').map((button) => button.textContent)).toEqual(['View'])
-    expect(screen.getByText('Every company has these. They cannot be changed.')).toBeTruthy()
+    expect(screen.getByText('Read-only')).toBeTruthy()
   })
 
   it('AC-35.1 shows a system role read only, with only what it holds', async () => {

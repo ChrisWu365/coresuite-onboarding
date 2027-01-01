@@ -17,7 +17,7 @@ function BeforeYouStart() {
           </li>
           <li>Each person needs their own email address.</li>
           <li>People who are already in CoreSuite are skipped, never changed.</li>
-          <li>Nothing is saved before you confirm, and the file itself is not kept.</li>
+          <li>The file itself is not kept.</li>
         </ul>
         <SampleDownload kind="employee-import" />
       </CardContent>
@@ -59,7 +59,7 @@ export function ChooseFile({ flow }: Readonly<{ flow: EmployeeImport }>) {
             />
           </div>
           <p role="status" className="text-[13px] text-muted-foreground empty:hidden">
-            {flow.checking ? 'Checking the file… Nothing is saved.' : ''}
+            {flow.checking ? 'Checking the file…' : ''}
           </p>
           {flow.canRetry && flow.checkAgain && (
             <Button type="button" variant="secondary" size="sm" onClick={flow.checkAgain}>

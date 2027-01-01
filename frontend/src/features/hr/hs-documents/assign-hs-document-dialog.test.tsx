@@ -49,6 +49,7 @@ describe('AC-05.6 assign to selected employees', () => {
     const { gets } = setup()
     expect(await dialog().findByRole('list', { name: 'Eligible employees' })).toBeTruthy()
     expect(gets).toEqual(['/api/admin/employees/choices'])
+    expect(dialog().getByText(/Employees who already have it are skipped\.$/)).toBeTruthy()
   })
 
   it('lists only eligible employees, posts the ticked ids and shows the summary', async () => {

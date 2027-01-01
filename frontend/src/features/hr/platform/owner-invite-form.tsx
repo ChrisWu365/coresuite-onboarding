@@ -57,7 +57,7 @@ export function OwnerInviteForm({ companyId, onDone, onConflict }: Props) {
       {mailFailure && <MailFailedAlert error={mailFailure} />}
       {errors.root && <Alert tone="danger" title={errors.root.message} />}
       <div className="w-full">
-        <Field id="owner-email" label="Owner email" hint="They get an email with a link that works for 7 days." error={errors.email?.message}>
+        <Field id="owner-email" label="Owner email" error={errors.email?.message}>
           <Input id="owner-email" type="email" autoComplete="off" placeholder="mere.tipene@example.com" aria-invalid={!!errors.email} aria-describedby={errors.email ? 'owner-email-error' : undefined} {...form.register('email')} />
         </Field>
       </div>

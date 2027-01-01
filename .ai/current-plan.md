@@ -6,7 +6,7 @@ Delivery unit: one complete vertical slice per review cycle (AGENTS.md §4). Dur
 
 No new features for now. The work is, in the order the coordinator proposed:
 
-1. **Bugs** the human found on the test server. Bug list 1 (email errors, pull request #36) and bug list 2 (explanatory copy, branch `fix/less-copy`) are done; the human has not tried them on the test server yet. The human gives the list to the session; serious ones first. Each fix goes on its own branch (`fix/<keyword>`) with a test that fails before it, an audit and a pull request.
+1. **Bugs** the human found on the test server. Bug list 1 (email errors, pull request #36, merged 2027-01-01) and bug list 2 (explanatory copy, pull request #37) are done; the human has not tried them on the test server yet. The human gives the list to the session; serious ones first. Each fix goes on its own branch (`fix/<keyword>`) with a test that fails before it, an audit and a pull request.
 2. **System test**: go through each main task from start to end as each kind of user on the test server, and add what is found to the bug list. Start with "To try on the test server" under Open items.
 3. **UX**: improve the screens that caused trouble in 1 and 2.
 4. **AI working process**: judge the proposals under "Improvement on trial" by the bugs really found; keep the few that would have prevented one, drop the rest.

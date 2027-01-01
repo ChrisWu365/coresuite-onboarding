@@ -66,7 +66,7 @@ export function SiteDialog({ ids, onReturnFocus, onClose }: ActionProps) {
       changed={isDirty}
       onCheck={offered ? () => void submit() : undefined}
     >
-      <p className="text-body">For {some(ids.length)}. Nothing is saved before you have seen the check.</p>
+      <p className="text-body">For {some(ids.length)}.</p>
       {sites.isPending && <Loading compact>Loading sites…</Loading>}
       {sites.isError && <LoadError variant="inline" message="Could not load the sites." onRetry={() => void sites.refetch()} />}
       {sites.data?.length === 0 && <p className="text-muted-foreground">No active sites. Create or reactivate a site first.</p>}

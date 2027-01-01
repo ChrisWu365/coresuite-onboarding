@@ -46,7 +46,7 @@ export function ReplacementDialog({ company, onClose, onDone, onMailFailed, onSt
   return (
     <FormDialog
       title="Invite a replacement owner"
-      description="Use this when the owners can no longer act, for example the only owner has left and their mailbox is closed. The invitation works for 7 days."
+      description="The current owners keep their rights."
       confirmLabel="Send invitation"
       busyLabel="Sending…"
       rootError={errors.root?.message}
@@ -55,7 +55,6 @@ export function ReplacementDialog({ company, onClose, onDone, onMailFailed, onSt
       onClose={onClose}
       onSubmit={(event) => void onSubmit(event)}
     >
-      <p className="text-[13px] text-muted-foreground">The current owners keep their rights. They can revoke this invitation on their Members page.</p>
       <Field id="replacement-email" label="Email" error={errors.email?.message}>
         <Input id="replacement-email" type="email" autoComplete="off" aria-invalid={!!errors.email} aria-describedby={errors.email ? 'replacement-email-error' : undefined} {...form.register('email')} />
       </Field>

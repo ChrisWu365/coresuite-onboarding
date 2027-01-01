@@ -42,6 +42,7 @@ describe('deleted companies', () => {
     expect(deleted.getByText('9,336 rows, 1,120 files')).toBeTruthy()
     expect(deleted.getByText('Employees 214, Audit logs 9,120, Accounts 2. Deleted by account account-1.')).toBeTruthy()
     expect(deleted.getByText('3 files left')).toBeTruthy()
+    expect(deleted.getByText('Read-only')).toBeTruthy()
     expect(deleted.getByText('What a deletion does not reach')).toBeTruthy()
   })
 

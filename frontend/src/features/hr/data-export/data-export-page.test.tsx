@@ -67,7 +67,7 @@ describe('export data page', () => {
     expect(cells(stopped).slice(2)).toEqual(['StoppedCancelled, connection lost, too slow or access ended', '–', '–'])
     expect(cells(failed)[2]).toBe('FailedError on the server')
     expect(cells(never)[2]).toBe('Not startedThe download never started')
-    expect(screen.getByText('Nobody can change or delete this list.')).toBeTruthy()
+    expect(screen.getByText('Read-only')).toBeTruthy()
     expect(screen.queryByText('The whole file was sent')).toBeNull()
     expect(screen.queryByText(/The export is running|The download was stopped|The export failed|The download did not start|could not be included/)).toBeNull()
   })

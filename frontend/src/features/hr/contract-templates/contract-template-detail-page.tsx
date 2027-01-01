@@ -76,11 +76,7 @@ export function ContractTemplateDetailPage({ templateId }: Readonly<{ templateId
             }
           />
           {activation.extras}
-          {!canManage ? null : template.isActive ? (
-            <Alert tone="info" title="Uploading a new version">
-              A .docx of up to 10 MB with merge tags such as {'{{legal_full_name}}'}. Preview it with sample data before you publish.
-            </Alert>
-          ) : (
+          {canManage && !template.isActive && (
             <Alert tone="info" title="This template accepts no new version">
               Reactivate it to upload one.
             </Alert>

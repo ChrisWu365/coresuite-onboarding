@@ -196,7 +196,7 @@ export function EmailTemplateForm({ template, reload }: Props) {
       {dialog === 'test' && (
         <ConfirmDialog
           title="Send a test email"
-          description="Sends the draft as shown, with “[Test]” in front of the subject, to your own email address. Nothing is saved."
+          description="Sends the draft to your own email address."
           confirmLabel="Send test email"
           pending={test.isPending}
           error={testError}

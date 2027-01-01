@@ -28,7 +28,7 @@ ${either('eDate', input('Last day with access (optional)', '2027-03-31', { type:
 ${when('busy', status('Creating the company…'))}`
 export const newSheet = when('dNew', `<div style="position: fixed; inset: 0; z-index: 20; background: rgba(28, 36, 51, 0.32); display: flex; justify-content: flex-end">
 <aside role="dialog" aria-modal="true" aria-labelledby="new-co" style="width: 480px; max-width: 100%; height: 100%; box-sizing: border-box; background: ${T.surface}; box-shadow: -8px 0 24px rgba(28, 36, 51, 0.12); display: flex; flex-direction: column">
-<div style="padding: 20px 24px 16px; border-bottom: 1px solid ${T.border}; display: flex; gap: 12px"><div style="flex: 1"><h2 id="new-co" style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600">New company</h2><p style="margin: 4px 0 0; font-size: 13px; color: ${T.text2}">It starts with the standard roles and email templates and no members. Invite its owner next.</p></div>${when('idle', sheetClose, true)}</div>
+<div style="padding: 20px 24px 16px; border-bottom: 1px solid ${T.border}; display: flex; gap: 12px"><div style="flex: 1"><h2 id="new-co" style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600">New company</h2></div>${when('idle', sheetClose, true)}</div>
 <div style="flex: 1; overflow: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">${newBody}</div>
 <div style="padding: 16px 24px; border-top: 1px solid ${T.border}; display: flex; justify-content: flex-end; gap: 8px">${when('idle', `${click('secondary', 'Cancel', 'close')}${click('primary', 'Create company', 'create')}`, true)}${when('busy', `${off(btn('secondary', 'Cancel'))}${off(btn('primary', 'Creating…'))}`)}</div></aside></div>`)
 
@@ -47,7 +47,7 @@ const endDay = `${when('hasEnd', either('eExp', input('Last day with access', '{
 ${when('noEnd', check('No end date', true).replace('<input', '<input onClick="{{toggleNoEnd}}"'))}${when('hasEnd', check('No end date').replace('<input', '<input onClick="{{toggleNoEnd}}"'), true)}`
 
 export const dialogs = [
-  dialog('dRename', 'dlg-rename', 'Rename company', `${text('The new name shows in CoreSuite from the next page its members open.')}${either('eRename', input('Name', '{{newName}}'), input('Name', 'Harbour Crew', { error: 'A company with this name already exists' }))}`, foot(click('primary', 'Save', 'rename'))),
+  dialog('dRename', 'dlg-rename', 'Rename company', `${either('eRename', input('Name', '{{newName}}'), input('Name', 'Harbour Crew', { error: 'A company with this name already exists' }))}`, foot(click('primary', 'Save', 'rename'))),
   dialog('dStatus', 'dlg-status', 'Change status of {{cName}}', `${text('Current status: {{cStatusLabel}}.')}${radios}${reason}`, `${when('idle', `${click('secondary', 'Cancel', 'close')}${statusAct}`, true)}${when('busy', `${off(btn('secondary', 'Cancel'))}${off(btn('primary', 'Saving…'))}`)}`),
   dialog('dExpiry', 'dlg-expiry', 'Change last day', `${text('Members of {{cName}} can work until the end of this day. Changing it applies at once.')}${endDay}`, foot(click('primary', 'Save', 'saveExpiry'))),
   dialog('dRevoke', 'dlg-revoke', 'Revoke invitation', text('Revoke the invitation for {{invEmail}}? The link in their email stops working. You can invite the owner again.'), foot(click('danger', 'Revoke invitation', 'revoke'))),

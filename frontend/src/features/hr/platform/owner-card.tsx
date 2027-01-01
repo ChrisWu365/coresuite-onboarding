@@ -3,6 +3,7 @@ import { errorMessage } from '@/api/api-field-error'
 import { PlatformApiError } from '@/api/platform-api-error'
 import { Alert } from '@/components/ui/alert'
 import { ActionDialog } from '@/components/ui/action-dialog'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { formatNzDate } from '@/features/hr/shared/format-date-time'
@@ -78,7 +79,7 @@ export function OwnerCard({ company, onDone, onConflict, onStale }: Props) {
             )}
           </div>
         )}
-        {owner.kind === 'HasOwner' && <p>This company has an owner. Its owners invite and manage members.</p>}
+        {owner.kind === 'HasOwner' && <Badge tone="success">Has an owner</Badge>}
         {owner.kind === 'HasOwner' && !blocked && (
           <Button variant="secondary" onClick={() => setReplacing(true)}>
             Invite a replacement owner
@@ -88,10 +89,7 @@ export function OwnerCard({ company, onDone, onConflict, onStale }: Props) {
           <p>{company.status === 'Suspended' ? 'Reactivate the company before inviting its owner.' : 'Its last day has passed. Change the last day before inviting its owner.'}</p>
         )}
         {owner.kind === 'None' && !blocked && (
-          <>
-            <p>The owner sets up the company&apos;s members. You can invite only the first owner; after that, its owners invite people.</p>
-            <OwnerInviteForm companyId={company.id} onDone={(next) => onDone(next, sent.title, sent.text)} onConflict={onConflict} />
-          </>
+          <OwnerInviteForm companyId={company.id} onDone={(next) => onDone(next, sent.title, sent.text)} onConflict={onConflict} />
         )}
       </CardContent>
       {replacing && (

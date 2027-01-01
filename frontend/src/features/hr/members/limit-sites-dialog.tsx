@@ -31,7 +31,6 @@ export function LimitSitesDialog({ member, roles, sites, onClose, onDone }: Prop
   return (
     <FormDialog
       title={`What ${member.email} sees`}
-      description="It applies from their next request."
       confirmLabel="Save"
       busyLabel="Saving…"
       rootError={errors.root?.message}

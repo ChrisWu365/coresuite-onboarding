@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useUnsavedForm } from '@/components/unsaved/use-unsaved'
 import type { CandidateDetail, IssuedLink } from './candidates-api'
 import { CorrectDetailsForm } from './correct-details-form'
@@ -23,12 +23,9 @@ export function CorrectDetailsSheet({ candidate, onConflict, onClose }: Props) {
 
   return (
     <Sheet open onOpenChange={(open) => !open && close()}>
-      <SheetContent className="overflow-y-auto data-[side=right]:sm:max-w-[480px]">
+      <SheetContent aria-describedby={undefined} className="overflow-y-auto data-[side=right]:sm:max-w-[480px]">
         <SheetHeader>
           <SheetTitle>{result ? 'Details corrected' : 'Correct details'}</SheetTitle>
-          <SheetDescription>
-            {result ? 'The changes are saved.' : 'What HR entered in the invitation. The candidate corrects their own answers through the link.'}
-          </SheetDescription>
         </SheetHeader>
         {result ? (
           <>

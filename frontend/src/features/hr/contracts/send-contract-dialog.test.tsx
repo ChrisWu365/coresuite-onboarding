@@ -32,6 +32,11 @@ function setup(reply: { status: number; body?: unknown } = { status: 200, body: 
 }
 
 describe('AC-04.6 send contract dialog', () => {
+  it('says that the employee gets an email', () => {
+    const { dialog } = setup()
+    expect(dialog.getByText(/is emailed to the employee for signing\.$/)).toBeTruthy()
+  })
+
   it('sends a null date without one, refreshes the list and closes', async () => {
     const { posts, invalidate, onClose, dialog } = setup()
     fireEvent.click(dialog.getByRole('button', { name: 'Send' }))

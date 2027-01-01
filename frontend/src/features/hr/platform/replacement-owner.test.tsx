@@ -39,7 +39,7 @@ describe('replacement owner', () => {
     await dialogClosed()
     expect(await ownerCard().findByText('dana.lee@example.com')).toBeTruthy()
     expect(ownerCard().getByRole('button', { name: 'Resend' })).toBeTruthy()
-    expect(ownerCard().getByText('This company has an owner. Its owners invite and manage members.')).toBeTruthy()
+    expect(ownerCard().getByText('Has an owner')).toBeTruthy()
   })
 
   it('AC-34.17 puts a refusal of the reason under the field', async () => {
@@ -123,7 +123,7 @@ describe('replacement owner', () => {
     expect(api.writes()).toEqual([{ method: 'DELETE', path: invitePath, body: undefined }])
     expect(await ownerCard().findByRole('button', { name: 'Invite a replacement owner' })).toBeTruthy()
     expect(ownerCard().queryByText('dana.lee@example.com')).toBeNull()
-    expect(ownerCard().getByText('This company has an owner. Its owners invite and manage members.')).toBeTruthy()
+    expect(ownerCard().getByText('Has an owner')).toBeTruthy()
   })
 
   it('AC-34.8 still shows the first-owner form, not the replacement, for a company without an owner', async () => {

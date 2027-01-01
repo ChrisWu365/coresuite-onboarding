@@ -44,7 +44,7 @@ describe('AC-12.12 contract template detail', () => {
     expect(within(rows[2]!).queryByText('Latest')).toBeNull()
   })
 
-  it('AC-24.2 shows the version count, the Latest tag, the header actions and the upload rules', async () => {
+  it('AC-24.2 shows the version count, the Latest tag, and the header actions', async () => {
     serve(() => ({ status: 200, body: templateDetailOf() }))
     renderApp('/app/contracts/ct-1')
 
@@ -52,7 +52,6 @@ describe('AC-12.12 contract template detail', () => {
     expect(history.getByText('2 versions')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Deactivate' }).getAttribute('data-variant')).toBe('secondary')
     expect(screen.getByRole('button', { name: 'Upload new version' }).getAttribute('data-variant')).toBe('primary')
-    expect(screen.getByText('Uploading a new version')).toBeTruthy()
   })
 
   it('AC-24.2 says an inactive template accepts no new version instead of offering the upload', async () => {

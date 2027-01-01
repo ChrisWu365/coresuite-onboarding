@@ -63,7 +63,7 @@ internal static partial class ResendFailures
     private static bool Mentions(string? message, string part) => message?.Contains(part, StringComparison.OrdinalIgnoreCase) == true;
 
     // Everything around an @ up to a space, a bracket or a quote: too much is better than half an address. An apostrophe is no
-    // end, because an address can hold one (o'connor@example.com).
-    [GeneratedRegex("""[^\s<>()\[\]"`,;]*@[^\s<>()\[\]"`,;]*""", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    // end, because an address can hold one (o'connor@example.com), and a quoted first part can hold spaces.
+    [GeneratedRegex("""(?:"[^"]{0,64}"|[^\s<>()\[\]"`,;])*@[^\s<>()\[\]"`,;]*""", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Address();
 }

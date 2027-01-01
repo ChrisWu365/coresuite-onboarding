@@ -111,7 +111,7 @@ describe('AC-12.2 publish a new version', () => {
     const append = vi.spyOn(FormData.prototype, 'append')
     const { calls, invalidate, onClose } = setup({ status: 200, body: templateOf() }, 'ct-1')
     expect(sheet().queryByLabelText('Title')).toBeNull()
-    expect(sheet().getByText(/This becomes version 3/)).toBeTruthy()
+    expect(sheet().getByText('Version 3')).toBeTruthy()
     const file = docx('v3.docx')
     choose(file)
     publish()
@@ -133,6 +133,15 @@ describe('AC-12.2 publish a new version', () => {
   })
 })
 
+describe('AC-24.2 the file field', () => {
+  it('AC-24.2 states the type, the merge tags and the size, tied to the input', () => {
+    setup(undefined, 't-1')
+    const input = sheet().getByLabelText('Word file (.docx)')
+    const hint = document.getElementById(input.getAttribute('aria-describedby') ?? '')
+    expect(hint?.textContent).toBe('.docx with merge tags such as {{legal_full_name}}, up to 10 MB')
+  })
+})
+
 describe('AC-12.9 preview', () => {
   it('AC-12.9 posts to the preview endpoint, shows the PDF in an iframe and revokes the blob URL on close', async () => {
     const append = vi.spyOn(FormData.prototype, 'append')
@@ -143,6 +152,7 @@ describe('AC-12.9 preview', () => {
 
     const frame = await screen.findByTitle('Contract preview')
     expect(frame.getAttribute('src')).toBe('blob:preview')
+    expect(screen.getByRole('dialog', { name: 'Preview', description: 'Sample data' })).toBeTruthy()
     expect(calls).toEqual([{ method: 'POST', path: '/api/admin/contract-templates/preview', body: { file: 'blob' } }])
     expect(append).toHaveBeenCalledWith('file', file, 'agreement.docx')
 

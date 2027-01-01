@@ -95,7 +95,7 @@ ${avatar('EH', 52)}
 <sc-if value="{{review}}" hint-placeholder-val="{{ true }}">${stepper(2)}</sc-if><sc-if value="{{ready}}" hint-placeholder-val="{{ false }}">${stepper(6)}</sc-if><sc-if value="{{active}}" hint-placeholder-val="{{ false }}">${stepper(7, true)}</sc-if>
 </section>
 <sc-if value="{{review}}" hint-placeholder-val="{{ true }}">${alert('warn', '2 health answers need follow-up', 'Allergies and manual lifting. Check them before you approve.')}</sc-if>
-<sc-if value="{{ready}}" hint-placeholder-val="{{ false }}">${alert('info', 'Ready to activate', 'The agreement and H&amp;S induction are signed. Activating creates the employee record and moves the documents across.')}</sc-if>
+<sc-if value="{{ready}}" hint-placeholder-val="{{ false }}">${alert('info', 'Ready to activate', '')}</sc-if>
 <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
 <div style="flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
 ${onboarding}

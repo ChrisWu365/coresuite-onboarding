@@ -42,7 +42,7 @@ export function HsQuizField({ required, draft, disabled }: Props) {
       <div className="flex items-center justify-between gap-2 border-b border-border pb-2.5">
         <h3 className="text-[13px] font-semibold text-foreground">Quiz</h3>
         {required ? (
-          <span className="text-xs text-muted-foreground">Required</span>
+          <span className="text-xs text-muted-foreground">Required, 3 to 5 questions</span>
         ) : (
           <div className="flex items-center gap-2">
             <Switch id="hs-add-quiz" checked={draft.enabled} disabled={disabled} onCheckedChange={draft.setEnabled} />
@@ -50,14 +50,6 @@ export function HsQuizField({ required, draft, disabled }: Props) {
           </div>
         )}
       </div>
-      {required && (
-        <p className="text-xs text-muted-foreground">
-          A mandatory document needs a quiz of 3 to 5 questions. Select the correct answer of each.
-        </p>
-      )}
-      {!required && !draft.enabled && (
-        <p className="text-xs text-muted-foreground">Optional for a document that is not mandatory. Employees then only read and acknowledge it.</p>
-      )}
       {(required || draft.enabled) && <HsQuizEditor value={draft.questions} onChange={draft.change} disabled={disabled} />}
       {draft.error && (
         <p role="alert" className="text-xs font-medium text-danger">

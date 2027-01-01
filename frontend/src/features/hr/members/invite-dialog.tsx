@@ -58,7 +58,6 @@ export function InviteDialog({ roles, sites, callerIsOwner, onClose, onDone }: P
   return (
     <FormDialog
       title="Invite member"
-      description="They get an email with a link that works for 7 days. The link is never shown here."
       confirmLabel="Send invitation"
       busyLabel="Sending the invitation…"
       rootError={errors.root?.message}

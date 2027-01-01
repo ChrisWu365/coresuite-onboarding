@@ -26,7 +26,6 @@ export function RenameDialog({ company, onClose, onDone, onStale }: DialogProps)
   return (
     <FormDialog
       title="Rename company"
-      description="The new name shows in CoreSuite from the next page its members open."
       confirmLabel="Save"
       busyLabel="Saving…"
       rootError={errors.root?.message}

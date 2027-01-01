@@ -10,7 +10,7 @@ import type { Site } from '@/api/sites-list-api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 import { useReportUnsaved, useUnsavedForm } from '@/components/unsaved/use-unsaved'
 import { saveSite } from './sites-api'
@@ -40,12 +40,9 @@ export function SiteFormSheet({ open, site, onClose }: Props) {
   }
   return (
     <Sheet open={open} onOpenChange={(next) => !next && close()}>
-      <SheetContent>
+      <SheetContent aria-describedby={undefined}>
         <SheetHeader>
           <SheetTitle>{site ? 'Edit site' : 'New site'}</SheetTitle>
-          <SheetDescription>
-            {site ? 'Change the name or address of this site.' : 'Add a workplace that employees can be assigned to.'}
-          </SheetDescription>
         </SheetHeader>
         {/* Mounted only while the sheet is open, so every opening starts from fresh default values. */}
         <SiteForm guard={form} site={site} onClose={onClose} onCancel={close} onPending={setPending} />

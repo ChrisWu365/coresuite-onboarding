@@ -31,10 +31,10 @@ const reason = (hint) => field('Reason', 'reason', 'eReason', { textarea: true, 
 export const dialogs = [
   dialog('dClose', 'c-close', 'Close candidate', `${text('Closes the record of Ella Hart. This cannot be undone. Their link stops working, and they are not told by email.')}
 ${when('hasDraft', text('The agreement that was made but not signed is cancelled. The file is kept.'))}${reason('Everyone who can open this candidate sees it. Do not write health, identity or bank details.')}
-${note('To start again with the same person, invite them as a new candidate.')}`, foot('danger', 'Close candidate', 'doClose', 'Closing…', 'Keep open')),
+`, foot('danger', 'Close candidate', 'doClose', 'Closing…', 'Keep open')),
   dialog('dChanges', 'c-changes', 'Request changes', `${text('Ella Hart gets this reason by email with a new link, and can correct their details and submit again. The old link stops working.')}
 ${reason('The candidate reads this text. Do not write health, identity or bank details: it is sent by email.')}`, foot('primary', 'Request changes', 'doChanges', 'Sending…')),
-  dialog('dRegen', 'c-regen', 'Regenerate link', `${text('Makes a new link. The current link stops working.')}${when('full', sendBox, true)}${when('limited', note('The link is sent to the candidate by email.'))}`, foot('primary', 'Regenerate link', 'doRegen', 'Making the link…')),
+  dialog('dRegen', 'c-regen', 'Regenerate link', `${text('The current link stops working.')}${when('full', sendBox, true)}${when('limited', note('The new one is sent to the candidate by email.'))}`, foot('primary', 'Regenerate link', 'doRegen', 'Making the link…')),
   dialog('dResult', 'c-result', '{{resultTitle}}', result, click('primary', 'Done', 'close')),
   dialog('dCancelOff', 'c-cancel', 'Cancel offboarding', `${text('Aroha Ngata goes back to the status they had before. The planned last day and the notes are removed; the history keeps the date.')}
 ${text('H&S documents assigned to others during the offboarding were not assigned to Aroha. Check them afterwards.')}`, foot('primary', 'Cancel offboarding', 'doCancelOff', 'Cancelling…', 'Keep offboarding')),
@@ -48,7 +48,7 @@ const lockedEmail = `${input('Email', '{{email}}', { type: 'email', hint: 'The c
 const lockedPay = `${input('Email', '{{email}}', { type: 'email', hint: 'Changing the email needs access to pay details, because the new link leads to the agreement with the pay rate.' }).replace('<input', '<input disabled')}`
 export const sheet = when('dEdit', `<div style="position: fixed; inset: 0; z-index: 20; background: rgba(28, 36, 51, 0.32); display: flex; justify-content: flex-end">
 <aside role="dialog" aria-modal="true" aria-labelledby="c-edit" style="width: 480px; max-width: 100%; height: 100%; box-sizing: border-box; background: ${T.surface}; box-shadow: -8px 0 24px rgba(28, 36, 51, 0.12); display: flex; flex-direction: column">
-<div style="padding: 20px 24px 16px; border-bottom: 1px solid ${T.border}; display: flex; gap: 12px"><div style="flex: 1"><h2 id="c-edit" style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600">Correct details</h2><p style="margin: 4px 0 0; font-size: 13px; color: ${T.text2}">What HR entered in the invitation. The candidate corrects their own answers through the link.</p></div>${closeX}</div>
+<div style="padding: 20px 24px 16px; border-bottom: 1px solid ${T.border}; display: flex; gap: 12px"><div style="flex: 1"><h2 id="c-edit" style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600">Correct details</h2></div>${closeX}</div>
 <div style="flex: 1; overflow: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">
 ${live('Preferred name', 'name')}
 ${when('mailLocked', lockedEmail)}${when('mailLockedPay', lockedPay)}${when('mailOpen', field('Email', 'draft', 'eEmail', { type: 'email' }), true)}

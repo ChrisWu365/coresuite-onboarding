@@ -115,8 +115,7 @@ export function UploadTemplateSheet({ templateId, nextVersion, onClose }: Props)
         <SheetHeader>
           <SheetTitle>{creating ? 'Upload template' : 'Upload new version'}</SheetTitle>
           <SheetDescription>
-            A .docx file of up to 10 MB with merge tags such as {'{{legal_full_name}}'}.{' '}
-            {creating ? 'This becomes version 1.' : `This becomes version ${nextVersion}.`}
+            {creating ? 'Version 1' : `Version ${nextVersion}`}
           </SheetDescription>
         </SheetHeader>
         <form noValidate className="flex flex-1 flex-col gap-4 px-4" onSubmit={(event) => void onPublish(event)}>
@@ -131,7 +130,7 @@ export function UploadTemplateSheet({ templateId, nextVersion, onClose }: Props)
           <FileInput
             id="template-file"
             label="Word file (.docx)"
-            hint=".docx, up to 10 MB"
+            hint=".docx with merge tags such as {{legal_full_name}}, up to 10 MB"
             accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             error={errors.file?.message}
             {...form.register('file')}

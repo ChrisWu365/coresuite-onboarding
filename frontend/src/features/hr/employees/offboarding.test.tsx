@@ -14,7 +14,10 @@ afterEach(() => vi.restoreAllMocks())
 async function openStartDialog(write?: Write, over: Parameters<typeof employeeDetailOf>[0] = {}) {
   const api = await open(over, write)
   fireEvent.click(screen.getByRole('button', { name: 'Start offboarding' }))
-  const dialog = await screen.findByRole('dialog', { name: 'Start offboarding' })
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Start offboarding',
+    description: 'The employee stays in the system until the offboarding is completed.',
+  })
   return { api, dialog }
 }
 const submitStart = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole('button', { name: 'Start offboarding' }))

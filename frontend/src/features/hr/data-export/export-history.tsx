@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { LoadError } from '@/components/ui/load-error'
 import { Loading } from '@/components/ui/loading'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { ReadOnlyChip } from '@/features/hr/shared/context-chips'
 import { formatSize } from '@/features/hr/shared/documents-section'
 import { formatDateTime } from '@/features/hr/shared/format-date-time'
 import { StatusBadge } from '@/features/hr/shared/status-badge'
@@ -44,7 +45,7 @@ type Props = Readonly<{ exports: DataExport[] | undefined; failed: boolean; onRe
 export function ExportHistory({ exports, failed, onRetry }: Props) {
   return (
     <Card>
-      <CardHeader title="Exports" actions={<span className="text-[13px] text-muted-foreground">Nobody can change or delete this list.</span>} />
+      <CardHeader title="Exports" actions={<ReadOnlyChip />} />
       {!exports && !failed && <Loading>Loading exports…</Loading>}
       {!exports && failed && <LoadError message="The exports could not be loaded. Check your connection and try again." onRetry={onRetry} />}
       {exports?.length === 0 && (

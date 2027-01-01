@@ -68,7 +68,7 @@ export function ImportPreview({ flow, preview }: Readonly<{ flow: EmployeeImport
   return (
     <>
       <PreviewMessages flow={flow} preview={preview} />
-      {flow.checking && <p role="status" className="text-[13px] text-muted-foreground">Checking the file… Nothing is saved.</p>}
+      {flow.checking && <p role="status" className="text-[13px] text-muted-foreground">Checking the file…</p>}
       <Card>
         <CardHeader
           title={

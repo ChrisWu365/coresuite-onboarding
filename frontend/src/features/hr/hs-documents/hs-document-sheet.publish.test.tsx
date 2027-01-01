@@ -47,7 +47,7 @@ describe('AC-05.2 publish a new version', () => {
   it('names the next version, posts the PDF, refreshes detail and list, and closes', async () => {
     const append = vi.spyOn(FormData.prototype, 'append')
     const { posts, invalidate, onClose } = setup()
-    expect(dialog().getByText(/This becomes version 3/)).toBeTruthy()
+    expect(dialog().getByText('Version 3')).toBeTruthy()
     const file = pdf()
     choose(file)
     submit()

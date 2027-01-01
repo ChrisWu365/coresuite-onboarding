@@ -61,8 +61,7 @@ export function ContractTemplatesPage() {
       </Card>
 
       {!!templates.data?.length && (
-        <div className="flex flex-wrap items-start gap-x-3 gap-y-2 text-[13px] text-muted-foreground">
-          <p className="py-1.5">New candidates get the template chosen when they are invited.</p>
+        <div>
           <SampleDownload kind="contract-template" />
         </div>
       )}
