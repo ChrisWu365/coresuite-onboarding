@@ -25,7 +25,7 @@ test('the admin edits, previews, saves and resets an email template', async ({ p
   await subject.fill('E2E subject for {{Name}}')
   await body.fill(`${predefinedBody}\n\nE2E marker`)
 
-  // AC-24.12: the preview card asks for a click until the admin previews.
+  // AC-24.12: the preview card says that there is no preview yet until the admin previews.
   const preview = page.getByRole('region', { name: 'Preview' })
   await expect(preview.getByText('No preview yet')).toBeVisible()
   await page.getByRole('button', { name: 'Preview' }).click()

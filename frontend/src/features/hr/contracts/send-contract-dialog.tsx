@@ -41,7 +41,7 @@ export function SendContractDialog({ contract, onClose }: Props) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Send contract</DialogTitle>
-          <DialogDescription>{contract.title}</DialogDescription>
+          <DialogDescription>“{contract.title}” is emailed to the employee for signing.</DialogDescription>
         </DialogHeader>
         <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)}>
           <div className="flex flex-col gap-1.5">
