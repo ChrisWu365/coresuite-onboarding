@@ -30,8 +30,12 @@ internal static partial class ResendFailures
     };
 
     /// <summary>The reason of one rejected email; the message names the field that is wrong.</summary>
-    public static EmailFailureReason ReasonOfRejection(string? message) =>
-        Mentions(message, "`to`") ? EmailFailureReason.InvalidRecipient : EmailFailureReason.Unknown;
+    public static EmailFailureReason ReasonOfRejection(string? message) => message switch
+    {
+        _ when Mentions(message, "`to`") => EmailFailureReason.InvalidRecipient,
+        _ when Mentions(message, "`from`") => EmailFailureReason.SenderNotVerified,
+        _ => EmailFailureReason.Unknown,
+    };
 
     /// <summary>
     /// Everything about a failure that may be in the log: each exception of the chain with its stack. The message is kept only for the
@@ -58,7 +62,8 @@ internal static partial class ResendFailures
 
     private static bool Mentions(string? message, string part) => message?.Contains(part, StringComparison.OrdinalIgnoreCase) == true;
 
-    // Everything around an @ up to a space, a bracket or a quote: too much is better than half an address.
-    [GeneratedRegex("""[^\s<>()\[\]"'`,;]*@[^\s<>()\[\]"'`,;]*""", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    // Everything around an @ up to a space, a bracket or a quote: too much is better than half an address. An apostrophe is no
+    // end, because an address can hold one (o'connor@example.com).
+    [GeneratedRegex("""[^\s<>()\[\]"`,;]*@[^\s<>()\[\]"`,;]*""", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Address();
 }

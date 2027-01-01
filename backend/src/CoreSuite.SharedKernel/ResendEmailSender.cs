@@ -136,11 +136,13 @@ public sealed partial class ResendEmailSender(
         foreach (var error in response.Content.Errors ?? [])
         {
             rejected[error.Index] = ResendFailures.ReasonOfRejection(error.Message);
-            LogRejected(messages[0].Kind, rejected[error.Index], ResendFailures.WithoutAddresses(error.Message ?? string.Empty));
+            // The emails are out: an index outside the batch must not throw here, or the whole batch would be sent again.
+            LogRejected(messages.ElementAtOrDefault(error.Index)?.Kind ?? "unknown", rejected[error.Index], ResendFailures.WithoutAddresses(error.Message ?? string.Empty));
         }
 
-        quota.Sent(emails.Count - rejected.Count, requestedAt, numbered.Value ? reports : null);
-        return emails.Select((_, index) => rejected.TryGetValue(index, out var reason) ? new BatchEmailResult(reason) : BatchEmailResult.Ok).ToList();
+        var results = emails.Select((_, index) => rejected.TryGetValue(index, out var reason) ? new BatchEmailResult(reason) : BatchEmailResult.Ok).ToList();
+        quota.Sent(results.Count(result => result.Accepted), requestedAt, numbered.Value ? reports : null);
+        return results;
     }
 
     // What the quota needs to know from before a request: when it was made, the reports so far, and a mark for its own answer.

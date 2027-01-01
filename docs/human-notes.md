@@ -11,7 +11,7 @@ What the agents decided while you were away and you may want to know. Newest fir
 
 - A failed email now says why: email not set up, wrong address, sender domain not verified, key refused, daily or monthly limit, no answer. "Try again" appears only when it can help.
 - Your example said "SMTP settings". CoreSuite sends through Resend, so the platform console names `RESEND_API_KEY` and `EMAIL_FROM`, and company members are told to ask their system administrator.
-- A candidate who asks for a new link is only told to wait or to contact the person who invited them: that page is public.
+- A candidate who asks for a new link is only told to wait a few minutes, to try again tomorrow, or to contact the person who invited them: that page is public.
 - *Privacy*: the log now holds the email provider's full error message, because you asked for full details. Every email address is taken out first. Other errors (database, files) are logged by type and stack only, because their text can quote personal values. Undo: `EmailFailures.LogDetails`.
 - There is no "missing template" error, because every email has a built-in wording.
 

@@ -15,10 +15,10 @@ name: CI
 on:
   push:
     branches: [main]
-    # Documentation-only changes cannot affect the build, tests or images.
-    paths-ignore: ['docs/**', '**/*.md']
+    # Documentation-only changes cannot affect the build, tests or images, except deploy/README.md: tests of scripts/ read it.
+    paths: ['**', '!docs/**', '!**/*.md', 'deploy/README.md']
   pull_request:
-    paths-ignore: ['docs/**', '**/*.md']
+    paths: ['**', '!docs/**', '!**/*.md', 'deploy/README.md']
 
 concurrency:
   group: ci-${{ github.ref }}
